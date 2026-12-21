@@ -48,7 +48,10 @@
     snUnder: '{fist} under bridges', snSteady: 'Wave start: 1st shot x2 {fist}', snSky: 'Pierce {wing}', snTwoMark: 'mark 2 {bug}',
     rodLight: 'Spark near Rod: +2 {bug} jump', rodRain: 'Bolt: {wet} 2 s', rodClap: '{stun} {splash} 0.5', rodOver: 'last {bug} x2 {fist}',
     barPuddle: 'Pour: pool 3 s {snail}', barDrum: 'Every 4th: all {bug} {wet}', barFlash: 'pour 0.2 {push}', barFreeze: 'cold 3 s: {stun} 0.5 s',
-    honGuard: 'Bees: 1 {fist} a second in 1.2', honJelly: 'Empty pot: +1 {heart}'
+    honGuard: 'Bees: 1 {fist} a second in 1.2', honJelly: 'Empty pot: +1 {heart}',
+    // v1.146.0 the Factory
+    facHp: 'Soldiers +3 {heart}', facCost: '-15 {coin}', facLife: 'Mixer +4 s {hourglass}', facMini: 'Mini cube +3 {heart}', facResp: 'Back 3 s sooner', facHit: 'Soldiers 3 {fist}',
+    facBrace: 'Charge: down 2 s, not out', facFour: '+1 soldier', facWide: 'Spill: 2 squares', facRush: 'Chewing {bug}: x2 {fist}'
   };
   var BASES = { cap: 'On water: any tower', cork: '+0.3 {ring}', mag: '{eye} in range', coin: '+1 {reward} a kill', heat: '+15% {clock} faster' };
   var PLACES = {
@@ -112,6 +115,10 @@
     if (b.net) out.push('{wing} net ' + b.net + ' s');
     if (b.pierce) out.push('through {shell}');
     if (b.any) out.push('to any {bug}, wet or not');
+    if (d('men')) out.push(sg(d('men')) + ' soldier');   // v1.146.0 the Factory
+    if (d('manHp')) out.push(sg(d('manHp')) + ' {heart} each');
+    if (b.mix) out.push('every ' + b.drop + ' s: a mix, ' + b.life + ' s');
+    if (b.mini) out.push('every ' + b.drop + ' s: a cube, ' + b.mini + ' {heart}');
     if (b.lure) out.push('{wing} {snail} ' + Math.round(b.lure * 100) + '%');
     return out.join(' \u00b7 ') || '(same)';
   }
@@ -125,6 +132,7 @@
     if (T.range >= 50) o.push('whole map'); else if (T.range && !T.road) o.push(T.range + ' {ring}');
     if (T.rate) o.push('every ' + T.rate + ' s {clock}');
     if (T.splash) o.push(T.splash + ' {splash}');
+    if (T.men) o.push(T.men + ' soldiers, ' + T.manHp + ' {heart}');   // v1.146.0 the Factory
     if (T.chain || T.multi) o.push((T.chain || T.multi) + ' {bug}');
     if (H) { if (H.fly >= 1) o.push('{wing}'); if (H.shell === 0) o.push('no {shell}'); if (H.hide >= 1 && T.see) o.push('{eye}'); }
     return o.join(' \u00b7 ');

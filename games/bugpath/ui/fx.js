@@ -525,7 +525,12 @@
     else if (f.k === 'honey') { addFx('hit', 0.8, { x: x, y: y - UI.tile * 0.2, col: '#b8780c', n: 6, text: '+' + f.v }); UI.honeyPaid = (UI.honeyPaid || 0) + f.v; }   // the Honey Pot pays
     else if (f.k === 'catch') addFx('hit', 0.3, { x: x, y: y, col: '#d6341b', n: 5 });
     else if (f.k === 'snipe') addFx('snipeShot', 0.35, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }), line: f.line });
-    else if (f.k === 'land') addFx('hit', 0.4, { x: x, y: y, col: '#2463b0', n: 6 });   // v1.124.0 a Wet flyer drops
+    else if (f.k === 'land') addFx('hit', 0.4, { x: x, y: y, col: '#2463b0', n: 6 });
+    // v1.146.0 the Factory: a jab, a soldier falls (dust), a charge tramples, a spill, a pressed mini cube
+    else if (f.k === 'jab') addFx('hit', 0.2, { x: x, y: y, col: '#2a5ea8', n: 3 });
+    else if (f.k === 'fall' || f.k === 'tramp') addFx('charge', 0.4, { x: x, y: y });
+    else if (f.k === 'spill') addFx('soak', 0.4, { x: x, y: y, r: 0.6 });
+    else if (f.k === 'press') addFx('hit', 0.3, { x: x, y: y, col: '#d98a1c', n: 5 });   // v1.124.0 a Wet flyer drops
     else if (f.k === 'pebble') addFx('pebble', 0.32, { x: x, y: y, fx: P(f.fx), fy: P(f.fy) });
     else if (f.k === 'burst') addFx('burst', 0.3, { x: x, y: y, r: P(f.r) });
     else if (f.k === 'net') addFx('net', 0.4, { x: x, y: y });
@@ -610,7 +615,7 @@
     var now = {}, id;
     UI.s.towers.forEach(function (t) {
       var o = UI.towersSeen[t.id], x = P(t.c + 0.5), y = P(t.r + 0.5);
-      if (!o) { UI.towersSeen[t.id] = { lvl: t.lvl, born: UI.T }; addFx('build', 0.6, { x: x, y: y, cost: BP.TOWERS[t.k].cost }); }
+      if (!o) { UI.towersSeen[t.id] = { lvl: t.lvl, born: UI.T }; if (!t.mini) addFx('build', 0.6, { x: x, y: y, cost: BP.TOWERS[t.k].cost }); }
       else if (o.lvl !== t.lvl) { o.lvl = t.lvl; addFx('upgrade', 0.6, { x: x, y: y, label: 'Level ' + (t.lvl + 1) }); }
       now[t.id] = 1;
     });

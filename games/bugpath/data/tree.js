@@ -83,6 +83,11 @@
       [{ id: 'snFast', name: 'Quick Bolt', text: '0.5 s faster', v: 0.5 }, { id: 'snCost', name: 'Cheap Sniper', text: 'Costs 20 less', v: 20 }],
       [{ id: 'snLine', name: 'Wide Pierce', text: 'Pierce line +0.15', v: 0.15, fork: 'a' }, { id: 'snMarkL', name: 'Long Mark', text: 'The mark lasts 1.5 s more', v: 1.5, fork: 'b' }],
       [{ id: 'snSee', name: 'Night Scope', text: 'Sees hidden bugs' }, { id: 'snHead', name: 'Head Shot', text: 'Every 4th shot hits x2', v: 4 }]] };
+  // v1.146.0 the Factory (design bug-path-2/factory section 3)
+  TREE.factory = { name: 'Factory', rows: [
+      [{ id: 'facHp', name: 'Tough Boots', text: 'Soldiers +3 health', v: 3 }, { id: 'facCost', name: 'Cheap Factory', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'facLife', name: 'Strong Mix', text: 'Mixer spills last 4 s more', v: 4, fork: 'a' }, { id: 'facMini', name: 'Big Candy', text: 'Mini cubes +3 bites', v: 3, fork: 'b' }],
+      [{ id: 'facResp', name: 'Quick Drill', text: 'A fallen soldier is back 3 s sooner', v: 3 }, { id: 'facHit', name: 'Sharp Spears', text: 'Soldiers hit 3', v: 3 }]] };
   // v1.128.0 (towers-bases section 2; the Honey Pot's gold boxes swapped for boxes that pay no gold)
   TREE.flytrap = { name: 'Flytrap', rows: [
       [{ id: 'ftRange', name: 'Long Vine', text: 'Range +0.3', v: 0.3 }, { id: 'ftCost', name: 'Cheap Trap', text: 'Costs 15 less', v: 15 }],
@@ -237,6 +242,12 @@
       [{ id: 'barFlash', name: 'Flash Flood', text: 'A Downpour pours push bugs back 0.2', v: 0.2, fork: 'a' },
        { id: 'barFreeze', name: 'Freeze', text: 'A bug in Cold Water for 3 s stops 0.5 s (once; bosses 0.25 s)', v: 0.5, fork: 'b' }]
     ],
+    factory: [   // v1.146.0
+      [{ id: 'facBrace', name: 'Brace', text: 'A charge knocks a soldier down 2 s, not out', v: 2 },
+       { id: 'facFour', name: 'Fourth Man', text: '+1 soldier', v: 1 }],
+      [{ id: 'facWide', name: 'Wide Spill', text: 'Mixer spills cover 2 squares', fork: 'a' },
+       { id: 'facRush', name: 'Sugar Rush', text: 'Soldiers hit bugs chewing a cube (within 1.5) x2', v: 2, fork: 'b' }]
+    ],
     honey: [
       [{ id: 'honGuard', name: 'Bee Guard', text: 'Bees sting: 1 hit a second on a bug within 1.2', v: 1 },
        { id: 'honJelly', name: 'Royal Jelly', text: 'When a pot has paid all it holds: +1 life', v: 1 }]
@@ -244,5 +255,5 @@
   };
   Object.keys(ROWS2).forEach(function (br) { ROWS2[br].forEach(function (row) { TREE[br].rows.push(row); }); });
   DATA.ROW_COSTS = { tower: [10, 20, 30, 50, 80], common: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] };
-  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
+  var BRANCHES = DATA.BRANCHES = ['common', 'pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'factory', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
 })(typeof window !== 'undefined' ? window : globalThis);

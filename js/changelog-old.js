@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.140.1', date: '2026-12-20', items: [
+      'Bug Path: the Library\'s Places now show each square as it looks in the game: the stove ring\'s coil, the ink blot, the shelf, the vent and the rest.',
+      'Bug Path: the Magnifier base costs 30, was 40.'
+    ] },
     { version: 'v1.140.0', date: '2026-12-20', items: [
       'Bug Path: Challenges on the 5 Desk stages. Get 3 stars and own the towers, then win with 6 set towers, 180 gold and no tree.',
       'Bug Path: a challenge win gives a silver flag (+20 crumbs); a win with all 20 lives a gold flag (+20 more). Flags show on Home.',

@@ -319,6 +319,9 @@
       if (m.ftRange) s.range = Math.round((s.range + m.ftRange) * 100) / 100; if (m.ftGut && t.fork === 'a' && t.lvl >= 2) s.rate -= m.ftGut;
       if (m.ftBig && s.big) s.bite += m.ftBig; if (m.ftSee) s.see = 1;
       if (m.ftHydra && t.fork === 'a' && t.lvl >= 2) { s.eat = m.ftHydra; s.rate += 1; }   // v1.144.0 Hydra
+    } else if (t.k === 'factory') {   // v1.146.0
+      if (m.facHp) s.manHp += m.facHp; if (m.facResp) s.respawn -= m.facResp; if (m.facHit) s.dmg = m.facHit; if (m.facFour) s.men += m.facFour;
+      if (s.mix && m.facLife) s.life += m.facLife; if (s.mini && m.facMini) s.mini += m.facMini;
     } else if (t.k === 'stamp') {
       if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
       if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
@@ -332,7 +335,7 @@
   function costOf(s, k) {
     var m = s.mods || {}, c = TOWERS[k].cost;
     if (k === 'pin' && s.pinFree) c -= m.freePin;
-    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || (k === 'sugar' && m.sugCost) || (k === 'candle' && m.canCost) || (k === 'honey' && m.honCost) || (k === 'flytrap' && m.ftCost) || 0;
+    c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || (k === 'sugar' && m.sugCost) || (k === 'candle' && m.canCost) || (k === 'honey' && m.honCost) || (k === 'flytrap' && m.ftCost) || (k === 'factory' && m.facCost) || 0;
     if (m.cBuild) c = Math.round(c * (1 - m.cBuild));   // v1.144.0 Builder
     return c;
   }
@@ -387,6 +390,7 @@
     if (q == null && s.win && s.win[c + ',' + r]) t.win = 1;   // v1.126.0 on a window light square
     if (q == null && sqOf(s, c, r)) t.sq = sqOf(s, c, r);       // v1.127.0 a stove top, high shelf or wind vent
     if (k === 'sugar') cubeUp(s, t);   // the Sniper starts on Strongest
+    if (k === 'factory') facUp(s, t);
     s.towers.push(t); return t;
   }
   // ---- bases (v1.124.0): one a square, under a tower. A base goes on an empty build square (a water base on a
@@ -412,13 +416,13 @@
   // v1.136.0 kit aid (design bug-path-2/kit-aid, the user's rulings): the loadout's threat chips. For each threat:
   // n = how many such bugs the stage sends (its real queue, marks on), who = the picks (and owned bases) that answer it.
   // st: 'off' (none here), 'ok' (answered) or 'no'. Hidden: a Lamp or the Magnifier base only (seeing upgrades do not count).
-  var KIT_SLOW = { glue: 1, sprinkler: 1, fan: 1, sugar: 1, barrel: 1, honey: 1 };   // slow, push back or stop
+  var KIT_SLOW = { glue: 1, sprinkler: 1, fan: 1, sugar: 1, barrel: 1, honey: 1, factory: 1 };   // slow, push back or stop (v1.146.0 the Factory holds)
   var KIT_AID = [
     { k: 'fly', name: 'Flyers', has: function (B) { return B.fly; }, ok: function (t) { return DATA.HITS[t].fly >= 1; } },
-    { k: 'shell', name: 'Shells', has: function (B) { return B.shell; }, ok: function (t) { var H = DATA.HITS[t]; return H.shell >= 1 && (TOWERS[t].dmg > 0 || t === 'flytrap') && !/no damage|not through|stops/.test(H.notes.shell || ''); } },
+    { k: 'shell', name: 'Shells', has: function (B) { return B.shell; }, ok: function (t) { var H = DATA.HITS[t]; return H.shell >= 1 && (TOWERS[t].dmg > 0 || t === 'flytrap') && t !== 'factory' && !/no damage|not through|stops/.test(H.notes.shell || ''); } },   // (v1.146.0 the Factory: a stall, not a shell answer)
     { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t) { return t === 'lamp'; }, base: 'mag' },
     { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t) { return !!KIT_SLOW[t]; } },
-    { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper'; } },
+    { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper' || t === 'factory'; } },   // v1.146.0 a held Nurse heals no one
     // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +75%), not on Mole Hill (the Mole digs out).
     { k: 'boss', name: 'Bosses', has: function (B) { return B.boss; }, ok: function (t, dig) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !dig); } }
   ];
@@ -437,6 +441,7 @@
   // The next upgrade's price; with s, the run's free upgrade counts (0).
   // side: at level 2, the fork side to price (none: the tower's side, or its 'today' side).
   function upCost(t, s, side) {
+    if (t.mini) return null;   // v1.146.0 a Candy Press mini cube: no upgrade
     var u = upAt(t, t.lvl, side); if (!u) return null;
     var sd = side || t.fork || FORK_TODAY[t.k];
     return Math.round(u.cost * (1 - keeperAt(s, t)) * (1 - ((s && s.mods && s.mods.cUp) || 0))) - (s && s.upFree ? s.mods.freeUp : 0);   // v1.144.0 Upgrader
@@ -462,6 +467,7 @@
     if (sd) t.fork = sd;
     s.gold -= c; t.spent += c; t.lvl++;
     if (t.k === 'sugar') t.hp = stats(t).hp;   // v1.128.0 an upgrade refills the cube
+    if (t.k === 'factory') { var fs = stats(t), up = fs.manHp - stats({ k: t.k, lvl: t.lvl - 1, fork: t.fork, mods: t.mods }).manHp; t.men.forEach(function (u) { if (u.hp > 0) u.hp += up; }); while (t.men.length < fs.men) t.men.push({ hp: fs.manHp, rt: 0, dn: 0, cd: 0, hold: null }); }   // v1.146.0 Drill Yard: a 3rd soldier, +2 health each
     return true;
   }
   // Target mode (v1.106.0): 'f' First (kept as none), 's' Strongest, 'l' Leader; only towers in AIMED.
@@ -478,6 +484,7 @@
     t.c = c; t.r = r; if (q != null) t.q = q; else delete t.q;
     delete t.win; delete t.sq; if (q == null && s.win && s.win[c + ',' + r]) t.win = 1; if (q == null && sqOf(s, c, r)) t.sq = sqOf(s, c, r);
     if (t.k === 'sugar') { var hp = t.hp; cubeUp(s, t); t.hp = hp; }
+    if (t.k === 'factory') facUp(s, t);   // v1.146.0 its flag: the nearest road in the new ring
     s.moved = 1; return true;
   }
   function sellValue(t) { if (t.k === 'honey' && !t.fresh) return Math.floor(t.spent * 0.5); if (t.k === 'sugar' && !t.fresh) return Math.floor(t.spent * SELL * Math.max(0, t.hp) / stats(t).hp); return t.fresh ? t.spent : Math.floor(t.spent * ((t.mods && t.mods.sell85) || SELL)); }
@@ -499,6 +506,7 @@
   function startWave(s) {
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
+    s.towers.forEach(function (t) { if (t.k === 'factory') facFill(s, t); });   // v1.146.0 every soldier back and healed
     s.towers.forEach(function (t) {
       if (t.fresh && t.k === 'honey' && s.mods && s.mods.honFirst && !t.paid) { var hf = Math.min(s.mods.honFirst, stats(t).hold); t.paid = hf; s.gold += hf; }   // v1.128.0 Head Start (from what it holds)
       t.fresh = false;
@@ -960,12 +968,116 @@
     v *= BUGS[b.t].boss ? 0.5 : 1; var P = s.paths[b.path]; b.d = pushTo(P, b.d, Math.max(0, b.d - v)); b.pos = posAt(P, b.d); return true;
   }
   // wave end: zones go; Oil Can squares dry up
-  function waveEnd2(s) { s.pools = []; s.flashes = []; s.splinters = []; s.tmpInk = {}; s.tmpOil = {}; s.after = []; if (s.canOil) { s.canOil.forEach(function (q) { delete s.oil[q]; }); s.canOil = []; } }
+  // (v1.146.0 the Candy Press mini cubes go too)
+  function waveEnd2(s) { s.towers = s.towers.filter(function (t) { return !t.mini; }); s.pools = []; s.flashes = []; s.splinters = []; s.tmpInk = {}; s.tmpOil = {}; s.after = []; if (s.canOil) { s.canOil.forEach(function (q) { delete s.oil[q]; }); s.canOil = []; } }
   // on a death: Deep Well passes its Ink Well
   function death2(s, d) {
     var m = s.mods || {}, K = d.killer;
     if (m.lampHearth && K && K.k !== 'lamp' && s.towers.indexOf(K) >= 0 && K.cd > CD_EPS && glowAt(s, K) > 0) K.cd = 0;   // Hearth: a kill in the Warm Glow fires again at once
     if (m.inkPass && d.wellT > 0 && d.wellB) s.bugs.forEach(function (o) { if (o !== d && o.hp > 0 && !gone(o) && dist(o.pos, d.pos) <= m.inkPass) { o.wellT = Math.max(o.wellT || 0, d.wellT); o.wellB = 1; } });
+  }
+
+  // ---- v1.146.0 the Factory (design bug-path-2/factory, all picks): a squad of toy soldiers at a flag on the road.
+  // t.flag: the flag point { x, y } and its square { c, r }; t.rd: [path, d] where each ground road passes it; t.men:
+  // { hp, rt (back in, s), dn (Brace: down, s), cd, hold (the bug it holds) }; t.drops: what its fork dropped ({ end }
+  // a mix, { id } a mini cube). FAC_GAP: a held bug stops this far before the flag; FAC_REACH: a free soldier hits a
+  // ground bug this near the flag; FAC_BOSS: a boss's bite on its soldier, a second; FAC_ON: a drop only with a ground
+  // bug this near the flag; FAC_MAX: drops at once.
+  var FAC_GAP = 0.3, FAC_REACH = 0.7, FAC_BOSS = 5, FAC_ON = 3, FAC_MAX = 2, RUSH_R = 1.5, MIXES = ['water', 'ink', 'oil'];
+  // The road squares a flag may go on: road (not in a tunnel) whose middle is in the ring.
+  function flagSquares(s, t) {
+    var tp = towerPos(t), r = stats(t).range, out = [];
+    for (var k in s.pathTiles) { var a = k.split(','), c = +a[0], q = +a[1]; if (dist([c + 0.5, q + 0.5], tp) <= r + 1e-9 && flagPoint(s, c, q)) out.push([c, q]); }
+    return out;
+  }
+  // The road point in square (c, r) nearest its middle (a ground road, not in a tunnel); null: none.
+  function flagPoint(s, c, r) {
+    var best = null, bd = 1e9, mid = [c + 0.5, r + 0.5];
+    s.paths.forEach(function (p) { if (p.air) return; for (var d = 0; d <= p.len; d += 0.05) { if (hideAt(p, d)) continue; var pp = posAt(p, d); if (Math.floor(pp[0]) !== c || Math.floor(pp[1]) !== r) continue; var dd = dist(pp, mid); if (dd < bd) { bd = dd; best = pp; } } });
+    return best;
+  }
+  function setFlag(s, t, c, r) {
+    var pt = flagPoint(s, c, r); t.flag = pt ? { x: pt[0], y: pt[1], c: c, r: r } : null; t.rd = [];
+    if (pt) s.paths.forEach(function (p, pi) { if (p.air) return; var bd = 0.35, bdd = null; for (var d = 0; d <= p.len; d += 0.05) { var dd = dist(posAt(p, d), pt); if (dd <= bd) { bd = dd; bdd = d; } } if (bdd != null) t.rd.push([pi, bdd]); });
+    (t.men || []).forEach(function (u) { u.hold = null; });
+  }
+  // A new (or moved) Factory: its flag on the road square in its ring nearest the tower.
+  function facUp(s, t) {
+    var tp = towerPos(t), sq = flagSquares(s, t).sort(function (a, b) { return dist([a[0] + 0.5, a[1] + 0.5], tp) - dist([b[0] + 0.5, b[1] + 0.5], tp) || a[1] - b[1] || a[0] - b[0]; })[0];
+    if (sq) setFlag(s, t, sq[0], sq[1]); else { t.flag = null; t.rd = []; }
+    if (!t.mix) t.mix = 'water';
+    if (!t.men) facFill(s, t);
+  }
+  // Move flag: to a road square in the ring (between waves or in a wave); the soldiers let go and walk there.
+  function canFlag(s, t, c, r) { return !!t && t.k === 'factory' && !s.over && s.towers.indexOf(t) >= 0 && flagSquares(s, t).some(function (q) { return q[0] === c && q[1] === r; }); }
+  function moveFlag(s, t, c, r) { if (!canFlag(s, t, c, r)) return false; setFlag(s, t, c, r); return true; }
+  function setMix(t, m) { if (!t || t.k !== 'factory' || MIXES.indexOf(m) < 0) return false; t.mix = m; return true; }
+  // every soldier back, healed (a wave start, a new Factory)
+  function facFill(s, t) { var st = stats(t); t.men = []; for (var i = 0; i < st.men; i++) t.men.push({ hp: st.manHp, rt: 0, dn: 0, cd: 0, hold: null }); t.drops = []; t.dropT = 0; }
+  function manUp(u) { return u.hp > 0 && !(u.dn > 0); }
+  function facOut(s, t, u, st) { u.hp = 0; u.rt = st.respawn; u.hold = null; s.fx.push({ k: 'fall', x: t.flag.x, y: t.flag.y, t: 0.5, id: t.id }); }
+  // In the move loop: a ground bug that reaches a flag stops while a soldier holds it (sp 0); a charge tramples one.
+  function facMove(s, b, B, sp, dt) {
+    if (!s.facs.length || flies(b) || gone(b)) return sp;
+    for (var i = 0; i < s.facs.length; i++) {
+      var t = s.facs[i], rd = null; for (var j = 0; j < t.rd.length; j++) if (t.rd[j][0] === b.path) rd = t.rd[j][1];
+      if (rd == null || (b.passed && b.passed[t.id])) continue;
+      var stop = rd - FAC_GAP; if (b.d > stop + 0.05 || b.d + sp * dt < stop) continue;
+      var man = null, k; for (k = 0; k < t.men.length; k++) if (t.men[k].hold === b && manUp(t.men[k])) man = t.men[k];
+      var charging = b.chargeT > 0 || b.stampT > 0, st = stats(t);
+      if (!man) for (k = 0; k < t.men.length; k++) if (manUp(t.men[k]) && !t.men[k].hold) { man = t.men[k]; break; }
+      if (!man && charging) for (k = 0; k < t.men.length; k++) if (manUp(t.men[k])) { man = t.men[k]; break; }   // a charge tramples a busy one too
+      if (!man) continue;   // the squad is busy: it walks past
+      if (charging) {   // one soldier out (Brace: down 2 s), and it runs on
+        (b.passed = b.passed || {})[t.id] = 1;
+        if (s.mods && s.mods.facBrace) { man.dn = s.mods.facBrace; man.hold = null; } else facOut(s, t, man, st);
+        s.fx.push({ k: 'tramp', x: b.pos[0], y: b.pos[1], t: 0.4 }); continue;
+      }
+      man.hold = b; b.d = Math.max(b.d, stop); b.held = t;
+      man.hp -= (B.boss ? FAC_BOSS : B.bite) * dt;
+      if (man.hp <= 0) facOut(s, t, man, st);
+      return 0;
+    }
+    return sp;
+  }
+  // The Factory's turn: soldiers come back, hit, and its fork drops.
+  function facTick(s, t, dt) {
+    var st = stats(t), M = s.mods || {};
+    t.men.forEach(function (u) {
+      if (u.hp <= 0) { if ((u.rt -= dt) <= CD_EPS) { u.hp = st.manHp; u.rt = 0; u.hold = null; u.cd = 0; s.fx.push({ k: 'back', x: t.flag ? t.flag.x : t.c + 0.5, y: t.flag ? t.flag.y : t.r + 0.5, t: 0.4, id: t.id }); } return; }
+      if (u.dn > 0) { u.dn -= dt; return; }
+      if (u.hold && (u.hold.hp <= 0 || s.bugs.indexOf(u.hold) < 0 || u.hold.held !== t)) u.hold = null;
+      u.cd -= dt; if (u.cd > CD_EPS || !t.flag) return;
+      var tg = u.hold, fp = [t.flag.x, t.flag.y];
+      if (!tg) { var bd = 1e9; s.bugs.forEach(function (b) { if (b.hp <= 0 || flies(b) || gone(b) || b.d < 0 || !seen(s, b, 0)) return; var dd = dist(b.pos, fp), R = M.facRush && b.chew ? RUSH_R : FAC_REACH; if (dd <= R && dd < bd) { bd = dd; tg = b; } }); }
+      if (!tg) { u.cd = 0; return; }
+      s.curT = t; hit(s, tg, st.dmg * (M.facRush && tg.chew ? M.facRush : 1), 'melee'); s.curT = null;
+      s.fx.push({ k: 'jab', x: tg.pos[0], y: tg.pos[1], fx: fp[0], fy: fp[1], t: 0.2, id: t.id });
+      rearm(u, st.rate, dt);
+    });
+    if (t.lvl < 2 || !st.drop || !t.flag || !t.rd.length) return;
+    t.drops = t.drops.filter(function (x) { return x.id != null ? s.towers.some(function (c) { return c.id === x.id && c.hp > 0; }) : x.end > s.waveTime; });
+    t.dropT += dt; if (t.dropT < st.drop - CD_EPS) return;
+    if (t.drops.length >= FAC_MAX || !s.bugs.some(function (b) { return b.hp > 0 && !flies(b) && !gone(b) && b.d >= 0 && dist(b.pos, [t.flag.x, t.flag.y]) <= FAC_ON; })) return;
+    var P = s.paths[t.rd[0][0]], d0 = t.rd[0][1];
+    if (st.mix) {   // Mixer: at the flag, then 1 square before it (Wide Spill: and the square before each)
+      var at = t.drops.some(function (x) { return x.at === 0; }) ? 1 : 0, dq0 = Math.max(0, d0 - at);
+      if (t.drops.some(function (x) { return x.at === at; })) return;
+      var spots = [dq0]; if (M.facWide) spots.push(Math.max(0, dq0 - 1));
+      spots.forEach(function (dq) {
+        var pp = posAt(P, dq), sq = Math.floor(pp[0]) + ',' + Math.floor(pp[1]);
+        if (t.mix === 'water') addPool(s, pp[0], pp[1], POOL_R, st.life, WATER_SLOW, 1);
+        else { var key = t.mix === 'oil' ? 'tmpOil' : 'tmpInk'; s[key] = s[key] || {}; s[key][sq] = Math.max(s[key][sq] || 0, st.life); }
+        s.fx.push({ k: 'spill', mix: t.mix, x: pp[0], y: pp[1], t: 0.5, id: t.id });
+      });
+      t.drops.push({ end: s.waveTime + st.life, at: at }); t.dropT = 0;
+    } else if (st.mini) {   // Candy Press: a mini Sugar Cube on the road square 1 before the flag (else the flag's own, else 2 before)
+      var cq = null; [1, 0, 2].some(function (back) { var pp = posAt(P, Math.max(0, d0 - back)), c = Math.floor(pp[0]), r = Math.floor(pp[1]); if (s.pathTiles[c + ',' + r] && !towerAt(s, c, r) && !(s.split && s.split[c + ',' + r]) && !(s.water && s.water[c + ',' + r])) { cq = [c, r]; return true; } return false; });
+      if (!cq) return;
+      var cube = { k: 'sugar', c: cq[0], r: cq[1], lvl: 0, cd: 0, spent: 0, id: s.nextId++, fresh: false, mods: s.mods, n: 0, mini: t.id };
+      cubeUp(s, cube); cube.hp = cube.max = st.mini; s.towers.push(cube); t.drops.push({ id: cube.id }); t.dropT = 0;
+      s.fx.push({ k: 'press', x: cq[0] + 0.5, y: cq[1] + 0.5, fx: towerPos(t)[0], fy: towerPos(t)[1], t: 0.4, id: t.id });
+    }
   }
   // One step of dt seconds. Returns nothing; the UI reads s (wave end: running goes false).
   function step(s, dt) {
@@ -975,7 +1087,7 @@
     if (!s.running) return;
     s.waveTime += dt;
     // v1.128.0 Sugar Cubes on the road, Candle flames, honey trails (worked out once a step)
-    s.cubes = []; s.candles = []; s.trails = []; s.fireLine = [];
+    s.cubes = []; s.candles = []; s.trails = []; s.fireLine = []; s.facs = s.towers.filter(function (t) { return t.k === 'factory' && t.flag && !(t.webT > 0); });   // v1.146.0 the Factories that hold this step
     s.towers.forEach(function (t) {
       if (t.k === 'sugar' && t.hp > 0) t.cube.forEach(function (q) { s.cubes.push([t, q[0], q[1]]); });
       else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); cs.by = t; s.candles.push([towerPos(t), cs.range, cs, t]); if (s.mods && s.mods.canLine && t.lvl >= 2 && t.fork === 'a') s.fireLine.push([towerPos(t), cs.range, cs]); }   // v1.144.0 Fire Line
@@ -1044,6 +1156,7 @@
           if (s.mods && s.mods.sugSlow) slowBy(b, s.mods.sugSlow, 1);
         }
       }
+      b.held = null; sp = facMove(s, b, B, sp, dt);   // v1.146.0 a Factory soldier holds it
       b.d += sp * dt;
       if (B.hop && b.stunT <= 0 && !b.tun && !(b.under > 0) && !(s.mods && s.mods.glueSlick && b.glueT > 0)) {   // (v1.144.0 Slick: no hop while glued)                          // Hopper: a jump, out of any glue (none in a tunnel)
         b.hopT -= dt;
@@ -1091,10 +1204,10 @@
         var hot = 0; for (var cj = 0; cj < s.clouds.length; cj++) { var c2 = s.clouds[cj]; if ((!flies(b) || c2.air) && dist(b.pos, [c2.x, c2.y]) <= c2.r) { if (c2.dps > 0) b.snzIn = 1; if (c2.slow) slowBy(b, c2.slow, 0.2); if (c2.dps > 0 && !hot) { hot = 1; var stuck = b.glueT > 0; dot(b, (c2.dps + (stuck ? COMBO.gluePep : 0) + (c2.dps > 0 && s.ring[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])] ? ENVX.ringPep : 0)) * dt, c2.by); b.peppered = true; if (stuck) mark(s, b, '+' + COMBO.gluePep); } } }
       });
     } else s.bugs.forEach(function (b) { b.peppered = false; });
-    // healers (not inside a pepper cloud, and they mend no bug inside one)
+    // healers (not inside a pepper cloud, and they mend no bug inside one; v1.146.0 a held bug is not healed, and a held healer heals no one)
     s.bugs.forEach(function (h) {
-      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered || gone(h)) return;
-      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && !gone(o) && dist(o.pos, h.pos) <= (H.healR || 1.2)) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
+      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered || gone(h) || h.held) return;
+      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && !gone(o) && !o.held && dist(o.pos, h.pos) <= (H.healR || 1.2)) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
     });
     // towers (in the dark: this step's lights, worked out once)
     s.lampsNow = null; s.glowsNow = glows(s);
@@ -1125,6 +1238,7 @@
       if (t.webT > 0) t.webT -= dt;
       if (t.k === 'mirror' && s.mods && s.mods.mirSun) sunGlass(s, t, dt);   // v1.144.0 Sun Glass
       if (t.k === 'honey' && s.mods && s.mods.honGuard) beeGuard(s, t, dt);   // v1.144.0 Bee Guard
+      if (t.k === 'factory') { facTick(s, t, dt); return; }
       if (t.k === 'mirror' || t.k === 'sugar' || t.k === 'candle' || t.k === 'honey') return;   // a Mirror only bounces Lamp sparks (v1.128.0: a cube, a candle, a pot: no shot)
       t.cd -= dt;
       if (t.k === 'flytrap' && t.ate && s.mods && s.mods.ftSpit) { if (t.cd > CD_EPS) spit(s, t, dt); else t.ate = 0; }   // v1.144.0 Spit while it digests
@@ -1468,6 +1582,7 @@
     worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
     STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
+    flagSquares: flagSquares, canFlag: canFlag, moveFlag: moveFlag, setMix: setMix, MIXES: MIXES, FAC_BOSS: FAC_BOSS, FAC_REACH: FAC_REACH, FAC_GAP: FAC_GAP, FAC_MAX: FAC_MAX, RUSH_R: RUSH_R,
     pickSide: pickSide, aimOk: aimOk, canMove: canMove, moveTower: moveTower, lightR: lightR, baseCost: baseCost, placeX: placeX, respec: respec, respecBranch: respecBranch, branchSpent: branchSpent, owned: owned, kitOf: kitOf, bansOf: bansOf, keepBanned: keepBanned, BANS: DATA.BANS, costOf: costOf, inKit: inKit, waveGold: waveGold,
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,

@@ -29,7 +29,7 @@ test('trees v2: 5 rows a tower (Sugar Cube, Honey Pot 4), Common 10, six 3-pick 
   assert.deepEqual(three, ['common:4', 'pin:4', 'ink:4', 'glue:4', 'lamp:4', 'stamp:4']);
   assert.deepEqual(BP.ROW_COSTS.tower, [10, 20, 30, 50, 80]); assert.deepEqual(BP.ROW_COSTS.common, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
   const full = {}; BP.BRANCHES.forEach((br) => BP.TREE[br].rows.forEach((r, i) => { full[BP.treeKey(br, i)] = 'a'; }));
-  assert.equal(BP.treeSpent(full), 4190);
+  assert.equal(BP.treeSpent(full), 4380);   // v1.146.0 + the Factory's 5 rows (190)
   assert.equal(BP.branchSpent(full, 'common'), 550); assert.equal(BP.branchSpent(full, 'pin'), 190); assert.equal(BP.branchSpent(full, 'sugar'), 110);
   const ids = Object.keys(where); assert.equal(new Set(ids).size, ids.length, 'box ids are unique');
   for (const br of BP.BRANCHES) BP.TREE[br].rows.slice(3).flat().forEach((b) => { if (b.fork) assert.ok(BP.FORKS[br][b.fork], br + ' ' + b.id); });

@@ -34,7 +34,7 @@
     tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
     mirror: ['catches further, range 2.5', 'Twin Mirror or Lens'], trap: ['snaps for 50', 'resets in 2.5 s'],
     torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
-    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], sniper: ['hit 15', 'Pierce Shot or Marker'], sugar: ['health 35, refilled', 'Rock Candy or Sour Cube'], candle: ['flame 1.25', 'Big Flame or Wax Drip'], honey: ['30 a wave, holds 140', 'Bee Hive or Bee Keeper'], flytrap: ['digests 3 s', 'Twin Head or Iron Jaw'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
+    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], sniper: ['hit 15', 'Pierce Shot or Marker'], sugar: ['health 35, refilled', 'Rock Candy or Sour Cube'], candle: ['flame 1.25', 'Big Flame or Wax Drip'], honey: ['30 a wave, holds 140', 'Bee Hive or Bee Keeper'], flytrap: ['digests 3 s', 'Twin Head or Iron Jaw'], factory: ['3 soldiers, health 10', 'Mixer or Candy Press'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
 
   // ---- layout: the tile size fits the board in the screen (at least 40 px a square on 7 x 11, 33 on the
   // Garden's 9 x 13, the design's option A)
@@ -62,6 +62,7 @@
     if (k === 'candle') return a ? 'Flame ' + st.range + ': lit shots burn ' + st.burn + ' a second for ' + st.burnT + ' s.' : 'Flame ' + st.range + ': burning bugs walk ' + pc(st.wax) + ' slower.';
     if (k === 'honey') return a ? 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all.' : 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all; towers within ' + st.keeperR + ' pay ' + pc(st.keeper) + ' less for upgrades.';
     if (k === 'flytrap') return a ? 'Eats ' + st.eat + ' bugs at once, digests ' + st.rate + ' s.' : 'Bites bosses, Elites and Leaders for ' + st.bite + '.';
+    if (k === 'factory') return a ? 'Every ' + st.drop + ' s a mix on the road at the flag for ' + st.life + ' s (2 at most): Water slows and wets, Ink, or Oil.' : 'Every ' + st.drop + ' s a mini Sugar Cube (' + st.mini + ' bites) 1 square before the flag (2 at most). Bugs chew it first.';   // v1.146.0
     if (k === 'sniper') return a ? 'Hit ' + st.dmg + ' to every bug on its line, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The bug takes +' + pc(st.markX) + ' from every tower for ' + UI.num(st.markS + ((t.mods && t.mods.snMarkL) || 0)) + ' s.';
     if (k === 'sling') return a ? 'Hit ' + st.dmg + ' to every flyer within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s. The flyer falls in a net for ' + UI.num(st.net + ((t.mods && t.mods.slNet) || 0)) + ' s (bosses half): it walks, so ground towers hit it.';
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
@@ -83,6 +84,7 @@
     sling: 'Anti-air: hits flyers first, and flyers near them. Weak on the ground.',
     sugar: 'On the road: ground bugs stop to chew it (health 20). No damage.', candle: 'No shot: Pin, Tack and Ink shots through its flame set bugs burning.',
     honey: 'Gold: 20 at each wave held, until it has paid back its cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
+    factory: 'Toy soldiers on the road: each holds a ground bug and hits it. Bugs hit back.',   // v1.146.0
     sniper: 'The whole map: one bug every 6 s, hit 10, flyers too. One a map, Garage and Roof only.'
   };
   var menuEl = UI.menuEl, menuKey = '';
@@ -145,6 +147,7 @@
     if (t.k === 'sugar') return UI.num(Math.max(0, t.hp)) + ' / ' + st.hp + ' {heart} \u00b7 {crown} chew x' + st.bossChew;   // v1.128.0
     if (t.k === 'honey') return st.pay + ' {reward} a wave \u00b7 ' + Math.max(0, st.hold - (t.paid || 0)) + ' {coin} left';
     if (t.k === 'candle') return st.range + ' {ring} \u00b7 ' + st.burn + '/s {flame}, ' + st.burnT + ' s';
+    if (t.k === 'factory') { var up = (t.men || []).filter(function (u) { return u.hp > 0; }).length; return up + ' / ' + st.men + ' soldiers \u00b7 ' + st.manHp + ' {heart} \u00b7 ' + st.dmg + ' {fist} a second \u00b7 back in ' + st.respawn + ' s'; }   // v1.146.0
     if (t.k === 'flytrap') return st.range + ' {ring} \u00b7 eats ' + st.eat + ' {bug} \u00b7 digests ' + st.rate + ' s';
     if (st.kind === 'glue') a.push('{snail} ' + pc(st.slow)); else if (st.dmg && st.kind !== 'mirror') a.push(st.dmg + ' {fist}'); else a.push('no {fist}');
     if (st.kind !== 'mirror') a.push('every ' + st.rate + ' s {clock}');
@@ -223,10 +226,10 @@
         return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
           ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '." data-long="' + esc(Fk.name + ': ' + forkSay(t, sd)) + '"><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + ic(c + ' {coin}') + '</span></span><b>' + Fk.name + '</b>' +
           '<small class="sls">' + lines(W.upLine(t.k, 2, sd)) + '</small>' + '<span class="vs">vs ' + Fk.vs + '</span></button>';   // v1.135.0 the change, one a line (also at 320)
-      }).join('') + '</div>' + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
+      }).join('') + '</div>' + flagRow(t) + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
-      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + moveRow(t) +
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + mixRow(t) + flagRow(t) + moveRow(t) +
         ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + esc(say(W.upLine(t.k, t.lvl + 1))) + '">' + up.name + '<small>' + ic(uc + ' {coin} \u00b7 ' + W.upLine(t.k, t.lvl + 1)) + '</small></button>'
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
@@ -238,9 +241,22 @@
     });
     menuEl.querySelectorAll('.aimb').forEach(function (b) { b.onclick = function () { BP.setAim(t, b.dataset.aim); tell(T.name + ' shoots ' + AIM_WORD[b.dataset.aim] + ' first.'); saveRun(); refresh(); }; });
     if ($('up')) $('up').onclick = function () { if (BP.upgrade(UI.s, t)) { spent(t); tell(T.ups[t.lvl - 1].name + '. Next: the final upgrade, pick A or B.'); saveRun(); refresh(); } };
+    menuEl.querySelectorAll('.mixb').forEach(function (b) { b.onclick = function () { BP.setMix(t, b.dataset.mix); tell('Mixer: ' + MIX_WORD[b.dataset.mix] + '.'); saveRun(); refresh(); }; });   // v1.146.0
+    if ($('flagt')) $('flagt').onclick = function () { UI.flagT = t; UI.sel = null; refresh(); var m = 'Tap a blue road square in the ring to move the flag there.'; toast(m); tell(m); };
     if ($('movet')) $('movet').onclick = function () { UI.moveT = t; UI.sel = null; refresh(); var m = 'Tap a free square to move the ' + T.name + ' there (free, once a run).'; toast(m); tell(m); };
     $('sell').onclick = function () { var v = BP.sell(UI.s, t); UI.sel = null; tell('Sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
     if ($('libt')) $('libt').onclick = function () { UI.pause(); BugPathLib.open({ tower: t.k }); };
+  }
+  // v1.146.0 the Factory: Move flag (any time), and on a Mixer the Mix chip (the 'Shoot first' row's look)
+  var MIX_WORD = { water: 'Water, 30% slower and Wet (Storm Rod and Lamp x2)', ink: 'Ink, Inked 2 s (Stamp x1.5 on shells)', oil: 'Oil, Oiled 3 s (Torch x2)' };
+  var MIX_COL = { water: '#2e7fc4', ink: '#1f2d5a', oil: '#6b4a1a' };
+  function flagRow(t) { return t.k === 'factory' ? '<button class="btn tm-move" id="flagt" type="button" data-f="flag" aria-label="Move flag: tap a road square in the ring next">Move flag<small>' + (t.flag ? 'a road square in the ring' : 'no road in its ring') + '</small></button>' : ''; }
+  function mixRow(t) {
+    if (t.k !== 'factory' || t.lvl < 2 || t.fork !== 'a') return '';
+    var on = t.mix || 'water';
+    return '<p class="aimh">Mix</p><div class="aimrow" role="group" aria-label="Mix">' + BP.MIXES.map(function (m) {
+      return '<button class="btn aimb mixb" type="button" data-f="mix-' + m + '" data-mix="' + m + '" aria-pressed="' + (on === m) + '" aria-label="' + esc(MIX_WORD[m]) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="' + MIX_COL[m] + '"/></svg>' + m.charAt(0).toUpperCase() + m.slice(1) + '</button>';
+    }).join('') + '</div>';
   }
   // v1.144.0 Free Move: a Move button while it is unused this run
   function moveRow(t) { return BP.canMove(UI.s, t) ? '<button class="btn tm-move" id="movet" type="button" data-f="move" aria-label="Move this tower to a free square, free, once a run">Move<small>free, once a run</small></button>' : ''; }

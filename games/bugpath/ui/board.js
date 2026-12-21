@@ -151,6 +151,13 @@
       [-1, 1].forEach(function (sd) { g.beginPath(); g.ellipse(sd * z * 0.14, -z * 0.12, z * 0.16, z * 0.24, sd * 0.5, 0, 7); g.fill(); g.stroke(); });
       g.fillStyle = '#c0261f'; g.beginPath(); g.ellipse(0, -z * 0.1, z * 0.06, z * 0.16, 0, 0, 7); g.fill();
       g.strokeStyle = '#fff'; g.lineWidth = 1; for (var tt = -2; tt <= 2; tt++) { g.beginPath(); g.moveTo(-z * 0.04, -z * 0.12 + tt * z * 0.06); g.lineTo(-z * 0.1, -z * 0.12 + tt * z * 0.06); g.moveTo(z * 0.04, -z * 0.12 + tt * z * 0.06); g.lineTo(z * 0.1, -z * 0.12 + tt * z * 0.06); g.stroke(); }
+    } else if (k === 'factory') { // v1.146.0 a toy factory: a red brick hall, a saw-tooth roof, a chimney, a blue door, a flag
+      g.fillStyle = '#b5482f'; g.fillRect(-z * 0.32, -z * 0.06, z * 0.64, z * 0.42); g.strokeRect(-z * 0.32, -z * 0.06, z * 0.64, z * 0.42);
+      g.fillStyle = '#d9d2c3'; g.beginPath(); g.moveTo(-z * 0.32, -z * 0.06); g.lineTo(-z * 0.32, -z * 0.2); g.lineTo(-z * 0.1, -z * 0.06); g.lineTo(-z * 0.1, -z * 0.2); g.lineTo(z * 0.12, -z * 0.06); g.lineTo(z * 0.12, -z * 0.2); g.lineTo(z * 0.32, -z * 0.06); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#6b6b66'; g.fillRect(z * 0.16, -z * 0.4, z * 0.1, z * 0.26); g.strokeRect(z * 0.16, -z * 0.4, z * 0.1, z * 0.26);
+      g.fillStyle = '#2a5ea8'; g.fillRect(-z * 0.08, z * 0.12, z * 0.16, z * 0.24);
+      g.strokeStyle = C.fg; g.beginPath(); g.moveTo(-z * 0.26, -z * 0.2); g.lineTo(-z * 0.26, -z * 0.44); g.stroke();
+      g.fillStyle = '#c0261f'; g.beginPath(); g.moveTo(-z * 0.26, -z * 0.44); g.lineTo(-z * 0.06, -z * 0.38); g.lineTo(-z * 0.26, -z * 0.32); g.closePath(); g.fill();
     } else if (k === 'sniper') { // v1.124.0 a pea shooter on a tripod: a brass tube, a red sight
       g.beginPath(); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.26, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(z * 0.22, z * 0.4); g.moveTo(-z * 0.02, z * 0.06); g.lineTo(-z * 0.02, z * 0.4); g.stroke();
       g.save(); g.rotate(-0.35); g.fillStyle = '#b8862b'; g.fillRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15); g.strokeRect(-z * 0.3, -z * 0.1, z * 0.66, z * 0.15);
@@ -952,6 +959,43 @@
   }
   UI.drawPlace = drawPlace;
   function clampIn(v, n) { return Math.max(0.5, Math.min(n - 0.5, v)); }
+  // v1.146.0 the Factory: Move flag shows the road squares in its ring (blue); each flag (a pole, a red pennant) has
+  // its soldiers by it: a held bug's soldier stands at the bug, free ones in a row at the flag. A soldier: a blue coat,
+  // a tan face, a spear, a health bar when hurt; a Brace knock-down lies flat.
+  function soldier(g, x, y, z, u, ph) {
+    g.save(); g.translate(x, y); if (u.dn > 0) g.rotate(Math.PI / 2);
+    g.strokeStyle = C.fg; g.lineWidth = 1;
+    g.fillStyle = '#2a5ea8'; g.fillRect(-z * 0.1, -z * 0.06, z * 0.2, z * 0.24); g.strokeRect(-z * 0.1, -z * 0.06, z * 0.2, z * 0.24);
+    g.fillStyle = '#e9c9a0'; g.beginPath(); g.arc(0, -z * 0.14, z * 0.08, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#c0261f'; g.fillRect(-z * 0.09, -z * 0.27, z * 0.18, z * 0.07);
+    g.strokeStyle = '#6b4a1a'; g.lineWidth = Math.max(1.2, z * 0.04); g.beginPath(); g.moveTo(z * 0.16, z * 0.18); g.lineTo(z * 0.16 + ph * z * 0.06, -z * 0.3); g.stroke();
+    g.restore();
+  }
+  UI.drawSoldier = soldier;
+  function squads(rm) {
+    var z = UI.tile; UI.soldiersDrawn = 0; UI.flagsDrawn = 0; UI.flagMarks = 0;
+    if (UI.flagT && UI.s.towers.indexOf(UI.flagT) >= 0) {
+      BP.flagSquares(UI.s, UI.flagT).forEach(function (q) { UI.flagMarks++; UI.ctx.fillStyle = 'rgba(46,127,196,.32)'; UI.ctx.fillRect(P(q[0]) + 2, P(q[1]) + 2, z - 4, z - 4); UI.ctx.strokeStyle = '#2e7fc4'; UI.ctx.lineWidth = 2; UI.ctx.strokeRect(P(q[0]) + 2, P(q[1]) + 2, z - 4, z - 4); });
+      var fp0 = BP.towerPos(UI.flagT); ring(fp0[0] - 0.5, fp0[1] - 0.5, BP.stats(UI.flagT).range);
+    }
+    UI.s.towers.forEach(function (t) {
+      if (t.k !== 'factory' || !t.flag) return;
+      var fx = P(t.flag.x), fy = P(t.flag.y); UI.flagsDrawn++;
+      if (UI.sel && UI.sel.tower === t) { var tp = BP.towerPos(t); UI.ctx.strokeStyle = 'rgba(42,94,168,.6)'; UI.ctx.lineWidth = 1.5; UI.ctx.setLineDash([4, 4]); UI.ctx.beginPath(); UI.ctx.moveTo(P(tp[0]), P(tp[1])); UI.ctx.lineTo(fx, fy); UI.ctx.stroke(); UI.ctx.setLineDash([]); }
+      UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 2; UI.ctx.beginPath(); UI.ctx.moveTo(fx + z * 0.28, fy + z * 0.3); UI.ctx.lineTo(fx + z * 0.28, fy - z * 0.34); UI.ctx.stroke();
+      var wv = rm ? 0 : Math.sin(UI.T * 5 + t.id) * z * 0.03;
+      UI.ctx.fillStyle = '#c0261f'; UI.ctx.beginPath(); UI.ctx.moveTo(fx + z * 0.28, fy - z * 0.34); UI.ctx.lineTo(fx + z * 0.52, fy - z * 0.26 + wv); UI.ctx.lineTo(fx + z * 0.28, fy - z * 0.16); UI.ctx.closePath(); UI.ctx.fill();
+      var free = (t.men || []).filter(function (u) { return u.hp > 0 && !(u.hold && u.hold.hp > 0 && UI.s.bugs.indexOf(u.hold) >= 0); }), i = 0;
+      (t.men || []).forEach(function (u) {
+        if (u.hp <= 0) return;
+        var held = u.hold && u.hold.hp > 0 && UI.s.bugs.indexOf(u.hold) >= 0, x, y;
+        if (held) { x = P(u.hold.pos[0]) + z * 0.2; y = P(u.hold.pos[1]) - z * 0.08; }
+        else { var n = free.length, j = i++; x = fx + (j - (n - 1) / 2) * z * 0.34; y = fy + z * 0.06; }
+        soldier(UI.ctx, x, y, z * 1.45, u, rm ? 0 : held ? Math.sin(UI.T * 12 + u.cd * 3) : 0); UI.soldiersDrawn++;
+        var mx = BP.stats(t).manHp; if (u.hp < mx) { UI.ctx.fillStyle = C.line; UI.ctx.fillRect(x - z * 0.12, y + z * 0.21, z * 0.24, 3); UI.ctx.fillStyle = '#2f6a30'; UI.ctx.fillRect(x - z * 0.12, y + z * 0.21, z * 0.24 * clamp(u.hp / mx), 3); }
+      });
+    });
+  }
   function draw() {
     if (!UI.s) return;
     harvest();
@@ -1000,13 +1044,18 @@
       for (var wx = -0.22; wx <= 0.221; wx += 0.02) { var yy = my + Math.sin((wx + 0.22) / 0.44 * TAU) * UI.tile * 0.06; if (wx === -0.22) UI.ctx.moveTo(mx + wx * UI.tile, yy); else UI.ctx.lineTo(mx + wx * UI.tile, yy); }
       UI.ctx.stroke();
     }
-    var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0;
+    var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0; UI.miniDrawn = 0; UI.timersDrawn = 0;
     UI.s.towers.forEach(function (t) {
       var on = UI.sel && UI.sel.tower === t, o = UI.towersSeen[t.id], age = o ? UI.T - o.born : 9;
       var tp = BP.towerPos(t), half = t.q != null, cx = P(tp[0]), cy = P(tp[1]), bz = half ? UI.tile / 2 : UI.tile;
       var sc = rm || age >= 0.4 ? 1 : back(clamp(age / 0.4));
       UI.ctx.save();
       if (sc !== 1) { UI.ctx.translate(cx, cy); UI.ctx.scale(sc, sc); UI.ctx.translate(-cx, -cy); }
+      if (t.mini) {   // v1.146.0 a Candy Press mini cube: a small cube on the road, its bites left in a bar
+        UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; drawTower(UI.ctx, 'sugar', cx, cy, bz * 0.5, 0);
+        UI.ctx.fillStyle = C.line; UI.ctx.fillRect(cx - bz * 0.2, cy + bz * 0.2, bz * 0.4, 3); UI.ctx.fillStyle = '#d98a1c'; UI.ctx.fillRect(cx - bz * 0.2, cy + bz * 0.2, bz * 0.4 * Math.max(0, t.hp / (t.max || 1)), 3);
+        UI.miniDrawn = (UI.miniDrawn || 0) + 1; UI.ctx.restore(); return;
+      }
       UI.ctx.fillStyle = C.card; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = on ? 3 : 1;
       var bx = cx - bz / 2, by = cy - bz / 2, pad = half ? 1.5 : 3;
       if (!half && BP.baseAt(UI.s, t.c, t.r)) pad = 6;   // on a base: the box sits a little smaller, so the base shows round it
@@ -1030,12 +1079,22 @@
         UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.22, 0, TAU); UI.ctx.stroke();
         UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.47, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, t.webT / BP.WEB_T)); UI.ctx.stroke();
       }
+      if (t.k === 'factory' && t.men) {          // v1.146.0 'back in': a blue ring that fills while a soldier is down, its seconds
+        var dn = t.men.filter(function (u) { return u.hp <= 0; });
+        if (dn.length) {
+          var rsp = BP.stats(t).respawn, nx = Math.min.apply(null, dn.map(function (u) { return u.rt; })); UI.timersDrawn++;
+          UI.ctx.strokeStyle = '#2a5ea8'; UI.ctx.lineWidth = 3; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.46, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - nx / rsp)); UI.ctx.stroke();
+          UI.ctx.fillStyle = '#2a5ea8'; UI.ctx.beginPath(); UI.ctx.arc(cx + bz * 0.3, cy - bz * 0.3, bz * 0.17, 0, TAU); UI.ctx.fill();
+          UI.ctx.fillStyle = '#fff'; UI.ctx.font = '700 ' + Math.round(bz * 0.2) + 'px ' + C.font; UI.ctx.textAlign = 'center'; UI.ctx.textBaseline = 'middle'; UI.ctx.fillText(Math.ceil(nx) + 's', cx + bz * 0.3, cy - bz * 0.3);
+        }
+      }
       if (t.k === 'sniper') {                    // v1.124.0 its reload: a red ring that fills over the gap
         var rs = BP.runStats(UI.s, t), fillR = clamp(1 - Math.max(0, t.cd) / rs.rate);
         UI.ctx.strokeStyle = '#c0261f'; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.46, -Math.PI / 2, -Math.PI / 2 + TAU * fillR); UI.ctx.stroke();
       }
       UI.ctx.restore();
     });
+    squads(rm);   // v1.146.0 the Factory's flags and soldiers
     // v1.124.0 the Sniper's aim between shots (during a wave): a dashed red line to its next target and a cross on it
     UI.aimDrawn = 0;
     if (UI.s.running) UI.s.towers.forEach(function (t) {

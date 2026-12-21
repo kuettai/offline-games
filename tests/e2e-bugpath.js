@@ -530,7 +530,7 @@ async function pickPort() {
       check(await pk.isEnabled('.mapb[data-map="11"]') && await pk.isDisabled('.mapb[data-map="12"]'), `${W}: 15 Garden stars: the Kitchen opens (Counter open)`);
       await stage(pk, 11, true);
       const kit0 = await pk.evaluate(() => ({ mode: BugPath.ui.mode, n: document.querySelectorAll('.kitb').length, on: document.querySelectorAll('.kitb[aria-pressed="true"]').length }));
-      check(kit0.mode === 'kit' && kit0.n === 11 && kit0.on === 6, `${W}: 11 towers owned (v1.123.0: + the Slingshot; v1.128.0: + the Flytrap, the Sugar Cube): the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
+      check(kit0.mode === 'kit' && kit0.n === 12 && kit0.on === 6, `${W}: 12 towers owned (v1.123.0: + the Slingshot; v1.128.0: + the Flytrap, the Sugar Cube; v1.146.0: + the Factory): the loadout pick shows, 6 picked (${kit0.n}, ${kit0.on})`);
       await pk.click('.kitb[data-k="stamp"]');
       check(await pk.evaluate(() => document.querySelectorAll('.kitb[aria-pressed="true"]').length) === 6, `${W}: a 7th pick is refused (still 6)`);
       // v1.101.0: the Tack and the Pepper Shaker must come: first, pinned, and a tap does not take them off
@@ -903,7 +903,7 @@ async function pickPort() {
       await pr.waitForSelector('#board', { state: 'attached' });
       await pr.click('#libb');
       const all = await pr.evaluate(() => ({ locks: document.querySelectorAll('#lib .ti.lock').length, tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent) }));
-      check(all.locks === 0 && all.tabs[0] === 'Towers 20' && all.tabs[1] === 'Bugs 28' && all.tabs[4] === 'Bases 5', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
+      check(all.locks === 0 && all.tabs[0] === 'Towers 21' && all.tabs[1] === 'Bugs 28' && all.tabs[4] === 'Bases 5', `every world open: no '?' tiles (${all.tabs.join(' / ')})`);
       await pr.click('#lib button.ti[data-k="mirror"]');
       await pr.waitForTimeout(400);
       const rm = await pr.evaluate(() => ({ anim: BugPathLib.animating, f: BugPathLib.frames, loop: document.querySelector('#lib .loop').textContent }));
@@ -1464,7 +1464,7 @@ async function pickPort() {
       // a 3-star win on Pond Edge (best 1 star): 2 NEW stars, Win +28, +2 new stars +13, Crumbs +41
       await stage(pv, 8, true);
       const kt = await pv.evaluate(() => ({ m: BugPath.ui.mode, ks: [...document.querySelectorAll('.kitb')].map((b) => b.dataset.k).join() }));
-      check(kt.m === 'kit' && kt.ks === 'sprinkler,pin,ink,glue,lamp,stamp,sling,flytrap,tack,pepper,sugar', `${W}: the loadout (Kitchen open too): the Slingshot after the Desk towers, pick 6 (${kt.m}: ${kt.ks})`);
+      check(kt.m === 'kit' && kt.ks === 'sprinkler,pin,ink,glue,lamp,stamp,sling,flytrap,factory,tack,pepper,sugar', `${W}: the loadout (Kitchen open too): the Slingshot after the Desk towers, pick 6 (${kt.m}: ${kt.ks})`);
       await pv.screenshot({ path: SH('garden-kit') });
       if (kt.m === 'kit') await pv.click('#go');
       await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = s.waves - 1; BugPath.ui.start(); s.queue = []; s.bugs = []; s.lives = 20; BugPath.ui.step(2); });
@@ -1575,6 +1575,81 @@ async function pickPort() {
       check(aim === 1, `${W}: in a wave the Sniper's aim line and cross show (${aim})`);
       await pw.screenshot({ path: SH('sniper-aim') });
       await cw.close();
+    }
+
+    // ---- v1.146.0 the Factory (design bug-path-2/factory): the card, soldiers and flag, Move flag, hold, a fall and its
+    // timer, the forks (Mixer's Mix chip, Candy Press mini cubes), the Library card (390 + 320, light) ----
+    for (const W of [390, 320]) {
+      const SH = (n) => path.join(SHOTS, `${n}-${W}.png`);
+      const { context: cf, page: pf } = await newPage(W);
+      await pf.goto(GAME); await pf.waitForSelector('#board', { state: 'attached' });
+      const UIq = (f, a) => pf.evaluate(f, a);
+      await UIq(() => { const best = {}; for (let m = 1; m <= 5; m++) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1, kit: ['sprinkler', 'factory', 'pin', 'ink', 'lamp', 'sling'] })); });
+      await pf.reload(); await pf.waitForSelector('#board', { state: 'attached' });
+      check(await UIq(() => BugPath.owned(BugPath.ui.save).includes('factory')), `${W}: the Garden open: the Factory is owned`);
+      await stage(pf, 6); await UIq(() => { BugPath.ui.s.gold = 9999; BugPath.ui.step(0); });
+      check(await UIq(() => BugPath.ui.s.kit.includes('factory')), `${W}: the Factory in the loadout`);
+      // two squares whose Factory would have a flag with at least 2 road squares in its ring, far apart
+      const sqs = await UIq(() => { const s = BugPath.ui.s, L = []; for (let r = 2; r < s.rows; r++) for (let c = 0; c < s.cols; c++) { if (!BugPath.canBuild(s, c, r, null, 'factory') || s.water[c + ',' + r]) continue; const t = { k: 'factory', c, r, lvl: 0, mods: s.mods }; if (BugPath.flagSquares(s, t).length >= 3 && !L.some((q) => Math.abs(q[0] - c) + Math.abs(q[1] - r) < 4)) L.push([c, r]); } return L.slice(0, 2); });
+      await tap(pf, sqs[0][0], sqs[0][1]); await pf.click('.tm-rb[data-k="factory"]');
+      check((await pf.textContent('.tm-cap')).includes('Factory'), `${W}: the build ring caption names the Factory`);
+      await pf.click('.tm-rb[data-k="factory"]'); await tap(pf, sqs[0][0], sqs[0][1]);
+      const card = await UIq(() => ({ t: document.getElementById('tmenu').textContent, flag: !!document.getElementById('flagt'), drawn: [window.BugPathUI.flagsDrawn, window.BugPathUI.soldiersDrawn], box: document.querySelector('.tm-pop').getBoundingClientRect().right <= innerWidth + 0.5 }));
+      check(card.t.includes('Factory') && card.flag && card.box, `${W}: the Factory card: its name, Move flag, inside the screen`);
+      check(card.drawn[0] === 1 && card.drawn[1] === 2, `${W}: a flag and 2 soldiers drawn (${card.drawn})`);
+      await pf.screenshot({ path: SH('factory-card') });
+      // Move flag: the road squares in its ring are marked; a tap moves the flag there
+      await pf.click('#flagt'); await UIq(() => BugPath.ui.step(0));
+      const fm = await UIq(() => { const t = BugPath.ui.s.towers.find((x) => x.k === 'factory'); const sq = BugPath.flagSquares(BugPath.ui.s, t); return { marks: window.BugPathUI.flagMarks, n: sq.length, to: sq.find((q) => q[0] !== t.flag.c || q[1] !== t.flag.r) }; });
+      check(fm.marks === fm.n && fm.n >= 2, `${W}: Move flag marks the ${fm.n} road squares in the ring (${fm.marks})`);
+      await pf.screenshot({ path: SH('factory-flag') });
+      await tap(pf, fm.to[0], fm.to[1]);
+      check(await UIq((q) => { const t = BugPath.ui.s.towers.find((x) => x.k === 'factory'); return t.flag.c === q[0] && t.flag.r === q[1] && !window.BugPathUI.flagT; }, fm.to), `${W}: the flag moved to the tapped square`);
+      // hold: a tough Ant walks to the flag and stops; a soldier stands at it
+      await UIq(() => { const U = BugPath.ui, s = U.s; U.start(); s.queue = []; s.bugs = []; const t = s.towers.find((x) => x.k === 'factory'), rd = t.rd[0];
+        const b = { id: s.nextId++, t: 'ant', hp: 500, max: 500, d: Math.max(0, rd[1] - 1), path: rd[0], slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; b.pos = BugPath.posAt(s.paths[rd[0]], b.d); s.bugs.push(b); U.step(30); });
+      const hold = await UIq(() => { const s = BugPath.ui.s, t = s.towers.find((x) => x.k === 'factory'); return { held: t.men.some((u) => u.hold === s.bugs[0]), hit: s.bugs[0].hp < 500, drawn: window.BugPathUI.soldiersDrawn }; });
+      check(hold.held && hold.hit && hold.drawn === 2, `${W}: a held Ant stops at the flag and takes hits; 2 soldiers drawn (${JSON.stringify(hold)})`);
+      await pf.screenshot({ path: SH('factory-hold') });
+      // a fall: a boss beats one soldier; the 'back in' timer shows on the Factory, 1 soldier drawn
+      await UIq(() => { const U = BugPath.ui, s = U.s, t = s.towers.find((x) => x.k === 'factory'); s.bugs[0].t = 'queen'; s.bugs[0].hp = s.bugs[0].max = 1e6; let n = 0; while (!t.men.some((u) => u.hp <= 0) && n++ < 200) U.step(1); U.step(2); });
+      const fall = await UIq(() => { const t = BugPath.ui.s.towers.find((x) => x.k === 'factory'); return { down: t.men.filter((u) => u.hp <= 0).length, timer: window.BugPathUI.timersDrawn, drawn: window.BugPathUI.soldiersDrawn, rt: Math.max(...t.men.map((u) => u.rt)) }; });
+      check(fall.down >= 1 && fall.timer === 1 && fall.drawn === 2 - fall.down && fall.rt > 0 && fall.rt <= 8, `${W}: a soldier falls: the back-in timer shows (${JSON.stringify(fall)})`);
+      await pf.screenshot({ path: SH('factory-timer') });
+      await UIq(() => { const s = BugPath.ui.s, t = s.towers.find((x) => x.k === 'factory'); s.bugs = []; t.men.forEach((u) => { if (u.hp <= 0) u.rt = 0.04; }); BugPath.ui.step(3); });
+      check(await UIq(() => BugPath.ui.s.towers.find((x) => x.k === 'factory').men.every((u) => u.hp > 0)), `${W}: the soldier is back after his timer`);
+      // forks: Drill Yard (3 soldiers), then Mixer: the Mix chip row; Ink picked
+      await UIq(() => { BugPath.ui.s.running = false; BugPath.ui.s.over = false; BugPath.ui.step(0); });
+      await tap(pf, sqs[0][0], sqs[0][1]); await pf.click('#up'); await UIq(() => BugPath.ui.step(0));
+      check(await UIq(() => BugPath.ui.s.towers.find((x) => x.k === 'factory').men.length === 3), `${W}: Drill Yard: 3 soldiers`);
+      if (!(await pf.$('#fork-a'))) await tap(pf, sqs[0][0], sqs[0][1]);
+      const fk = await UIq(() => [...document.querySelectorAll('.fcard > b')].map((b) => b.textContent).join());
+      check(fk === 'Mixer,Candy Press', `${W}: the fork pick: Mixer or Candy Press (${fk})`);
+      await pf.screenshot({ path: SH('factory-fork') });
+      await pf.click('#fork-a'); if (!(await pf.$('.mixb'))) await tap(pf, sqs[0][0], sqs[0][1]);
+      const mx = await UIq(() => [...document.querySelectorAll('.mixb')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')).join());
+      check(mx === 'Water:true,Ink:false,Oil:false', `${W}: the Mix chips, Water on (${mx})`);
+      await pf.click('.mixb[data-mix="ink"]');
+      check(await UIq(() => BugPath.ui.s.towers.find((x) => x.k === 'factory').mix === 'ink') && await pf.getAttribute('.mixb[data-mix="ink"]', 'aria-pressed') === 'true', `${W}: Ink picked`);
+      await pf.screenshot({ path: SH('factory-mixer') });
+      await pf.keyboard.press('Escape');
+      // Candy Press on a 2nd Factory: a mini cube on the road in a wave; a tap on it only says what it is
+      await build(pf, sqs[1][0], sqs[1][1], 'factory', true); await pf.click('#up'); if (!(await pf.$('#fork-b'))) await tap(pf, sqs[1][0], sqs[1][1]); await pf.click('#fork-b'); await pf.keyboard.press('Escape');
+      await UIq(() => { const U = BugPath.ui, s = U.s; U.start(); s.queue = []; s.bugs = []; const t = s.towers.filter((x) => x.k === 'factory')[1], rd = t.rd[0];
+        const b = { id: s.nextId++, t: 'ant', hp: 1e6, max: 1e6, d: Math.max(0, rd[1] - 2.5), path: rd[0], slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 1e6, brT: 0 }; b.pos = BugPath.posAt(s.paths[rd[0]], b.d); s.bugs.push(b); U.step(170); });
+      const mini = await UIq(() => { const c = BugPath.ui.s.towers.find((x) => x.mini); return { c: c ? [c.c, c.r] : null, drawn: window.BugPathUI.miniDrawn }; });
+      check(mini.c && mini.drawn >= 1, `${W}: Candy Press: a mini cube drawn on the road (${JSON.stringify(mini)})`);
+      await pf.screenshot({ path: SH('factory-press') });
+      if (mini.c) { await tap(pf, mini.c[0], mini.c[1]); check(!(await UIq(() => BugPath.ui.sel)) && /mini cube/.test(await pf.textContent('#toast').catch(() => '')), `${W}: a tap on a mini cube opens no card, it says what it is`); }
+      // the Library card: what it does, the stats, Good / Bad vs, the 5 tree rows
+      await UIq(() => { BugPath.ui.setMode('paused'); BugPathLib.open({ tower: 'factory' }); });
+      const lib = await UIq(() => ({ t: document.getElementById('lib').textContent.replace(/\s+/g, ' '), rows: document.querySelectorAll('#lib .ltree .vsc').length, wide: document.documentElement.scrollWidth <= innerWidth }));
+      check(/What it does/.test(lib.t) && /Soldiers/.test(lib.t) && /Back in/.test(lib.t) && /Good vs/.test(lib.t) && lib.rows === 5 && /Tough Boots/.test(lib.t) && /Sugar Rush/.test(lib.t) && lib.wide, `${W}: the Library card: what it does, stats, 5 tree rows, no side scroll`);
+      check(/Nurse/.test(lib.t) && /Mole|Weevil|Hopper/.test(lib.t), `${W}: Good vs Nurses, Bad vs diggers / hops`);
+      await pf.screenshot({ path: SH('lib-factory'), fullPage: true });
+      await UIq(() => BugPathLib.close());
+      await cf.close();
     }
 
     // ---- v1.126.0: hidden bugs from the Kitchen on, the Magnifier, the light tower (390 + 320) ----
@@ -2093,7 +2168,7 @@ async function pickPort() {
       await pi.evaluate(() => BugPathLib.open({ tab: 'bases' })); await pi.waitForTimeout(150);
       const lb = await pi.evaluate(() => ({ tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent), fit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth),
         tiles: [...document.querySelectorAll('#lib-body .ti[data-kind="base"]')].map((b) => b.dataset.k).join(), ic: document.querySelectorAll('#lib-body .ti[data-kind="base"] small .si').length, lock: document.querySelectorAll('#lib-body .ti.lock').length }));
-      check(lb.tabs.join() === 'Towers 20,Bugs 28,Combos 12,Places 12,Bases 5' && lb.fit && lb.tiles === 'cap,cork,mag,coin,heat' && lb.ic >= 4 && lb.lock === 0, `${W}: Library: 5 short tabs fit, Bases: 5 tiles with icon lines (${JSON.stringify(lb)})`);
+      check(lb.tabs.join() === 'Towers 21,Bugs 28,Combos 12,Places 12,Bases 5' && lb.fit && lb.tiles === 'cap,cork,mag,coin,heat' && lb.ic >= 4 && lb.lock === 0, `${W}: Library: 5 short tabs fit, Bases: 5 tiles with icon lines (${JSON.stringify(lb)})`);
       await pi.screenshot({ path: path.join(SHOTS, `icons-bases-${W}.png`) });
       await pi.click('#lib-body .ti[data-k="coin"]'); await pi.waitForTimeout(500);
       const bc = await pi.evaluate(() => ({ v: BugPathLib.view, anim: BugPathLib.animating, f: BugPathLib.frames, h: document.querySelector('.lcard .lh').textContent }));
@@ -2142,13 +2217,16 @@ async function pickPort() {
         rows: new Set([...document.querySelectorAll('#maps .ka')].map((c) => Math.round(c.getBoundingClientRect().top))).size, h: Math.min(...[...document.querySelectorAll('#maps .ka')].map((c) => c.getBoundingClientRect().height)) }));
       await setKit(['ink', 'stamp', 'glue', 'flytrap']);
       const bad = await chips();
-      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:none:3,boss:ok:3' && bad.ic === 6 && bad.mark === '!\u2713!\u2713?\u2713' && bad.head === 'Flyers, Hidden: nothing answers \u00b7 Healers: no tower yet' && bad.heal === 'Healers: 3 on this stage, no tower for it yet' && bad.yet === 'no tower yet' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows <= 3 && bad.h >= 30,
-        `${W}: kit aid on Lawn: Flyers, Hidden red, Healers 'no tower yet' (no Pepper Shaker in the Garden) with Sprinkler, Ink, Stamp, Glue, Flytrap; 6 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
+      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:no:3,boss:ok:3' && bad.ic === 6 && bad.mark === '!\u2713!\u2713!\u2713' && bad.head === 'Flyers, Hidden, Healers: nothing answers' && bad.heal === 'Healers: 3 on this stage, nothing in your picks answers them' && bad.yet === '' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows <= 3 && bad.h >= 30,
+        `${W}: kit aid on Lawn: Flyers, Hidden, Healers red (v1.146.0: the Factory answers Healers in the Garden) with Sprinkler, Ink, Stamp, Glue, Flytrap; 6 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-bad-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'lamp']);
       const good = await chips();
-      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:none:3,boss:ok:3' && good.head === 'your picks answer every threat they can \u00b7 Healers: no tower yet' && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
+      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:no:3,boss:ok:3' && /Healers/.test(good.head) && !/no tower yet/.test(good.head) && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-good-${W}.png`) });
+      await setKit(['pin', 'ink', 'lamp', 'factory']);
+      const fac = await chips();
+      check(fac.st[3] === 'fast:ok:10' && fac.st[4] === 'heal:ok:3' && /Factory/.test(fac.heal), `${W}: v1.146.0 the Factory answers Fast and Healers (${fac.st.join(' ')} | ${fac.heal})`);
       await setKit(['pin', 'ink', 'glue', 'stamp']);
       check((await chips()).st[2] === 'hide:no:8', `${W}: a Pin (Big Needle sees later) does not answer Hidden`);
       // the Magnifier: once the Kitchen is open it answers Hidden with no Lamp

@@ -61,6 +61,7 @@
     honey:  row([0, 0, 0, 0, 0, 0, 0, 0], { shell: 'gold, no attack' }),
     flytrap: row([1, 0, 0, 1, 1, 1, 0, 0], { boss: 'Iron Jaw bites', big: 'eats any size' }),
     sniper: row([1, 1, 0, 1, 1, 1, 0, 1], { shell: 'gets past shells', hide: 'Night Scope sees' }),   // v1.124.0 (v1.145.1: flyers too)
+    factory: row([1, 0, 0, 1, 1, 1, 0, 1], { fly: 'flyers pass', dig: 'go under', boss: 'tramples faster' }),   // v1.146.0
     sling:  row([1, 1, 0, 1, 1, 1, 0, 1], { fly: 'flyers first, splash', shell: 'ground bugs: hit 1' })   // v1.123.0
   };
 })(typeof window !== 'undefined' ? window : globalThis);

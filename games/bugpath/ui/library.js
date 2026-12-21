@@ -40,7 +40,7 @@
   function openBugs(pred) { return bugKeys().filter(function (k) { return open(BUG_WORLD[k]) && pred(BP.BUGS[k], k); }); }
 
   // ---- words read from the tables
-  var ROLE = { point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
+  var ROLE = { squad: 'soldiers hold bugs', point: 'one bug', blast: 'splash', glue: 'slows', spark: 'chain, sees', crush: 'big hit', push: 'pushes back',
     cloud: 'cloud', mirror: 'bounces sparks', trap: 'on the road', flame: 'fire', blow: 'blows flyers back', bolt: 'a bolt, jumps to wet bugs', soak: 'wets bugs', sling: 'anti-air, splash', snipe: 'whole map, ground', sugar: 'on the road, stops', candle: 'lights shots', honey: 'gold', chomp: 'eats one bug' };
   function role(k) { var T = BP.TOWERS[k]; return (T.small && T.kind === 'point' && k !== 'pin' ? 'small, fast' : ROLE[T.kind] || ''); }
   function tTag(k) { var T = BP.TOWERS[k]; return T.road ? 'road' : T.small ? 'small' : 'big'; }
@@ -99,6 +99,7 @@
     if (T.kind === 'sugar') { mid = ['Health', T.hp]; ev = ['Chewed', T.chew + '/s']; }
     if (T.kind === 'candle') { mid = ['Burn', T.burn + '/s']; ev = ['Lasts', T.burnT + ' s']; }
     if (T.kind === 'honey') { mid = ['Pays', T.pay]; ev = ['Holds', T.hold]; }
+    if (T.kind === 'squad') { mid = ['Soldiers', T.men + ' \u00d7 ' + T.manHp]; ev = ['Back in', T.respawn + ' s']; }   // v1.146.0 the Factory
     return [['Cost', T.cost], mid, T.road ? ['Square', 'road'] : T.range >= 50 ? ['Range', 'map'] : ['Range', T.range], ev];
   }
   function names(ks) { return ks.slice(0, 3).map(function (k) { return plural(BP.BUGS[k].name); }).join(', '); }
@@ -127,6 +128,12 @@
     if (T.kind === 'sugar') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp >= 1.2; }, 'they stop to chew'));
     if (T.kind === 'candle') good.push('Pin, Tack and Ink shots through its flame: the bug burns ' + num(T.burn) + ' a second');
     if (T.kind === 'honey') good.push('Gold: ' + num(T.pay) + ' a wave held, until it has paid ' + num(T.hold));
+    if (T.kind === 'squad') {   // v1.146.0 the Factory (design bug-path-2/factory section 4)
+      good.push(reason(function (B) { return nb(B) && !B.fly && B.sp >= 1.5; }, 'a held bug stops'));
+      good.push(reason(function (B) { return B.heal; }, 'a held bug heals no one'));
+      bad.push(reason(function (B) { return B.dig || B.hop; }, 'go under or jump over'));
+      bad.push(reason(function (B) { return B.charge; }, 'a charge tramples'));
+    }
     if (T.kind === 'chomp') bad.push(reason(function (B) { return B.boss; }, 'bosses: no bite (Iron Jaw bites)'));
     if (T.kind === 'sugar') bad.push(reason(function (B) { return B.boss; }, 'chew x' + num(T.bossChew)));
     if (T.kind === 'candle') bad.push('No shot of its own; shells stop the shot');
@@ -535,6 +542,12 @@
     return { still: 0.5, f: function () {} };
   }
   // The hit table row of a tower as chips: only what is not a plain hit (and any note). v1.145.1: a 0 reads "can't hit".
+  // v1.146.0 the Factory card: what it does, and its 5 tree rows (design lib-390.png)
+  function squadMore(k) {
+    var T = BP.TOWERS[k], R = BP.TREE[k]; if (T.kind !== 'squad') return '';
+    return '<div class="gb"><div class="g wide"><b>What it does</b>A squad of toy soldiers on the road. Each one holds a ground bug and hits it for ' + num(T.dmg / T.rate) + ' a second, so your towers get more shots. Bugs hit back (a boss ' + BP.FAC_BOSS + ' a second). A fallen soldier comes back in ' + num(T.respawn) + ' s; all come back at each wave start. Tap the Factory, then Move flag, to put the flag on another road square in its ring.</div></div>' +
+      (R ? '<p class="forkh">Tree</p><div class="vsrow ltree">' + R.rows.map(function (row, i) { return '<span class="vsc"><b>' + (i + 1) + '</b> ' + row.map(function (bx) { return esc(bx.name) + ' <small>' + esc(bx.text) + '</small>'; }).join(' \u00b7 ') + '</span>'; }).join('') + '</div>' : '');
+  }
   function vsChips(k) {
     var row = BP.HITS && BP.HITS[k]; if (!row) return '';
     var ch = (BP.TRAITS || []).filter(function (t) { return row[t] !== 1 || row.notes[t]; }).map(function (t) {
@@ -643,7 +656,7 @@
         '<div class="gb"><div class="g"><b>Good vs</b>' + esc(gb[0].join('; ') || '-') + '</div><div class="b"><b>Bad vs</b>' + esc(gb[1].join('; ') || '-') + '</div></div>' +
         (WD ? '<p class="forkh lv2" data-long="' + esc('Level 2: ' + u1.name + ', ' + u1.cost + ' gold: ' + u1s) + '">Level 2: <b>' + esc(u1.name) + '</b> ' + ic(u1.cost + ' {coin}') + ' <span class="icl">' + ic(WD.upLine(k, 1)) + '</span><span class="sr-only"> (' + esc(u1s) + ')</span></p>'
           : '<p class="forkh">Level 2: ' + esc(u1.name) + ' (' + u1.cost + ') · ' + esc(u1s) + '</p>') +
-        vsChips(k) + comboLine(combosFor(function (c) { return c.towers.indexOf(k) >= 0; }));
+        vsChips(k) + comboLine(combosFor(function (c) { return c.towers.indexOf(k) >= 0; })) + squadMore(k);
       if (fk && fk.a && fk.b) {
         h += '<p class="forkh">Final upgrade, pick one</p><div class="forks">' + ['a', 'b'].map(function (sd) {
           var u = fk[sd];
@@ -699,6 +712,12 @@
   // still: the time drawn under reduced motion.
   function towerAnim(k) {
     var T = BP.TOWERS[k], kind = T.kind, R = ROAD;
+    if (kind === 'squad') return { still: 1.2, f: function (A, t) {   // v1.146.0 the Factory: an Ant walks to the flag, a soldier holds and jabs it
+      var x = Math.min(2.6 + t * 1.6, 4.4), hp = t < 1.6 ? 3 : 0;
+      A.tower(k, 1.1, 0.9); A.flag(4.9, R); A.soldier(4.75, R - 0.05, t >= 1.1 ? Math.sin(t * 14) : 0);
+      if (t >= 1.1 && t < 1.6) A.fx('hit', 1.2, 0.3, { x: 4.4, y: R, col: '#2a5ea8', n: 3 });
+      if (hp > 0) A.bug('ant', x, { hp: t < 1.3 ? 3 : 1, max: 3 }); else A.fx('pop', 1.6, 0.4, { x: 4.4, y: R });
+    } };
     if (kind === 'point') return { still: 0.42, f: function (A, t) {
       var x = 3 + t * 1.0, hp = t < 0.48 ? 2 : t < 1.18 ? 1 : 0;
       A.tower(k, 1.1, 0.9);
@@ -898,6 +917,8 @@
     if (anim.lamp) { g.fillStyle = 'rgba(255,214,102,.22)'; g.beginPath(); g.arc(anim.lamp[0] * U, anim.lamp[1] * V, BP.TOWERS.lamp.range * Z, 0, 7); g.fill(); }
     var A = {
       tower: function (k, x, y, lvl) { list.push(function () { ART.icon(g, k, x * U, y * V, 40, lvl || 0); }); },
+      flag: function (x, y) { list.push(function () { g.strokeStyle = '#1d1d1b'; g.lineWidth = 2; g.beginPath(); g.moveTo(x * U, y * V + Z * 0.3); g.lineTo(x * U, y * V - Z * 0.34); g.stroke(); g.fillStyle = '#c0261f'; g.beginPath(); g.moveTo(x * U, y * V - Z * 0.34); g.lineTo(x * U + Z * 0.24, y * V - Z * 0.26); g.lineTo(x * U, y * V - Z * 0.16); g.closePath(); g.fill(); }); },   // v1.146.0
+      soldier: function (x, y, ph) { list.push(function () { if (window.BugPathUI && BugPathUI.drawSoldier) BugPathUI.drawSoldier(g, x * U, y * V, Z, { hp: 1 }, ph); }); },
       bug: function (k, x, o) { o = o || {}; var y = o.y != null ? o.y : R; delete o.y; list.push(function (D) { D.bug(bugObj(k, x * U / Z, y * V / Z, o)); }); },
       fx: function (type, s0, life, o) {
         if (t < s0 || t >= s0 + life) return;

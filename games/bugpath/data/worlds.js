@@ -390,7 +390,7 @@
   [[11, [[3, 6], [5, 6]]], [14, [[1, 4], [1, 7]]], [22, [[7, 3], [7, 6]]], [24, [[5, 6], [5, 9]]]].forEach(function (x) { MAPS[x[0]].shelf = x[1]; });
   [[26, [[4, 5], [8, 8]]], [27, [[4, 6], [2, 2]]], [28, [[2, 9], [7, 6]]], [29, [[4, 8], [4, 7]]], [30, [[4, 9], [4, 2]]]].forEach(function (x) { MAPS[x[0]].vent = x[1]; MAPS[x[0]].wind = 1; });
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
-  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, flytrap: 2, sugar: 3, candle: 4, honey: 6, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6 };
+  var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, flytrap: 2, sugar: 3, candle: 4, honey: 6, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6, factory: 2 };
   var KIT = DATA.KIT = 6;
   // v1.129.0 Swarm marks (design bug-path-2/swarm, the user's picks): opt-in rules on a stage, any mix of the 5. A
   // world's marks open when its stage 5 is won. Each mark's size is its Garden size x MARK_K[world]; Elite Call adds
@@ -417,7 +417,7 @@
     2: [['stamp', 'glue', 'a glued boss takes +75%']], 3: [['pin', 'sling', 'it hits flyers']],
     4: [['stamp', 'glue', 'a glued boss takes +75%'], ['ink', 'sling', 'it hits shells']], 5: [['pin', 'sling', 'it hits flyers'], ['ink', 'flytrap', 'it eats shells']],
     7: [['stamp', 'glue', 'a glued boss takes +75%']], 8: [['stamp', 'glue', 'a glued boss takes +75%']],
-    9: [['stamp', 'glue', 'a glued boss takes +75%'], ['sling', 'ink', 'its blast hits the crowd']], 10: [['sling', 'pin', 'it hits flyers'], ['glue', null, '']],
+    9: [['stamp', 'glue', 'a glued boss takes +75%'], ['sling', 'ink', 'its blast hits the crowd']], 10: [['sling', 'pin', 'it hits flyers'], ['glue', 'factory', 'it holds fast bugs']],
     12: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']], 13: [['ink', 'sugar', 'it holds fast bugs']],
     14: [['stamp', 'glue', 'a glued boss takes +75%'], ['pin', 'sugar', 'Tacks open the stage']], 15: [['ink', 'sling', 'it hits the King'], ['lamp', 'sugar', 'a Magnifier base shows hidden bugs']],
     17: [['pin', 'sling', 'it hits flyers']], 18: [['stamp', 'trap', 'it bites bosses']],

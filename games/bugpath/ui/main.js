@@ -188,11 +188,20 @@
     if (BP.moveTower(UI.s, mt, c, r, q)) { say(nm + ' moved. Free Move is used for this run.'); saveRun(); } else say('The ' + nm + ' cannot go there. Free Move is still open.');
     refresh();
   }
+  // v1.146.0 Move flag (the Factory): after Move flag on its card, the next road square tapped in its ring gets the flag
+  function flagTo(c, r) {
+    var ft = UI.flagT; UI.flagT = null; UI.sel = null;
+    if (BP.moveFlag(UI.s, ft, c, r)) { say('Flag moved. The soldiers hold bugs there.'); saveRun(); } else say('The flag goes on a road square in the Factory\u2019s ring. It stayed.');
+    refresh();
+  }
+  UI.flagTo = flagTo;
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
     if (UI.moveT) { moveTo(c, r); return; }
+    if (UI.flagT) { flagTo(c, r); return; }
    
     var key = c + ',' + r, t = UI.s.split && UI.s.split[key] ? null : BP.towerAt(UI.s, c, r);
+    if (t && t.mini) { if (UI.sel) { UI.sel = null; refresh(); } say('A mini cube from the Candy Press: bugs stop to chew it. It is gone at the wave end.'); return; }   // v1.146.0
     // v1.120.0: with a menu open, a tap on another tower moves the menu there; any other tap closes it
     if (UI.sel) { UI.sel = t && UI.sel.tower !== t ? { tower: t, r: r } : null; refresh(); return; }
     if (UI.s.split && UI.s.split[key]) UI.sel = { split: 1, c: c, r: r };
@@ -248,6 +257,7 @@
     if (UI.mode !== 'play') return;
    
     if (UI.moveT) { moveTo(c, r, q); return; }
+    if (UI.flagT) { flagTo(c, r); return; }
     var t = BP.towerAt(UI.s, c, r, q);
     if (UI.s.laneQ[c + ',' + r + ',' + q]) { UI.sel = { split: 1, c: c, r: r, lane: q }; say('Quarter ' + (q + 1) + ' is the short cut path: no building.'); }
     else if (t) UI.sel = { tower: t, r: r };
