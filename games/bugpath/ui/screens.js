@@ -20,14 +20,19 @@
     mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 2 squares on, every 8 s. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
     king: 'Boss: the Roach King. He splits into 4 Silverfish.',
-    spider: 'Spiders web the nearest tower: it stops for 3 s.', wasp: 'Wasps fly fast and bite 2 lives.',
+    spider: 'Spiders web the nearest tower within 2.5 every 6 s: it stops 3 s. A Sugar Cube or a Snap Trap takes the web.', wasp: 'Wasps fly fast and bite 2 lives.',
     smother: 'Boss: the Spider Mother. She webs 2 towers at a time.',
     pill: 'Pill Bugs curl up at half health: for 3 s they have a shell and roll fast. Torches burn them anyway.',
     hfly: 'Horseflies fly, and dash 1 square on when hit. A Fan blows them back.',
     rhino: 'Boss: the Rhino Beetle. A shell; every 8 s it charges and no glue holds it. 2 Pill Bugs crawl out.',
     strider: 'Striders never get wet, and they run fast through the rain.',
     crane: 'Crane Flies fly, but a wet Crane Fly lands: then ground towers hit it. A Rain Barrel wets it.',
-    hornet: 'Boss: the Hornet Queen. She flies, calls 2 Wasps every 8 s, and 3 more come out when she dies.'
+    hornet: 'Boss: the Hornet Queen. She flies, calls 2 Wasps every 8 s, and 3 more come out when she dies.',
+    // v1.149.0 trouble bugs
+    stink: 'Stink Bugs puff a cloud every 6 s: towers in it have 40% less range for 5 s. A Wet one cannot puff.',
+    click: 'Click Beetles jam a tower whose hit does not kill them: it waits 1.2 s. One big hit or a cloud kills with no click.',
+    termite: 'Termites gnaw the nearest tower within 1.5 every 5 s: it works a level lower for 4 s.',
+    bomb: 'Bombardiers spray when they die: the 2 nearest towers within 1.2 stop 2 s. A Wet one fizzles.'
   };
   var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'Heavy Ink or Ink Well'], glue: ['3 bugs, 65%', 'acid hurts'],
     lamp: ['light 2.4', 'See Far or Warm Glow'], stamp: ['hit 28', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
@@ -209,6 +214,20 @@
     el.style.transformOrigin = sp.ax + 'px ' + sp.ay + 'px';
     return sp;
   }
+  // v1.149.0 trouble bugs (design bug-path-2/disruptors section 1): what a bug is doing to this tower, one line each
+  // (shown at 320 too, where the stat line hides)
+  var TROUBLE_IC = '<svg class="wbi" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 1v14M1 8h14M3 3l10 10M13 3 3 13"/><path d="M8 4.2 10.7 5.3 11.8 8 10.7 10.7 8 11.8 5.3 10.7 4.2 8 5.3 5.3Z"/></svg>';
+  function trouble(t) {
+    var out = [], n = UI.num, by = function (k, d) { return BP.BUGS[k] ? BP.BUGS[k].name : d; };
+    if (t.webT > 0) {
+      var K = t.stopK || 'web', what = K === 'click' ? 'Jammed by a ' + by(t.stopBy, 'Click Beetle') : K === 'spray' ? 'Sprayed by a ' + by(t.stopBy, 'Bombardier Beetle') : 'Webbed by a ' + by(t.stopBy, 'Spider');
+      out.push([K, what, 'stops ' + n(Math.round(t.webT * 10) / 10) + ' s']);
+    } else if (t.graceT > 0) out.push(['grace', 'Freed: no stop can hit it', n(Math.round(t.graceT * 10) / 10) + ' s']);
+    if (t.gnawT > 0 && t.lvl > 0) out.push(['gnaw', 'Gnawed by a Termite: works as level ' + t.lvl, n(Math.round(t.gnawT * 10) / 10) + ' s']);
+    var sk = BP.stinkAt ? BP.stinkAt(UI.s, t) : null; if (sk && BP.TOWERS[t.k].range < 50) out.push(['stink', 'In a stink cloud', 'range -' + Math.round(sk.cut * 100) + '%']);
+    var TI = { web: 'web', stink: 'stink', click: 'jolt', gnaw: 'gnaw', spray: 'spray' };   // the kit chips' icons
+    return out.map(function (x) { return '<p class="tm-web" data-trouble="' + x[0] + '" role="status">' + (TI[x[0]] && window.BugPathIcons ? '<span class="wbi" aria-hidden="true">' + BugPathIcons.render('{' + TI[x[0]] + '}') + '</span>' : TROUBLE_IC) + '<span>' + esc(x[1]) + '</span><small>' + esc(x[2]) + '</small></p>'; }).join('');
+  }
   function popover(t, bw, bh) {
     var T = BP.TOWERS[t.k], sv = BP.sellValue(t), sm = narrow(), F = t.lvl === 2 && BP.FORKS[t.k] ? BP.FORKS[t.k][t.fork] : null;
     var up1 = F ? '<i class="fk">' + t.fork.toUpperCase() + '</i>' + F.name : t.lvl ? T.ups[t.lvl - 1].name : '';
@@ -227,10 +246,10 @@
         return '<button class="btn fcard" type="button" id="fork-' + sd + '" data-f="fork-' + sd + '" data-side="' + sd + '"' + (UI.s.gold < c ? ' disabled' : '') +
           ' aria-label="' + sd.toUpperCase() + ': ' + Fk.name + ', ' + c + ' gold. ' + esc(txt) + ' Good vs ' + Fk.vs + '." data-long="' + esc(Fk.name + ': ' + forkSay(t, sd)) + '"><span class="fc1"><i>' + sd.toUpperCase() + '</i><span class="fc">' + ic(c + ' {coin}') + '</span></span><b>' + Fk.name + '</b>' +
           '<small class="sls">' + lines(W.upLine(t.k, 2, sd)) + '</small>' + '<span class="vs">vs ' + Fk.vs + '</span></button>';   // v1.135.0 the change, one a line (also at 320)
-      }).join('') + '</div>' + flagRow(t) + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
+      }).join('') + '</div>' + trouble(t) + flagRow(t) + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
-      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + mixRow(t) + flagRow(t) + moveRow(t) +
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + trouble(t) + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + mixRow(t) + flagRow(t) + moveRow(t) +
         ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + esc(say(W.upLine(t.k, t.lvl + 1))) + '">' + up.name + '<small>' + ic(uc + ' {coin} \u00b7 ' + W.upLine(t.k, t.lvl + 1)) + '</small></button>'
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
@@ -621,10 +640,11 @@
   UI.markBadge = markBadge; UI.markSay = markSay; UI.MK_SVG = MK_SVG;
   // v1.136.0 kit aid (design bug-path-2/kit-aid): a chip a threat this stage has (BP.kitAid), green when a pick answers
   // it. Colour is never alone: a tick, an '!' or a dash, and the words in aria-label. Not a lock: Start still works.
-  var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown', fboss: 'crown' };
+  var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown', fboss: 'crown', web: 'web', stink: 'stink', click: 'jolt', gnaw: 'gnaw', spray: 'spray' };
+  var KA_DIS = { web: 1, stink: 1, click: 1, gnaw: 1, spray: 1 };   // v1.149.0 a trouble-bug chip shows only on a stage that has that bug
   function kaName(w) { return w.indexOf('base:') === 0 ? BP.BASES[w.slice(5)].name + ' base' : BP.TOWERS[w].name; }   // 'Magnifier base': why Hidden is green with no Lamp
   function kitAidRow(kit) {
-    var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; }), yet = rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.name; });
+    var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0).filter(function (r) { return !KA_DIS[r.k] || r.n; }), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; }), yet = rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.name; });
     return '<div class="kaid"><p class="kah">This stage <small>' + (bad.length ? bad.join(', ') + ': nothing answers' : yet.length ? 'your picks answer every threat they can' : 'your picks answer every threat') + (yet.length ? ' \u00b7 ' + yet.join(', ') + ': no tower yet' : '') + '</small></p><div class="kar" role="list" aria-label="Threats on this stage">' +
       rows.map(function (r) {
         var say = r.name + ': ' + (r.st === 'off' ? 'none on this stage' : r.n + ' on this stage, ' + (r.st === 'none' ? 'no tower for it yet' : r.who.length ? 'answered by ' + r.who.map(kaName).join(', ') : 'nothing in your picks answers them'));

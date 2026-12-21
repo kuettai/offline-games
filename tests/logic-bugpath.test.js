@@ -52,7 +52,7 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(Object.keys(BP.TOWERS).length, 21, '(v1.146.0 + Factory) 5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0) + Sniper (v1.124.0) + Flytrap, Sugar Cube, Candle, Honey Pot (v1.128.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
   assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 9, '4 + Mole Cricket, Roach King, Spider Mother, Rhino Beetle, Hornet Queen');
-  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 19, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp + Pill Bug, Horsefly + Strider, Crane Fly');
+  assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 23, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp + Pill Bug, Horsefly + Strider, Crane Fly + (v1.149.0) Stink Bug, Click Beetle, Termite, Bombardier');
   assert.deepEqual(BP.newKinds(1, 4), ['beetle']);
 });
 
@@ -597,7 +597,10 @@ test('bugpath v1.100.0: a Spider webs the nearest tower: it stops for 3 s; the S
   assert.ok(!(w.webT > 0), 'free after 3 s');
   const m = atticGame(916); [[0, 2], [2, 2], [2, 3], [0, 5]].forEach((c) => BP.build(m, 'pin', c[0], c[1]) || BP.build(m, 'lamp', c[0], c[1]));
   const mo = put(m, 'smother', 3); mo.webT = 0.01; BP.step(m, 0.05);
-  assert.equal(m.towers.filter((t) => t.webT > 0).length, 2, 'the Spider Mother webs 2');
+  assert.equal(m.towers.filter((t) => t.webT > 0).length, Math.min(2, BP.stopCap(m)), 'the Spider Mother webs 2 (v1.149.0: a third of your towers at most)');
+  const m6 = atticGame(916); [[0, 2], [2, 2], [2, 3], [0, 5], [0, 3], [2, 4], [0, 4]].forEach((c) => BP.build(m6, 'pin', c[0], c[1]) || BP.build(m6, 'lamp', c[0], c[1]));
+  assert.ok(m6.towers.length >= 6); const mo6 = put(m6, 'smother', 3); mo6.webT = 0.01; BP.step(m6, 0.05);
+  assert.equal(m6.towers.filter((t) => t.webT > 0).length, 2, 'with 6 towers or more: 2');
   assert.ok(BP.BUGS.wasp.fly && BP.BUGS.wasp.bite === 2 && BP.BUGS.wasp.sp > 1.5);
   assert.equal(BP.TREE.mirror.rows.length, 5); assert.equal(BP.TREE.trap.rows.length, 5);   // v1.144.0 trees v2 assert.equal(BP.TOWER_WORLD.mirror, 4);
 });
@@ -726,8 +729,8 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
 test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.82326747, 1.09540421, 0.83227496, 0.73453926, 0.83481601]);   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
-  assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865) && near(8, 1.25 * 0.995066 * 0.97) && near(9, 1.25 * 0.778619 * 1.1) && near(10, 1.25 * 1.179675 * 0.9), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
-  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.620095) && near(17, 1.75 * 0.76383 * 1.1) && near(18, 1.75 * 0.546323 * 1.135) && near(19, 1.75 * 0.493145 * 1.15) && near(20, 1.75 * 1.03248 * 1.06), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
+  assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865) && near(8, 1.25 * 0.995066 * 0.97 * 0.9312) && near(9, 1.25 * 0.778619 * 1.1 * 0.93) && near(10, 1.25 * 1.179675 * 0.9), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
+  assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 1.75 * 0.620095 * 1.03) && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -1030,7 +1033,7 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
     for (let w = 1; w <= W; w++) {
       const s = BP.newGame(m); s.wave = w - 1;
       const L = BP.waveList(s), want = {};
-      BP.MAPS[m].waves[w - 1].forEach((g) => { want[g[0]] = (want[g[0]] || 0) + g[1]; });
+      const G = BP.MAPS[m].waves[w - 1]; G.forEach((g, i) => { want[g[0]] = (want[g[0]] || 0) + g[1]; if (!BP.BUGS[g[0]].boss && G[i + 1] && BP.BUGS[G[i + 1][0]].boss) BP.ridesOf(m).forEach((k) => { want[k] = (want[k] || 0) + BP.RIDE_N; }); });   // v1.149.0 + the trouble bugs riding with a boss
       assert.equal(L.w, w); assert.equal(L.live, false);
       const got = {}; L.rows.forEach((r) => { got[r.k] = (got[r.k] || 0) + r.n; });   // v1.126.0 hidden ones are a row of their own
       assert.deepEqual(got, want, m + ':' + w + ' counts');
@@ -1053,8 +1056,8 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
   // Slate Cross wave 11: the design's example
   const s = BP.newGame(28); s.wave = 10;
   const L = BP.waveList(s);
-  assert.deepEqual(L.gates, [{ g: 'A', n: 12 }, { g: 'B', n: 12 }]);
-  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '')), ['snail5', 'crane3fh', 'crane5f', 'wasp8f', 'wasp3fh'], 'v1.139.0 a pack (Snails + Crane Flies) sits together; v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
+  assert.deepEqual(L.gates, [{ g: 'A', n: 15 }, { g: 'B', n: 14 }], 'v1.149.0: + 5 Bombardiers');
+  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '')), ['snail5', 'crane3fh', 'crane5f', 'wasp8f', 'bomb1h', 'bomb4', 'wasp3fh'], 'v1.139.0 a pack (Snails + Crane Flies) sits together; v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
 });
 test('bugpath v1.116.0: during a wave the list counts what is still to come, and drops a kind once all have come', () => {
   const s = BP.newGame(1); s.wave = 4; s.lives = 999;
@@ -1772,9 +1775,9 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   const ST = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Stove');
   const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
   const bad = by(BP.kitAid(null, ST, ['tack', 'pepper', 'ink', 'stamp', 'sugar', 'flytrap'], 0));
-  assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss', 'fboss'], '7 chips (v1.147.1: Ground boss, Flyer boss), no aura chip');
+  assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss', 'fboss', 'web', 'stink', 'click', 'gnaw', 'spray'], '7 chips (v1.147.1: Ground boss, Flyer boss) + 5 trouble-bug chips (v1.149.0), no aura chip');
   assert.deepEqual([bad.fly.st, bad.shell.st, bad.hide.st, bad.fast.st, bad.heal.st, bad.boss.st, bad.fboss.st], ['no', 'ok', 'no', 'ok', 'ok', 'ok', 'no'], 'Stamp hits the ground bosses, nothing the Moth Mother');
-  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n, bad.fboss.n], [10, 14, 14, 84, 3, 2, 1], 'the counts');
+  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n, bad.fboss.n], [10, 14, 17, 84, 3, 2, 1], 'the counts (v1.149.0: 17 hidden, with the riders)');
   assert.deepEqual(bad.heal.who, ['pepper', 'ink', 'flytrap'], 'v1.147.1 Healers: Pepper, Ink (Inked: no healing), Flytrap (eats Nurses)');
   assert.deepEqual(bad.shell.who, ['ink', 'stamp', 'flytrap'], 'Shells: a real hit, or the Flytrap (not the Sugar Cube)');
   const good = by(BP.kitAid(null, ST, ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp'], 0));
@@ -1793,8 +1796,8 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   assert.equal(by(BP.kitAid(gs, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'ok', 'an Ink Pot answers');
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
   { const MK = globalThis.BugPathData.MARK_K, k1 = MK[1]; MK[1] = 3.2; try { assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts'); } finally { MK[1] = k1; } }   // (v1.144.0 the Desk's MARK_K is 1.47 now: +7%, no bug crosses 1.5; checked at the old 3.2)
-  const off = BP.kitAid(null, ST, [], 0).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
-  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).every((r) => r.n > 0 || (r.k === 'fboss' && [9, 14, 24].includes(m)))), 'every stage has all 7 threats (no flyer boss on 9, 14, 24)');
+  const off = BP.kitAid(null, ST, [], 0).filter((r) => r.n).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
+  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).slice(0, 7).every((r) => r.n > 0 || (r.k === 'fboss' && [9, 14, 24].includes(m)))), 'every stage has all 7 threats (no flyer boss on 9, 14, 24)');
 });
 
 // ---- v1.139.0 support cost cuts, packs, Glue Mark, the slow Stamp (design bug-path-2/support-clusters, boss-answers)
@@ -1854,7 +1857,7 @@ test('bugpath v1.139.0: packs: from 40% of a stage, not on the Desk, 2 groups st
   BP.startWave(s); s.queue = s.queue.filter((q) => q.t !== G[0][0]); assert.ok(BP.waveList(s).rows.every((r) => !r.pack));
 });
 test('bugpath v1.139.0: Garden health x1.05 (then the retune: Pond Edge, Hose Line x0.95, Mole Hill x1.05)', () => {
-  const was = [0.9595, 1.713, 0.99756, 0.78057, 1.07], re = [1, 1, 0.95 * 0.97, 0.95 * 1.1, 1.05 * 0.9];   // v1.143.0 bans retune: 8 x0.97, 9 x1.1, 10 x0.9
+  const was = [0.9595, 1.713, 0.99756, 0.78057, 1.07], re = [1, 1, 0.95 * 0.97 * 0.9312, 0.95 * 1.1 * 0.93, 1.05 * 0.9];   // v1.149.0 trouble bugs: 8 x0.9312, 9 x0.93   // v1.143.0 bans retune: 8 x0.97, 9 x1.1, 10 x0.9
   [6, 7, 8, 9, 10].forEach((m, i) => assert.ok(Math.abs(BP.MAPS[m].hp / (1.25 * was[i] * re[i]) - 1.05) < 1e-5, BP.MAPS[m].name));
 });
 

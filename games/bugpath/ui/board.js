@@ -566,7 +566,7 @@
     UI.ctx.closePath();
   }
   var SIZE = UI.SIZE = { mite: 0.24, beetle: 0.36, moth: 0.34, shade: 0.32, roach: 0.36, grub: 0.36, nurse: 0.34, snail: 0.4,
-    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64, pill: 0.34, hfly: 0.32, rhino: 0.66, strider: 0.34, crane: 0.4, hornet: 0.64 };
+    queen: 0.6, stag: 0.62, mother: 0.62, hive: 0.7, hopper: 0.36, leaf: 0.34, mole: 0.66, silver: 0.26, weevil: 0.36, king: 0.66, spider: 0.34, wasp: 0.32, smother: 0.64, pill: 0.34, hfly: 0.32, rhino: 0.66, strider: 0.34, crane: 0.4, hornet: 0.64, stink: 0.34, click: 0.34, termite: 0.32, bomb: 0.34 };
   var LEAF = UI.LEAF = '#4f8a2e'; var SOIL = UI.SOIL = '#7a5636';
   function hopArc(b) {                       // a Hopper in the air: its place on the jump arc, or null
     for (var i = 0; i < UI.ufx.length; i++) {
@@ -660,6 +660,33 @@
       var kn = ha ? -0.2 : (ph == null ? 0 : Math.sin(ph * 0.5) * 0.05);
       [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.moveTo(-z * 0.05, sd * z * 0.12); UI.ctx.lineTo(z * 0.2, sd * z * (0.55 + kn)); UI.ctx.lineTo(-z * 0.75, sd * z * 0.3); UI.ctx.stroke(); });
       UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.7, -z * 0.05); UI.ctx.lineTo(z * 1.05, -z * 0.35); UI.ctx.moveTo(z * 0.7, z * 0.05); UI.ctx.lineTo(z * 1.05, z * 0.35); UI.ctx.stroke();
+    } else if (k === 'stink') {                   // v1.149.0 a stink bug: an olive shield, a small head, pale edge dots
+      legs(z, 0.46, ph); UI.ctx.fillStyle = acid ? CHAR : '#6b7536';
+      UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.42, -z * 0.3); UI.ctx.lineTo(z * 0.42, z * 0.3); UI.ctx.lineTo(-z * 0.1, z * 0.44); UI.ctx.lineTo(-z * 0.62, 0); UI.ctx.lineTo(-z * 0.1, -z * 0.44); UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.stroke();
+      UI.ctx.fillStyle = acid ? CHAR : '#4b5226'; UI.ctx.beginPath(); UI.ctx.arc(z * 0.55, 0, z * 0.14, 0, 7); UI.ctx.fill();
+      UI.ctx.fillStyle = '#d9d39a'; [[-0.1, -0.3], [-0.1, 0.3], [-0.38, -0.16], [-0.38, 0.16]].forEach(function (q) { UI.ctx.beginPath(); UI.ctx.arc(q[0] * z, q[1] * z, z * 0.06, 0, 7); UI.ctx.fill(); });
+      UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.62, -z * 0.06); UI.ctx.lineTo(z * 0.9, -z * 0.3); UI.ctx.moveTo(z * 0.62, z * 0.06); UI.ctx.lineTo(z * 0.9, z * 0.3); UI.ctx.stroke();
+    } else if (k === 'click') {                   // v1.149.0 a click beetle: a long brown body, a hinged front plate with 2 eye spots
+      legs(z, 0.44, ph); UI.ctx.fillStyle = acid ? CHAR : '#5a3d26';
+      UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.2, 0, z * 0.5, z * 0.26, 0, 0, 7); UI.ctx.fill();
+      var cj = b.clickCd > 0 && !rm ? Math.min(1, (BP.BUGS.click.click - b.clickCd) / 0.3) : 1;   // the front plate snaps up as it clicks
+      UI.ctx.save(); UI.ctx.translate(z * 0.3, 0); UI.ctx.rotate((1 - cj) * 0.5); UI.ctx.beginPath(); UI.ctx.ellipse(z * 0.16, 0, z * 0.22, z * 0.24, 0, 0, 7); UI.ctx.fill();
+      UI.ctx.fillStyle = '#e8d9b8'; [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.arc(z * 0.14, sd * z * 0.11, z * 0.06, 0, 7); UI.ctx.fill(); }); UI.ctx.restore();
+      UI.ctx.strokeStyle = C.card; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.moveTo(-z * 0.62, 0); UI.ctx.lineTo(z * 0.22, 0); UI.ctx.stroke();
+    } else if (k === 'termite') {                 // v1.149.0 a termite: a pale ringed body, a big orange head, pincers that chew
+      legs(z, 0.42, ph); UI.ctx.fillStyle = acid ? CHAR : '#eadcb4';
+      UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.25, 0, z * 0.45, z * 0.28, 0, 0, 7); UI.ctx.fill(); UI.ctx.stroke();
+      UI.ctx.strokeStyle = '#b9a676'; UI.ctx.lineWidth = 1; [-0.45, -0.28, -0.1].forEach(function (x0) { UI.ctx.beginPath(); UI.ctx.moveTo(x0 * z, -z * 0.24); UI.ctx.lineTo(x0 * z, z * 0.24); UI.ctx.stroke(); });
+      UI.ctx.fillStyle = acid ? CHAR : '#c7782a'; UI.ctx.strokeStyle = C.fg; UI.ctx.beginPath(); UI.ctx.ellipse(z * 0.32, 0, z * 0.24, z * 0.21, 0, 0, 7); UI.ctx.fill();
+      var jw = ph == null ? 0.2 : 0.2 + Math.abs(Math.sin(UI.T * 8 + b.id)) * 0.15; UI.ctx.lineWidth = Math.max(1.2, z * 0.08);
+      [-1, 1].forEach(function (sd) { UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.5, sd * z * 0.08); UI.ctx.quadraticCurveTo(z * 0.78, sd * z * (0.08 + jw), z * 0.82, -sd * z * 0.02); UI.ctx.stroke(); });
+    } else if (k === 'bomb') {                    // v1.149.0 a bombardier beetle: an orange head and neck, blue-black wing cases with cream bands
+      legs(z, 0.46, ph); UI.ctx.fillStyle = acid ? CHAR : '#242a44';
+      UI.ctx.beginPath(); UI.ctx.ellipse(-z * 0.18, 0, z * 0.48, z * 0.36, 0, 0, 7); UI.ctx.fill();
+      UI.ctx.fillStyle = '#ecd9a6'; [-0.38, -0.05].forEach(function (x0) { UI.ctx.beginPath(); UI.ctx.ellipse(x0 * z, 0, z * 0.05, z * 0.3, 0, 0, 7); UI.ctx.fill(); });
+      UI.ctx.strokeStyle = C.card; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.moveTo(-z * 0.62, 0); UI.ctx.lineTo(z * 0.25, 0); UI.ctx.stroke(); UI.ctx.strokeStyle = C.fg;
+      UI.ctx.fillStyle = acid ? CHAR : '#d0661c'; UI.ctx.beginPath(); UI.ctx.ellipse(z * 0.38, 0, z * 0.18, z * 0.16, 0, 0, 7); UI.ctx.fill(); UI.ctx.beginPath(); UI.ctx.arc(z * 0.6, 0, z * 0.12, 0, 7); UI.ctx.fill();
+      UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.moveTo(z * 0.68, -z * 0.05); UI.ctx.lineTo(z * 0.98, -z * 0.32); UI.ctx.moveTo(z * 0.68, z * 0.05); UI.ctx.lineTo(z * 0.98, z * 0.32); UI.ctx.stroke();
     } else if (k === 'spider' || k === 'smother') {   // a spider: 8 legs stepping, a round body, (the Mother) a red mark
       var lg = ph == null ? 0 : Math.sin(ph) * 0.12;
       UI.ctx.lineWidth = Math.max(1, z * 0.07);
@@ -1044,7 +1071,7 @@
       for (var wx = -0.22; wx <= 0.221; wx += 0.02) { var yy = my + Math.sin((wx + 0.22) / 0.44 * TAU) * UI.tile * 0.06; if (wx === -0.22) UI.ctx.moveTo(mx + wx * UI.tile, yy); else UI.ctx.lineTo(mx + wx * UI.tile, yy); }
       UI.ctx.stroke();
     }
-    var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0; UI.miniDrawn = 0; UI.timersDrawn = 0;
+    var warmOn = UI.s.towers.some(function (t) { return t.k === 'lamp' && t.lvl >= 2 && t.fork === 'b'; }); UI.glowDrawn = 0; UI.miniDrawn = 0; UI.timersDrawn = 0; UI.stopsDrawn = 0; UI.stunkDrawn = 0; UI.gnawDrawn = 0;
     UI.s.towers.forEach(function (t) {
       var on = UI.sel && UI.sel.tower === t, o = UI.towersSeen[t.id], age = o ? UI.T - o.born : 9;
       var tp = BP.towerPos(t), half = t.q != null, cx = P(tp[0]), cy = P(tp[1]), bz = half ? UI.tile / 2 : UI.tile;
@@ -1062,7 +1089,8 @@
       if (!half && BP.onWaterSq(UI.s, t) && !BP.baseAt(UI.s, t.c, t.r)) UI.ctx.fillStyle = '#e6f1fb';   // a water tower on a puddle
       UI.ctx.fillRect(bx + pad, by + pad, bz - pad * 2, bz - pad * 2); UI.ctx.strokeRect(bx + pad + 0.5, by + pad + 0.5, bz - pad * 2 - 1, bz - pad * 2 - 1);
       var dy = t.fire > 0 && t.k === 'stamp' && !rm ? UI.tile * 0.05 : 0;
-      drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : t.lvl);
+      var lvw = BP.lv ? BP.lv(t) : t.lvl;   // v1.149.0 gnawed: a level lower (its lost pip hollow, below)
+      drawTower(UI.ctx, t.k, cx, cy - bz * 0.04 + dy, bz * 0.8, t.k === 'trap' && t.cd > 0 ? -1 : lvw);
       if (t.k === 'sugar') { var hf = Math.max(0, t.hp / BP.stats(t).hp); UI.ctx.fillStyle = C.line; UI.ctx.fillRect(bx + 4, by + bz - 7, bz - 8, 3); UI.ctx.fillStyle = '#d98a1c'; UI.ctx.fillRect(bx + 4, by + bz - 7, (bz - 8) * hf, 3); }   // v1.128.0 a cube's health
       if (t.k === 'candle') { var fr2 = P(BP.stats(t).range); UI.ctx.strokeStyle = 'rgba(240,138,28,' + (rm ? 0.5 : 0.35 + 0.15 * Math.sin(UI.T * 6 + t.id)) + ')'; UI.ctx.setLineDash([3, 3]); UI.ctx.lineWidth = 1.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, fr2, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); }   // its flame reach
       var chip = t.win ? '#3d7fc0' : t.sq === 'top' ? '#c0261f' : t.sq === 'shelf' ? '#8a5a2b' : t.sq === 'vent' ? '#6b7075' : '';   // v1.127.0 a special square: a corner chip
@@ -1073,11 +1101,21 @@
         UI.ctx.strokeStyle = 'rgba(224,150,30,' + (0.45 + 0.4 * gp) + ')'; UI.ctx.lineWidth = 2;
         UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * (0.5 + 0.04 * gp), 0, TAU); UI.ctx.stroke();
       }
-      if (t.webT > 0) {                          // webbed: threads over the box, a ring that empties as the web lets go
+      if (t.webT > 0 && (t.stopK || 'web') === 'web') {   // webbed: threads over the box
         UI.ctx.strokeStyle = 'rgba(250,250,245,.95)'; UI.ctx.lineWidth = 1;
         for (var wi = 0; wi < 4; wi++) { var wa = wi * Math.PI / 4; UI.ctx.beginPath(); UI.ctx.moveTo(cx - Math.cos(wa) * bz * 0.45, cy - Math.sin(wa) * bz * 0.45); UI.ctx.lineTo(cx + Math.cos(wa) * bz * 0.45, cy + Math.sin(wa) * bz * 0.45); UI.ctx.stroke(); }
         UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.22, 0, TAU); UI.ctx.stroke();
-        UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.47, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, t.webT / BP.WEB_T)); UI.ctx.stroke();
+      } else if (t.webT > 0 && t.stopK === 'click') {   // v1.149.0 jammed by a Click Beetle: a yellow zigzag over the box
+        UI.ctx.strokeStyle = '#d9a514'; UI.ctx.lineWidth = 2; UI.ctx.beginPath(); UI.ctx.moveTo(cx - bz * 0.3, cy - bz * 0.1); UI.ctx.lineTo(cx - bz * 0.1, cy + bz * 0.1); UI.ctx.lineTo(cx + bz * 0.05, cy - bz * 0.12); UI.ctx.lineTo(cx + bz * 0.3, cy + bz * 0.08); UI.ctx.stroke();
+      } else if (t.webT > 0 && t.stopK === 'spray') {   // v1.149.0 sprayed by a Bombardier: orange drops over the box
+        UI.ctx.fillStyle = 'rgba(224,110,28,.85)'; [[-0.25, -0.2], [0.2, -0.25], [0.05, 0.05], [-0.2, 0.22], [0.27, 0.18]].forEach(function (q) { UI.ctx.beginPath(); UI.ctx.arc(cx + q[0] * bz, cy + q[1] * bz, bz * 0.06, 0, TAU); UI.ctx.fill(); });
+      }
+      if (t.webT > 0) { UI.stopsDrawn++; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 2.5; UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.47, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, t.webT / (t.stopT || BP.WEB_T))); UI.ctx.stroke(); }   // a ring that empties as the stop lets go
+      if (BP.stinkAt && BP.stinkAt(UI.s, t)) { UI.stunkDrawn++; UI.ctx.strokeStyle = '#6b7536'; UI.ctx.lineWidth = 2; UI.ctx.setLineDash([3, 3]); UI.ctx.beginPath(); UI.ctx.arc(cx, cy, bz * 0.34, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); }   // v1.149.0 in a Stink cloud: a short dashed ring
+      if (t.gnawT > 0) {                         // v1.149.0 gnawed: bite marks on the top left corner, its lost level pip hollow
+        UI.gnawDrawn++; UI.ctx.fillStyle = C.bg; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1;
+        [0, 1, 2].forEach(function (i) { var ax = bx + pad + bz * (0.06 + i * 0.1), ay = by + pad; UI.ctx.beginPath(); UI.ctx.arc(ax, ay, bz * 0.06, 0, Math.PI); UI.ctx.fill(); UI.ctx.stroke(); });
+        if (t.lvl > lvw) { var pz = bz * 0.8, py = cy - bz * 0.04 + pz * 0.46; UI.ctx.strokeStyle = C.pencil; UI.ctx.lineWidth = 1.2; UI.ctx.beginPath(); UI.ctx.arc(cx - pz * 0.3 + lvw * pz * 0.16, py, pz * 0.055, 0, TAU); UI.ctx.stroke(); }
       }
       if (t.k === 'factory' && t.men) {          // v1.146.0 'back in': a blue ring that fills while a soldier is down, its seconds
         var dn = t.men.filter(function (u) { return u.hp <= 0; });
@@ -1108,6 +1146,13 @@
     });
     // the picked tower's range (the Sniper's whole map is no ring: its card says 'whole map')
     if (UI.sel && UI.sel.tower && UI.sel.tower.k !== 'sniper') { var rp = BP.towerPos(UI.sel.tower); ring(rp[0] - 0.5, rp[1] - 0.5, BP.runStats(UI.s, UI.sel.tower).range); }
+    UI.stinksDrawn = 0;
+    if (UI.s.stinks) UI.s.stinks.forEach(function (c3) {   // v1.149.0 Stink clouds: grey-green puffs that fade as they end
+      UI.stinksDrawn++; var a3 = Math.min(1, c3.t / 0.8, (c3.T - c3.t) / 0.3 + 0.3), r3 = P(c3.r), ox = P(c3.x), oy = P(c3.y), dr = rm ? 0 : UI.T * 0.6;
+      UI.ctx.globalAlpha = 0.2 * a3; UI.ctx.fillStyle = '#7e8a45'; UI.ctx.beginPath(); UI.ctx.arc(ox, oy, r3, 0, TAU); UI.ctx.fill();
+      UI.ctx.globalAlpha = 0.32 * a3; for (var pf = 0; pf < 6; pf++) { var pa = pf / 6 * TAU + dr; UI.ctx.beginPath(); UI.ctx.arc(ox + Math.cos(pa) * r3 * 0.55, oy + Math.sin(pa) * r3 * 0.55, r3 * 0.3, 0, TAU); UI.ctx.fill(); }
+      UI.ctx.globalAlpha = 0.6 * a3; UI.ctx.strokeStyle = '#5b6630'; UI.ctx.lineWidth = 1.5; UI.ctx.setLineDash([5, 4]); UI.ctx.beginPath(); UI.ctx.arc(ox, oy, r3, 0, TAU); UI.ctx.stroke(); UI.ctx.setLineDash([]); UI.ctx.globalAlpha = 1;
+    });
     if (UI.s.clouds) UI.s.clouds.forEach(function (c2) {     // Pepper clouds: soft brown puffs and red flecks
       if (c2.ink) {                                     // an Ink Pool: a flat navy puddle that fades
         UI.ctx.globalAlpha = Math.min(1, c2.t / 0.6) * 0.28; UI.ctx.fillStyle = '#1f2d5a';

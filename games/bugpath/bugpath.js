@@ -20,6 +20,10 @@
   // The upgrade a tower takes at step i; step 1 (the last) is its fork side (side: the one to price before a pick).
   function upAt(t, i, side) { if (i === 1 && FORKS[t.k]) return FORKS[t.k][sideOk(side) ? side : t.fork || FORK_TODAY[t.k]]; return TOWERS[t.k].ups[i]; }
   var DARK_CUT = 0.3, WEB_T = 3, MIRROR_MAX = 2;   // the Attic's dark: -30% range outside Lamp light; a web stops a tower 3 s
+  // v1.149.0 trouble bugs (design bug-path-2/disruptors, fairness rules F1-F3): a stopped tower (t.webT > 0; t.stopK:
+  // 'web', 'click' or 'spray') stops; at most STOP_CAP of your towers (at least 1) are stopped at once; a freed tower
+  // is safe from any stop for GRACE s (t.graceT). A gnawed tower (t.gnawT > 0) works one level lower (stats()).
+  var STOP_CAP = 1 / 3, GRACE = 2;
   var SELL = 0.7;
   var HOP_D = 2, DIG_T = 1.5, DIG_D = 2, DIG_END = 4, WATER_SLOW = 0.3, PUSH_MAX = 3;   // DIG_END (v1.115.4): no Mole pop-up in the last 4 squares
   // v1.126.0 hidden tags (design bug-path-2/hidden-lamp section 2): from wave HIDE_FROM[world][0], every
@@ -218,6 +222,8 @@
     return { seg: seg, len: len, tiles: {}, quarters: quarters, lane: 1 };
   }
   function quarterXY(c, r, q) { return [c + (q & 1 ? 0.75 : 0.25), r + (q & 2 ? 0.75 : 0.25)]; }
+  // v1.149.0 a tower's working level: one lower while a Termite's gnaw lasts (level 1 stays level 1)
+  function lv(t) { return t.lvl - (t.gnawT > 0 && t.lvl > 0 ? 1 : 0); }
   function towerPos(t) { return t.q == null ? [t.c + 0.5, t.r + 0.5] : quarterXY(t.c, t.r, t.q); }
   function posAt(path, d) {
     for (var i = 0; i < path.seg.length; i++) {
@@ -268,25 +274,26 @@
   }
   // A tower's stats: its base, its upgrades, then the run's tree boxes for its kind (t.mods).
   function stats(t) {
+    if (t.gnawT > 0 && t.lvl > 0) { var tg = {}; for (var tk in t) tg[tk] = t[tk]; tg.lvl = t.lvl - 1; tg.gnawT = 0; return stats(tg); }   // v1.149.0 gnawed: a level lower (its pick comes back after)
     var base = TOWERS[t.k], s = {}, m = t.mods || {};
     for (var k in base) if (k !== 'ups') s[k] = base[k];
     for (var i = 0; i < t.lvl; i++) { var uu = upAt(t, i); for (var j in uu) if (j !== 'name' && j !== 'cost') s[j] = uu[j]; }
-    if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && t.lvl >= 1) s.see = 1; if (m.pinTriR && s.shots) s.range += m.pinTriR; if (m.pinFour && s.shots && t.fork === 'b') s.shots = m.pinFour; }   // v1.144.0 Four Shot
+    if (t.k === 'pin') { if (m.pinRange) s.range += m.pinRange; if (m.pinSee && lv(t) >= 1) s.see = 1; if (m.pinTriR && s.shots) s.range += m.pinTriR; if (m.pinFour && s.shots && t.fork === 'b') s.shots = m.pinFour; }   // v1.144.0 Four Shot
     else if (t.k === 'ink') { if (m.inkSplash) s.splash += m.inkSplash; if (m.inkHit) s.dmg += m.inkHit; }
     else if (t.k === 'glue') {
       if (m.glueLong) s.slowT += m.glueLong; if (m.glueMulti) s.multi += m.glueMulti; if (m.glueRange) s.range += m.glueRange;
-      if (m.glueAcid && t.lvl >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
+      if (m.glueAcid && lv(t) >= 1) s.acid = Math.max(s.acid || 0, m.glueAcid);
     } else if (t.k === 'lamp') {
       if (m.lampRange) s.range += m.lampRange; if (m.lampChain) s.chain += m.lampChain;
       if (m.lampFar && s.far) s.range += m.lampFar; if (m.lampGlow && s.glow) s.glow = Math.round(s.glow * (1 + m.lampGlow) * 1000) / 1000;   // Farther Light (See Far +0.2, v1.126.0), Warmer Glow (+20% glow)
-      if (m.lampStorm && t.lvl >= 2) { s.chain += m.lampStorm; s.lightX = 0.5; if (s.glow) s.glow = Math.round(s.glow * 500) / 1000; }   // v1.144.0 Storm Lamp: more jumps, half light and Glow
+      if (m.lampStorm && lv(t) >= 2) { s.chain += m.lampStorm; s.lightX = 0.5; if (s.glow) s.glow = Math.round(s.glow * 500) / 1000; }   // v1.144.0 Storm Lamp: more jumps, half light and Glow
     }
     else if (t.k === 'tack') {
-      if (m.tackMat && t.lvl >= 2 && t.fork === 'a' && !s.shots) s.shots = m.tackMat;   // v1.144.0 Tack Mat
+      if (m.tackMat && lv(t) >= 2 && t.fork === 'a' && !s.shots) s.shots = m.tackMat;   // v1.144.0 Tack Mat
       if (m.tackRange) s.range += m.tackRange; if (m.tackHit) s.dmg += m.tackHit; if (m.tackAir) s.air = 1;
       if (m.tackFast) s.rate = Math.round((s.rate - m.tackFast) * 100) / 100;
     } else if (t.k === 'pepper') {
-      if (m.pepStay && t.fork === 'b' && t.lvl >= 2) s.stay = m.pepStay;   // v1.144.0 Lingering
+      if (m.pepStay && t.fork === 'b' && lv(t) >= 2) s.stay = m.pepStay;   // v1.144.0 Lingering
       if (m.pepLong) s.last += m.pepLong; if (m.pepWide) s.cloud += m.pepWide; if (m.pepHot) s.dps += m.pepHot;
       if (m.pepFast) s.rate = Math.round((s.rate - m.pepFast) * 100) / 100;
     } else if (t.k === 'mirror') {
@@ -308,23 +315,23 @@
     } else if (t.k === 'fan') {
       if (s.bellows && m.fanBel) s.bellowsX = m.fanBel;
     } else if (t.k === 'sugar') {                                    // v1.128.0 the new towers' tree boxes
-      if (m.sugHp) s.hp += m.sugHp; if (m.sugSour && s.sour) s.sour = m.sugSour; if (m.sugBoss && t.fork === 'a' && t.lvl >= 2) s.bossChew = m.sugBoss;
+      if (m.sugHp) s.hp += m.sugHp; if (m.sugSour && s.sour) s.sour = m.sugSour; if (m.sugBoss && t.fork === 'a' && lv(t) >= 2) s.bossChew = m.sugBoss;
     } else if (t.k === 'candle') {
-      if (m.canR) s.range = Math.round((s.range + m.canR) * 100) / 100; if (m.canHot && t.fork === 'a' && t.lvl >= 2) s.burn += m.canHot;
+      if (m.canR) s.range = Math.round((s.range + m.canR) * 100) / 100; if (m.canHot && t.fork === 'a' && lv(t) >= 2) s.burn += m.canHot;
       if (m.canWax && s.wax) s.wax = m.canWax; if (m.canLong) s.burnT += m.canLong; if (m.canLight) s.light = m.canLight;
     } else if (t.k === 'honey') {
       if (s.keeper && m.honLid) s.keeperR = Math.round((s.keeperR + m.honLid) * 100) / 100; if (s.keeper && m.honTrail) s.keeper = m.honTrail;   // v1.133.0 Bee Keeper (was Honey Trail)
-      if (m.honHive && t.fork === 'a' && t.lvl >= 2) s.pay = m.honHive;
+      if (m.honHive && t.fork === 'a' && lv(t) >= 2) s.pay = m.honHive;
     } else if (t.k === 'flytrap') {
-      if (m.ftRange) s.range = Math.round((s.range + m.ftRange) * 100) / 100; if (m.ftGut && t.fork === 'a' && t.lvl >= 2) s.rate -= m.ftGut;
+      if (m.ftRange) s.range = Math.round((s.range + m.ftRange) * 100) / 100; if (m.ftGut && t.fork === 'a' && lv(t) >= 2) s.rate -= m.ftGut;
       if (m.ftBig && s.big) s.bite += m.ftBig; if (m.ftSee) s.see = 1;
-      if (m.ftHydra && t.fork === 'a' && t.lvl >= 2) { s.eat = m.ftHydra; s.rate += 1; }   // v1.144.0 Hydra
+      if (m.ftHydra && t.fork === 'a' && lv(t) >= 2) { s.eat = m.ftHydra; s.rate += 1; }   // v1.144.0 Hydra
     } else if (t.k === 'factory') {   // v1.146.0
       if (m.facHp) s.manHp += m.facHp; if (m.facResp) s.respawn -= m.facResp; if (m.facHit) s.dmg = m.facHit; if (m.facFour) s.men += m.facFour;
       if (s.mix && m.facLife) s.life += m.facLife; if (s.mini && m.facMini) s.mini += m.facMini;
     } else if (t.k === 'stamp') {
       if (m.stampHit) s.dmg += m.stampHit; if (m.stampFast) s.rate = Math.round((s.rate - m.stampFast) * 100) / 100;
-      if (m.stampQuake && t.lvl >= 1 && !s.splash) s.splash = m.stampQuake;
+      if (m.stampQuake && lv(t) >= 1 && !s.splash) s.splash = m.stampQuake;
     }
     if (t.win && WIN_T[t.k]) { var wx = 1 + (WIN_X - 1) * placeX(m); s.range = Math.round(s.range * wx * 100) / 100; if (s.reach) s.reach = Math.round(s.reach * wx * 100) / 100; s.win = 1; }   // window light: +30%
     return s;
@@ -428,9 +435,25 @@
     // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +75%), not on Mole Hill (the Mole digs out).
     // v1.147.1 one chip each for ground bosses and flyer bosses (Stamp, Glue and Snap Trap cannot touch a Moth Mother)
     { k: 'boss', name: 'Ground boss', has: function (B) { return B.boss && !B.fly; }, ok: function (t, x) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !x.dig); } },
-    { k: 'fboss', name: 'Flyer boss', has: function (B) { return B.boss && B.fly; }, ok: airHit }
+    { k: 'fboss', name: 'Flyer boss', has: function (B) { return B.boss && B.fly; }, ok: airHit },
+    // v1.149.0 trouble bugs (design bug-path-2/disruptors section 4): a chip each, green with a tower that has an engine
+    // reason (DIS_AID: the reasons the Library shows too)
+    { k: 'web', name: 'Webs', dis: 1, has: function (B) { return B.web; }, ok: function (t) { return !!DIS_AID.web[t]; } },
+    { k: 'stink', name: 'Stink', dis: 1, has: function (B) { return B.stink; }, ok: function (t) { return !!DIS_AID.stink[t]; } },
+    { k: 'click', name: 'Clicks', dis: 1, has: function (B) { return B.click; }, ok: function (t) { return !!DIS_AID.click[t]; } },
+    { k: 'gnaw', name: 'Gnaws', dis: 1, has: function (B) { return B.gnaw; }, ok: function (t) { return !!DIS_AID.gnaw[t]; } },
+    { k: 'spray', name: 'Spray', dis: 1, has: function (B) { return B.spray; }, ok: function (t) { return !!DIS_AID.spray[t]; } }
   ];
   function airHit(t) { return DATA.HITS[t].fly >= 1 && t !== 'fan' && t !== 'barrel'; }
+  // v1.149.0 the towers that answer each trouble bug, with the engine reason (level 1 or 2; tree boxes are not counted)
+  var DIS_AID = {
+    web: { sugar: 'a decoy: it takes the web, and still blocks', trap: '30 kills a Spider before its first web', sling: 'Strong Band 2.8: build back out of reach', sniper: 'shoots from anywhere', rod: 'Tall Rod 2.9: build back out of reach' },
+    stink: { sprinkler: 'its spray wets it: a Wet bug cannot puff', sling: 'range 2.5: build 2 back, out of the cloud', flytrap: 'eats it whole before it puffs', sniper: 'a cloud cannot cut a whole-map shot', barrel: 'Wet: no puff' },
+    click: { stamp: 'one big hit: dead, no click', pepper: 'its cloud is not a hit: no click', flytrap: 'eats it whole: no click', trap: '30 kills it: no click' },
+    gnaw: { torch: 'Hot Torch 1.7: build 1.6 back, out of its reach', sugar: 'a decoy on the road: level 1 loses nothing', trap: 'a decoy on the road: level 1 loses nothing', sniper: 'build it far from the road' },
+    spray: { rod: 'kill it far: Tall Rod 2.9', barrel: 'Wet: it fizzles', sniper: 'kill it far from your towers', flytrap: 'eaten whole: no spray', sprinkler: 'its spray wets it: it fizzles' }
+  };
+  DATA.DIS_AID = DIS_AID;
   function kitAid(save, mapId, kit, mk) {
     var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [], x = { dig: mapId === 10, roof: worldOf(mapId).id === 6, smell: !!(save && treeMods(save.tree).honSmell) };
     for (var w = 1; w <= s.waves; w++) queueOf(s, w).forEach(function (q) { var B = BUGS[q.t]; KIT_AID.forEach(function (c) { if (c.has(B, q, s)) n[c.k] = (n[c.k] || 0) + 1; }); });
@@ -455,12 +478,12 @@
   // Mirror: towers within lensR (not Mirrors, not itself) get +lens range. The best one counts, never added up; webbed: none.
   function keeperAt(s, t) {
     var best = 0; if (!s || !s.towers || t.c == null) return 0;
-    s.towers.forEach(function (H) { if (H === t || H.k !== 'honey' || H.lvl < 2 || H.fork !== 'b' || H.webT > 0) return; var hs = stats(H); if (hs.keeper > best && dist(towerPos(H), towerPos(t)) <= hs.keeperR) best = hs.keeper; });
+    s.towers.forEach(function (H) { if (H === t || H.k !== 'honey' || lv(H) < 2 || H.fork !== 'b' || H.webT > 0) return; var hs = stats(H); if (hs.keeper > best && dist(towerPos(H), towerPos(t)) <= hs.keeperR) best = hs.keeper; });
     return best;
   }
   function lensAt(s, t) {
     var best = 0; if (t.k === 'mirror') return 0;
-    s.towers.forEach(function (L) { if (L === t || L.k !== 'mirror' || L.lvl < 2 || L.fork !== 'b' || L.webT > 0) return; var ls = stats(L); if (ls.lens > best && dist(towerPos(L), towerPos(t)) <= ls.lensR) best = ls.lens; });
+    s.towers.forEach(function (L) { if (L === t || L.k !== 'mirror' || lv(L) < 2 || L.fork !== 'b' || L.webT > 0) return; var ls = stats(L); if (ls.lens > best && dist(towerPos(L), towerPos(t)) <= ls.lensR) best = ls.lens; });
     return best;
   }
   // The last upgrade takes a side ('a' | 'b'; none: the 'today' side). It is kept: sell to choose again.
@@ -556,6 +579,7 @@
         var esc = put(g, 0, m.escortAny ? null : b1.road), mid = t0 + 1 + (esc.length - 1) * g[2] / 2, after = at;   // v1.131.1 escortAny (Big Garage): the escort keeps its own gate turns
         gi++;
         while (groups[gi + 1] && BUGS[groups[gi + 1][0]].boss) { at = mid; put(groups[++gi], 0, b1.road); }
+        var rd = ridesOf(s.map); if (rd.length) { at = t0 + 1.5; rd.forEach(function (k) { put([k, DATA.RIDE_N, 1.1], 0, b1.road); }); after = Math.max(after, at); }   // v1.149.0 trouble bugs ride with the boss
         at = after + 1.5;
         continue;
       }
@@ -572,6 +596,8 @@
     hideUp(s, Q, w);
     return Q;
   }
+  // v1.149.0 the trouble bugs that walk with a stage's bosses (DATA.RIDE_N each): every one whose world is this one or before
+  function ridesOf(mapId) { var w = worldOf(mapId).id, D = DATA.DIS_WORLD || {}; return Object.keys(D).filter(function (k) { return D[k] <= w; }).sort(function (a, b) { return D[a] - D[b]; }); }
   // v1.139.0 packs (design bug-path-2/support-clusters, the picks): from 40% of a stage (wave 6 of 12, 9 of 20), not on
   // the Desk, groups pair up in 2s (1+2, 3+4, ...): a pair starts at one time. A boss, and the escort just before a boss,
   // never pairs. pk[j] = 1: group j joins group j - 1. Swarm extras join their own group as before.
@@ -647,7 +673,7 @@
   // How many Elites and Leaders a wave will have (the next-wave list): the same counts as tierUp.
   function tierPlan(mapId, w) {
     var m = MAPS[mapId], T = m.tiers; if (!T || w < T.from) return [0, 0];
-    var N = 0; (m.waves[w - 1] || []).forEach(function (g) { if (!BUGS[g[0]].boss) N += g[1]; });
+    var N = 0, G = m.waves[w - 1] || []; G.forEach(function (g, i) { if (!BUGS[g[0]].boss) { N += g[1]; if (G[i + 1] && BUGS[G[i + 1][0]].boss) N += DATA.RIDE_N * ridesOf(mapId).length; } });   // (v1.149.0 + the trouble bugs riding with a boss)
     var e = T.per20[0], l = T.per20[1], n = Math.round(N * (e + l) / 20), nl = Math.min(n, Math.round(n * l / (e + l)));
     return [n - nl, nl];
   }
@@ -726,7 +752,7 @@
   // fire faster (the highest glow, never added up). The lights are worked out once a step (s.glowsNow) or here.
   function glows(s) {
     var out = [];
-    s.towers.forEach(function (L) { if (L.k === 'lamp' && L.lvl >= 2 && L.fork === 'b' && !(L.webT > 0)) { var ls = stats(L); out.push([towerPos(L), ls.range * (ls.lightX || 1), ls.glow, L]); } });
+    s.towers.forEach(function (L) { if (L.k === 'lamp' && lv(L) >= 2 && L.fork === 'b' && !(L.webT > 0)) { var ls = stats(L); out.push([towerPos(L), ls.range * (ls.lightX || 1), ls.glow, L]); } });
     return out;
   }
   function glowAt(s, t) {
@@ -762,22 +788,25 @@
       if (m0.pinPack && nearPin && st.rate) { st.rate = Math.round(st.rate * (1 - m0.pinPack) * 1000) / 1000; st.pack = 1; }
       if (m0.pinLone && !nearAny) { st.dmg += m0.pinLone; st.lone = 1; }
     }
-    if (m0.lampBeacon && t.k !== 'lamp' && st.range && st.range < 50) for (var bi = 0; bi < s.towers.length; bi++) { var BL = s.towers[bi]; if (BL.k === 'lamp' && BL.lvl >= 2 && BL.fork === 'a' && !(BL.webT > 0) && dist(towerPos(BL), towerPos(t)) <= lightR(BL)) { st.range = Math.round((st.range + m0.lampBeacon) * 100) / 100; st.beacon = 1; break; } }   // v1.144.0 Beacon
+    if (m0.lampBeacon && t.k !== 'lamp' && st.range && st.range < 50) for (var bi = 0; bi < s.towers.length; bi++) { var BL = s.towers[bi]; if (BL.k === 'lamp' && lv(BL) >= 2 && BL.fork === 'a' && !(BL.webT > 0) && dist(towerPos(BL), towerPos(t)) <= lightR(BL)) { st.range = Math.round((st.range + m0.lampBeacon) * 100) / 100; st.beacon = 1; break; } }   // v1.144.0 Beacon
     if (lx && m0.mirLensEye) st.see = 1;   // v1.144.0 Clear Lens
     var g = glowAt(s, t); if ((g || hx) && st.rate) { st.rate = st.rate / (1 + g + hx); if (g) st.warm = g; }   // in a Warm Glow: fires faster
     if (t.k === 'torch') {                                         // a Bellows (Fan fork B) near: hotter, longer flame
       for (var i = 0; i < s.towers.length; i++) {
-        var F = s.towers[i]; if (F.k !== 'fan' || F.lvl < 2 || F.fork !== 'b' || F.webT > 0) continue;
+        var F = s.towers[i]; if (F.k !== 'fan' || lv(F) < 2 || F.fork !== 'b' || F.webT > 0) continue;
         var fs = stats(F), fbr = fs.bellows + (F.sq === 'vent' ? ENVX.ventBel * placeX(m0) : 0); if (dist(towerPos(F), towerPos(t)) > fbr) continue;
         st.dmg = Math.round(st.dmg * ((s.mods && s.mods.fanBel) || fs.bellowsX) * 100) / 100; st.range = Math.round((st.range + fs.bellowsR) * 100) / 100; st.bel = 1;
         if (m0.fanForge && st.rate) st.rate = Math.round(st.rate * (1 - m0.fanForge) * 1000) / 1000;   // v1.144.0 Forge
         break;
       }
     }
+    var sk = stinkAt(s, t); if (sk && st.range && st.range < 50) { st.range = Math.round(st.range * (1 - sk.cut) * 100) / 100; st.stunk = sk.cut; }   // v1.149.0 in a Stink cloud (the Sniper's whole map stays)
     return st;
   }
   // A hidden bug is seen by a tower that sees (Lamp, a level 3 Pin), or inside any Lamp's light.
   // v1.126.0 hidden now: a hidden tag, a Shade, or a ground bug (not a boss) in tall grass.
+  // v1.149.0 the Stink cloud a tower stands in (clouds never add up: the first), or null
+  function stinkAt(s, t) { if (!s.stinks || !s.stinks.length) return null; var p = towerPos(t); for (var i = 0; i < s.stinks.length; i++) if (dist(p, [s.stinks[i].x, s.stinks[i].y]) <= s.stinks[i].r) return s.stinks[i]; return null; }
   function inGrass(s, b) { return !!(s.grass && s.grass[Math.floor(b.pos[0]) + ',' + Math.floor(b.pos[1])]) && !BUGS[b.t].boss && !flies(b); }
   function hiddenNow(s, b) { return !!(b.hid || BUGS[b.t].hide || inGrass(s, b) || (b.aur && b.aur.dust)); }   // v1.130.0 + an Elder Moth Mother's Dust
   // A hidden bug is seen by a tower that sees (Big Needle, Sharp Eye Quick Pins, Rod Sight, Night Scope, a Magnifier),
@@ -833,12 +862,23 @@
     fl.forEach(function (b) { wetBug(b, STATUS.sprWet); b.landT = LAND_T; b.landCd = LAND_GAP; s.fx.push({ k: 'land', x: b.pos[0], y: b.pos[1], t: 0.4 }); });
     return fl;
   }
+  // v1.149.0 trouble bugs: stopping a tower (F1-F3). stopRoom: how many more may stop now (a third of your towers, 1 at
+  // least, minus the stopped ones). canStop: not stopped, not in its grace. stopTower: stops it T s; false when it may not.
+  function nStopped(s) { var n = 0; for (var i = 0; i < s.towers.length; i++) if (s.towers[i].webT > 0) n++; return n; }
+  function stopCap(s) { return Math.max(1, Math.floor(s.towers.length * STOP_CAP + 1e-9)); }
+  function canStop(s, t) { return !(t.webT > 0) && !(t.graceT > 0) && s.towers.indexOf(t) >= 0; }
+  function stopTower(s, t, T, k, b) {
+    if (!canStop(s, t) || nStopped(s) >= stopCap(s)) return false;
+    t.webT = T; t.stopT = T; t.stopK = k; t.stopBy = b ? b.t : null; return true;
+  }
+  // an Elite's or Leader's trouble number (DATA.ELITE_DIS), else the bug's own
+  function disNum(b, k) { return b.tier && DATA.ELITE_DIS && DATA.ELITE_DIS[k] != null ? DATA.ELITE_DIS[k] : BUGS[b.t][k]; }
   function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
     var B = BUGS[bug.t], m = s.mods || {}, shell = (B.shell || bug.curlT > 0) && !bug.cracked;   // a curled Pill Bug has a shell   // v1.144.0 Crack: gone for good
     var by = s.curT;
-    if (shell && m.glueMelt && bug.acidT > 0 && bug.acidBy && bug.acidBy.k === 'glue' && bug.acidBy.fork === 'a' && bug.acidBy.lvl >= 2) shell = false;   // v1.144.0 Melt: no shell while Acid Glue burns it
+    if (shell && m.glueMelt && bug.acidT > 0 && bug.acidBy && bug.acidBy.k === 'glue' && bug.acidBy.fork === 'a' && lv(bug.acidBy) >= 2) shell = false;   // v1.144.0 Melt: no shell while Acid Glue burns it
     if (gone(bug) && !(kind === 'snipe' && m.snUnder && bug.tun && !(bug.under > 0))) return 0;   // a digging Mole Cricket, a bug in a tunnel (v1.144.0 Long Shot: a Sniper hits under bridges and in tunnels)
     if (bug.sh) { bug.sh = 0; bug.shCd = AURAS.shield.back; s.fx.push({ k: 'shield', x: bug.pos[0], y: bug.pos[1], t: 0.35 }); return 0; }   // v1.130.0 Shield Wall
     if (bug.leaf > 0) { bug.leaf--; s.fx.push({ k: 'leaf', x: bug.pos[0], y: bug.pos[1], t: 0.35, left: bug.leaf }); return 0; }
@@ -854,7 +894,7 @@
     }
     if (kind === 'crush' && m.stampBoss && B.boss) dmg = Math.round(dmg * (1 + m.stampBoss));
     if (kind === 'crush' && m.stampSwat && flies(bug)) dmg *= m.stampSwat;   // v1.144.0 Swatter: half on flyers
-    if (kind === 'crush' && m.stampCrack && shell && by && by.k === 'stamp' && by.lvl >= 2 && by.fork === 'b') bug.cracked = 1;   // v1.144.0 Crack (Big Boot)
+    if (kind === 'crush' && m.stampCrack && shell && by && by.k === 'stamp' && lv(by) >= 2 && by.fork === 'b') bug.cracked = 1;   // v1.144.0 Crack (Big Boot)
     if (bug.brT > 0 && shell) dmg *= 1 + m.inkBrittle;
     // v1.104.0 the hit table + combos (data/effects.js): one factor, one mark
     var x = 1;
@@ -871,6 +911,7 @@
     if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +1 from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
     bug.hp -= dmg;
+    if (B.click && bug.hp > 0 && dmg > 0 && by && !(bug.clickCd > 0) && s.fx && stopTower(s, by, disNum(bug, 'clickT'), 'click', bug)) { bug.clickCd = B.click; var cq = towerPos(by); s.fx.push({ k: 'click', x: bug.pos[0], y: bug.pos[1], tx: cq[0], ty: cq[1], tn: TOWERS[by.k].name, st: by.webT, t: 0.4 }); }   // v1.149.0 a Click Beetle jams the tower whose hit did not kill it
     if (bug.hp <= 0 && !bug.killer && s.curT) bug.killer = s.curT;   // v1.128.0 for a Coin Dish: the tower whose hit killed it
     if (B.curl && !bug.curled && bug.hp > 0 && bug.hp <= bug.max / 2) { bug.curled = 1; bug.curlT = B.curl; s.fx.push({ k: 'curl', x: bug.pos[0], y: bug.pos[1], t: 0.3 }); }   // Pill Bug
     if (B.dash && dmg > 0 && bug.hp > 0 && !(bug.dashT > 0) && !(m.glueSlick && bug.glueT > 0)) {   /* (v1.144.0 Slick: a glued bug does not dash) */ var d0 = bug.pos; bug.d += B.dash; bug.dashT = B.dashCd; s.fx.push({ k: 'dash', x: d0[0], y: d0[1], t: 0.25 }); }   // Horsefly
@@ -1074,7 +1115,7 @@
       s.fx.push({ k: 'jab', x: tg.pos[0], y: tg.pos[1], fx: fp[0], fy: fp[1], t: 0.2, id: t.id });
       rearm(u, st.rate, dt);
     });
-    if (t.lvl < 2 || !st.drop || !t.flag || !t.rd.length) return;
+    if (lv(t) < 2 || !st.drop || !t.flag || !t.rd.length) return;
     t.drops = t.drops.filter(function (x) { return x.id != null ? s.towers.some(function (c) { return c.id === x.id && c.hp > 0; }) : x.end > s.waveTime; });
     t.dropT += dt; if (t.dropT < st.drop - CD_EPS) return;
     if (t.drops.length >= FAC_MAX || !s.bugs.some(function (b) { return b.hp > 0 && !flies(b) && !gone(b) && b.d >= 0 && dist(b.pos, [t.flag.x, t.flag.y]) <= FAC_ON; })) return;
@@ -1109,7 +1150,7 @@
     s.cubes = []; s.candles = []; s.trails = []; s.fireLine = []; s.facs = s.towers.filter(function (t) { return t.k === 'factory' && t.flag && !(t.webT > 0); });   // v1.146.0 the Factories that hold this step
     s.towers.forEach(function (t) {
       if (t.k === 'sugar' && t.hp > 0) t.cube.forEach(function (q) { s.cubes.push([t, q[0], q[1]]); });
-      else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); cs.by = t; s.candles.push([towerPos(t), cs.range, cs, t]); if (s.mods && s.mods.canLine && t.lvl >= 2 && t.fork === 'a') s.fireLine.push([towerPos(t), cs.range, cs]); }   // v1.144.0 Fire Line
+      else if (t.k === 'candle' && !(t.webT > 0)) { var cs = stats(t); cs.by = t; s.candles.push([towerPos(t), cs.range, cs, t]); if (s.mods && s.mods.canLine && lv(t) >= 2 && t.fork === 'a') s.fireLine.push([towerPos(t), cs.range, cs]); }   // v1.144.0 Fire Line
       else if (t.k === 'honey' && !(t.webT > 0)) { var hs = stats(t); if (hs.trail) s.trails.push([towerPos(t), hs.trailR, hs.trail]); if (s.mods && s.mods.honSmell) s.trails.push([towerPos(t), 1.2, s.mods.honSmell]); }
       else if (t.k === 'flytrap' && s.mods && s.mods.ftSlow) s.trails.push([towerPos(t), runStats(s, t).range, s.mods.ftSlow]);
     });
@@ -1126,7 +1167,7 @@
     var leads = s.bugs.filter(function (b) { return b.tier === 3 && b.hp > 0 && !gone(b) && !(s.mods && s.mods.barRinse && b.wetT > 0); });
     // v1.144.2 (issue #74): only a Lamp with a lure slows flyers. See Far (side A since v1.126.0) has none: an undefined
     // lure made a flyer's speed NaN, so it froze off the board (drawn top left) where no tower could reach it.
-    s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); if (ls.lure > 0) s.lures.push([towerPos(t), ls.range, ls.lure]); } });
+    s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && lv(t) >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); if (ls.lure > 0) s.lures.push([towerPos(t), ls.range, ls.lure]); } });
     // move, acid, leak
     var dtC = dt / (1 + ((s.mods && s.mods.cCombo) || 0));   // v1.144.0 Long Combos: Wet and Oiled last 20% longer
     tick2(s, dt);
@@ -1159,7 +1200,7 @@
       if (b.stunT > 0) b.stunT -= dt;
       if (b.brT > 0) b.brT -= dt;
       if (b.wellT > 0) b.wellT -= dt;
-      if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dtC; if (b.oilT > 0) b.oilT -= dtC; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt;
+      if (b.netT > 0) b.netT -= dt; if (b.landT > 0) b.landT -= dt; if (b.landCd > 0) b.landCd -= dt; if (b.snMarkT > 0) b.snMarkT -= dt; if (b.inkT > 0) b.inkT -= dt; if (b.wetT > 0) b.wetT -= dtC; if (b.oilT > 0) b.oilT -= dtC; if (b.glueT > 0) b.glueT -= dt; if (b.markT > 0) b.markT -= dt; if (b.clickCd > 0) b.clickCd -= dt;
       if (b.acidT > 0) { b.acidT -= dt; dot(b, b.acid * dt, b.acidBy); }   // v1.132.2 dot(): a kill by a tower's status is that tower's
       if (!flies(b) && !gone(b)) {   // v1.127.0 spilled ink: Inked 2 s; a stove ring: burns 0.5 a second for 3 s (one burn at a time; Wet bugs do not catch)
         if (s.ink[sq]) b.inkT = Math.max(b.inkT || 0, STATUS.ink);
@@ -1206,15 +1247,39 @@
       b.tun = p.hide && !(b.under > 0) ? !!hideAt(p, b.d) : false;
     }
     // webs: a Spider (and the Spider Mother) webs its nearest towers every `web` s; they stop for WEB_T s
+    // (v1.149.0: through stopTower: the cap, the 2 s grace; Smoke still keeps webs off)
     s.bugs.forEach(function (b) {
       var B = BUGS[b.t]; if (!B.web || b.hp <= 0 || gone(b)) return;
       b.webT = (b.webT == null ? B.web * 0.5 : b.webT) - dt;
       if (b.webT > 0) return;
       b.webT = B.web;
-      var near = s.towers.filter(function (t) { return !(t.webT > 0) && dist(b.pos, towerPos(t)) <= B.webR && !(s.mods && s.mods.canSmoke && s.candles.some(function (C) { return C[3] !== t && dist(C[0], towerPos(t)) <= C[1]; })); })   // (v1.144.0 Smoke)
+      var near = s.towers.filter(function (t) { return canStop(s, t) && dist(b.pos, towerPos(t)) <= B.webR && !(s.mods && s.mods.canSmoke && s.candles.some(function (C) { return C[3] !== t && dist(C[0], towerPos(t)) <= C[1]; })); })   // (v1.144.0 Smoke)
         .sort(function (a, c) { return dist(b.pos, towerPos(a)) - dist(b.pos, towerPos(c)); }).slice(0, B.webs);
-      near.forEach(function (t) { t.webT = WEB_T; var tq = towerPos(t); s.fx.push({ k: 'web', x: tq[0], y: tq[1], fx: b.pos[0], fy: b.pos[1], t: 0.5 }); });
+      near.forEach(function (t) { if (stopTower(s, t, WEB_T, 'web', b)) { var tq = towerPos(t); s.fx.push({ k: 'web', x: tq[0], y: tq[1], fx: b.pos[0], fy: b.pos[1], tn: TOWERS[t.k].name, st: WEB_T, t: 0.5 }); } });
     });
+    // v1.149.0 Stink Bugs puff a cloud where they stand (not while Wet); Termites gnaw the nearest tower
+    s.stinks = (s.stinks || []).filter(function (c) { c.t -= dt; return c.t > 0; });
+    s.bugs.forEach(function (b) {
+      var B = BUGS[b.t]; if (b.hp <= 0 || gone(b)) return;
+      if (B.stink) {
+        b.stkT = (b.stkT == null ? B.stink * 0.5 : b.stkT) - dt;
+        if (b.stkT <= 0) {
+          b.stkT = B.stink;
+          if (b.wetT > 0) s.fx.push({ k: 'fizzle', x: b.pos[0], y: b.pos[1], t: 0.4 });
+          else { var sr = disNum(b, 'stinkR'); s.stinks.push({ x: b.pos[0], y: b.pos[1], r: sr, t: B.stinkT, T: B.stinkT, cut: B.stinkX }); s.fx.push({ k: 'stink', x: b.pos[0], y: b.pos[1], r: sr, t: 0.6 }); }
+        }
+      }
+      if (B.gnaw) {
+        b.gnT = (b.gnT == null ? B.gnaw * 0.5 : b.gnT) - dt;
+        if (b.gnT <= 0) {
+          var gt = null, gd = B.gnawR + 1e-9;
+          s.towers.forEach(function (t) { if (t.gnawT > 0) return; var dd = dist(b.pos, towerPos(t)); if (dd <= gd) { gd = dd; gt = t; } });
+          if (gt) { b.gnT = B.gnaw; gt.gnawT = disNum(b, 'gnawT'); gt.gnawK = b.t; var gq = towerPos(gt); s.fx.push({ k: 'gnaw', x: gq[0], y: gq[1], fx: b.pos[0], fy: b.pos[1], lost: gt.lvl > 0 ? 1 : 0, tn: TOWERS[gt.k].name, st: gt.gnawT, t: 0.5 }); }
+          else b.gnT = 0;   // nothing near: it gnaws the first tower it comes to
+        }
+      }
+    });
+    s.towers.forEach(function (t) { if (t.gnawT > 0) { t.gnawT -= dt; if (t.gnawT <= 0) { t.gnawT = 0; delete t.gnawK; } } });
     // pepper clouds: dps to ground bugs inside (not under ground), and no healing there
     if (s.clouds && s.clouds.length) {
       for (var ci = s.clouds.length - 1; ci >= 0; ci--) { var cl = s.clouds[ci]; cl.t -= dt; if (cl.t <= 0) { s.clouds.splice(ci, 1); continue; } if (cl.drift && s.mods && s.mods.pepDrift) { cl.drift[1] += s.mods.pepDrift * dt; var dp = posAt(s.paths[cl.drift[0]], Math.min(s.paths[cl.drift[0]].len, cl.drift[1])); cl.x = dp[0]; cl.y = dp[1]; } }   // v1.144.0 Drift
@@ -1254,8 +1319,8 @@
     function act(t, sh) {
       if (sh) return land(t, sh);
       if (t.fire > 0) t.fire -= dt;
-      if (t.webT > 0 && !(t.k === 'trap' && s.mods && s.mods.trapWeb)) { t.webT -= dt; return; }   // webbed: it stops
-      if (t.webT > 0) t.webT -= dt;
+      if (t.graceT > 0) t.graceT -= dt;
+      if (t.webT > 0) { t.webT -= dt; if (t.webT <= 0) { t.webT = 0; t.graceT = GRACE; delete t.stopK; delete t.stopBy; } else if (!(t.k === 'trap' && t.stopK === 'web' && s.mods && s.mods.trapWeb)) return; }   // stopped (webbed, jammed, sprayed): it stops (Clean Spring: a web does not stop a trap); v1.149.0 then 2 s safe
       if (t.k === 'mirror' && s.mods && s.mods.mirSun) sunGlass(s, t, dt);   // v1.144.0 Sun Glass
       if (t.k === 'honey' && s.mods && s.mods.honGuard) beeGuard(s, t, dt);   // v1.144.0 Bee Guard
       if (t.k === 'factory') { facTick(s, t, dt); return; }
@@ -1337,7 +1402,7 @@
           if (M.trapToss && v.hp > 0 && !BUGS[v.t].boss) push2(s, v, M.trapToss, true);   // v1.144.0 Spring Toss
         });
         s.fx.push({ k: 'snap', x: tp[0], y: tp[1], t: 0.35 }); t.fire = 0.12; rearm(t, st.rate, dt); t.n = (t.n || 0) + 1;
-        if (killed && M.trapHair && t.lvl >= 2 && t.fork === 'a') t.cd = 0;   // v1.144.0 Hair Trigger
+        if (killed && M.trapHair && lv(t) >= 2 && t.fork === 'a') t.cd = 0;   // v1.144.0 Hair Trigger
         return;
       }
       if (st.kind === 'snipe') {                                      // Sniper (v1.124.0): one bug anywhere (Pierce: all on its line; v1.145.1 flyers too)
@@ -1371,19 +1436,19 @@
           if (b.hp <= 0 || gone(b) || dist(b.pos, drum ? tp : sk.pos) > (drum ? st.range : st.splash)) return;
           wetBug(b, wt);
           if (st.cold && b.wetT > 0) { slowBy(b, (M.barIce || st.cold) * (BUGS[b.t].boss ? 0.5 : 1), 2); b.coldT = 2; }   // (Freeze counts the time in Cold Water)
-          if (M.barFlash && t.lvl >= 2 && t.fork === 'a' && !flies(b)) push2(s, b, M.barFlash);   // v1.144.0 Flash Flood
+          if (M.barFlash && lv(t) >= 2 && t.fork === 'a' && !flies(b)) push2(s, b, M.barFlash);   // v1.144.0 Flash Flood
         });
         if (M.barPuddle) addPool(s, sk.pos[0], sk.pos[1], POOL_R, M.barPuddle, WATER_SLOW, 1);   // v1.144.0 Rain Pool
         s.fx.push({ k: 'soak', x: sk.pos[0], y: sk.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.4 });
       } else if (st.kind === 'flame') {                                      // Torch: fire on the first bug and the ground bugs near it
         if (M.torHaze) s.bugs.forEach(function (b) { if (b.hp > 0 && flies(b) && dist(b.pos, tp) <= st.range) slowBy(b, M.torHaze * (BUGS[b.t].boss ? 0.5 : 1), 1); });   // v1.144.0 Heat Haze
         var ft = cands[0];
-        if (M.torFocus && t.lvl >= 2 && t.fork === 'a') { if (t.focusB === ft.id) t.focusN = Math.min(3, (t.focusN || 0) + 1); else { t.focusB = ft.id; t.focusN = 0; } st.rate = st.rate * (1 - M.torFocus * t.focusN); }   // v1.144.0 Focus Flame
+        if (M.torFocus && lv(t) >= 2 && t.fork === 'a') { if (t.focusB === ft.id) t.focusN = Math.min(3, (t.focusN || 0) + 1); else { t.focusB = ft.id; t.focusN = 0; } st.rate = st.rate * (1 - M.torFocus * t.focusN); }   // v1.144.0 Focus Flame
         var hitF = st.splash ? cands.filter(function (b) { return b === ft || dist(b.pos, ft.pos) <= st.splash; }) : [ft];
         hitF.forEach(function (b) {
           hit(s, b, st.dmg, 'fire');
           if (st.drip) { b.oilT = Math.max(b.oilT || 0, STATUS.oil + (M.torOil || 0)); if (M.torTrail) b.dripOil = b.oilT; }   // v1.144.0 Fire Trail                                          // Drip Torch
-          if (M.torBurn && !st.splash && t.lvl >= 2) { b.acidBy = t; b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
+          if (M.torBurn && !st.splash && lv(t) >= 2) { b.acidBy = t; b.acid = Math.max(b.acid || 0, M.torBurn); b.acidT = Math.max(b.acidT || 0, 2); }   // Slow Burn (Blowtorch)
         });
         s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
       } else if (st.kind === 'sling') {                               // Slingshot (v1.123.0): flyers first; ground bugs take gnd
@@ -1409,7 +1474,7 @@
       } else if (st.kind === 'blow') {                                // Fan: pushes flyers back (Bellows: no push)
         if (!st.push) { rearm(t, st.rate, dt); return; }
         var gust = M.fanGust && (t.n + 1) % M.fanGust === 0 ? 2 : 1;
-        var blown = cands.filter(function (b) { return (flies(b) || M.fanGround || b.oilT > 0) && (b.pushed || 0) < PUSH_MAX + (M.fanWall && t.lvl >= 2 && t.fork === 'a' ? M.fanWall : 0); }).slice(0, st.multi);   // v1.130.0 Oil + Fan   // v1.144.0 Wind Wall
+        var blown = cands.filter(function (b) { return (flies(b) || M.fanGround || b.oilT > 0) && (b.pushed || 0) < PUSH_MAX + (M.fanWall && lv(t) >= 2 && t.fork === 'a' ? M.fanWall : 0); }).slice(0, st.multi);   // v1.130.0 Oil + Fan   // v1.144.0 Wind Wall
         if (!blown.length) return;
         blown.forEach(function (b) {
           var oil = !flies(b) && b.oilT > 0, B2 = BUGS[b.t], pu = (flies(b) ? st.push + (M.fanPush || 0) : oil ? Math.max(COMBO.oilFan, M.fanGround || 0) : M.fanGround) * gust * (B2.boss ? 0.5 : 1);
@@ -1426,7 +1491,7 @@
         s.clouds = s.clouds || [];
         if (st.stay) s.clouds = s.clouds.filter(function (c0) { return c0.by !== t; });   // v1.144.0 Lingering: one at a time, twice as long
         var lastC = st.last * (st.stay || 1);
-        s.clouds.push({ by: t, x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: lastC, life: lastC, slow: M.pepSlow || 0, air: M.pepDust && t.lvl >= 2 && t.fork === 'a' ? 1 : 0, drift: M.pepDrift ? [gr[0].path, gr[0].d] : null });   // v1.144.0 Dust Storm, Drift
+        s.clouds.push({ by: t, x: gr[0].pos[0], y: gr[0].pos[1], r: st.cloud, dps: st.dps, t: lastC, life: lastC, slow: M.pepSlow || 0, air: M.pepDust && lv(t) >= 2 && t.fork === 'a' ? 1 : 0, drift: M.pepDrift ? [gr[0].path, gr[0].d] : null });   // v1.144.0 Dust Storm, Drift
         s.fx.push({ k: 'cloud', x: gr[0].pos[0], y: gr[0].pos[1], fx: tp[0], fy: tp[1], r: st.cloud, t: 0.4 });
       } else if (st.kind === 'push' && st.flood) {
         var soak = cands.filter(function (b) { return !flies(b); }).slice(0, st.multi), dropF = landFlyers(s, cands, st.multi - soak.length);
@@ -1447,11 +1512,11 @@
           b.d = pushTo(s.paths[b.path], b.d, Math.max(0, b.d - st.push * (BUGS[b.t].boss ? 0.5 : 1))); b.pos = posAt(s.paths[b.path], b.d);
           if (M.sprSoak) slowBy(b, M.sprSoak, 1);
           wetBug(b, STATUS.sprWet);
-          if (M.sprPile || (M.sprWall && t.lvl >= 2 && t.fork === 'a')) {   // v1.144.0 Pile Up (pushed into a bug: both stop), Water Wall (the bug behind it too)
+          if (M.sprPile || (M.sprWall && lv(t) >= 2 && t.fork === 'a')) {   // v1.144.0 Pile Up (pushed into a bug: both stop), Water Wall (the bug behind it too)
             var bh = null, bhd = 1e9, pl = null, pld = 1e9;
             s.bugs.forEach(function (o) { if (o === b || o.hp <= 0 || flies(o) || gone(o) || o.path !== b.path || wet.indexOf(o) >= 0) return; var dd = Math.abs(o.d - b.d); if (dd < pld) { pld = dd; pl = o; } if (o.d < d0 && d0 - o.d < bhd) { bhd = d0 - o.d; bh = o; } });   // behind: before the push
             if (pl && M.sprPile && pld <= 0.3) { b.stunT = Math.max(b.stunT, M.sprPile * (BUGS[b.t].boss ? 0.5 : 1)); pl.stunT = Math.max(pl.stunT, M.sprPile * (BUGS[pl.t].boss ? 0.5 : 1)); }
-            if (bh && M.sprWall && t.lvl >= 2 && t.fork === 'a' && bhd <= 1) push2(s, bh, M.sprWall);
+            if (bh && M.sprWall && lv(t) >= 2 && t.fork === 'a' && bhd <= 1) push2(s, bh, M.sprWall);
           }
         });
         if (M.sprPuddle && wet.length) addPool(s, wet[0].pos[0], wet[0].pos[1], POOL_R, M.sprPuddle, WATER_SLOW, 1);   // v1.144.0 Puddle
@@ -1474,7 +1539,7 @@
         s.bugs.forEach(function (b) {
           if (b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= st.splash + (st.kind === 'blast' && s.ink[Math.floor(tg.pos[0]) + ',' + Math.floor(tg.pos[1])] ? ENVX.inkSplash * placeX(M) : 0)) {   // v1.127.0 a blot on spilled ink spreads
             var hv = hit(s, b, st.dmg, st.kind); if (hv > 0 && litB) burnIt(s, b, litB);
-            if (hv > 0 && b.hp <= 0 && M.inkSplat && t.k === 'ink' && t.lvl >= 2 && t.fork === 'a') splat.push(b.pos.slice());   // v1.144.0 Splat
+            if (hv > 0 && b.hp <= 0 && M.inkSplat && t.k === 'ink' && lv(t) >= 2 && t.fork === 'a') splat.push(b.pos.slice());   // v1.144.0 Splat
             if (st.kind === 'crush' && M.stampKick && b === tg && b.hp > 0 && !BUGS[b.t].boss) push2(s, b, M.stampKick);   // v1.144.0 Kick (a Quake: its main bug)
             if (st.kind === 'blast') b.inkT = STATUS.ink + (M.inkLong || 0);   // v1.144.0 Thick Ink
             if (st.well) { b.wellT = STATUS.ink + (M.inkLong || 0); b.wellB = 1; }   // v1.133.0 an Ink Well blot
@@ -1485,7 +1550,7 @@
         });
         splat.forEach(function (sp0) { s.bugs.forEach(function (o) { if (o.hp > 0 && !gone(o) && !flies(o) && dist(o.pos, sp0) <= 0.8) hit(s, o, M.inkSplat, 'blast'); }); s.fx.push({ k: 'blast', x: sp0[0], y: sp0[1], r: 0.8, t: 0.3, fx: sp0[0], fy: sp0[1] }); });
         if (st.kind === 'blast' && M.inkTrail) { var iq = Math.floor(tg.pos[0]) + ',' + Math.floor(tg.pos[1]); if (s.pathTiles[iq]) { s.tmpInk = s.tmpInk || {}; s.tmpInk[iq] = M.inkTrail; } }   // v1.144.0 Ink Trail
-        if (st.kind === 'crush' && M.stampAfter && t.lvl >= 2 && t.fork === 'a') { s.after = s.after || []; s.after.push({ p: tg.pos.slice(), r: st.splash, dmg: st.dmg * M.stampAfter, t: 1, by: t }); }   // v1.144.0 Aftershock
+        if (st.kind === 'crush' && M.stampAfter && lv(t) >= 2 && t.fork === 'a') { s.after = s.after || []; s.after.push({ p: tg.pos.slice(), r: st.splash, dmg: st.dmg * M.stampAfter, t: 1, by: t }); }   // v1.144.0 Aftershock
         if (st.pool) { s.clouds = s.clouds || []; s.clouds.push({ x: tg.pos[0], y: tg.pos[1], r: st.splash, dps: 0, t: st.poolT, life: st.poolT, slow: st.pool, ink: 1 }); }
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], r: st.splash, t: 0.35, fx: tp[0], fy: tp[1] });
       } else if (st.kind === 'spark') {
@@ -1507,7 +1572,7 @@
         if (M.canSpark && s.candles.length) { var pv = tp; hitList.forEach(function (b) { var cs2 = candleOn(s, t, pv, b.pos); if (cs2 && b.hp > 0) burnIt(s, b, cs2); pv = b.pos; }); }   // v1.144.0 Flicker
         var pts = [tp].concat(hitList.map(function (b) { return b.pos.slice(); })), used = [];
         // Mirrors: a spark that ends within a Mirror's reach jumps to it, then on as a fresh chain at full power.
-        for (var mb = 0; mb < MIRROR_MAX + (M.mirMaze && used.some(function (u) { return u.lvl >= 2 && u.fork === 'a'; }) ? M.mirMaze : 0); mb++) {   // v1.144.0 Mirror Maze
+        for (var mb = 0; mb < MIRROR_MAX + (M.mirMaze && used.some(function (u) { return lv(u) >= 2 && u.fork === 'a'; }) ? M.mirMaze : 0); mb++) {   // v1.144.0 Mirror Maze
           var end = last.pos, mi = null, md = 1e9;
           s.towers.forEach(function (m2) {
             if (m2.k !== 'mirror' || used.indexOf(m2) >= 0 || m2.webT > 0) return;
@@ -1542,11 +1607,11 @@
         if (hit(s, tg, st.kind === 'crush' && st.bossX && BUGS[tg.t].boss ? Math.round(st.dmg * (1 + st.bossX)) : st.airX && flies(tg) ? st.dmg * st.airX : st.dmg, st.kind, t.lvl, t.k === 'tack', st.pierce, t.fork) > 0 && litP) burnIt(s, tg, litP);
         if (st.kind === 'point' && t.k === 'pin' && M.pinDouble && (t.n + 1) % M.pinDouble === 0) hit(s, tg, st.dmg, st.kind, t.lvl, false, 0, t.fork);
         if (st.kind === 'crush' && M.stampSlow) slowBy(tg, M.stampSlow, 0.5);
-        if (t.k === 'pin' && M.pinDown && t.lvl >= 2 && t.fork === 'a' && tg.hp > 0) tg.stunT = Math.max(tg.stunT, M.pinDown * (BUGS[tg.t].boss ? 0.5 : 1));   // v1.144.0 Pin Down (Big Needle)
+        if (t.k === 'pin' && M.pinDown && lv(t) >= 2 && t.fork === 'a' && tg.hp > 0) tg.stunT = Math.max(tg.stunT, M.pinDown * (BUGS[tg.t].boss ? 0.5 : 1));   // v1.144.0 Pin Down (Big Needle)
         if (st.kind === 'crush' && M.stampKick && tg.hp > 0 && !BUGS[tg.t].boss) push2(s, tg, M.stampKick);   // v1.144.0 Kick
         if (t.k === 'tack') {
           if (M.tackSpray && (t.n + 1) % M.tackSpray === 0) s.bugs.forEach(function (b) { if (b !== tg && b.hp > 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tg.pos) <= 0.5) hit(s, b, st.dmg, st.kind, t.lvl, true, 0, t.fork); });   // v1.144.0 Spray
-          if (M.tackDrill && t.lvl >= 2 && t.fork === 'b') { var dr = null, drd = 1e9; s.bugs.forEach(function (b) { if (b !== tg && b.hp > 0 && !gone(b) && !flies(b) && b.path === tg.path && b.d < tg.d && tg.d - b.d <= 0.8 && tg.d - b.d < drd) { drd = tg.d - b.d; dr = b; } }); if (dr) hit(s, dr, st.dmg, st.kind, t.lvl, true, st.pierce, t.fork); }   // v1.144.0 Drill
+          if (M.tackDrill && lv(t) >= 2 && t.fork === 'b') { var dr = null, drd = 1e9; s.bugs.forEach(function (b) { if (b !== tg && b.hp > 0 && !gone(b) && !flies(b) && b.path === tg.path && b.d < tg.d && tg.d - b.d <= 0.8 && tg.d - b.d < drd) { drd = tg.d - b.d; dr = b; } }); if (dr) hit(s, dr, st.dmg, st.kind, t.lvl, true, st.pierce, t.fork); }   // v1.144.0 Drill
           if (M.tackSplinter && tg.hp <= 0 && !flies(tg)) { s.splinters = s.splinters || []; s.splinters.push({ x: tg.pos[0], y: tg.pos[1], t: SPLINTER_T, dmg: M.tackSplinter, by: t, from: tg.id }); }   // v1.144.0 Splinter
         }
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
@@ -1569,18 +1634,28 @@
       if (D.boss && s.mods && s.mods.bossLife) s.lives += s.mods.bossLife;
       if (D.boss && s.mods && s.mods.cBossGold) earn(s, s.mods.cBossGold);   // v1.144.0 Boss Bounty
       death2(s, d);
+      if (D.spray) spray(s, d);   // v1.149.0 a Bombardier sprays as it dies (not Wet, not eaten)
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
       if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin' && !d.nog) { earn(s, BASES.coin.gold); s.fx.push({ k: 'coinPlus', x: d.pos[0], y: d.pos[1], v: BASES.coin.gold, t: 0.6 }); } }   // v1.128.0 a Coin Dish (v1.132.2: a +1 pop)
       (d.eaten ? [] : D.split || []).forEach(function (c, ci) { var kid = addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); if (d.nog) kid.nog = 1; });   // a Swarm extra's kids pay nothing too   // (an eaten bug leaves no kids)   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; s.shots = []; s.towers.forEach(function (t) { t.flying = 0; }); earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s); waveEnd2(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
+      s.running = false; s.shots = []; s.stinks = []; s.towers.forEach(function (t) { t.flying = 0; t.webT = 0; t.gnawT = 0; t.graceT = 0; delete t.stopK; delete t.stopBy; delete t.gnawK; });   /* v1.149.0 a wave end frees every tower */ earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s); waveEnd2(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
       if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
   }
 
+  // v1.149.0 a dying Bombardier: the `sprays` nearest towers within its spray stop (the cap and grace hold). Wet: it fizzles.
+  function spray(s, d) {
+    var D = BUGS[d.t]; if (d.eaten) return;
+    if (d.wetT > 0) { s.fx.push({ k: 'fizzle', x: d.pos[0], y: d.pos[1], t: 0.4 }); return; }
+    var R = disNum(d, 'sprayR'), hitT = [], nm = [];
+    s.towers.filter(function (t) { return dist(towerPos(t), d.pos) <= R + 1e-9; }).sort(function (a, c) { return dist(towerPos(a), d.pos) - dist(towerPos(c), d.pos); })
+      .slice(0, D.sprays).forEach(function (t) { if (stopTower(s, t, D.sprayT, 'spray', d)) { hitT.push(towerPos(t)); nm.push(TOWERS[t.k].name); } });
+    s.fx.push({ k: 'bspray', x: d.pos[0], y: d.pos[1], r: R, pts: hitT, tn: nm.join(' and '), st: D.sprayT, t: 0.5 });
+  }
   function waveGold(s, w) { return waveBonus(w) + ((s.mods && s.mods.waveGold) || 0); }
   // The boss of a wave (1-based), or null.
   function bossOf(mapId, w) {
@@ -1595,7 +1670,7 @@
   }
 
   var BugPath = {
-    FLY_SP: FLY_SP, FLY_T: FLY_T, WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    FLY_SP: FLY_SP, STOP_CAP: STOP_CAP, GRACE: GRACE, stopTower: stopTower, canStop: canStop, stopCap: stopCap, nStopped: nStopped, stinkAt: stinkAt, ridesOf: ridesOf, lv: lv, disNum: disNum, ELITE_DIS: DATA.ELITE_DIS, DIS_AID: DIS_AID, DIS_WORLD: DATA.DIS_WORLD, RIDE_N: DATA.RIDE_N, FLY_T: FLY_T, WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, ROW_COSTS: DATA.ROW_COSTS, rowCost: rowCost, treeSideOk: treeSideOk, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

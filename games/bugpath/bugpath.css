@@ -194,6 +194,9 @@ html.lib-open body { overflow: hidden; }
 .lcard .gb div { border-radius: 6px; padding: 5px 7px; line-height: 1.35; }
 .lcard .gb .g { background: #e3efdc; } .lcard .gb .b { background: #f3e1dc; } .lcard .gb .wide { grid-column: 1 / -1; }
 .lcard .gb b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+/* v1.149.0 a trouble bug: what it does to your towers, and the fair-play caps */
+.lcard .gb.hits .g { background: #f1ece0; border: 1.5px dashed #6d6b64; }
+.lcard .gb.hits small { display: block; margin-top: 3px; color: var(--muted); }
 .lcard .forkh { margin: 8px 0 5px; font-weight: 700; font-size: .86rem; }
 .lcard .forks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lcard .lfk { border: 1.5px solid var(--fg); border-radius: 8px; background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
@@ -422,6 +425,15 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-i { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: var(--fg); font: 700 1.05rem var(--serif); flex: none; }
 .tm-pop .tm-two .tm-i { width: auto; border-radius: var(--radius); font: 600 .8rem var(--font); }
 .tm-stat { margin: 0; font-size: .74rem; color: var(--muted); line-height: 1.25; }
+/* v1.149.0 trouble bugs: a line on the tower card (webbed, jammed, sprayed, gnawed, in a stink cloud, freed) */
+.tm-web { display: flex; align-items: center; gap: 5px; margin: 3px 0 4px; padding: 4px 7px; border-radius: 8px; background: var(--card-2); border: 1.5px dashed var(--muted); font: 600 .76rem/1.25 var(--font); color: var(--fg); }
+.tm-web .wbi { width: 15px; height: 15px; flex: none; display: inline-flex; }
+.tm-web .wbi .si, .tm-web .wbi svg { width: 15px; height: 15px; }
+.tm-web small { font-weight: 400; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.tm-web[data-trouble="stink"] { border-color: #6b7536; }
+.tm-web[data-trouble="click"] { border-color: #b08510; }
+.tm-web[data-trouble="spray"] { border-color: #c0581a; }
+.tm-web[data-trouble="grace"] { border-style: solid; }
 .tm-pop .btn { min-height: 44px; flex-direction: column; gap: 0; line-height: 1.12; padding: 3px 5px; font-size: .86rem; }
 .tm-pop .btn small { font-size: .7rem; font-weight: 400; }
 .tm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
