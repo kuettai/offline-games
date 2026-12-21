@@ -2118,3 +2118,38 @@ test('bugpath v1.147.1: kit aid chips: Flyers need a hit, Hidden + Pin and Roof 
   const d = by(BP.kitAid(null, 1, ['stamp', 'glue', 'trap'], 0)); assert.deepEqual([d.boss.st, d.fboss.st], ['ok', 'no'], 'the Desk: Stamp and Glue answer the Queen, not the Moth Mother');
   assert.deepEqual(by(BP.kitAid(null, 1, ['lamp'], 0)).fboss.who, ['lamp'], 'the Lamp answers the Moth Mother');
 });
+
+// ---- v1.148.0 floor tips (design bug-path-2/floor-tips): one place list for the Library, the card, the bubble, the ring
+test('bugpath v1.148.0: floor tips: every place has a name, a rule and one tip line from the engine; placeAt; save.pt', () => {
+  require('../games/bugpath/save.js'); require('../games/bugpath/data/places.js');
+  const D = globalThis.BugPathData;
+  assert.deepEqual(D.PLACES.map((p) => p.id), ['ink', 'water', 'grass', 'tunnel', 'ring', 'top', 'shelf', 'swap', 'win', 'bridge', 'vent', 'wind']);
+  for (const p of D.PLACES) { assert.ok(p.name && p.text().length > 20 && p.tip().length > 10 && p.tip().length <= 80 && !/undefined|NaN/.test(p.tip() + p.text()), p.id + ': ' + p.tip()); assert.ok(BP.MAP_IDS.some((m) => D.placesOn(m).includes(p)), p.id + ' is on a stage'); }
+  assert.equal(D.placeOf('top').tip(), 'A Pepper Shaker or Torch here fires 25% more often.');
+  assert.deepEqual(['pepper', 'torch', 'pin'].map((k) => D.placeOf('top').fx(k)), ['+25% fire rate', '+25% fire rate', '']);
+  assert.equal(D.placeOf('win').fx('lamp'), '+30% range'); assert.equal(D.placeOf('vent').fx('fan'), '+0.2 push'); assert.equal(D.placeOf('water').fx('rod'), '+1 jump');
+  const s = BP.newGame(13), ring = Object.keys(s.ring)[0].split(',').map(Number), top = Object.keys(s.bsq).find((k) => s.bsq[k] === 'top').split(',').map(Number);
+  assert.equal(D.placeAt(s, ...ring), 'ring'); assert.equal(D.placeAt(s, ...top), 'top');
+  assert.deepEqual(D.placesOn(13).map((p) => p.id), ['ring', 'top']); assert.deepEqual(D.placesOn(1), []);
+  assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: 48 })).pt, 48, 'save.pt is kept'); assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: -3 })).pt, undefined);
+});
+
+// ---- v1.148.1 challenge gold (design bug-path-2/challenge/gold): lean waves cut the leftover before the last wave
+test('bugpath v1.148.1: challenge gold: each plan wins at gold with 300 gold or less left before the last wave', () => {
+  require('../games/bugpath/save.js'); require('../games/bugpath/challenge.js');
+  for (const m of [1, 2, 3, 4, 5]) {
+    const C = BP.CHALLENGES[m], s = BP.newChallenge(m), P = C.plan.slice(); let last = null;
+    assert.ok(Array.isArray(C.lean) && C.lean[0] >= 2 && C.lean[1] > 0 && C.lean[1] < 1, m + ': a lean wave and pay');
+    assert.equal(s.gold, BP.CH_GOLD, 'start gold 180');
+    while (!s.over) {
+      while (P.length && P[0][0] <= s.wave + 1) assert.ok(BP.chApply(s, P.shift()), m + ' step');
+      if (s.wave + 1 === s.waves) last = s.gold;
+      BP.startWave(s); assert.equal(!!s.mkGold, s.wave >= C.lean[0], m + ' wave ' + s.wave + ': lean from wave ' + C.lean[0]);
+      while (s.running && !s.over) BP.step(s, 0.05);
+    }
+    assert.ok(s.won && s.lives === 20, m + ': gold'); assert.ok(last <= 300 && last >= 50, m + ': ' + last + ' gold left before the last wave');
+  }
+  assert.equal(BP.chLeanSay(BP.CHALLENGES[2]), 'From wave 12: 20% gold');
+  // a wave in the lean pays its share: 10 gold at 20% is 2
+  const s = BP.newChallenge(2); s.lean = [1, 0.2]; BP.startWave(s); const g = s.gold; s.bugs.length = 0; s.queue = []; BP.step(s, 0.05); assert.equal(s.gold - g, Math.floor(BP.waveGold(s, 1) * 0.2));
+});

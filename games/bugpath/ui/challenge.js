@@ -52,7 +52,7 @@
     $('chs-h').textContent = C.name;
     $('chs-g').innerHTML = C.kit.map(function (k) { return '<div class="cht">' + icons([k], 34) + '<b>' + esc(BP.TOWERS[k].name) + '</b><small>' + esc(C.job[k]) + '</small></div>'; }).join('');
     $('chs-bs').textContent = '+ base: ' + names(C.bases).join(', ');
-    $('chs-r').innerHTML = ['180 gold', '20 lives', BP.MAPS[m].waves.length + ' waves', 'Max ' + C.cap + ' towers', 'Tree off'].map(function (t) { return '<span>' + t + '</span>'; }).join('');
+    $('chs-r').innerHTML = [BP.CH_GOLD + ' gold', '20 lives', BP.MAPS[m].waves.length + ' waves', 'Max ' + C.cap + ' towers', 'Tree off'].concat(C.lean ? [BP.chLeanSay(C)] : []).map(function (t) { return '<span>' + t + '</span>'; }).join('');
     var f = BP.chFlag(UI.save, m), h = BP.chHints(UI.save, m);
     $('chs-goal').textContent = 'Win: silver. Win with all 20 lives: gold.';
     $('chs-prize').textContent = f >= 2 ? 'Both flags won.' : f ? 'Gold: +' + BP.CH_CR + ' crumbs, once.' : BP.CH_CR + ' crumbs a flag, once each.';

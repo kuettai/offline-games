@@ -2200,6 +2200,56 @@ async function pickPort() {
       await ci.close();
     }
 
+    // ---- v1.148.0 floor tips (design bug-path-2/floor-tips): the first-time card once a kind, a tapped special road
+    // square's bubble, the build ring's 'Here' line for the picked tower; never over the next-wave list (390 + 320) ----
+    for (const W of [390, 320]) {
+      const { context: cf, page: pf } = await newPage(W);
+      await pf.goto(GAME); await pf.waitForSelector('#board', { state: 'attached' });
+      await pf.evaluate(() => { const best = {}; BugPath.MAP_IDS.forEach((m) => { if (m <= 15) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; });
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null, starBack: 1 })); });
+      await pf.reload(); await pf.waitForSelector('.mapb', { state: 'attached' });
+      const card = () => pf.evaluate(() => { const e = document.getElementById('pnew'), n = document.getElementById('nwl'), t = document.getElementById('toast');
+        const a = e && !e.hidden ? e.getBoundingClientRect() : null, b = n && !n.hidden ? n.getBoundingClientRect() : null, w = document.getElementById('board').getBoundingClientRect();
+        return { on: !!a, rows: e ? [...e.querySelectorAll('.pnr')].map((r) => r.dataset.k + ':' + r.textContent) : [], icons: e ? e.querySelectorAll('canvas[data-place]').length : 0,
+          clear: !a || !b || a.bottom <= b.top || a.top >= b.bottom, inBoard: !a || (a.top >= w.top && a.bottom <= w.bottom && a.left >= w.left && a.right <= w.right), toast: t.textContent, pt: JSON.parse(localStorage.getItem('og.bugpath.v2')).pt || 0 }; });
+      const goStage = async (m) => { await pf.goto(GAME); await pf.waitForSelector('.mapb', { state: 'attached' }); await stage(pf, m); await pf.waitForTimeout(300); };
+      await goStage(13);   // Stove: a stove ring (road) and stove tops (build squares)
+      const c1 = await card();
+      check(c1.on && c1.rows.length === 2 && /^ring:Stove ring.*burn 0\.5/.test(c1.rows[0]) && /^top:Stove top.*25% more often/.test(c1.rows[1]) && c1.icons === 2 && c1.clear && c1.inBoard && c1.toast === '' && c1.pt > 0,
+        `${W}: floor tips: Stove opens with a card for its 2 new places, icon + line, inside the board, clear of the next-wave list (${JSON.stringify(c1)})`);
+      await pf.screenshot({ path: path.join(SHOTS, `floor-card-${W}.png`) });
+      // the bubble: a stove ring square (no road tower in the kit); the same tap closes the card and goes on to the board
+      const ringSq = await pf.evaluate(() => Object.keys(BugPath.ui.s.ring)[0].split(',').map(Number));
+      await tap(pf, ringSq[0], ringSq[1]);
+      check(!(await card()).on, `${W}: floor tips: a tap on the board closes the card`);
+      const bub = await pf.evaluate(() => { const e = document.querySelector('#tmenu .ptb'), n = document.getElementById('nwl'); const a = e && e.getBoundingClientRect(), b = n && !n.hidden ? n.getBoundingClientRect() : null;
+        return { txt: e ? e.textContent : '', icon: !!(e && e.querySelector('canvas[data-place="ring"]')), clear: !a || !b || a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom, live: document.querySelector('[aria-live]') ? 1 : 0 }; });
+      check(/^Stove ringBugs that cross it burn 0\.5 a second/.test(bub.txt) && bub.icon && bub.clear, `${W}: floor tips: a tap on a stove ring square shows its tip bubble, the same line (${bub.txt})`);
+      await pf.screenshot({ path: path.join(SHOTS, `floor-bubble-${W}.png`) });
+      await tap(pf, ringSq[0], ringSq[1]);
+      check(!(await pf.evaluate(() => !!document.querySelector('#tmenu .ptb'))), `${W}: floor tips: a second tap closes the bubble`);
+      // the ring: a stove top, Pepper picked: 'Here: +25% fire rate'; a Pin: nothing here
+      const topSq = await pf.evaluate(() => { const s = BugPath.ui.s; return Object.keys(s.bsq).find((k) => s.bsq[k] === 'top' && !BugPath.towerAt(s, ...k.split(',').map(Number))).split(',').map(Number); });
+      await tap(pf, topSq[0], topSq[1]);
+      await pf.click('.tm-rb[data-k="pepper"]'); await pf.waitForTimeout(150);
+      const rg = await pf.evaluate(() => { const c = document.querySelector('#tmenu .tm-cap'), n = document.getElementById('nwl'), a = c.getBoundingClientRect(), b = n && !n.hidden ? n.getBoundingClientRect() : null;
+        return { txt: c.textContent, fx: (c.querySelector('.sqfx') || {}).textContent, clear: !b || a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom }; });
+      check(/^Stove top: A Pepper Shaker or Torch here fires 25% more often/.test(rg.txt) && rg.fx === 'Here: +25% fire rate' && rg.clear, `${W}: floor tips: the ring on a stove top says what the picked Pepper Shaker gets (${rg.fx})`);
+      await pf.screenshot({ path: path.join(SHOTS, `floor-ring-${W}.png`) });
+      await pf.click('.tm-rb[data-k="tack"]'); await pf.waitForTimeout(150);
+      check(await pf.evaluate(() => (document.querySelector('#tmenu .sqfx') || {}).textContent) === 'Here: nothing for a Tack', `${W}: floor tips: a Tack on a stove top gets nothing, and the ring says so`);
+      // once ever: the Stove again shows no card; a stage with a new kind does (Sink: the ring is old news)
+      await goStage(13);
+      check(!(await card()).on, `${W}: floor tips: the card shows once a kind (Stove again: none)`);
+      await goStage(3);   // Two Gates: spilled ink, new
+      const c3 = await card();
+      check(c3.on && c3.rows.length === 1 && /^ink:Spilled ink/.test(c3.rows[0]) && c3.clear && c3.inBoard, `${W}: floor tips: Two Gates: a card for the spilled ink only (${c3.rows})`);
+      await pf.screenshot({ path: path.join(SHOTS, `floor-card-ink-${W}.png`) });
+      await pf.click('#start'); await pf.waitForTimeout(150);
+      check(!(await card()).on, `${W}: floor tips: the first wave closes the card`);
+      await cf.close();
+    }
+
     // ---- v1.136.0 kit aid: threat chips on the loadout (design bug-path-2/kit-aid; Hidden = Lamp or Magnifier) (390 + 320) ----
     for (const W of [390, 320]) {
       const { context: ck, page: pk } = await newPage(W);
@@ -2272,7 +2322,7 @@ async function pickPort() {
       await pc.click('#chgo'); await pc.waitForTimeout(200);
       const sh = await pc.evaluate((w) => { const s = document.getElementById('chsheet'), r = s.querySelector('.hsheet-in').getBoundingClientRect();
         return { on: !s.hidden, h: document.getElementById('chs-h').textContent, t: [...s.querySelectorAll('.cht b')].map((b) => b.textContent).join(','), ic: s.querySelectorAll('canvas[data-tic]').length, foc: document.activeElement.id, fit: r.right <= w && r.bottom <= innerHeight + 1, hints: document.getElementById('chs-hints').textContent, lim: [...document.querySelectorAll('#chs-r span')].map((x) => x.textContent).join(','), cap: BugPath.CHALLENGES[2].cap }; }, W);
-      check(sh.on && sh.h === 'Soak and zap' && sh.t === 'Rain Barrel,Storm Rod,Glue,Pepper Shaker,Snap Trap,Honey Pot' && sh.ic === 6 && sh.foc === 'chs-go' && sh.fit && sh.hints === '2 open. 1 more after each loss.' && sh.lim === '180 gold,20 lives,20 waves,Max ' + sh.cap + ' towers,Tree off', `${W}: the sheet: 6 towers, Start focused, fits (${JSON.stringify(sh)})`);
+      check(sh.on && sh.h === 'Soak and zap' && sh.t === 'Rain Barrel,Storm Rod,Glue,Pepper Shaker,Snap Trap,Honey Pot' && sh.ic === 6 && sh.foc === 'chs-go' && sh.fit && sh.hints === '2 open. 1 more after each loss.' && sh.lim === '180 gold,20 lives,20 waves,Max ' + sh.cap + ' towers,Tree off,From wave 12: 20% gold', `${W}: the sheet: 6 towers, Start focused, fits (${JSON.stringify(sh)})`);
       await pc.screenshot({ path: path.join(SHOTS, `ch-intro-${W}.png`) });
       await pc.keyboard.press('Escape'); await pc.waitForTimeout(100);
       check(await pc.evaluate(() => document.getElementById('chsheet').hidden && document.activeElement.id === 'chgo' && BugPath.ui.mode === 'kit'), `${W}: Esc closes the sheet, focus back on Play challenge`);
