@@ -2170,3 +2170,37 @@ test('bugpath elites-mid: Kitchen Elites from wave 8, Attic from 7, Garage Elite
   assert.ok(cnt(13, 6, 4)[2] > 0, 'Elite Call (mark 4) on Stove still adds from wave 6'); assert.equal(cnt(13, 5, 4)[2], 0);
 });
 
+
+test('bugpath v1.151.0: the icon key covers every icon the texts use; How to play has no tower table; every tower has a Library line', () => {
+  const SI = require('../games/bugpath/ui/icons.js'), WD = BP.words, used = new Set();
+  const scan = (t) => { for (const m of String(t).matchAll(/\{([a-z]+)\}/g)) used.add(m[1]); };
+  [WD.TREE, WD.BASES, WD.PLACES, WD.COMBOS].forEach((o) => Object.values(o).forEach(scan));
+  const src = fs.readFileSync(path.join(ROOT, 'games/bugpath/data/words.js'), 'utf8');
+  for (const m of src.matchAll(/'[^'\n]*'/g)) scan(m[0]);   // the upLine / towerLine pieces too
+  for (const k of BP.ORDER) { scan(WD.towerLine(k)); for (let l = 1; l <= 2; l++) for (const sd of (l === 2 && BP.FORKS[k] ? ['a', 'b'] : [undefined])) scan(WD.upLine(k, l, sd)); }
+  assert.ok(used.size > 15, 'found the icons the texts use');
+  for (const k of used) assert.ok(SI.I[k] && SI.I[k].key, '{' + k + '} has an icon key entry');
+  for (const k in SI.I) { const n = SI.I[k].key.split(/\s+/).length; assert.ok(n >= 1 && n <= 4, k + ': 1-4 words'); }
+  const kh = SI.keyHTML();
+  for (const k in SI.I) assert.ok(kh.includes('data-ic="' + k + '"') && kh.includes(SI.I[k].key), k + ' in the key');
+  const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8'), how = html.slice(html.indexOf('id="howto"'), html.indexOf('</details>', html.indexOf('id="howto"')));
+  assert.ok(!/class="towers"/.test(how) && how.includes('id="help-icons"') && how.includes('id="help-lib"'), 'How to play: no tower table, the icon key, the Library button');
+  assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 320, 'How to play stays short (v1.150.0: about 2900 words)');
+  for (const k of BP.ORDER) assert.ok(globalThis.BugPathData.ABOUT[k], k + ': a What it does line');
+});
+
+test('bugpath v1.151.0 review fixes: tree names unique and no aura name; the tree total; Ink Well and the moth tip read the engine', () => {
+  const names = BP.BRANCHES.flatMap((br) => BP.TREE[br].rows.flat().map((b) => b.name));
+  assert.equal(new Set(names).size, names.length, 'no two tree boxes share a name (Cheap Trap was on the Snap Trap and the Flytrap)');
+  for (const a of Object.values(BP.AURAS)) assert.ok(!names.includes(a.name), a.name + ': not also a tree box');
+  const full = {}; BP.BRANCHES.forEach((br) => BP.TREE[br].rows.forEach((r, i) => { full[BP.treeKey(br, i)] = 'a'; }));
+  const tree = fs.readFileSync(path.join(ROOT, 'games/bugpath/data/tree.js'), 'utf8');
+  assert.ok(tree.includes('the full tree is ' + BP.treeSpent(full) + ' Crumbs'), 'data/tree.js says the real total ' + BP.treeSpent(full));
+  const lib = fs.readFileSync(path.join(ROOT, 'games/bugpath/ui/library.js'), 'utf8'), scr = fs.readFileSync(path.join(ROOT, 'games/bugpath/ui/screens.js'), 'utf8');
+  assert.ok(/u\.well\) a\.push\('inked bugs take \+' \+ \(BP\.WELL/.test(lib) && BP.WELL === 2, 'the Ink Well line reads BP.WELL');
+  const deskAir = BP.ORDER.filter((k) => (BP.TOWER_WORLD[k] || 1) === 1 && BP.HITS[k].fly >= 1).map((k) => BP.TOWERS[k].name + 's');
+  assert.deepEqual(deskAir, ['Pins', 'Lamps']);
+  assert.ok(scr.includes("moth: 'Moths fly: on the Desk only " + deskAir.join(' and ') + ' hit them.'), 'the moth tip names the Desk towers that hit flyers');
+  assert.ok(!/UP_HINT/.test(scr), 'no dead UP_HINT');
+  assert.ok(/'Wave ' \+ UI\.s\.wave \+ ' of ' \+ UI\.s\.waves/.test(scr), 'the running wave says Wave N of M');
+});

@@ -90,7 +90,7 @@
       [{ id: 'facResp', name: 'Quick Drill', text: 'A fallen soldier is back 3 s sooner', v: 3 }, { id: 'facHit', name: 'Sharp Spears', text: 'Soldiers hit 3', v: 3 }]] };
   // v1.128.0 (towers-bases section 2; the Honey Pot's gold boxes swapped for boxes that pay no gold)
   TREE.flytrap = { name: 'Flytrap', rows: [
-      [{ id: 'ftRange', name: 'Long Vine', text: 'Range +0.3', v: 0.3 }, { id: 'ftCost', name: 'Cheap Trap', text: 'Costs 15 less', v: 15 }],
+      [{ id: 'ftRange', name: 'Long Vine', text: 'Range +0.3', v: 0.3 }, { id: 'ftCost', name: 'Cheap Vine', text: 'Costs 15 less', v: 15 }],
       [{ id: 'ftGut', name: 'Quick Gut', text: 'Twin Head digests 1 s faster', v: 1, fork: 'a' }, { id: 'ftBig', name: 'Big Bite', text: 'Iron Jaw bites +20', v: 20, fork: 'b' }],
       [{ id: 'ftSee', name: 'Feelers', text: 'Sees hidden bugs' }, { id: 'ftSlow', name: 'Sticky Leaves', text: 'Bugs in reach walk 10% slower', v: 0.1 }]] };
   TREE.sugar = { name: 'Sugar Cube', rows: [
@@ -108,7 +108,7 @@
   // v1.144.0 trees v2 (design bug-path-2/trees-v2, the user's picks): tower rows 4-5 (Sugar Cube and Honey Pot: row 4
   // only), Common rows 5-10. Row 4: a new trick; row 5: the capstone (most tied to a fork). A row of 3 boxes is a
   // 3-pick row (side c): row 5 of Pin, Ink Pot, Glue, Lamp, Stamp and Common row 5. Old saves keep every row they had.
-  // Row costs: a tower 10 / 20 / 30 / 50 / 80, Common 10 ... 100 (ROW_COSTS); the full tree is 4190 Crumbs.
+  // Row costs: a tower 10 / 20 / 30 / 50 / 80, Common 10 ... 100 (ROW_COSTS); the full tree is 4380 Crumbs (v1.146.0 the Factory's 5 rows).
   var ROWS2 = {
     common: [
       [{ id: 'cBuild', name: 'Builder', text: 'New towers cost 10% less', v: 0.1 },
@@ -250,7 +250,7 @@
     ],
     honey: [
       [{ id: 'honGuard', name: 'Bee Guard', text: 'Bees sting: 1 hit a second on a bug within 1.2', v: 1 },
-       { id: 'honJelly', name: 'Royal Jelly', text: 'When a pot has paid all it holds: +1 life', v: 1 }]
+       { id: 'honJelly', name: 'Last Drop', text: 'When a pot has paid all it holds: +1 life', v: 1 }]
     ]
   };
   Object.keys(ROWS2).forEach(function (br) { ROWS2[br].forEach(function (row) { TREE[br].rows.push(row); }); });

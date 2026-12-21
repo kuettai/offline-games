@@ -11,11 +11,11 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var TIPS = UI.TIPS = {
-    mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them (from the Garden, the Slingshot too).',
+    mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: on the Desk only Pins and Lamps hit them. The Library shows every tower that does.',
     shade: 'Shades hide: a Lamp\u2019s light shows them; a Big Needle Pin sees them too.', roach: 'Roaches split into 2 Ants.',
     grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them. Ink or pepper stops it.', snail: 'Snails are tough, and a Beetle crawls out.',
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
-    mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals. Ink or pepper stops it.',
+    mother: 'Boss: the Moth Mother. She flies: use towers that hit flyers, like Pins and Lamps.', hive: 'Final boss: the Hive Queen. She heals. Ink or pepper stops it.',
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
     mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 2 squares on, every 8 s. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
@@ -34,12 +34,6 @@
     termite: 'Termites gnaw the nearest tower within 1.5 every 5 s: it works a level lower for 4 s.',
     bomb: 'Bombardiers spray when they die: the 2 nearest towers within 1.2 stop 2 s. A Wet one fizzles.'
   };
-  var UP_HINT = { pin: ['faster', 'hit 2, sees hidden'], ink: ['bigger blot', 'Heavy Ink or Ink Well'], glue: ['3 bugs, 65%', 'acid hurts'],
-    lamp: ['light 2.4', 'See Far or Warm Glow'], stamp: ['hit 28', 'hits all near'], sprinkler: ['range 2.1, 4 bugs', 'push 0.8, faster'],
-    tack: ['hit 2', 'faster, range 1.4'], pepper: ['2 a second', 'bigger cloud, faster'],
-    mirror: ['catches further, range 2.5', 'Twin Mirror or Lens'], trap: ['snaps for 50', 'resets in 2.5 s'],
-    torch: ['hit 3, range 1.7', 'Blowtorch or Drip Torch'], fan: ['range 2.3, 4 flyers', 'Big Fan or Bellows'],
-    rod: ['hit 8, range 2.9', 'Thunder Rod or Chain Rod'], sling: ['hit 4, range 2.8', 'Pebble Burst or Net Shot'], sniper: ['hit 15', 'Pierce Shot or Marker'], sugar: ['health 35, refilled', 'Rock Candy or Sour Cube'], candle: ['flame 1.25', 'Big Flame or Wax Drip'], honey: ['30 a wave, holds 140', 'Bee Hive or Bee Keeper'], flytrap: ['digests 3 s', 'Twin Head or Iron Jaw'], factory: ['3 soldiers, health 10', 'Mixer or Candy Press'], barrel: ['splash 1.2, wet 5 s', 'Downpour or Cold Water'] };
 
   // ---- layout: the tile size fits the board in the screen (at least 40 px a square on 7 x 11, 33 on the
   // Garden's 9 x 13, the design's option A)
@@ -513,7 +507,8 @@
     hud();
     var can = UI.mode === 'play' && UI.s && !UI.s.running && !UI.s.over;
     startBtn.disabled = !can;
-    startL.textContent = UI.s && UI.s.over ? (UI.s.ch ? (UI.s.won ? 'Challenge held' : 'Challenge lost') : UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' coming' : (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
+    startL.textContent = UI.s && UI.s.over ? (UI.s.ch ? (UI.s.won ? 'Challenge held' : 'Challenge lost') : UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' of ' + UI.s.waves :   // v1.151.0 (it said 'coming' while the wave was on)
+      (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
     speedBtn.setAttribute('aria-pressed', UI.speed === 2 ? 'true' : 'false');
     nextEl.innerHTML = nextNote();
     nextList();

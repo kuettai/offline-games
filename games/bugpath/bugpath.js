@@ -908,7 +908,7 @@
     if (B.boss && bug.glueT > 0) x *= 1 + GLUE_MARK;   // v1.139.0 Glue Mark: a glued boss takes +75% from every hit
     if (kind === 'point' && m.pinLast && by && by.k === 'pin' && s.paths[bug.path] && s.paths[bug.path].len - bug.d <= m.pinLast) x *= 2;   // v1.144.0 Last Guard
     if (x !== 1) { dmg *= x; mark(s, bug, x); }
-    if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +1 from each hit (ticks skip hit(), so no burn grows)
+    if (bug.wellT > 0) { dmg += WELL; mark(s, bug, '+' + WELL); }   // v1.133.0 Ink Well: an Inked bug takes +WELL (2) from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
     bug.hp -= dmg;
     if (B.click && bug.hp > 0 && dmg > 0 && by && !(bug.clickCd > 0) && s.fx && stopTower(s, by, disNum(bug, 'clickT'), 'click', bug)) { bug.clickCd = B.click; var cq = towerPos(by); s.fx.push({ k: 'click', x: bug.pos[0], y: bug.pos[1], tx: cq[0], ty: cq[1], tn: TOWERS[by.k].name, st: by.webT, t: 0.4 }); }   // v1.149.0 a Click Beetle jams the tower whose hit did not kill it

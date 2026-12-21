@@ -1,4 +1,4 @@
-// Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs / Combos / Places (v1.129.0) tabs
+// Bug Path Library (v1.102.0; design offline-apps-design/bug-path-2/forks section 4): Towers / Bugs / Combos / Places (v1.129.0) / Bases / Icons (v1.151.0) tabs
 // grouped by world, a card a tower or bug with a looping 2 s mini animation drawn by the game's own
 // drawing (window.BugPathArt from ui/main.js), numbers read from TOWERS, FORKS and BUGS so a tune
 // never leaves old text. A world not open yet shows '?' tiles (BugPath.worldOpen, no new save field).
@@ -17,7 +17,8 @@
   var num = (window.BugPathUI && BugPathUI.num) || function (v) { return v; }, shown = (window.BugPathUI && BugPathUI.shown) || function (o) { return o; };
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // v1.135.0 the icon wording (design bug-path-2/stat-icons): short lines with stat icons; the full sentence stays in aria-label and a long press
-  var WD = BP.words, SI = window.BugPathIcons;
+  var WD = BP.words, SI = window.BugPathIcons, ABOUT = (window.BugPathData && window.BugPathData.ABOUT) || {};   // v1.151.0 a tower's 'What it does' (data/towers.js)
+  function aboutBox(k) { return ABOUT[k] && BP.TOWERS[k].kind !== 'squad' ? '<div class="gb about"><div class="g wide"><b>What it does</b>' + esc(ABOUT[k]) + '</div></div>' : ''; }
   function ic(t) { return SI ? SI.render(t) : esc(String(t).replace(/\{[a-z]+\}/g, '')); }
   function icLines(t) { return t.split(' \u00b7 ').map(function (x) { return '<span class="icl">' + ic(x) + '</span>'; }).join(''); }
   var STAT_IC = { Cost: 'coin', Hit: 'fist', Range: 'ring', Every: 'clock', Slow: 'snail', Push: 'push', Wet: 'wet', Burn: 'flame', Health: 'heart', Gold: 'coin', Eats: 'bug', Lasts: 'hourglass', Pays: 'reward', 'A second': 'fist', Reset: 'clock', Digests: 'clock' };
@@ -75,7 +76,7 @@
     if (u.bonus) a.push('a bounce jumps ' + u.bonus + ' more');
     if (u.focus) a.push('a bounce hits 1 bug for ' + u.focus + 'x');
     if (u.lens) a.push('towers within ' + u.lensR + ' get +' + u.lens + ' range');   // v1.133.0 the support sides
-    if (u.well) a.push('inked bugs take +1 from every hit');
+    if (u.well) a.push('inked bugs take +' + (BP.WELL || 2) + ' from every hit');   // v1.151.0 from the engine (it said +1)
     if (u.keeper) a.push('towers within ' + u.keeperR + ' pay ' + Math.round(u.keeper * 100) + '% less for upgrades');
     if (u.airX) a.push('x' + u.airX + ' on flyers');
     if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');
@@ -215,10 +216,10 @@
     var tk = towerKeys(), bk = bugKeys();
     var nt = tk.filter(function (k) { return open(towerWorld(k)); }).length, nb = bk.filter(function (k) { return open(BUG_WORLD[k]); }).length;
     var ck = comboKeys(), nc = ck.filter(comboOpen).length, np = PLACES.filter(function (p) { return placeOpen(p.id); }).length;
-    var nba = BP.BASE_ORDER.filter(baseOpen).length;
+    var nba = BP.BASE_ORDER.filter(baseOpen).length, ni = SI ? Object.keys(SI.I).length : 0;
     // v1.135.0 a fifth tab (Bases); the names are shorter ('Towers 20', not 'Towers 20/20') so 5 fit at 320 px. The aria-label keeps 'of 20'.
-    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length], ['combos', 'Combos', nc, ck.length], ['places', 'Places', np, PLACES.length], ['bases', 'Bases', nba, BP.BASE_ORDER.length]].map(function (x) {
-      return '<button class="btn ltab" type="button" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '" aria-label="' + x[1] + ', ' + x[2] + ' of ' + x[3] + ' seen">' + x[1] + ' <small>' + x[2] + '</small></button>';
+    tabsEl.innerHTML = [['towers', 'Towers', nt, tk.length], ['bugs', 'Bugs', nb, bk.length], ['combos', 'Combos', nc, ck.length], ['places', 'Places', np, PLACES.length], ['bases', 'Bases', nba, BP.BASE_ORDER.length]].concat(SI ? [['icons', 'Icons', ni, ni]] : []).map(function (x) {
+      return '<button class="btn ltab" type="button" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '" aria-label="' + x[1] + (x[0] === 'icons' ? ', ' + x[2] : ', ' + x[2] + ' of ' + x[3] + ' seen') + '">' + x[1] + ' <small>' + x[2] + '</small></button>';
     }).join('');
     tabsEl.querySelectorAll('.ltab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; direct = false; list(); }; });
   }
@@ -540,7 +541,7 @@
   // v1.146.0 the Factory card: what it does, and its 5 tree rows (design lib-390.png)
   function squadMore(k) {
     var T = BP.TOWERS[k], R = BP.TREE[k]; if (T.kind !== 'squad') return '';
-    return '<div class="gb"><div class="g wide"><b>What it does</b>A squad of toy soldiers on the road. Each one holds a ground bug and hits it for ' + num(T.dmg / T.rate) + ' a second, so your towers get more shots. Bugs hit back (a boss ' + BP.FAC_BOSS + ' a second). A fallen soldier comes back in ' + num(T.respawn) + ' s; all come back at each wave start. Tap the Factory, then Move flag, to put the flag on another road square in its ring.</div></div>' +
+    return '<div class="gb"><div class="g wide"><b>What it does</b>A squad of toy soldiers on the road. Each one holds a ground bug and hits it for ' + num(T.dmg / T.rate) + ' a second, so your towers get more shots. Bugs hit back (a boss ' + BP.FAC_BOSS + ' a second). A fallen soldier comes back in ' + num(T.respawn) + ' s; all come back at each wave start. Tap the Factory, then Move flag, to put the flag on another road square in its ring. ' + esc(ABOUT[k] || '') + '</div></div>' +
       (R ? '<p class="forkh">Tree</p><div class="vsrow ltree">' + R.rows.map(function (row, i) { return '<span class="vsc"><b>' + (i + 1) + '</b> ' + row.map(function (bx) { return esc(bx.name) + ' <small>' + esc(bx.text) + '</small>'; }).join(' \u00b7 ') + '</span>'; }).join('') + '</div>' : '');
   }
   function vsChips(k) {
@@ -607,6 +608,7 @@
     if (tab === 'combos') { comboList(); return; }
     if (tab === 'places') { placeList(); return; }
     if (tab === 'bases') { baseList(); return; }
+    if (tab === 'icons') { body.innerHTML = '<h3 class="wl">What each icon means</h3>' + SI.keyHTML(); return; }   // v1.151.0 the icon key (ui/icons.js), as in How to play
     var keys = tab === 'towers' ? towerKeys() : bugKeys(), wOf = tab === 'towers' ? towerWorld : function (k) { return BUG_WORLD[k]; };
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
@@ -647,7 +649,7 @@
       var T = BP.TOWERS[k], gb = goodBad(k), u1 = T.ups[0], u2 = T.ups[1], F = forks(), fk = F && F[k];
       var u1s = changes(u1).replace(/\.$/, '').toLowerCase(), rb = window.BugPathUI && BugPathUI.rangeBox ? BugPathUI.rangeBox(k) : '';
       h = '<h3 class="lh">' + esc(T.name) + ' <small>· ' + esc(BP.WORLDS[towerWorld(k) - 1].name) + ' · ' + tTag(k) + '</small></h3>' + animBox() + statBoxes(stats4(k)) +
-        (rb ? '<p class="forkh">Range</p>' + rb : '') +   // v1.135.0 the range preview
+        aboutBox(k) + (rb ? '<p class="forkh">Range</p>' + rb : '') +   // v1.135.0 the range preview
         '<div class="gb"><div class="g"><b>Good vs</b>' + esc(gb[0].join('; ') || '-') + '</div><div class="b"><b>Bad vs</b>' + esc(gb[1].join('; ') || '-') + '</div></div>' +
         (WD ? '<p class="forkh lv2" data-long="' + esc('Level 2: ' + u1.name + ', ' + u1.cost + ' gold: ' + u1s) + '">Level 2: <b>' + esc(u1.name) + '</b> ' + ic(u1.cost + ' {coin}') + ' <span class="icl">' + ic(WD.upLine(k, 1)) + '</span><span class="sr-only"> (' + esc(u1s) + ')</span></p>'
           : '<p class="forkh">Level 2: ' + esc(u1.name) + ' (' + u1.cost + ') · ' + esc(u1s) + '</p>') +

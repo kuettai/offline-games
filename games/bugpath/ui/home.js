@@ -240,6 +240,9 @@
   function openHelp() { helpBack = document.activeElement; $('help').hidden = false; $('help-close').focus({ preventScroll: true }); }
   function closeHelp() { $('help').hidden = true; if (helpBack && document.contains(helpBack) && helpBack.offsetParent !== null) helpBack.focus({ preventScroll: true }); }
   $('helpb').onclick = openHelp; $('helpp').onclick = openHelp; $('help-close').onclick = closeHelp;
+  // v1.151.0 the icon key (ui/icons.js, the same list as the Library's Icons tab) and the Library button
+  if (window.BugPathIcons) $('help-icons').innerHTML = BugPathIcons.keyHTML();
+  $('help-lib').onclick = function () { closeHelp(); if (window.BugPathLib) BugPathLib.open({}); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('help').hidden) { e.preventDefault(); e.stopPropagation(); closeHelp(); } }, true);
   $('treeb').onclick = function () { UI.setMode('tree'); };
   $('libb').onclick = function () { if (window.BugPathLib) BugPathLib.open({}); };

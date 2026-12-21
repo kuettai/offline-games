@@ -147,7 +147,7 @@ async function pickPort() {
 
     // ---- start, pause, 2x ----
     await page.click('#start');
-    check(await ui(page, () => BugPath.ui.s.running) && await page.isDisabled('#start') && (await page.textContent('#start-l')).includes('Wave 1 coming'), 'Start wave 1: running, Start off');
+    check(await ui(page, () => BugPath.ui.s.running) && await page.isDisabled('#start') && (await page.textContent('#start-l')).includes('Wave 1 of '), 'Start wave 1: running, Start off, the button says Wave 1 of N');
     await page.waitForTimeout(500);
     check(await ui(page, () => BugPath.ui.s.bugs.length) > 0, 'bugs on the path');
     await page.click('#pause');
@@ -832,7 +832,7 @@ async function pickPort() {
           tiles: document.querySelectorAll('#lib button.ti').length, groups: [...document.querySelectorAll('#lib .wl')].map((h) => h.textContent), wide: document.getElementById('lib').scrollWidth <= innerWidth,
           small: [...document.querySelectorAll('#lib button')].filter((b) => b.getBoundingClientRect().height < 44).length, focus: document.activeElement.id };
       });
-      check(L.open && L.tabs[0] === L.want[0] && L.tabs[1] === L.want[1] && L.alab === L.want[0].replace(' ', ', ') + ' of ' + L.total + ' seen' && L.tabs.length === 5, `${W}: Library opens from world select with tab counts (${L.tabs.join(' / ')})`);
+      check(L.open && L.tabs[0] === L.want[0] && L.tabs[1] === L.want[1] && L.alab === L.want[0].replace(' ', ', ') + ' of ' + L.total + ' seen' && L.tabs.length === 6, `${W}: Library opens from world select with tab counts (${L.tabs.join(' / ')})`);
       check(L.locks === L.closed && L.closed > 0 && L.groups.some((g) => /The Attic · open it to see/.test(g)) && L.tiles === L.total - L.closed, `${W}: worlds not open show '?' tiles (${L.locks}), grouped by world`);
       check(L.wide && L.small === 0 && L.focus === 'lib-back', `${W}: the Library fits the width, every button is 44 px or more, Back has focus`);
       await pl.screenshot({ path: path.join(OUT, `lib-list-${W}.png`) });
@@ -844,7 +844,7 @@ async function pickPort() {
           l2: document.querySelector('#lib .lv2').textContent, w2: ['Level 2: ' + T.ups[0].name, ' ' + T.ups[0].cost + ' ', 'every ' + T.ups[0].rate + ' s'], forks: document.querySelectorAll('#lib .lfk').length, hasF: !!BugPath.FORKS,
           fk: [...document.querySelectorAll('#lib .lfk .t')].map((e) => e.textContent), ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent),
           fn: BugPath.FORKS ? [BugPath.FORKS.pin.a.dmg, BugPath.FORKS.pin.a.rate, BugPath.FORKS.pin.a.airX, BugPath.FORKS.pin.b.dmg, BugPath.FORKS.pin.a.cost] : [], fw: BugPath.FORKS ? [BugPath.FORKS.pin.a.name, BugPath.FORKS.pin.b.name] : [],
-          gb: document.querySelector('#lib .gb').textContent };
+          gb: document.querySelector('#lib .gb:not(.about)').textContent };
       });
       check(P.st.join('|') === P.want.join('|'), `${W}: the Pin card shows cost/hit/range/every from TOWERS (${P.st.join(', ')})`);
       check(P.cvs === 1 && P.anim && P.f > 5, `${W}: one mini animation runs on the open card (${P.f} frames)`);
@@ -856,7 +856,7 @@ async function pickPort() {
       await pl.screenshot({ path: path.join(OUT, `lib-pin-${W}.png`) });
       // v1.139.0 the Glue card: Glue Mark in Good vs; the Stamp card: hit 16 every 4 s, Heavy Stamp 28, the forks' numbers
       const libCard = async (k) => { await pl.click('.ltab[data-tab="towers"]'); await pl.click('#lib button.ti[data-k="' + k + '"]'); await pl.waitForTimeout(250);
-        return pl.evaluate(() => ({ st: [...document.querySelectorAll('#lib .lstats div')].map((d) => d.querySelector('b').textContent), gb: document.querySelector('#lib .gb').textContent, l2: document.querySelector('#lib .lv2').textContent, ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent).join(' / ') })); };
+        return pl.evaluate(() => ({ st: [...document.querySelectorAll('#lib .lstats div')].map((d) => d.querySelector('b').textContent), gb: document.querySelector('#lib .gb:not(.about)').textContent, l2: document.querySelector('#lib .lv2').textContent, ft: [...document.querySelectorAll('#lib .lfk')].map((e) => e.textContent).join(' / ') })); };
       const GC = await libCard('glue');
       check(/Good vs.*\(Glue Mark: \+75% from every hit while glued\)/.test(GC.gb) && GC.st[0] === '45', `${W}: the Glue card: cost 45, Glue Mark +75% in Good vs (${GC.st.join(', ')} | ${GC.gb})`);
       if (SHOTS) await pl.screenshot({ path: path.join(SHOTS, `lib-glue-${W}.png`) });
@@ -1269,6 +1269,22 @@ async function pickPort() {
         // the ? sheet: How to play and the keys
         await ph.click('#helpb');
         check(await ph.isVisible('#help') && (await ph.textContent('#help')).includes('Bugs walk the pencil path') && (await ph.textContent('#help')).includes('Keys:'), `${tag}: ? opens How to play and the keys`);
+        // v1.151.0 no tower lines; the icon key (every icon in ui/icons.js) and the Library button; nothing past the edge
+        const hk = await ph.evaluate(() => { const lis = [...document.querySelectorAll('#help-icons .ikey li')], vw = innerWidth;
+          return { n: lis.length, all: Object.keys(BugPathIcons.I).every((k) => lis.some((l) => l.dataset.ic === k && l.textContent.trim() === BugPathIcons.I[k].key && l.querySelector('svg'))),
+            table: !!document.querySelector('#help table'), over: [...document.querySelectorAll('#help .hsheet-in *')].filter((x) => x.getBoundingClientRect().right > vw + 0.5 || x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'visible').length,
+            lib: document.getElementById('help-lib').getBoundingClientRect().height, h: document.querySelector('#help .hsheet-in').scrollHeight }; });
+        check(hk.n === 25 && hk.all && !hk.table && hk.over === 0 && hk.lib >= 44 && hk.h < 2000, `${tag}: How to play: no tower table, the icon key (${hk.n} icons with words), the Library button ${hk.lib} px, nothing over the edge (${hk.over}), ${hk.h} px tall`);
+        await ph.click('#help-lib');
+        check(await ph.isHidden('#help') && await ph.evaluate(() => BugPathLib.isOpen), `${tag}: the How to play Library button closes the sheet and opens the Library`);
+        await ph.click('.ltab[data-tab="icons"]');
+        const li = await ph.evaluate(() => ({ n: document.querySelectorAll('#lib .ikey li').length, same: [...document.querySelectorAll('#lib .ikey li')].map((l) => l.dataset.ic + ':' + l.textContent.trim()).join() === Object.keys(BugPathIcons.I).map((k) => k + ':' + BugPathIcons.I[k].key).join(),
+          tabs: [...document.querySelectorAll('#lib .ltab')].map((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth + 0.5 && b.getBoundingClientRect().height >= 44), over: [...document.querySelectorAll('#lib *')].filter((x) => x.getBoundingClientRect().right > innerWidth + 0.5).length }));
+        check(li.n === 25 && li.same && li.tabs.length === 6 && li.tabs.every(Boolean) && li.over === 0, `${tag}: the Library's Icons tab: the same key (${li.n}), 6 tabs fit, nothing over the edge (${JSON.stringify(li)})`);
+        await ph.evaluate(() => BugPathLib.open({ tower: 'honey' }));
+        check(/What it does\s*One a map/.test(await ph.textContent('#lib .lcard')), `${tag}: a tower card has its What it does box (moved from How to play)`);
+        await ph.evaluate(() => BugPathLib.close());
+        await ph.click('#helpb');
         await ph.keyboard.press('Escape');
         check(await ph.isHidden('#help') && await ph.evaluate(() => document.activeElement.id) === 'helpb', `${tag}: Esc closes it, focus back on ?`);
         // the tree is a page of the home shell: '‹ Home' in place of Exit
@@ -2199,7 +2215,7 @@ async function pickPort() {
       await pi.evaluate(() => BugPathLib.open({ tab: 'bases' })); await pi.waitForTimeout(150);
       const lb = await pi.evaluate(() => ({ tabs: [...document.querySelectorAll('.ltab')].map((b) => b.textContent), fit: [...document.querySelectorAll('.ltab')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth),
         tiles: [...document.querySelectorAll('#lib-body .ti[data-kind="base"]')].map((b) => b.dataset.k).join(), ic: document.querySelectorAll('#lib-body .ti[data-kind="base"] small .si').length, lock: document.querySelectorAll('#lib-body .ti.lock').length }));
-      check(lb.tabs.join() === 'Towers 21,Bugs 32,Combos 12,Places 12,Bases 5' && lb.fit && lb.tiles === 'cap,cork,mag,coin,heat' && lb.ic >= 4 && lb.lock === 0, `${W}: Library: 5 short tabs fit, Bases: 5 tiles with icon lines (${JSON.stringify(lb)})`);
+      check(lb.tabs.join() === 'Towers 21,Bugs 32,Combos 12,Places 12,Bases 5,Icons 25' && lb.fit && lb.tiles === 'cap,cork,mag,coin,heat' && lb.ic >= 4 && lb.lock === 0, `${W}: Library: 6 short tabs fit (v1.151.0 Icons), Bases: 5 tiles with icon lines (${JSON.stringify(lb)})`);
       await pi.screenshot({ path: path.join(SHOTS, `icons-bases-${W}.png`) });
       await pi.click('#lib-body .ti[data-k="coin"]'); await pi.waitForTimeout(500);
       const bc = await pi.evaluate(() => ({ v: BugPathLib.view, anim: BugPathLib.animating, f: BugPathLib.frames, h: document.querySelector('.lcard .lh').textContent }));
