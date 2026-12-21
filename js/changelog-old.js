@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.141.0', date: '2026-12-20', items: [
+      'Pip Parade: 3 new heroes. Zap the Mage, Nip the Rogue and Tuff the Tank open as you win stars. Pick any 3 before a stage.',
+      'Pip Parade: each hero knows 3 skills and brings 1. Every block fires it; a chain of 2 or 3 makes it stronger, and a 3-chain adds a bonus.',
+      'Pip Parade: heroes earn XP and grow to level 5. Levels add a little health and damage and open skills 2 and 3.',
+      'Pip Parade: big attacks wind up with a red bar. Fire a guard skill (Pip Guard, Tuff Wall, Brew Bubble) in time and it lands at a quarter.',
+      'Pip Parade: blocks slide in and snap into chains, and big hits land with a short pause, a shake and big numbers.'
+    ] },
     { version: 'v1.140.2', date: '2026-12-20', items: [
       'Bug Path: every combo in the Library has its own short loop with the game\'s own towers, bugs and squares. Oil + fire, Wet + fire and Rain + aura are new; the tiles show the combo too.',
       'Bug Path: Restart wave, in the pause menu during a wave and when you lose. The wave starts again as it was when you pressed Start: the same towers, gold and lives. In a challenge it is not a lost try.'

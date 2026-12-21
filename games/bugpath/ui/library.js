@@ -110,6 +110,7 @@
     if (T.kind === 'point') good.push(reason(function (B) { return nb(B) && B.hp <= 3 && !B.shell && !B.hide; }, T.air ? 'hits flyers' : 'quick shots'));
     if (T.splash || T.chain) good.push(reason(function (B, x) { return nb(B) && (B.split || x === 'ant' || x === 'mite'); }, T.chain ? 'jumps bug to bug' : 'hits a group'));
     if (T.kind === 'spark') good.push(reason(function (B) { return nb(B) && (B.hide || B.fly); }, 'sees hidden, hits flyers'));
+    if (T.kind === 'blast') good.push(reason(function (B) { return B.heal; }, 'inked: no healing'));   // v1.147.1
     if (T.kind === 'blast' || T.kind === 'crush') good.push(reason(function (B) { return B.shell; }, 'cracks shells'));
     if (T.kind === 'crush') good.push(reason(function (B) { return B.boss; }, 'one big hit'));
     if (T.kind === 'glue') good.push(reason(function (B) { return B.boss; }, 'Glue Mark: +' + Math.round(BP.GLUE_MARK * 100) + '% from every hit while glued'));   // v1.139.0
@@ -146,7 +147,7 @@
     if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
     if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
     if (T.kind === 'glue' || T.kind === 'push') bad.push(reason(function (B) { return B.boss; }, 'bosses feel half'));
-    if (T.kind === 'spark') bad.push(reason(function (B) { return B.big; }, 'half on big bugs'));
+    if (T.kind === 'spark') bad.push(reason(function (B) { return B.big && !B.fly; }, 'half on big ground bugs'));   // v1.147.1 full on big flyers
     if (T.kind === 'crush') bad.push(reason(function (B) { return nb(B) && B.sp >= 1.5; }, 'slow to hit again'));
     return [good.filter(Boolean).slice(0, 2), bad.filter(Boolean).slice(0, 2)];
   }
@@ -166,7 +167,7 @@
     if (B.noWet) add('torch');
     if (B.fly) { add('rod'); add('sling'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
-    if (B.heal) { add('pepper'); add('stamp'); }
+    if (B.heal) { add('pepper'); add('ink'); add('stamp'); }
     if (B.boss) add('sniper');   // v1.145.1 flyers too
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
     if (B.dig) { add('ink'); add('lamp'); }
@@ -176,7 +177,7 @@
     else if (B.sp >= 1.5) { add('glue'); add('pin'); }
     if (B.split && !B.boss) { add('ink'); add('lamp'); side(function (u) { return u.shots; }); }
     add('pin'); add('ink');
-    return out.filter(function (x) { return open(towerWorld(x.split(':')[0])) && !(B.big && x === 'lamp'); }).slice(0, 4);   // Lamps do half to big bugs
+    return out.filter(function (x) { return open(towerWorld(x.split(':')[0])) && !(B.big && !B.fly && x === 'lamp'); }).slice(0, 4);   // Lamps do half to big ground bugs
   }
 
   // ---- the page

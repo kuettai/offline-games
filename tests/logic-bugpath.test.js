@@ -727,7 +727,7 @@ test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags)
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.82326747, 1.09540421, 0.83227496, 0.73453926, 0.83481601]);   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
   assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865) && near(8, 1.25 * 0.995066 * 0.97) && near(9, 1.25 * 0.778619 * 1.1) && near(10, 1.25 * 1.179675 * 0.9), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
-  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.620095) && near(17, 1.75 * 0.76383) && near(18, 1.75 * 0.546323) && near(19, 1.75 * 0.493145 * 1.15) && near(20, 1.75 * 1.03248 * 1.06), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
+  assert.ok(near(14, 1.5 * 0.589308) && near(16, 1.75 * 0.620095) && near(17, 1.75 * 0.76383 * 1.1) && near(18, 1.75 * 0.546323 * 1.135) && near(19, 1.75 * 0.493145 * 1.15) && near(20, 1.75 * 1.03248 * 1.06), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -1444,7 +1444,7 @@ test('bugpath v1.127.0: build squares: a stove top (Pepper / Torch 25% more ofte
   assert.deepEqual([BP.ENVX.ringDps, BP.ENVX.shelfR, BP.ENVX.shelfCost, BP.ENVX.ventPush], [0.5, 0.5, 40, 0.2]);
 });
 test('bugpath v1.127.0: the Roof wind turns: every 10 s flyers go 0.5 back, then 0.5 on (bosses half); none off the Roof', () => {
-  const s = liveGame(28), m = addBug(s, 'wasp', 5, 999), g = addBug(s, 'ant', 5, 999); m.stunT = g.stunT = 999;
+  const s = liveGame(28), m = addBug(s, 'wasp', 5, 999), g = addBug(s, 'ant', 5, 999); m.stunT = g.stunT = 999; m.noCap = g.noCap = 1;   // (held past the v1.147.1 hold cap)
   assert.ok(s.wind && !BP.newGame(23).wind, 'the Roof only');
   const d0 = m.d; stepN(s, 100); assert.ok(Math.abs(m.d - (d0 - 0.5)) < 1e-6 && g.d === 5, 'the first gust (5 s): the Wasp 0.5 back, the Ant stays');
   stepN(s, 200); assert.ok(Math.abs(m.d - d0) < 1e-6, 'the next (15 s): 0.5 on again');
@@ -1772,27 +1772,29 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   const ST = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Stove');
   const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
   const bad = by(BP.kitAid(null, ST, ['tack', 'pepper', 'ink', 'stamp', 'sugar', 'flytrap'], 0));
-  assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss'], '6 chips, no aura chip');
-  assert.deepEqual([bad.fly.st, bad.shell.st, bad.hide.st, bad.fast.st, bad.heal.st, bad.boss.st], ['no', 'ok', 'no', 'ok', 'ok', 'ok']);
-  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n], [10, 14, 14, 84, 3, 3], 'the counts');
+  assert.deepEqual(Object.keys(bad), ['fly', 'shell', 'hide', 'fast', 'heal', 'boss', 'fboss'], '7 chips (v1.147.1: Ground boss, Flyer boss), no aura chip');
+  assert.deepEqual([bad.fly.st, bad.shell.st, bad.hide.st, bad.fast.st, bad.heal.st, bad.boss.st, bad.fboss.st], ['no', 'ok', 'no', 'ok', 'ok', 'ok', 'no'], 'Stamp hits the ground bosses, nothing the Moth Mother');
+  assert.deepEqual([bad.fly.n, bad.shell.n, bad.hide.n, bad.fast.n, bad.heal.n, bad.boss.n, bad.fboss.n], [10, 14, 14, 84, 3, 2, 1], 'the counts');
+  assert.deepEqual(bad.heal.who, ['pepper', 'ink', 'flytrap'], 'v1.147.1 Healers: Pepper, Ink (Inked: no healing), Flytrap (eats Nurses)');
   assert.deepEqual(bad.shell.who, ['ink', 'stamp', 'flytrap'], 'Shells: a real hit, or the Flytrap (not the Sugar Cube)');
   const good = by(BP.kitAid(null, ST, ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp'], 0));
-  assert.equal(good.hide.st, 'ok'); assert.deepEqual(good.hide.who, ['lamp']); assert.equal(good.boss.st, 'ok', 'v1.143.0: Glue counts (Glue Mark)'); assert.deepEqual(good.boss.who, ['glue']);
+  assert.equal(good.hide.st, 'ok'); assert.deepEqual(good.hide.who, ['pin', 'lamp'], 'v1.147.1 the Pin counts (Big Needle sees)'); assert.deepEqual(good.fboss.who, ['pin', 'lamp']); assert.equal(good.boss.st, 'ok', 'v1.143.0: Glue counts (Glue Mark)'); assert.deepEqual(good.boss.who, ['glue']);
   assert.equal(by(BP.kitAid(null, ST, ['tack', 'pepper', 'pin', 'ink', 'lamp'], 0)).boss.st, 'no', 'no hit of 6+, no Glue');
-  // Hidden: a Pin (Big Needle sees later) does not count; the Magnifier counts once its world is open
-  assert.equal(by(BP.kitAid(null, ST, ['pin'], 0)).hide.st, 'no', 'seeing upgrades do not count');
+  // Hidden: other seeing upgrades do not count (the Pin's Big Needle does, v1.147.1); the Magnifier counts once its world is open
+  assert.equal(by(BP.kitAid(null, ST, ['tack'], 0)).hide.st, 'no', 'seeing upgrades do not count');
   const sv = BP.blankSave(); for (const m of BP.MAP_IDS) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
   assert.ok(BP.ownedBases(sv).includes('mag'));
-  const mg = by(BP.kitAid(sv, ST, ['pin'], 0)).hide; assert.equal(mg.st, 'ok'); assert.deepEqual(mg.who, ['base:mag']);
+  const mg = by(BP.kitAid(sv, ST, ['tack'], 0)).hide; assert.equal(mg.st, 'ok'); assert.deepEqual(mg.who, ['base:mag']);
   // 'none': no owned tower could answer it yet (the Garden has no Pepper Shaker): not red; red once one is owned
   const gs = BP.blankSave(); BP.WORLDS[0].stages.forEach((m) => { gs.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  const LAWN = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Lawn'), gl = by(BP.kitAid(gs, LAWN, ['sprinkler', 'ink'], 0));
-  assert.equal(gl.heal.st, 'no', 'v1.146.0 Healers on the Garden: the Factory answers (owned, not picked)'); assert.equal(by(BP.kitAid(gs, LAWN, ['sprinkler', 'factory'], 0)).heal.st, 'ok'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
-  assert.equal(by(BP.kitAid(sv, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'no', 'with the Pepper Shaker owned: red');
+  // (v1.147.1: the Ink Pot and the Flytrap answer Healers; v1.146.0 the Factory too)
+  const LAWN = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Lawn'), gl = by(BP.kitAid(gs, LAWN, ['sprinkler', 'stamp'], 0));
+  assert.equal(gl.heal.st, 'no', 'Healers on the Garden: the Ink Pot, Flytrap and Factory are owned: red'); assert.equal(by(BP.kitAid(gs, LAWN, ['sprinkler', 'factory'], 0)).heal.st, 'ok'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
+  assert.equal(by(BP.kitAid(gs, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'ok', 'an Ink Pot answers');
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
   { const MK = globalThis.BugPathData.MARK_K, k1 = MK[1]; MK[1] = 3.2; try { assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts'); } finally { MK[1] = k1; } }   // (v1.144.0 the Desk's MARK_K is 1.47 now: +7%, no bug crosses 1.5; checked at the old 3.2)
   const off = BP.kitAid(null, ST, [], 0).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
-  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).every((r) => r.n > 0)), 'every stage has all 6 threats');
+  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).every((r) => r.n > 0 || (r.k === 'fboss' && [9, 14, 24].includes(m)))), 'every stage has all 7 threats (no flyer boss on 9, 14, 24)');
 });
 
 // ---- v1.139.0 support cost cuts, packs, Glue Mark, the slow Stamp (design bug-path-2/support-clusters, boss-answers)
@@ -2069,4 +2071,50 @@ test('bugpath: issue #74, a saved run with a See Far Lamp plays the wave out aft
   assert.ok(back && back.towers.some((t) => t.k === 'lamp' && t.lvl === 2 && t.fork === 'a'), 'the See Far Lamp comes back');
   const copy = BP.cloneRun(back);   // Restart wave takes this copy as Start is pressed
   for (const r of [back, copy]) { assert.ok(BP.startWave(r)); playWave(r, 400); assert.equal(r.running, false, 'the wave ends'); assert.equal(r.bugs.length, 0); }
+});
+
+// ---- v1.147.1 counter fixes (design bug-path-2/counters, its picks 1a, 2a, 5) and the hold cap
+test('bugpath v1.147.1: Lamp sparks hit flying bosses in full, ground bosses half', () => {
+  for (const [k, x] of [['mother', 1], ['crane', 1], ['queen', 0.5], ['snail', 0.5]]) {
+    const { s, b } = withBug(k, 3); b.hp = b.max = 999; b.stunT = 0; b.brT = 0;
+    BP.hit(s, b, 4, 'spark'); assert.equal(999 - b.hp, 4 * x, k + ': x' + x);
+  }
+  assert.equal(BP.HITS.lamp.notes.boss, 'flyers x1');
+});
+test('bugpath v1.147.1: an Inked bug cannot heal or be healed (Nurse Ant, Hive Queen, Roach King Feast)', () => {
+  const heal = (inkN, inkO) => { const { s, b } = withBug('roach', 3); b.hp = 1; b.max = 99; b.stunT = 9; b.inkT = inkO ? 9 : 0;
+    const n = put(s, 'nurse', 3); n.stunT = 9; n.inkT = inkN ? 9 : 0; BP.step(s, 0.5); return b.hp > 1; };
+  assert.equal(heal(0, 0), true, 'a Nurse heals'); assert.equal(heal(1, 0), false, 'an Inked Nurse does not'); assert.equal(heal(0, 1), false, 'an Inked bug is not healed');
+  const feast = (ink) => { const s = liveGame(15), K = addBug(s, 'king', 5, 100), r = addBug(s, 'roach', 5.2, 1); K.max = 200; K.stunT = r.stunT = 9; K.inkT = ink ? 9 : 0; BP.hit(s, r, 5, 'blast'); BP.step(s, 0.05); return K.hp; };
+  assert.ok(feast(0) > 100, 'the Roach King feasts'); assert.equal(feast(1), 100, 'not while Inked');
+  assert.equal(BP.HITS.ink.notes.heal, 'inked: no healing');
+});
+test('bugpath v1.147.1: the hold cap: 4 Super Glues and no damage tower cannot hold a Grub forever', () => {
+  const s = BP.newGame(5, { kit: BP.ORDER }); s.gold = 99999;
+  const cand = []; for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BP.canBuild(s, c, r, null, 'glue')) cand.push([c, r, Object.keys(s.pathTiles).filter((q) => { const [x, y] = q.split(',').map(Number); return Math.hypot(x - c, y - r) <= 1.5; }).length]);
+  cand.sort((a, b) => b[2] - a[2]);
+  for (const [c, r] of cand.slice(0, 4)) maxed(s, 'glue', c, r, 'b');
+  s.running = true; s.wave = 1; s.queue = []; BP.addBug(s, 'grub', 0, 1, 0);
+  const g = s.bugs[0], held = []; let t = 0, frees = 0;
+  for (; t < 600 && s.bugs.length; t += 0.05) { const h0 = g.hw ? g.hw.reduce((a, x) => a + x, 0) : 0; BP.step(s, 0.05); held.push((g.hw ? g.hw.reduce((a, x) => a + x, 0) : 0) > h0 + 1e-9 ? 1 : 0); }
+  assert.ok(!s.bugs.length && t < 300, 'the Grub gets out: ' + t.toFixed(0) + ' s');
+  assert.ok(g.freed, 'it broke free at least once');
+  let most = 0; for (let i = 0; i + 200 <= held.length; i++) { let n = 0; for (let j = i; j < i + 200; j++) n += held[j]; most = Math.max(most, n * 0.05); }
+  assert.ok(most <= 5.3, 'held at most 5 s in any 10 s: ' + most.toFixed(2));
+  // a short stun is unchanged
+  const { s: s2, b } = withBug('ant', 3); b.stunT = 0.6; BP.step(s2, 0.05); assert.ok(b.stunT > 0.5 && !b.freed);
+});
+test('bugpath v1.147.1: kit aid chips: Flyers need a hit, Hidden + Pin and Roof Wet, Fast Honey Pot with Sweet Smell, Healers + Flytrap', () => {
+  const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
+  assert.equal(by(BP.kitAid(null, 21, ['fan', 'barrel'], 0)).fly.st, 'no', 'the Fan and the Rain Barrel do no damage');
+  assert.deepEqual(by(BP.kitAid(null, 26, ['barrel', 'sprinkler', 'fan'], 0)).hide.who, ['barrel', 'sprinkler'], 'Roof rain shows a Wet bug');
+  assert.deepEqual(by(BP.kitAid(null, 21, ['barrel', 'sprinkler'], 0)).hide.who, [], 'not off the Roof');
+  const sv = BP.blankSave(); for (const m of BP.MAP_IDS) sv.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 };
+  assert.deepEqual(by(BP.kitAid(sv, 26, ['honey', 'pin'], 0)).fast.who, [], 'a plain Honey Pot does not slow');
+  const ri = BP.TREE.honey.rows.findIndex((row) => row.some((x) => x.id === 'honSmell')), side = BP.TREE.honey.rows[ri][0].id === 'honSmell' ? 'a' : 'b';
+  for (let i = 0; i <= ri; i++) sv.tree[BP.treeKey('honey', i)] = i === ri ? side : 'a';
+  assert.deepEqual(by(BP.kitAid(sv, 26, ['honey', 'pin'], 0)).fast.who, ['honey'], 'with Sweet Smell it does');
+  assert.deepEqual(by(BP.kitAid(null, 6, ['flytrap'], 0)).heal.who, ['flytrap']);
+  const d = by(BP.kitAid(null, 1, ['stamp', 'glue', 'trap'], 0)); assert.deepEqual([d.boss.st, d.fboss.st], ['ok', 'no'], 'the Desk: Stamp and Glue answer the Queen, not the Moth Mother');
+  assert.deepEqual(by(BP.kitAid(null, 1, ['lamp'], 0)).fboss.who, ['lamp'], 'the Lamp answers the Moth Mother');
 });
