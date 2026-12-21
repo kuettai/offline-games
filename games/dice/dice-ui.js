@@ -27,6 +27,11 @@
   }
   // ---- Record stats (v1.27.0, games/dice/dice-stats.js): off by default; only reads the run ----
   var DS = window.DiceStats, REC = DS ? DS.load(localStorage) : null;
+  // v1.154.0 Record stats is on for a new player (no Pip Climb save of any kind yet; review rank 14). A phone that has
+  // played keeps its switch as it was. It stays on this phone; Stats says so.
+  try {
+    if (REC && localStorage.getItem('og.dice.rec.v1') == null && ['og.dice.meta.v1', 'og.dice.level.v1', 'og.dice.tut.v1', 'og.dice.v2'].every(function (k) { return localStorage.getItem(k) == null; })) { DS.setOn(REC, true); DS.save(localStorage, REC); }
+  } catch (e) { /* storage blocked */ }
   function recSave() { if (REC) DS.save(localStorage, REC); }
   function recSync() { if (REC && REC.on && DS.sync(REC, S, window.Changelog ? Changelog.current : '')) recSave(); }
   function recHook(fn) { if (REC && REC.on && fn()) recSave(); }
@@ -520,6 +525,9 @@
     $('daily-code').textContent = today;
     var mst = metaRead(), mopen = Mt.treeOpen(lvRead());
     $('tree-sub').textContent = mst.pips + ' Pips' + (mopen ? '' : ' \u00b7 win a run to open');
+    var pw = 0; D.CLASSES.forEach(function (k) { k.weapons.forEach(function (w) { if (Mt.wonOf(mst, 'w', w.id).any) pw++; }); });   // v1.154.0
+    $('prog-sub').textContent = (mst.own || []).length + ' of ' + Mt.NODES.length + ' boxes \u00b7 ' + pw + ' weapons won';
+    $('prog-open').hidden = !REC;
     $('shop-sub').textContent = !mopen ? 'win a run to open' : Mt.kitN(mst) ? kitWords(mst) : 'one-run items \u00b7 ' + mst.pips + ' Pips';
     var c = $('continue');
     c.hidden = !live();
@@ -3078,6 +3086,44 @@
       '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
   }
   function sxRow(cells, few) { return '<tr' + (few ? ' class="few"' : '') + '>' + cells.map(function (c, i) { return i ? '<td>' + c + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }
+  // v1.154.0 Your progress (review rank 14): one view of the climb, from the Pip save and the On this code results (not
+  // Record stats, so it shows with recording off): hero tree boxes, Pips, weapons won, each class's best level, signature
+  // tasks, and the Daily of the last 7 days (each day's best try on this phone).
+  function dailyWeek() {
+    var all = {};
+    try { all = JSON.parse(localStorage.getItem('og.dice.results.v1')) || {}; } catch (e) { all = {}; }
+    var best = {};
+    Object.keys(all).forEach(function (code) {
+      var dt = D.codeDate(code), rows = Array.isArray(all[code]) ? all[code].filter(function (r) { return r && r.who === 'You'; }) : [];
+      if (!dt || !rows.length) return;
+      var k = dt.toDateString(), b = R.sortRows(rows)[0];
+      if (!best[k] || R.sortRows([best[k], b])[0] === b) best[k] = b;
+    });
+    var out = [], d = new Date();
+    for (var i = 0; i < 7; i++) {
+      var day = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i), b = best[day.toDateString()];
+      out.push({ label: (i ? '' : 'Today, ') + D.dayLabel(day), r: b || null });
+    }
+    return out;
+  }
+  function progressHtml(mst) {
+    var own = (mst.own || []).filter(function (id) { return Mt.node(id); }).length, wn = 0, wt = 0;
+    D.CLASSES.forEach(function (k) { k.weapons.forEach(function (w) { wt++; if (Mt.wonOf(mst, 'w', w.id).any) wn++; }); });
+    var spent = Mt.spentOn(mst), wk = dailyWeek(), played = wk.filter(function (x) { return x.r; }).length;
+    var h = '<h3 class="lb-h" id="prog-h">Your progress</h3><ul class="rows" id="prog">' +
+      '<li><span>Hero tree boxes</span><span><b>' + own + '</b> of ' + Mt.NODES.length + '</span></li>' +
+      '<li><span>Pips spent</span><span><b>' + D.num(spent) + '</b> \u00b7 ' + D.num(mst.pips) + ' to spend</span></li>' +
+      '<li><span>Weapons won</span><span><b>' + wn + '</b> of ' + wt + '</span></li>' +
+      '<li><span>Signature tasks</span><span><b>' + Mt.sigOpen(mst) + '</b> of ' + Mt.SIGS.length + '</span></li></ul>';
+    h += sxTable('Best level by class', ['Class', 'Best'], D.CLASSES.filter(function (k) { return !k.secret; }).map(function (k) {
+      var wo = Mt.wonOf(mst, 'c', k.id);
+      return sxRow([k.name, !clsOpen(k) ? '<span class="muted">locked</span>' : wo.best >= 0 ? 'Level ' + wo.best : wo.zen ? 'Zen only' : wo.any ? 'won' : '<span class="muted">none yet</span>'], false);
+    }));
+    h += sxTable('Daily, last 7 days: ' + played + ' of 7 played', ['Day', 'Best try'], wk.map(function (x) {
+      return sxRow([x.label, x.r ? (x.r.won ? 'won' : 'floor ' + x.r.reached) + ' \u00b7 ' + D.num(x.r.score) : '<span class="muted">not played</span>'], false);
+    }));
+    return h;
+  }
   function renderStats() {
     var all = REC.runs, who = DS.players(all);
     if (statsWho !== '*' && who.indexOf(statsWho) < 0) statsWho = '*';
@@ -3118,6 +3164,7 @@
       });
     });
     h = sxTable('Won before', ['Weapon', 'Class', 'Best', 'Levels won'], wrows) + h;
+    h = progressHtml(mst) + h;   // v1.154.0 one progress view first (review rank 14)
     $('sx-tables').innerHTML = h;
     $('sx-save').disabled = $('sx-copy').disabled = $('sx-clear').disabled = !all.length;
   }
@@ -3616,6 +3663,7 @@
     if (statsOpen) renderStats();
   });
   $('stats-open').addEventListener('click', openStats);
+  $('prog-open').addEventListener('click', function () { openStats(); var h = $('prog-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } });   // v1.154.0
   $('sx-back').addEventListener('click', closeStats);
   $('sx-player').addEventListener('change', function () {
     REC.player = this.value.trim().slice(0, 40);

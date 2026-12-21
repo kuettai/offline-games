@@ -505,7 +505,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   **Clear stats** asks first. `node tools/dice-stats.js a.json b.json [--player NAME] [--all]` prints the same tables offline.
 
 - **Pips, Hero tree, threats** (v1.29.0, `games/dice/dice-meta.js` = `window.DiceMeta`, saved in `og.dice.meta.v1`
-  = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 5, run won 10, times
+  = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 6 (v1.154.0; was 5), run won 10, times
   `M.MULT10` / 10 (L0 0.5, 0.7, 0.9, L3 1.5; v1.89.0), on L3 x(1 + `M.THREAT_PCT` 6% a threat point), round down; Zen 0. The tree opens with a run won
   (`lv.won >= 0`); a class tab once that class has played a run (`played`). Nodes (`M.NODES`, with `req` prerequisites,
   costs: Common 210; v1.32.0 class trees of 12 boxes, 100-105 Pips to fill each) add perks to the run (`M.apply` sets `s.tree`), read in dice.js by
@@ -1257,3 +1257,20 @@ From the persona review (`offline-apps-design/reviews/pip-climb/README.md`, rank
 
 Not done here: the update banner's 36 px Dismiss (shared `js/app.js`), the Library sub-line contrast (4.03:1), map label
 px fonts. Tests: e2e-dice `review153` (390x844, 320x568).
+
+## Your progress (v1.154.0)
+
+Review rank 14 (`offline-apps-design/reviews/pip-climb/fix-2/PR.md`). A cover button, **Your progress** (its line:
+`3 of 341 boxes · 2 weapons won`), opens the Stats page at a **Your progress** block, built from the Pip save and the On
+this code results, so it shows with Record stats off:
+
+- Hero tree boxes owned of all 341 (`Mt.NODES`), Pips spent (`Mt.spentOn`) and Pips to spend, weapons won of 22
+  (`Mt.wonOf(st, 'w', id).any`, Zen wins too), signature tasks of 6 (`Mt.sigOpen`).
+- **Best level by class**: Level N, Zen only, or locked / none yet.
+- **Daily, last 7 days**: each day's best try on this phone (`og.dice.results.v1`, the codes with a date), or not played.
+
+**Record stats** is on for a new player: no Pip Climb save at all (`og.dice.rec.v1`, meta, level, practice and run keys
+all missing). A phone that played before keeps its switch as it was.
+
+**Pips**: a boss pays 6 base Pips (`M.EARN.boss`, was 5). The journey bot (`tools/dice-journey.js`, 2 seeds x 200 runs)
+earned 32.5 Pips a run on runs 51-100 against 36.4 on runs 21-50; with 6 it is 35.7 (runs 101-200 move about 1).

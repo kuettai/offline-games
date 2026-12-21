@@ -1,4 +1,4 @@
-// Pip Climb stats recording (v1.27.0): opt in with "Record stats" (off by default).
+// Pip Climb stats recording (v1.27.0): the "Record stats" switch (off by default here; v1.154.0 dice-ui.js turns it on for a new player).
 // Kept in localStorage (og.dice.rec.v1) only; nothing is ever sent anywhere. Export / Import move it by hand.
 // Recording only READS the run: it never draws from the seeded dice, never writes to the run or its save,
 // so a code plays the same with it on or off (tests/logic-dice.test.js proves it on a bot run).
