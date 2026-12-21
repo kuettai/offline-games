@@ -1222,3 +1222,38 @@ line with the die's numbers). The tree sheet's Up and But rows for a pact split 
 part keeps its class name (`Magician: 1 {reroll} a turn, not 2`). A built line shows only when it keeps every number of
 its long text (`DiceIcons.fits`), else the long text shows. The long text is in an sr-only span and the title; a tap on the
 next move says it in the message line.
+
+## Review fixes (v1.153.0)
+
+From the persona review (`offline-apps-design/reviews/pip-climb/README.md`, ranks 1-7 and 9-12, bug 10; build notes in
+`reviews/pip-climb/fix-1/PR.md`).
+
+- **Hint in the dice row.** `#msg` (the step hint and the red "why" line) is the first line of the sticky `.trayrow`, so it
+  is always in view (it was under the tray at 390x844). It shows 3 lines and scrolls past that. The Magician has no dice
+  row: the hint goes above the hand (`renderFight`). A **Pause** button (`#tpause`) sits beside it; the top one stays.
+- **Compact fight** (`@media (max-height: 600px)`): a 2-line hint with Re-roll and Pause on its line, then the dice (one
+  row that scrolls sideways) and End turn; a smaller foe head, no XP bar, tighter cards. At 320x568 a full gear row shows.
+- **How to play tables** Notches, Twisted notches, Foe dice, Quests and Foe traits wrap (`wrap2`); e2e checks every table fits.
+- **Next level.** A first win at a level below the top sets `s.lvUp` and picks the next level on the cover; the win
+  screen says "Level N is open." once and shows **Play level N** (`#ov-next`). It used to repeat on every win (bug 3).
+- **Focus** (bug 7): after a DOM change, a keyboard user's focus goes back to the same control (its id, or the same
+  `data-*` in the same box), else the next die / the box's first button, else the screen's heading (`fkBack`, a
+  MutationObserver; touch and mouse users are left alone).
+- **Words.** The foe's next move keeps its name in the icon line (`Bite 3 {fist}`, `Guard 4 {guard}, blocks your hits`);
+  the foe chip says Dazed (was Weak, heard Dazed); Hot meal / Stonic, Net, Rally Horn, Field Kit and Tough I-IV have a
+  verb; a two-dice reward drops the doubled `any 2:` (bug 4); the first fight says once why the start weapon has a −
+  and that 8 XP lifts it (`og.dice.tipminus.v1`); hints say "a card that fits" and "the foe's Next line" (no colour words).
+- **Offers** (bug 2): after the map step, a second copy of the same artifact in one offer is +5 health. The map / reward
+  chip counts every re-roll a fight starts with (`D.fightRR`: level, Paid Rolls, Spare Throw, Lucky Roll); the Magician
+  reads "2 re-rolls a turn + N a fight" (bug 5).
+- **Screen readers and taps** (rank 11): a card's label says "fits the 4" or "does not fit the 4: <why>" while a die is
+  lifted. Contrast: a resting card's "Ready in N" at full strength, `.nofit` cards at 0.7, `--ty-atk` `#a65300`. 44 px:
+  level boxes (5 columns), threat steppers, and an invisible 44 px ring on status chips and the 40 px dice at 360 px and below.
+- **First run** (rank 9): the practice fight shows a key of the 4 main icons (die, damage, block, health); the practice-done
+  screen is 3 short lines; a loss before the first win says "Most first runs end at the first boss. Your Pips are kept".
+- **Zen** (rank 10): its rule says a Zen win opens nothing.
+- **Commuter** (rank 12): Resume is the last Pause button; after each boss a "Floor N cleared" banner and a "Saved: you can
+  stop now" toast. A tapped map room is kept for the run, floor and step (`og.dice.mapsel.v1`, bug 10).
+
+Not done here: the update banner's 36 px Dismiss (shared `js/app.js`), the Library sub-line contrast (4.03:1), map label
+px fonts. Tests: e2e-dice `review153` (390x844, 320x568).

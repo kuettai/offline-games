@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.145.1', date: '2026-12-21', items: [
+      'Bug Path: the Sniper now hits flying bugs too, so it can shoot the Moth Mother. It fires every 6 s (was 5). Sky Line: Pierce Shot hits flyers x1.5.',
+      'Bug Path fix: Ink Pot blots, Pins, Tacks, pebbles and pepper now hit when they land, not when they leave the tower.',
+      'Bug Path Library: the hit table says "can\u2019t hit" instead of a dash.'
+    ] },
     { version: 'v1.145.0', date: '2026-12-21', items: [
       'Pip Parade: a Library. Every hero, foe, big hit, block and charm has a card, with the game\'s own numbers. Open it from Home, How to play or the pause menu.',
       'Pip Parade Library: hero cards show HP for each level and every skill for 1, 2 and 3 blocks. Big hits show the warning bar and the guard skills that cut them to a quarter.',

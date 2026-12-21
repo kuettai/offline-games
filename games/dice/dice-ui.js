@@ -155,6 +155,9 @@
   function setTipMSeen() { try { localStorage.setItem(TIP_M_KEY, '1'); } catch (e) { /* ignore */ } }
   function tipGSeen() { try { return localStorage.getItem(TIP_G_KEY) === '1'; } catch (e) { return true; } }
   function setTipGSeen() { try { localStorage.setItem(TIP_G_KEY, '1'); } catch (e) { /* ignore */ } }
+  var MINUS_KEY = 'og.dice.tipminus.v1';   // v1.153.0 the Sword− line, once a phone
+  function minusSeen() { try { return localStorage.getItem(MINUS_KEY) === '1'; } catch (e) { return true; } }
+  function setMinusSeen() { try { localStorage.setItem(MINUS_KEY, '1'); } catch (e) { /* ignore */ } }
   function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
   function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function live() { return S && S.phase !== 'over'; }
@@ -306,6 +309,31 @@
     b.textContent = howtoAll ? 'Hide ' + name : 'Show ' + name + ' too' + (locked.length ? ' (' + locked.join('; ') + ')' : '');
     b.setAttribute('aria-expanded', String(howtoAll));
   }
+  // v1.153.0 keep keyboard focus where it was (review bug 7): renders rebuild buttons with innerHTML, so a focused die or card
+  // is gone and focus falls to <body>. After each DOM change, a keyboard user's focus goes back to the same control (its id,
+  // or the same data-* inside the same box), else the next die / the first button in that box, else the screen's heading.
+  var fk = { kbd: false, last: null };
+  function fkOf(a) {
+    var box = a.parentElement; while (box && !box.id) box = box.parentElement;
+    var data = [].filter.call(a.attributes, function (x) { return /^data-/.test(x.name); }).map(function (x) { return '[' + x.name + '="' + String(x.value).replace(/"/g, '\\"') + '"]'; }).join('');
+    return { el: a, id: a.id, tag: a.tagName.toLowerCase(), data: data, box: box ? box.id : '', die: a.classList.contains('die') };
+  }
+  function fkSeen(e) { return !!(e && e.isConnected && e.getClientRects().length && !e.disabled && !e.closest('[hidden]')); }
+  function fkBack() {
+    var a = document.activeElement, k = fk.last;
+    if (!fk.kbd || !k || (a && a !== document.body)) return;
+    if (fkSeen(k.el)) { k.el.focus(); return; }
+    var box = k.box && $(k.box), e = k.id && $(k.id);
+    if (!fkSeen(e) && box && k.data) e = box.querySelector(k.tag + k.data);
+    if (!fkSeen(e) && k.die) e = $('tray').querySelector('button.die') || $('end');
+    if (!fkSeen(e) && box && fkSeen(box)) e = box.querySelector('button:not([disabled]), [href], [tabindex="0"]');
+    if (!fkSeen(e)) { var sc = document.querySelector('.screen.on'); e = sc && sc.querySelector('h2, h3'); if (e && !e.hasAttribute('tabindex')) e.setAttribute('tabindex', '-1'); }
+    if (e && e.isConnected) { e.focus(); fk.last = fkOf(e); }
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || /^\d$/.test(e.key) || e.key === 'Escape') fk.kbd = true; }, true);
+  document.addEventListener('pointerdown', function () { fk.kbd = false; }, true);
+  document.addEventListener('focusin', function (e) { if (e.target && e.target !== document.body && e.target.attributes) fk.last = fkOf(e.target); });
+  if (window.MutationObserver) new MutationObserver(fkBack).observe(dd, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   function show(id) {
     if (id !== 'fight') rr = null;
     if (id !== 'tree') { $('tsheet').hidden = true; $('tsh-back').hidden = true; treeOpenId = null; }   // v1.34.0
@@ -340,8 +368,20 @@
     clearTimeout(sigPop.t);
     sigPop.t = setTimeout(function () { el.textContent = ''; }, 4200);
   }
+  // v1.153.0 a floor's boss is behind you: say the run is saved, a good place to stop (review rank 12)
+  var flSeen = { code: '', floor: 0 };
+  function floorCheck() {
+    if (!S || T) return;
+    if (flSeen.code === S.code && S.floor > flSeen.floor && S.phase !== 'over') {
+      var n = flSeen.floor;
+      if (window.PF) PF.banner('Floor ' + n + ' cleared', 0);
+      toast('Floor ' + n + ' cleared. Saved: you can stop now and carry on later.');
+    }
+    flSeen = { code: S.code, floor: S.floor };
+  }
   function render() {
     var s = cur();
+    floorCheck();
     sigPop(s);
     // v1.77.0: a save's Shift Step / Sudden Grove card moved to the belt (D.beltFix): say so once.
     if (s && s.beltConv && !T) { delete s.beltConv; save(); toast((s.belt || []).map(function (b) { return D.card(b, s).name; }).join(' and ') + ': a belt item now. Tap it in a fight, once a fight. Its card slot is free.'); }
@@ -368,6 +408,7 @@
   function renderStatus(s) {
     var lbl = $('st-lbl');
     $('pause').hidden = !!T;
+    $('tpause').hidden = !!T;
     $('skip').hidden = !T;
     $('st-short').hidden = !!T;   // v1.69.0: the Short text switch by Pause
     $('st-short').setAttribute('aria-pressed', String(shortOn()));
@@ -529,9 +570,16 @@
     var bossG = svg.querySelector('.node.boss');
     if (artG && bossG) MapArt.gate(bossG, st);
   }
+  // v1.153.0 the tapped map room, kept for this run, floor and step (a key of its own, not in the run save)
+  var MS_KEY = 'og.dice.mapsel.v1';
+  function msAt(s) { return s.code + '|' + s.floor + '|' + s.path[s.floor - 1].length; }
+  function msRead(s) { try { var o = JSON.parse(localStorage.getItem(MS_KEY)); return o && o.at === msAt(s) && typeof o.n === 'number' ? o.n : -1; } catch (e) { return -1; } }
+  function msWrite(s, n) { try { if (n >= 0) localStorage.setItem(MS_KEY, JSON.stringify({ at: msAt(s), n: n })); else localStorage.removeItem(MS_KEY); } catch (e) { /* ignore */ } }
   function renderMap() {
     var s = S, m = D.mapOf(s), path = s.path[s.floor - 1], ch = D.choices(s);
+    if (mapSel < 0) mapSel = msRead(s);   // v1.153.0 the room you tapped comes back after a reload (review bug 10)
     if (ch.indexOf(mapSel) < 0) mapSel = ch.length === 1 ? ch[0] : -1;
+    msWrite(s, mapSel);
     var h = '';
     m.edges.forEach(function (e) {
       var a = m.pos[e[0]], b = m.pos[e[1]], cls = 'edge';
@@ -829,7 +877,10 @@
   }
   function bag(s, tap) {
     return herbChip(s, tap) + (s.belt || []).map(function (b) { var nm = beltName(s, b); return '<span class="chip bitem-m" aria-label="' + esc(nm + (b.shop ? ', shop item, ' + b.n + ' left: ' : ', belt item: ') + itemText(s, b) + (b.shop ? '.' : '. Once a fight.')) + '">' + ic(itemIcon(b.id), b.shop ? '' : 'druid') + esc(nm) + (b.shop ? ' \u00d7' + b.n : '') + '</span>'; }).join('') + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
-      '<span class="chip pencil">' + ic('reroll') + s.rerolls + (s.rerolls === 1 ? ' re-roll' : ' re-rolls') + ' a fight</span>';
+      (function () {   // v1.153.0 every re-roll a fight starts with (D.fightRR); the Magician's free ones are a turn
+        var n = D.fightRR(s), mg = s.cls === 'magician' && !D.isArms(s);
+        return '<span class="chip pencil">' + ic('reroll') + (mg ? D.HAND.rr + ' re-rolls a turn' + (n ? ' + ' + n + ' a fight' : '') : n + (n === 1 ? ' re-roll' : ' re-rolls') + ' a fight') + '</span>';
+      })();
   }
   function roomLabel(m, n) {
     var t = m.types[n], k = m.keys[n] ? ', carries a key' : '';
@@ -1167,7 +1218,7 @@
     trackFoe(s, f);
     $('foe-fx').innerHTML = (f.burn ? '<span' + lb('s:Burn') + ' class="fx-chip burn">Burn ' + f.burn + '</span>' : '') +
       (f.corrode ? '<span' + lb('s:Corrode') + ' class="fx-chip corrode" title="Corrode: +' + f.corrode + ' on every hit it takes, drops ' + D.CORRODE_FADE + ' a turn" aria-label="Corrode ' + f.corrode + ': each hit it takes deals ' + f.corrode + ' more">' + ic('corrode') + 'Corrode ' + f.corrode + '</span>' : '') +
-      (f.fweak ? '<span' + lb('s:Dazed') + ' class="fx-chip fweak" title="Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Weak ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
+      (f.fweak ? '<span' + lb('s:Dazed') + ' class="fx-chip fweak" title="Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '" aria-label="Foe Dazed ' + f.fweak + ': its hits deal ' + D.FOE_WEAK + '% less for ' + f.fweak + (f.fweak === 1 ? ' move' : ' moves') + '">' + ic('weak') + 'Dazed ' + f.fweak + ' <small>\u2212' + D.FOE_WEAK + '%</small></span>' : '') +   // v1.92.0 foe Weak: 30% a hit
       (f.drk ? (function () { var k = D.drinkSplit(f.drk.x); return '<span' + lb('s:drink') + ' class="fx-chip drink" title="Drink: your damage this turn splits" aria-label="Drink: ' + f.drk.x + ' damage so far splits: ' + k.back + ' back at you, it heals ' + k.heal + ', blocks ' + k.guard + ', ' + k.through + ' gets through. Each third ' + D.FDT.drinkCap + ' at most.">' + ic('heart') + 'Drink ' + f.drk.x + ' \u2192 ' + k.back + '/' + k.heal + '/' + k.guard + (k.through ? ' +' + k.through : '') + '</span>'; })() : '') +   // foe dice round 2
       (f.pin ? '<span' + lb('s:burr') + ' class="fx-chip fweak" title="Burr: its next attack hits once fewer" aria-label="Burr Arrow: its next attack hits once fewer">Burr</span>' : '') +
       (f.taunt ? '<span' + lb('s:Taunted') + ' class="fx-chip taunt" aria-label="Taunted: its next move is an attack">' + ic('taunt') + 'Taunted</span>' : '') +
@@ -1184,8 +1235,14 @@
     $('intent-then').hidden = !spy;
     if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
     renderMe('fight');
+    var tk = $('tut-key');   // v1.153.0 the icon key, in the practice fight only
+    tk.hidden = !T || !iconsOn() || !window.DiceIcons;
+    if (!tk.hidden && !tk.firstChild) tk.innerHTML = '<b>Card icons:</b> ' + [['v', 'your die'], ['fist', 'damage'], ['shield', 'block'], ['heart', 'health']].map(function (x) { return '<span class="tk">' + DiceIcons.html('{' + x[0] + '}') + ' ' + x[1] + '</span>'; }).join(' ');
     var kh = !!f.hands;   // v1.70.0 the Magician: the hand, not gear and a tray
     $('gear').hidden = kh; $('trayrow').hidden = kh; $('hand').hidden = !kh;
+    // v1.153.0 the hint sits in the sticky dice row; the Magician has no dice row, so it goes above the hand.
+    var mg = $('msg'), mh = kh ? $('hand') : $('trayrow');
+    if (kh ? mg.nextElementSibling !== mh : mg.parentNode !== mh) { if (kh) mh.parentNode.insertBefore(mg, mh); else mh.insertBefore(mg, $('tpause')); }
     if (kh) renderHand(); else { renderGear(); renderTray(); }
     renderFd();
     renderStatus(s);
@@ -1289,7 +1346,9 @@
       var grv = cd.grove && f.grove != null, rl = grv ? D.restLeft(f) : 0, bo = f.boost && f.boost[c] > 0;
       if (grv) cls += ' grove' + (rl ? ' resting spent' : '') + (f.owl ? ' owlon spent' : '');
       if (bo) cls += ' boosted';
-      if (sel >= 0) cls += D.why(s, sel, c) ? ' nofit' : ' target';
+      // v1.153.0 a screen reader hears what the eye sees: fits / does not fit the lifted die (review rank 11)
+      var nofit = sel >= 0 && D.why(s, sel, c), fitT = sel >= 0 ? (nofit ? ', does not fit the ' + f.dice[sel].v + ': ' + String(nofit).replace(/\.$/, '') : ', fits the ' + f.dice[sel].v) : '';
+      if (sel >= 0) cls += nofit ? ' nofit' : ' target';
       var pv = sel >= 0 && !T ? D.preview(s, sel, c) : cd.spell && !noCast && sel < 0 ? D.castPreview(s, c) : '';
       // v1.75.0 Shift Step: say which of its two it does now.
       if (g.id === 'shiftstep' && sel >= 0 && !T && f.grove != null && !D.why(s, sel, c)) pv = D.restLeft(f) ? 'Ends the rest: the Grove opens now' : 'Grove +' + (4 + cd.add);
@@ -1352,7 +1411,7 @@
       var tagT = noFire ? '<span class="tagline nocast">Needs burn</span>' : cd.spell && noCast ? '<span class="tagline nocast">' + esc(noCast.replace(cd.name + ' ', '').replace(/^is /, '')) + '</span>' : thrown ? '<span class="tagline">' + (am ? 'Thrown: back on reset' : back > D.THROW_BACK ? 'Thrown: gone this fight' : 'Back in ' + back) + '</span>' : rest ? '<span class="tagline rest">Ready in ' + rest + '</span>' : frozen ? '<span class="tagline">' + ic('freeze') + 'Frozen this turn</span>' : '';
       var need = D.needOf(s, c), box = cd.spell ? D.costBox(s, c) : cd.duo ? D.duoText(cd.duo) : D.needText(need);
       var takes = cd.spell ? ', a spell, costs ' + box + (noCast ? ' (' + noCast + ')' : ', tap to cast') : cd.duo ? ', takes 2 dice: ' + D.duoWords(cd.duo) + (D.waiting(f, c) >= 0 ? ', a ' + f.dice[D.waiting(f, c)].v + ' waits, tap to take it back' : '') : ', takes ' + D.needText(need) + (cd.well ? ', mana ' + f.mana + ' of ' + D.manaMax(f) : '');
-      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die') + D.cardExtra(s, g)) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
+      h += '<button type="button" class="' + cls + '" data-c="' + c + '" aria-label="' + esc(cd.name + fitT + ' (' + D.typesText(g) + ')' + takes + ': ' + (g.id === 'magic' ? cd.text + ': ' + D.MAGIC.map(function (x) { return x.lo + ' to ' + x.hi + ' ' + x.name + ', ' + x.text.toLowerCase() + (cd.add ? ' +' + cd.add : ''); }).join('; ') : cd.text.replace(/\{v\}/g, 'the die') + D.cardExtra(s, g)) + (rest ? ', ready in ' + rest + (rest === 1 ? ' turn' : ' turns') : spent ? ', used' : '') + (frozen ? ', frozen this turn' : '') + (thrown ? ', thrown' + (back > D.THROW_BACK ? '' : ', back in ' + back + (back === 1 ? ' turn' : ' turns')) : '') + (pv ? ', ' + pv : '')) + '">' +
         (shortOn() ? shortCard(cd, g, box, slot, body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT) :
         tyStrip(cd.types) + '<span class="eq-h">' + ic(cd.icon, D.cardCls(g.id)) + '<b>' + esc(cd.name) + tyMark(cd.types) + '</b><span class="eq-r"><span class="need' + (cd.spell ? ' cost' : '') + '">' + box + '</span>' + tyMark(cd.types).replace('class="tym"', 'class="tym tym-r"') + '</span></span>' +
         slot + body + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + tagT + (usesT ? '<span class="uses">' + usesT + '</span>' : '')) + '</button>';
@@ -1491,7 +1550,7 @@
     save();
     renderGear(); renderTray();
     var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
-    say('Flip Coin: the ' + was + ' is now a ' + v + '. ' + (fit ? 'Tap a card with a blue box.' : 'No card takes a ' + v + ' now.'));
+    say('Flip Coin: the ' + was + ' is now a ' + v + '. ' + (fit ? 'Tap a card that fits: it lights up.' : 'No card takes a ' + v + ' now.'));
   }
   function tapSly() {
     var s = cur();
@@ -1503,7 +1562,7 @@
     save();
     renderGear(); renderTray();
     var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
-    say('Sly Die: now a ' + v + '. ' + (fit ? 'Tap a card with a blue box.' : 'No card takes a ' + v + ' now.'));
+    say('Sly Die: now a ' + v + '. ' + (fit ? 'Tap a card that fits: it lights up.' : 'No card takes a ' + v + ' now.'));
   }
   function tapAim() {
     var s = cur();
@@ -1793,6 +1852,9 @@
       say('Mage tip: your dice are 1\u20134. Put them in your well (card 1) for mana. Tap a spell to cast it (it takes no die). Mana and Aura stay between turns, and go back to 0 each fight.');
     } else if (first) say((D.FOES[f.foe].boss ? 'The boss! ' : f.elite ? 'An elite: tougher, better loot. ' : '') + foeName(f.foe) + (f.traits && f.traits.length ? ' (tap its marks to see what they do)' : '') + ' waits. Put dice on your gear, then End turn.');
     else say('Your turn: ' + n + (n === 1 ? ' die.' : ' dice.') + (f.chainHurt ? ' Chain Roll: \u2212' + f.chainHurt + ' health for the 1s.' : ''));
+    // v1.153.0 the first real fight: say why the start weapon has a − and that XP lifts it (once a phone).
+    var g0 = s.gear && s.gear[0];
+    if (first && g0 && g0.dn && D.minusText(g0.id) && !minusSeen()) { setMinusSeen(); say($('msg').textContent + ' Your ' + D.card(g0, s).name + ' is a step down (' + D.minusText(g0.id).replace(/\.$/, '') + '). At ' + D.XP_AT[0] + ' XP it is back to plain.'); }
     if (f.looseT === f.turn && f.looseHow && !T) say($('msg').textContent + ' Loose Knot: ' + freeWords(f.looseHow));
     if (first && f.fdStart && f.fdStart.length && !T) { var fw = []; f.fdStart.forEach(function (e) { fdWords(e, foeName(f.foe), fw, []); }); say($('msg').textContent + ' Foe Dice: ' + fw.join(' ')); }
     renderTray(true);
@@ -1807,7 +1869,7 @@
     renderGear();
     renderTray();
     var fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
-    say('Prism Quiver: now a ' + v + '. ' + (fit ? 'Tap a card with a blue box, or drag it.' : 'No card takes a ' + v + ' now.'));
+    say('Prism Quiver: now a ' + v + '. ' + (fit ? 'Tap a card that fits, or drag it.' : 'No card takes a ' + v + ' now.'));
   }
   function tapDie(d) {
     if (T && !tutRolled) return;
@@ -1826,7 +1888,7 @@
     fdTipJ = -1;
     if (sel >= 0 && !T) {
       var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length, fdl = fdList(cur()).length;
-      say((fit ? 'A ' + v + ': tap a card with a blue box.' : 'No card takes this ' + v + ' now.') + (fdl ? ' Or tap a foe die to clear it.' : ''));
+      say((fit ? 'A ' + v + ': tap a card that fits.' : 'No card takes this ' + v + ' now.') + (fdl ? ' Or tap a foe die to clear it.' : ''));
     }
     renderGear();
     renderTray();
@@ -2882,6 +2944,8 @@
       }
       if (o.won && !zen) {
         var lv = lvRead();
+        // v1.153.0 a first win at a level opens the next one: say it once (s.lvUp) and pick it on the cover.
+        if (s.level > lv.won && s.level < D.TOP) { s.lvUp = s.level + 1; lv.pick = s.lvUp; }
         if (s.level > lv.won) lv.won = s.level;
         if (s.cls === 'archer' && s.level > (lv.wonA == null ? -1 : lv.wonA)) lv.wonA = s.level;   // opens bows
         if (s.cls === 'mage' && s.level > (lv.wonM == null ? -1 : lv.wonM)) lv.wonM = s.level;   // opens staffs (v1.26.0) and the Guardian (v1.28.0)
@@ -2902,9 +2966,11 @@
     var lvl = D.lvl(s.level || 0);
     $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>' + esc(theName(D.deepBoss(s.seed))) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
       : o.deep === 'lost' ? 'Run won<small>' + esc(theName(D.deepBoss(s.seed))) + ' got you on the secret floor 4. The run still counts as won.</small>'
-      : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.level < D.TOP && s.level >= lvRead().won ? '. Level ' + (s.level + 1) + ' is open.' : '') + '</small>'
+      : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.lvUp ? '. Level ' + s.lvUp + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
+    $('ov-next').hidden = !(o.won && s.lvUp);
+    if (s.lvUp) $('ov-next').textContent = 'Play level ' + s.lvUp;
     var rt = !T && !D.cantRetry(s);
     $('ov-retrybox').hidden = !rt;
     if (rt) $('ov-rnote').textContent = 'Back to the start of the fight you lost, with the same dice. No limit; each retry counts as a restart (so far: ' + (s.restarts || 0) + ').';
@@ -2914,6 +2980,8 @@
     pg.hidden = s.pipsGot == null;
     if (s.pipsGot != null) pg.innerHTML = '<b>+' + s.pipsGot + ' Pips</b> <span class="muted">\u00b7 ' + (s.level === D.ZEN ? 'Zen earns none' : 'you have ' + mst.pips) +
       (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>' +
+      // v1.153.0 a loss before the first win: say it is normal, and that the Pips stay (review rank 9)
+      (!o.won && s.level !== D.ZEN && !Mt.treeOpen(lvRead()) ? '<span class="pg-gold" id="ov-first">Most first runs end at the first boss. Your Pips are kept for the Hero tree.</span>' : '') +
       (s.fwGot ? '<span class="pg-gold" id="ov-fw">First win with the ' + esc(D.weapon(s.weapon).name) + ': +' + s.fwGot + ' Pips (once)</span>' : '') +   // v1.85.0
       (s.level !== D.ZEN && Mt.goldWon(s) > 0 ? '<span class="pg-gold" id="ov-gpips">Gold won ' + Mt.goldWon(s) + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0; v1.65.1 gold won (not the start gold)
     var dt = s.daily && D.codeDate(s.code);
@@ -2969,7 +3037,7 @@
   var TUT = [
     { need: 'roll', msg: 'Each turn you roll your dice. Tap Roll.' },
     { die: 5, card: 'sword', msg: 'Put the 5 on Sword to hit for 5. Drag it there, or tap the 5 and then Sword.' },
-    { die: 3, card: 'shield', msg: 'The red box is the foe\u2019s next move: Swing 3. Put the 3 on Shield to block it.' },
+    { die: 3, card: 'shield', msg: 'The foe\u2019s Next line is its next move: Swing 3. Put the 3 on Shield to block it.' },
     { die: 6, card: 'torch', msg: 'Torch takes a 5 or 6. Put the 6 on Torch: the foe burns 3 every turn.' },
     { need: 'end', msg: 'The 2 fits nowhere. That is fine. Tap End turn: the foe swings, and your Shield blocks it.' },
     { need: 'reroll', msg: 'Two 1s do little. Roll them again: tap Re-roll, tap both 1s, then Roll 2. The 5 and the 3 stay.' },
@@ -3526,6 +3594,7 @@
   $('skip').addEventListener('click', endTutorial);
   $('tut-go').addEventListener('click', endTutorial);
   $('pause').addEventListener('click', pause);
+  $('tpause').addEventListener('click', pause);   // v1.153.0 the thumb-reach Pause
   $('resume').addEventListener('click', resume);
   $('pz-cover').addEventListener('click', toCover);
   $('pz-turn').addEventListener('click', function () { restart('turn'); });
@@ -3536,6 +3605,7 @@
   $('pastebox').addEventListener('submit', function (e) { e.preventDefault(); addPasted($('paste-in').value); });
   $('again').addEventListener('click', function () { var c = S.code; S = null; startRun(c); });
   $('tocover').addEventListener('click', toCover);
+  $('ov-next').addEventListener('click', function () { var n = S.lvUp; S = null; startRun(D.randomCode(null, n, wpPick(), D.RULES_NOW)); });   // v1.153.0
   // v1.27.0 Record stats and the Stats page.
   $('rec-toggle').addEventListener('click', function () {
     if (!REC) return;

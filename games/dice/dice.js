@@ -143,7 +143,7 @@
     { n: 1, ch: '1', name: 'Level 1', rule: 'Foes have 20% more health.', rr: 2, mult: 1.2 },
     { n: 2, ch: '2', name: 'Level 2', rule: 'Camps heal half as much. 1 re-roll a fight.', rr: 1, mult: 1.4 },
     { n: 3, ch: '3', name: 'Level 3', rule: 'No re-rolls. Rewards and chests show 2 picks, not 3. A boss heals you to 80%, an elite 7. Elites hit 2 harder, and each floor has one more elite. Each boss gets up once more with a quarter of its health.', rr: 0, mult: 2 },   // v1.89.0: + the old levels 4 and 5 (score x2, was 1.6)
-    { n: 6, ch: 'Z', name: 'Zen', rule: 'You cannot lose. Normal rules, no score, no Stats win.', rr: 2, mult: 0, zen: true }
+    { n: 6, ch: 'Z', name: 'Zen', rule: 'You cannot lose. Normal rules, no score, no Stats win. A Zen win opens nothing: no level, class, weapon or Hero tree.', rr: 2, mult: 0, zen: true }
   ];
   D.ZEN = 6;
   D.TOP = 3;   // v1.89.0 the top level (was 5): threats, the secret floor 4
@@ -2544,8 +2544,9 @@
     var i = D.intent(f), t;
     if (i.end || i.blow || i.broke) return null;
     var pre = function () { return i.rev != null ? 'Revive: ' : i.name === 'Plant' ? 'Plant: ' : ''; };
-    if (i.k === 'hit') t = (i.drink ? 'Drink: your {fist} splits · ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: ' : '') + i.n + ' {fist}' + (i.x > 1 ? ' \u00d7' + i.x : '');
-    else if (i.k === 'guard') t = (pre() || (i.name !== 'Guard' ? i.name + ': ' : '')) + i.n + ' {guard}';
+    // v1.153.0 the move's name stays in the line ('Slap 6 {fist}'; 'Guard 6 {guard}, blocks your hits'): a number alone said too little.
+    if (i.k === 'hit') t = (i.drink ? 'Drink: your {fist} splits · ' : i.fd === 'bomb' && i.name === 'Plant' ? 'Plant: ' : '') + (i.fd === 'bomb' && i.name === 'Plant' ? 'Punch ' : i.name + ' ') + i.n + ' {fist}' + (i.x > 1 ? ' \u00d7' + i.x : '');
+    else if (i.k === 'guard') t = (pre() || (i.name !== 'Guard' ? i.name + ': ' : '')) + 'Guard ' + i.n + ' {guard}, blocks your hits';
     else if (i.k === 'rage') t = i.name + ': each hit +' + i.n + ' {fist}';
     else if (i.k === 'heal') t = i.name + ': ' + i.n + ' {heart}';
     else if (i.k === 'call') t = i.name + ': ' + D.FDICE[i.fd].name;
@@ -3379,6 +3380,8 @@
     locks.forEach(function (why) { if (at >= 0) f.dice[at--].lock = why; });
   }
   // Free re-rolls a turn: 2, Worn Chip +1, Warm-Up (the fight's first turn); Frozen, Heavy Dice and Heavy Wager take 1 each.
+  // v1.153.0 the re-rolls a fight starts with, all of them: the level's, Paid Rolls, Spare Throw and the tree's Lucky Roll (review bug 5)
+  D.fightRR = function (s) { return s.rerolls + P(s, 'rr') + (G(s, 'steady') && (L(s) < 3 || s.cls === 'magician') ? 1 : 0) + (T(s, 'rr') || 0); };
   D.handRR = function (s, f) {
     var n = D.HAND.rr + (has(s, 'chip') && !P(s, 'noDie') ? 1 : 0) + (f.turn === 1 ? T(s, 'kFirst') : 0);
     n -= (f.frz ? 1 : 0) + (P(s, 'heavy') ? 1 : 0) + (P(s, 'wager') ? 1 : 0);
@@ -5223,7 +5226,9 @@
       var have = indexOfGear(s, o.id);
       if (have < 0) return o;
       return s.gear[have].up || CARDS[o.id].quest ? { t: 'heart' } : { t: 'up', id: o.id };   // v1.39.0: a quest item has no +
-    });
+    }).map(function (o, i, all) {   // v1.153.0 the map step can turn two picks into one artifact (a dud -> the class one, a die -> Worn Chip): the 2nd is +5 health, or gone when it was the tree's extra pick (review bug 2)
+      return o.t === 'art' && all.slice(0, i).some(function (p) { return p.t === 'art' && p.id === o.id; }) ? (o.more ? null : { t: 'heart' }) : o;
+    }).filter(Boolean);
   }
   D._offer = offer;
   D.FRESH = { common: 'shake', rare: 'slip' };   // v1.95.0 the rules 3 offers' own cards (offer(); the Library's pools)
@@ -5296,7 +5301,8 @@
   };
   // s (optional): the run, for card text that differs by rules (Herbs under rules 1).
   D.offerText = function (o, s) {
-    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : CARDS[o.id].spell ? 'New spell' : 'New gear', name: cardOf(g).name, text: D.costText(g) + ': ' + D.cardText(g, null, s) + '.', icon: CARDS[o.id].icon }; }
+    // v1.153.0 a two-dice card's text already says what it takes ('Any 2 dice: ...'): no 'any 2: ' before it (review bug 4).
+    if (o.t === 'gear') { var g = { id: o.id, up: !!o.up }; return { kind: o.up ? 'Rare gear' : CARDS[o.id].spell ? 'New spell' : 'New gear', name: cardOf(g).name, text: (cardOf(g).duo ? '' : D.costText(g) + ': ') + D.cardText(g, null, s) + '.', icon: CARDS[o.id].icon }; }
     if (o.t === 'up') {
       var c = CARDS[o.id], a = cardOf({ id: o.id }, s), b = cardOf({ id: o.id, up: true }, s), t;
       if (a.spell && a.cost !== b.cost && a.text === b.text) t = 'Costs ' + b.cost + ' mana now, not ' + a.cost + '.';

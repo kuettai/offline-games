@@ -81,7 +81,7 @@
     var lv0 = D.LEVELS[0];
     [['Roll', 'Each turn you roll your dice: ' + D.START_DICE + ' at the start, ' + D.MAX_DICE + ' at most.'],
       ['Put dice on cards', 'Drag a die onto a card, or tap the die, then the card. The box on a card says which dice fit: any, 1\u20133, 2+, odd, even.'],
-      ['The red box', 'It shows the foe\u2019s next move. Block the hit, or win first.'],
+      ['The Next line', 'By the foe: its next move. Block the hit, or win first.'],
       ['Block', 'Block soaks up the foe\u2019s hits this turn. Then it is gone.'],
       ['End turn', 'Dice you did not use are lost. The foe moves. Then you roll again.'],
       ['Re-rolls', 'Tap Re-roll, pick the dice to roll again, then Roll. Normal: ' + lv0.rr + ' a fight, ' + D.MAX_REROLLS + ' at most.'],
