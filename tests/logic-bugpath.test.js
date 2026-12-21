@@ -2118,3 +2118,18 @@ test('bugpath v1.147.1: kit aid chips: Flyers need a hit, Hidden + Pin and Roof 
   const d = by(BP.kitAid(null, 1, ['stamp', 'glue', 'trap'], 0)); assert.deepEqual([d.boss.st, d.fboss.st], ['ok', 'no'], 'the Desk: Stamp and Glue answer the Queen, not the Moth Mother');
   assert.deepEqual(by(BP.kitAid(null, 1, ['lamp'], 0)).fboss.who, ['lamp'], 'the Lamp answers the Moth Mother');
 });
+
+// ---- v1.148.0 floor tips (design bug-path-2/floor-tips): one place list for the Library, the card, the bubble, the ring
+test('bugpath v1.148.0: floor tips: every place has a name, a rule and one tip line from the engine; placeAt; save.pt', () => {
+  require('../games/bugpath/save.js'); require('../games/bugpath/data/places.js');
+  const D = globalThis.BugPathData;
+  assert.deepEqual(D.PLACES.map((p) => p.id), ['ink', 'water', 'grass', 'tunnel', 'ring', 'top', 'shelf', 'swap', 'win', 'bridge', 'vent', 'wind']);
+  for (const p of D.PLACES) { assert.ok(p.name && p.text().length > 20 && p.tip().length > 10 && p.tip().length <= 80 && !/undefined|NaN/.test(p.tip() + p.text()), p.id + ': ' + p.tip()); assert.ok(BP.MAP_IDS.some((m) => D.placesOn(m).includes(p)), p.id + ' is on a stage'); }
+  assert.equal(D.placeOf('top').tip(), 'A Pepper Shaker or Torch here fires 25% more often.');
+  assert.deepEqual(['pepper', 'torch', 'pin'].map((k) => D.placeOf('top').fx(k)), ['+25% fire rate', '+25% fire rate', '']);
+  assert.equal(D.placeOf('win').fx('lamp'), '+30% range'); assert.equal(D.placeOf('vent').fx('fan'), '+0.2 push'); assert.equal(D.placeOf('water').fx('rod'), '+1 jump');
+  const s = BP.newGame(13), ring = Object.keys(s.ring)[0].split(',').map(Number), top = Object.keys(s.bsq).find((k) => s.bsq[k] === 'top').split(',').map(Number);
+  assert.equal(D.placeAt(s, ...ring), 'ring'); assert.equal(D.placeAt(s, ...top), 'top');
+  assert.deepEqual(D.placesOn(13).map((p) => p.id), ['ring', 'top']); assert.deepEqual(D.placesOn(1), []);
+  assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: 48 })).pt, 48, 'save.pt is kept'); assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: -3 })).pt, undefined);
+});

@@ -177,13 +177,14 @@
   function menu() {
     var sel = UI.sel;
     if (UI.mode !== 'play' || !sel || !UI.s) { if (menuKey) closeMenu(); return; }
-    var key = (sel.tower ? 't' + sel.tower.id : sel.split ? 's' : sel.path ? 'p' : 'b') + ':' + sel.c + ',' + sel.r + ',' + sel.q;
+    var key = (sel.tower ? 't' + sel.tower.id : sel.split ? 's' : sel.tip ? 'i' : sel.path ? 'p' : 'b') + ':' + sel.c + ',' + sel.r + ',' + sel.q;
     var had = menuEl.contains(document.activeElement) ? document.activeElement.dataset.f : null, fresh = key !== menuKey;
     var z = UI.tile, bw = z * NC(), bh = z * (UI.s ? UI.s.rows : BP.ROWS);
     menuEl.style.width = bw + 'px'; menuEl.style.height = bh + 'px';
     menuEl.hidden = false; menuEl.className = 'tmenu' + (narrow() ? ' sm' : '') + (UI.byKey ? '' : ' pt');   // pt: opened by a tap, no focus ring
     if (sel.tower) popover(sel.tower, bw, bh);
     else if (sel.split) quarterCard(bw, bh);
+    else if (sel.tip) tipCard(bw, bh);
     else if (sel.tile || (sel.path && sel.road)) ring(bw, bh);
     else { closeMenu(); return; }
     menuKey = key;
@@ -307,11 +308,14 @@
     });
     var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
     // v1.135.0 the caption: the name, then one line of numbers (cost here first); the tower's note is kept for screen readers
-    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : BP.atCap(UI.s) ? '<br>Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : (whole && BP.WATER_T[pk] && BP.waterSq(UI.s, sel.c, sel.r) ? '<br>On water: ' + WATER_SAY[pk] + '.' : '') + '<br><small>Tap it again to build.</small>')
+    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : BP.atCap(UI.s) ? '<br>Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to build.</small>')
       : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 a base<br><span class="icl">' + ic(BP.BASES[pb].cost + ' {coin} \u00b7 ' + W.BASES[pb]) + '</span><span class="sr-only"> ' + BP.BASES[pb].text + '</span>' + (UI.s.gold < BP.BASES[pb].cost ? '<br>Needs ' + ic((BP.BASES[pb].cost - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to place it.</small>')
       : sel.baseRing && landB ? '<b>Bases</b><br>A base goes under a tower and stays when you sell it. Tap one to read it, again to place it.' : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
-    var spk = whole ? (BP.sqOf(UI.s, sel.c, sel.r) || (UI.s.win && UI.s.win[sel.c + ',' + sel.r] ? 'win' : '')) : '';   // v1.127.0 a special square says its rule first
-    if (spk) line = '<span class="sqk">' + SQ_SAY[spk] + '</span><br>' + line;
+    // v1.127.0 a special square says its rule first; v1.148.0 (floor tips) from data/places.js, and with a tower
+    // picked, what that tower gets here ('Here: +25% fire rate', or 'Here: nothing for a Pin')
+    var spk = sel.q == null ? placeAt(sel.c, sel.r) : null;
+    if (spk) { var fx = pk && spk.fx ? spk.fx(pk, UI.s) : null;
+      line = '<span class="sqk"><b>' + spk.name + '</b>: ' + esc(spk.tip()) + (pk && spk.fx ? '<br><span class="sqfx">' + (fx ? 'Here: ' + esc(fx) : 'Here: nothing for a ' + esc(BP.TOWERS[pk].name)) + '</span>' : '') + '</span><br>' + line; }
     h += '<p class="tm-cap" aria-live="polite">' + line + '</p></div>';
     menuEl.innerHTML = h;
     iconAll(menuEl);
@@ -344,10 +348,41 @@
     var sb = menuEl.querySelector('.tm-rb.sellb');
     if (sb) sb.onclick = function () { var nm = BP.BASES[base.k].name, v = BP.sellBase(UI.s, sel.c, sel.r); UI.sel = null; tell(nm + ' sold for ' + v + ' gold.'); saveRun(); refresh(); cv.focus({ preventScroll: true }); };
   }
-  // v1.127.0 the special squares in a line each, and what a tower costs on the picked square (a shelf: +40)
-  var SQ_SAY = { win: '<b>Window light</b>: a Lamp or Mirror here has 30% more range.', top: '<b>Stove top</b>: a Pepper Shaker or Torch here fires 25% more often.',
-    shelf: '<b>High shelf</b>: any tower here +0.5 range; it costs 40 more.', vent: '<b>Wind vent</b>: a Fan here pushes 0.2 further, a Bellows reaches 0.5 further.' };
-  UI.sqSay = SQ_SAY;
+  // v1.148.0 (floor tips) a tapped special road square with nothing to build: a small bubble with its one line
+  function tipCard(bw, bh) {
+    var p = placeAt(UI.sel.c, UI.sel.r); if (!p) { UI.sel = null; closeMenu(); return; }
+    menuEl.innerHTML = '<div class="tm-pop ptb" role="dialog" aria-label="' + esc(p.name + ': ' + p.tip()) + '"><canvas width="44" height="44" data-place="' + p.id + '" aria-hidden="true"></canvas><p><b>' + esc(p.name) + '</b>' + esc(p.tip()) + '</p><span class="tm-arrow" aria-hidden="true"></span></div>';
+    var cv2 = menuEl.querySelector('canvas[data-place]'); if (window.BugPathLib && BugPathLib.icon) { cv2.width = 60; cv2.height = 60; BugPathLib.icon(cv2, 'place', p.id); }
+    placeCard(menuEl.firstElementChild, boxOf(UI.sel), bw, bh);
+    tell(p.name + ': ' + p.tip());
+  }
+  // v1.148.0 (floor tips) the first stage with a place kind: a small card at the stage start, once a kind ever
+  // (save.pt: a bit per DATA.PLACES index). It sits at the board's top or bottom, never over the next-wave list;
+  // It never takes a tap (the tap goes on to the board): the first tap on the board or the first wave closes it.
+  var pnEl = null;
+  UI.placeNew = function () {
+    var D = window.BugPathData; if (!D.placesOn || !UI.s) return;
+    var bits = UI.save.pt || 0, nw = D.placesOn(UI.s.map).filter(function (p) { return !(bits & (1 << D.PLACES.indexOf(p))); });
+    if (!nw.length) return;
+    nw.forEach(function (p) { bits |= 1 << D.PLACES.indexOf(p); }); UI.save.pt = bits; write();
+    if (!pnEl) { pnEl = document.createElement('div'); pnEl.id = 'pnew'; pnEl.className = 'pnew'; pnEl.setAttribute('role', 'note'); pnEl.setAttribute('aria-labelledby', 'pnew-h'); $('wrap').appendChild(pnEl); }
+    pnEl.innerHTML = '<h3 id="pnew-h">New on this stage</h3>' + nw.map(function (p) {
+      return '<p class="pnr" data-k="' + p.id + '"><canvas width="60" height="60" data-place="' + p.id + '" aria-hidden="true"></canvas><span><b>' + esc(p.name) + '</b>' + esc(p.tip()) + '</span></p>'; }).join('') +
+      '<p class="pnx">It goes at your first tap or wave.</p>';
+    pnEl.hidden = false;
+    pnEl.querySelectorAll('canvas[data-place]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'place', c.dataset.place); });
+    // top or bottom of the board: the first that misses the next-wave list (and the toast at the top)
+    var nl = $('nwl'), wr = $('wrap').getBoundingClientRect(), bh = UI.tile * UI.s.rows, h = pnEl.offsetHeight;
+    var L = nl && !nl.hidden ? nl.getBoundingClientRect() : null, ys = [bh - h - 6, 6];
+    clearTimeout(toast.h); toastEl.textContent = '';   // the card names the stage's news; the start toast would sit under it
+    var y = ys.filter(function (v) { return !L || v + wr.top + h <= L.top - 2 || v + wr.top >= L.bottom + 2; })[0];
+    pnEl.style.top = Math.max(2, y != null ? y : 6) + 'px';
+    tell('New on this stage. ' + nw.map(function (p) { return p.name + ': ' + p.tip(); }).join(' '));
+  };
+  UI.placeNewClose = function () { if (pnEl) pnEl.hidden = true; };
+  // v1.148.0 the place on a square of this run (data/places.js), or null
+  function placeAt(c, r) { var D = window.BugPathData; return D.placeAt ? D.placeOf(D.placeAt(UI.s, c, r)) : null; }
+  UI.placeAt = placeAt;
   function costHere(k) { var sel = UI.sel || {}; return sel.c != null && sel.q == null && !sel.path ? BP.buildCost(UI.s, k, sel.c, sel.r) : BP.costOf(UI.s, k); }
   // v1.124.0 why a tower in the loadout cannot go on the picked square ('' when it can, gold aside)
   function notHere(k) {
@@ -719,6 +754,7 @@
     $('restartp').hidden = !paused;   // v1.123.0: Restart stage (ui/main.js asks first)
     $('rewavep').hidden = !((paused || m === 'over') && UI.waveOk && UI.waveOk());   // v1.140.2 Restart wave: in a wave, or the loss panel
     if (!paused) $('restart').hidden = true;
+    if (m !== 'play' && UI.placeNewClose) UI.placeNewClose(false);   // v1.148.0
     $('helpp').hidden = !paused;  // v1.103.0: How to play from the pause menu
     goBtn.disabled = false;
     mapsEl.innerHTML = ''; mapsEl.className = 'maps';

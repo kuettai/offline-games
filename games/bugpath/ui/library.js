@@ -262,33 +262,7 @@
   }
   // ---- v1.129.0 Places (env-effects, routes v2): a card a special square or road part, numbers read from the engine.
   // `on(m)` = a stage has it; the place's world = the first such stage's. A world not open: a '?' tile.
-  function E() { return BP.ENVX; }
-  var PLACES = [
-    { id: 'ink', name: 'Spilled ink', road: 1, on: function (m) { return m.ink; }, tw: ['ink'],
-      text: function () { return 'Road squares. A ground bug on one is Inked ' + BP.STATUS.ink + ' s. An Ink Pot blot on a bug standing in the ink splashes ' + E().inkSplash + ' wider.'; } },
-    { id: 'water', name: 'Water', road: 1, on: function (m) { return (m.water && m.water.length) || m.gutter != null; }, tw: ['sprinkler', 'barrel', 'rod'],
-      text: function () { var W = BP.WATER_BONUS; return 'Garden puddles and the Roof gutter. A puddle slows ground bugs ' + Math.round(BP.WATER_SLOW * 100) + '% and makes them Wet ' + BP.STATUS.pudWet + ' s. On a water square only a Sprinkler, Rain Barrel or Storm Rod stands (or any tower on a Bottle Cap). There a Sprinkler pushes ' + W.push + ' more, a Barrel splashes ' + W.splash + ' wider and a Rod jumps ' + W.jumps + ' more.'; } },
-    { id: 'grass', name: 'Tall grass', road: 1, on: function (m) { return m.grass; }, tw: ['lamp'],
-      text: function () { return 'Road squares. A ground bug in the grass is hidden (not bosses): only a Lamp\u2019s light or a tower that sees hidden bugs can hit it.'; } },
-    { id: 'tunnel', name: 'Tunnel', road: 1, on: function (m) { return m.tunnels; }, tw: [],
-      text: function () { return 'Ground bugs go under for 3 squares: nothing can hit them there, and puddles and oil above do nothing. Flyers fly over. A burn keeps burning inside. A push stops at the exit.'; } },
-    { id: 'ring', name: 'Stove ring', road: 1, on: function (m) { return m.ring; }, tw: ['pepper', 'torch'],
-      text: function () { return 'Road squares. A ground bug that crosses one burns ' + E().ringDps + ' a second for ' + E().ringT + ' s (Wet bugs do not catch). A Pepper cloud there hurts +' + E().ringPep + ' a second; fire hits there x' + E().ringFire + '.'; } },
-    { id: 'top', name: 'Stove top', on: function (m) { return m.top; }, tw: ['pepper', 'torch'],
-      text: function () { return 'Build squares by a stove ring. A Pepper Shaker or Torch here fires ' + Math.round((1 / E().topX - 1) * 100) + '% more often. No base on it.'; } },
-    { id: 'shelf', name: 'High shelf', on: function (m) { return m.shelf; }, tw: [],
-      text: function () { return 'Build squares. Any whole-square tower here has +' + E().shelfR + ' range. It costs ' + E().shelfCost + ' more gold. No base on it.'; } },
-    { id: 'swap', name: 'Door switch', road: 1, on: function (m) { return m.swap; }, tw: [],
-      text: function () { return 'Two gates. All the bugs of a wave take one gate: A, then B, then A. The shut gate has a red bar; the next-wave list names the open one.'; } },
-    { id: 'win', name: 'Window light', on: function (m) { return m.win; }, tw: ['lamp', 'mirror'],
-      text: function () { return 'Build squares by the Attic walls. A Lamp or Mirror here has +' + Math.round((BP.WIN_X - 1) * 100) + '% range. No base on it.'; } },
-    { id: 'bridge', name: 'Bridge', road: 1, on: function (m) { return m.bridges; }, tw: [],
-      text: function () { return 'The road passes under itself. The first time through, a bug is out of sight under the planks for 1 square: nothing hits it there.'; } },
-    { id: 'vent', name: 'Wind vent', on: function (m) { return m.vent; }, tw: ['fan'],
-      text: function () { return 'Build squares on the Roof. A Fan here pushes ' + E().ventPush + ' more; a Bellows reaches ' + E().ventBel + ' further. No base on it.'; } },
-    { id: 'wind', name: 'Turning wind', road: 1, on: function (m) { return m.wind; }, tw: ['fan'],
-      text: function () { return 'The Roof. Every ' + E().windEvery + ' s the wind turns: every flyer is blown ' + E().windPush + ' back, the next time ' + E().windPush + ' on (bosses half). Not part of the 3-push cap.'; } }
-  ];
+  var PLACES = window.BugPathData.PLACES;   // v1.148.0 data/places.js: one source for the Library, the first-time card, the tip bubble and the ring
   // v1.140.1 a place's tile: the board's own square (ART.place) on its floor: road for a road place, paper for a build square
   function placeIcon(gg, id) {
     var pl = placeOf(id), o = { rm: 1, c: 1 };
@@ -322,7 +296,7 @@
     var pl = placeOf(k), pst = placeStages(pl).filter(function (m) { return open(BP.worldOf(m).id); });
     var tws = pl.tw.filter(function (t) { return open(towerWorld(t)); });
     return '<h3 class="lh">' + esc(pl.name) + ' <small>\u00b7 ' + esc(BP.WORLDS[placeWorld(pl) - 1].name) + ' \u00b7 ' + (pl.road ? 'road' : 'build square') + '</small></h3>' + animBox() +
-      '<div class="gb"><div class="g wide"><b>The rule</b>' + esc(pl.text()) + '</div></div>' +
+      '<p class="ptl">' + esc(pl.tip()) + '</p><div class="gb"><div class="g wide"><b>The rule</b>' + esc(pl.text()) + '</div></div>' +
       '<p class="forkh">Stages</p><div class="vsrow">' + pst.map(function (m) { return '<span class="vsc"><b>' + (BP.worldOf(m).stages.indexOf(m) + 1) + '</b> ' + esc(BP.MAPS[m].name) + '</span>'; }).join('') + '</div>' +
       (tws.length ? '<p class="forkh">Towers</p><div class="tl">' + tws.map(function (t) {
         return '<button class="btn ti" type="button" data-kind="tower" data-k="' + t + '" aria-label="' + esc(BP.TOWERS[t].name) + '"><canvas width="60" height="60" data-icon="tower:' + t + '"></canvas><span><b>' + esc(BP.TOWERS[t].name) + '</b><small>' + esc(role(t)) + '</small></span></button>';

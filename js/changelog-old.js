@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.142.0', date: '2026-12-20', items: [
+      'Pip Parade: turn your phone sideways for a wide room. The lane runs along the bottom, the charm sits at your right thumb and hero health is in the top bar.',
+      'Pip Parade sideways: the next wave waits, faded, past a door ahead, so you can save a chain for it. Exit is in the pause panel.',
+      'Pip Parade sideways: the party and skill pick shows in two columns.'
+    ] },
     { version: 'v1.141.0', date: '2026-12-20', items: [
       'Pip Parade: 3 new heroes. Zap the Mage, Nip the Rogue and Tuff the Tank open as you win stars. Pick any 3 before a stage.',
       'Pip Parade: each hero knows 3 skills and brings 1. Every block fires it; a chain of 2 or 3 makes it stronger, and a 3-chain adds a bonus.',

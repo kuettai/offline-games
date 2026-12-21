@@ -106,6 +106,7 @@
       // v1.129.0 Swarm marks: mk = the most marks on in a win, a map; mkOn = the marks last used, a world (bits)
       if (o.mk && typeof o.mk === 'object') MAP_IDS.forEach(function (m) { var v = int(o.mk[m], 0, 5); if (v && out.best[m] && out.best[m].won) { out.mk = out.mk || {}; out.mk[m] = v; } });
       if (o.cb != null) { var cb = int(o.cb, 0, 1 << 20); if (cb) out.cb = cb; }   // v1.130.0 combos whose first-time banner was shown (bits)
+      if (o.pt != null) { var pt = int(o.pt, 0, 1 << 20); if (pt) out.pt = pt; }   // v1.148.0 place kinds whose first-time card was shown (bits, data/places.js order)
       if (o.mkOn && typeof o.mkOn === 'object') root.BugPath.WORLDS.forEach(function (w) { var v = int(o.mkOn[w.id], 0, 31); if (v) { out.mkOn = out.mkOn || {}; out.mkOn[w.id] = v; } });
     }
     if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));

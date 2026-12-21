@@ -59,6 +59,7 @@
     saveRun();
     setMode('play');
     toast(BP.MAPS[m].name + '. Tap a square by the path to build.');
+    UI.placeNew();   // v1.148.0 floor tips
   }
   // v1.140.0 Challenge mode (challenge.js, ui/challenge.js): the set kit, tree off, 180 gold; never saved for Continue.
   function beginChallenge(m) {
@@ -69,6 +70,7 @@
     if (UI.s.cols !== grid) fit();
     setMode('play');
     toast(BP.MAPS[m].name + ' challenge: ' + BP.CHALLENGES[m].name + '.'); tell(BP.MAPS[m].name + ' challenge. ' + BP.CHALLENGES[m].name + '. Tap Hint for the first step.');
+    UI.placeNew();
   }
   function start() {
     if (UI.mode !== 'play' || !UI.s || UI.s.running || UI.s.over) return;
@@ -76,6 +78,7 @@
     saveRun();
     var snap = { s: BP.cloneRun(UI.s), save: JSON.parse(JSON.stringify(UI.save)) };
     if (!BP.startWave(UI.s)) return;
+    UI.placeNewClose(false);   // v1.148.0
     snap.run = UI.s; UI.waveSnap = snap;
     UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
@@ -197,6 +200,7 @@
   UI.flagTo = flagTo;
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
+    UI.placeNewClose(false);   // v1.148.0 a tap on the board closes the first-time card
     if (UI.moveT) { moveTo(c, r); return; }
     if (UI.flagT) { flagTo(c, r); return; }
    
@@ -209,6 +213,7 @@
     else if (UI.s.pathTiles[key]) {
       var road = UI.s.kit.some(function (k) { return BP.TOWERS[k].road && BP.canBuild(UI.s, c, r, null, k); });
       if (road) UI.sel = { path: 1, c: c, r: r, road: true };
+      else if (UI.placeAt && UI.placeAt(c, r)) UI.sel = { tip: 1, c: c, r: r };   // v1.148.0 floor tips: a special road square says its rule
       else say(UI.s.water[key] ? 'A puddle on the path: bugs walk 30% slower here and get Wet.' : 'Bugs walk here. Build on the ' + (BP.worldOf(UI.s.map).id === 2 ? 'grass.' : BP.worldOf(UI.s.map).id === 3 ? 'floor tiles.' : 'white squares.'));
     }
     else if (BP.waterSq(UI.s, c, r)) UI.sel = { tile: 1, c: c, r: r, water: 1 };   // v1.124.0 water towers, or a Bottle Cap first
@@ -255,7 +260,7 @@
   // A quarter of a split square: its tower, or (free) the small-tower cards; a short cut quarter says so.
   function pickQuarter(c, r, q) {
     if (UI.mode !== 'play') return;
-   
+    UI.placeNewClose(false);
     if (UI.moveT) { moveTo(c, r, q); return; }
     if (UI.flagT) { flagTo(c, r); return; }
     var t = BP.towerAt(UI.s, c, r, q);

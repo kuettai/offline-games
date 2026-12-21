@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.148.0', date: '2026-12-21', items: [
+      'Bug Path: the first time a stage has a special square (spilled ink, a stove top, a window and the rest), a small card says what it does. Once for each kind.',
+      'Bug Path: tap a special road square, such as spilled ink or a stove ring, to see a short tip about it.',
+      'Bug Path: on a special square, the build ring says what the tower you picked gets there, such as “Here: +25% fire rate”.'
+    ] },
     { version: 'v1.147.1', date: '2026-12-21', items: [
       'Bug Path: Lamp sparks and Mirror bounces now hit flying bosses (the Moth Mother, the Hornet Queen) and Crane Flies in full. Ground bosses still take half.',
       'Bug Path: an inked bug cannot heal or be healed. The Ink Pot now stops Nurse Ants, the Hive Queen and the Roach King\'s Feast.',
@@ -54,11 +59,6 @@
       'Bug Path: a locked tower shows a lock on the pick screen, and a box says why, with a tower to try instead (Stamp out? Try Glue: a glued boss takes +75%).',
       'Bug Path: bans start once you own 8 towers, and never take the last tower that answers a threat. A saved pick swaps a locked tower for its try tower.',
       'Bug Path: Glue now counts as a Bosses answer on the pick chips (not on Mole Hill: the Mole digs out). Some stages changed their bug health so they stay as hard as before.'
-    ] },
-    { version: 'v1.142.0', date: '2026-12-20', items: [
-      'Pip Parade: turn your phone sideways for a wide room. The lane runs along the bottom, the charm sits at your right thumb and hero health is in the top bar.',
-      'Pip Parade sideways: the next wave waits, faded, past a door ahead, so you can save a chain for it. Exit is in the pause panel.',
-      'Pip Parade sideways: the party and skill pick shows in two columns.'
     ] }
 
 
