@@ -1274,3 +1274,12 @@ all missing). A phone that played before keeps its switch as it was.
 
 **Pips**: a boss pays 6 base Pips (`M.EARN.boss`, was 5). The journey bot (`tools/dice-journey.js`, 2 seeds x 200 runs)
 earned 32.5 Pips a run on runs 51-100 against 36.4 on runs 21-50; with 6 it is 35.7 (runs 101-200 move about 1).
+
+## Max-threat tune (v1.156.0)
+
+Review rank 8 (`offline-apps-design/reviews/pip-climb/fix-3/PR.md`). A Wyvern run's burn cap is 2 lower
+(`D.WYV_BURN_CUT`): 3, Hot Scales 4, Breath++ 5. It is a fixed cut, the same with any threats or marks. Full tree,
+level 3, every threat: Wyvern 53% -> 31.5% (full level 3 97.5 -> 94, empty 0). The 5 weapons at 1-2.5% with every
+threat (Tower Shield, Short Bow, Crossbow, Shove Shield, Long Bow) are not changed: every lever simmed lifted their
+full level 3 win % (84-88.5 now) more than their max-threat one, out of the 70-90 band. Rank 13 (3 reward picks on
+level 3) was simmed and dropped: Oak Well's empty-tree level 3 went to 6.5%.

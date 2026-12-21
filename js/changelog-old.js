@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.147.1', date: '2026-12-21', items: [
+      'Bug Path: Lamp sparks and Mirror bounces now hit flying bosses (the Moth Mother, the Hornet Queen) and Crane Flies in full. Ground bosses still take half.',
+      'Bug Path: an inked bug cannot heal or be healed. The Ink Pot now stops Nurse Ants, the Hive Queen and the Roach King\'s Feast.',
+      'Bug Path loadout: the Bosses chip is now Ground boss and Flyer boss. Flyers needs a tower that hits; Hidden counts a Pin; Healers count the Ink Pot and Flytrap.',
+      'Bug Path fix: a bug can be held at most 5 s in any 10 s, so towers that only stop bugs can no longer hold one forever.'
+    ] },
     { version: 'v1.147.0', date: '2026-12-21', items: [
       'Pip Parade: crown a Captain. On Home, tap a hero at level 3 or more under Party. Its blocks come a bit more often.',
       'Pip Parade: use 5 Captain blocks and a gold block drops into the lane. Tap it for the Captain\'s Ultimate. It takes a slot, never joins a chain and does not fill the charm.',
