@@ -460,7 +460,54 @@
   .pq .lib2 .tiles { grid-template-columns: 1fr; }
 }
 
+/* v1.147.0 Captain: the crown on the party screen, 5 gold pips on the Captain's card and chip, the gold block, the Ultimate banner.
+   Design: offline-apps-design/block-quest/ultimate. */
+.pq .crown { display: inline-block; width: 16px; height: 13px; vertical-align: -1px; margin-right: 3px; }
+.pq .crown svg, .pq .capb svg, .pq .gc svg { width: 100%; height: 100%; display: block; }
+.pq .pk { position: relative; }
+.pq .pk .capb { position: absolute; top: -7px; right: -5px; width: 22px; height: 18px; filter: drop-shadow(0 1px 1px rgba(28, 26, 58, .3)); }
+.pq .caps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pq .cp { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 0 6px; padding: 6px; text-align: left; position: relative; cursor: pointer; min-height: 44px; }
+.pq .cp .face { width: 28px; height: 28px; grid-row: span 2; }
+.pq .cp b { font-size: .76rem; } .pq .cp small { font-size: .56rem; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq .cp[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--gold-2), 0 0 12px 1px rgba(245, 165, 36, .45), var(--lift); background: var(--goldbg); }
+.pq .cp[aria-pressed="true"] small { color: var(--goldtxt); }
+.pq .cp:disabled { opacity: .45; cursor: default; }
+.pq .cp .crown { position: absolute; top: -9px; left: 50%; margin: 0 0 0 -10px; width: 20px; height: 16px; }
+.pq .ultd { margin: 6px 2px 0; font-size: .7rem; line-height: 1.35; color: var(--muted); }
+.pq .ultd b { color: var(--goldtxt); }
+.pq .hc.capt { box-shadow: 0 0 0 2px var(--gold-2), 0 0 10px rgba(245, 165, 36, .35), var(--shadow); }
+.pq .pips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; height: 6px; }
+.pq .pips i { border-radius: 3px; background: var(--track); }
+.pq .pips i.on { background: linear-gradient(90deg, var(--gold), var(--gold-2)); box-shadow: 0 0 4px rgba(245, 165, 36, .7); }
+.pq .hc .pips { grid-column: 1 / -1; margin-top: 1px; }
+.pq .hc.capt.full .pips i { box-shadow: 0 0 6px 1px rgba(245, 165, 36, .9); }
+.pq .hchip { position: relative; }
+.pq .hchip.capt { box-shadow: 0 0 0 2px var(--gold-2); border-radius: 8px; }
+.pq .hchip .crown { position: absolute; top: -7px; left: 4px; width: 14px; height: 11px; margin: 0; }
+.pq .hchip .pips { position: absolute; left: 4px; right: 4px; bottom: -5px; height: 3px; gap: 2px; }
+.pq .hchip .pips i { background: rgba(255, 255, 255, .22); }
+.pq .hchip .pips i.on { background: var(--gold-2); }
+.pq .blk.gold { background: linear-gradient(160deg, #fff1b8, #f5c542 45%, #d18a0b); color: #5a3a00;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(0, 0, 0, .15), 0 0 0 2px #fff, 0 0 16px 4px rgba(245, 165, 36, .75); }
+.pq .blk.gold .ic { inset: 22px 9px 15px; opacity: .9; }
+.pq .blk.gold .gc { position: absolute; top: 4px; left: 50%; width: 20px; height: 16px; margin-left: -10px; filter: drop-shadow(0 1px 1px rgba(90, 58, 0, .4)); }
+.pq .blk.gold .ul { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: .5rem; font-weight: 900; letter-spacing: .05em; }
+.pq .blk.gold.wait { filter: saturate(.45); opacity: .8; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 0 0 2px #fff; }
+.pq .fl.goldf { background: rgba(209, 138, 11, .92); }
+.pq .ultban { position: absolute; left: 50%; top: 10%; transform: translateX(-50%) rotate(-3deg); z-index: 5; max-width: 92%; padding: 6px 14px 7px; border-radius: 12px;
+  background: linear-gradient(180deg, #fff6d2, #ffd75e); color: #5a3a00; box-shadow: 0 0 0 2.5px #fff, 0 6px 18px rgba(138, 88, 0, .35); text-align: center; animation: pqult 1.4s ease-out forwards; }
+.pq .ultban b { display: block; font-size: 1.05rem; font-weight: 900; white-space: nowrap; }
+.pq .ultban small { font-size: .6rem; font-weight: 800; opacity: .85; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pq .ultban .crown { position: absolute; top: -12px; left: 50%; margin: 0 0 0 -12px; width: 24px; height: 19px; }
+@keyframes pqult { 0% { opacity: 0; transform: translateX(-50%) rotate(-3deg) scale(.6); } 12% { opacity: 1; transform: translateX(-50%) rotate(-3deg) scale(1.06); } 22% { transform: translateX(-50%) rotate(-3deg) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.pq .capn .crown { width: 14px; height: 11px; }
+.pq .skrow.ult { box-shadow: inset 0 0 0 1.5px var(--goldrim); background: var(--goldbg); }
+.pq .skrow.ult.shut { background: repeating-linear-gradient(135deg, var(--stripe1) 0 6px, var(--stripe2) 6px 12px); }
+@media (max-width: 340px) { .pq .cp { grid-template-columns: 22px 1fr; padding: 5px; } .pq .cp .face { width: 22px; height: 22px; } .pq .cp b { font-size: .7rem; } }
+
 @media (prefers-reduced-motion: reduce) {
   .pq *, .pq *::before, .pq *::after { animation: none !important; transition: none !important; }
   .pq .fl { opacity: 1; transform: translate(-50%, -12px); }
+  .pq .ultban { opacity: 1; }
 }

@@ -391,6 +391,102 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await context.close();
   }
 
+  // v1.147.0 the Captain: the crown pick (old save: none), the 5 gold pips fill, the gold block drops (and waits while the lane
+  // is full), each hero's Ultimate fires from its gold block (Iron Hug only in a wind-up); portrait 390/320, landscape 844/568, light and dark
+  const CAPSAVE = () => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 3, 2: 3, 3: 3 }; ['tuff', 'pip', 'nip', 'peg', 'zap'].forEach((id) => { v.heroes[id].xp = 160; }); v.heroes.brew.xp = 40;
+    v.party = ['pip', 'peg', 'brew']; v.skills = { pip: 1 }; delete v.captain; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); };
+  for (const [VW, VH, theme] of [[390, 844, 'light'], [320, 640, 'light'], [390, 844, 'dark'], [844, 390, 'light'], [844, 390, 'dark'], [568, 320, 'light']]) {
+    const tag = `captain ${VW}x${VH} ${theme}`, land = VW > VH;
+    const context = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2, hasTouch: true });
+    context.on('request', (r) => { const u = r.url(); if (!u.startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(u)) outside.add(u); });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(tag + ': ' + String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ': ' + m.text()); });
+    page.on('dialog', (d) => d.accept());
+    await fresh(page, theme);
+    await page.evaluate(CAPSAVE);
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    const inView = (sel) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; }, sel);
+    // home: an old save has no Captain; Brew (Lv 2) cannot wear the crown
+    check(await page.locator('#caps [data-cap]').count() === 3 && await page.locator('#caps [aria-pressed="true"]').count() === 0, `${tag}: 3 Captain chips, none crowned (old save)`);
+    check(await page.isDisabled('[data-cap="brew"]') && /Opens at Lv 3/.test(await page.textContent('[data-cap="brew"]')), `${tag}: a Lv 2 hero shows "Opens at Lv 3"`);
+    check((await page.evaluate(() => window.PQUI.save().captain)) === null, `${tag}: save.captain is null`);
+    await page.click('[data-cap="peg"]');
+    check(await page.getAttribute('[data-cap="peg"]', 'aria-pressed') === 'true' && await page.locator('#party [data-hero="peg"] .capb').count() === 1, `${tag}: tap Peg: crowned, a crown on the party card`);
+    check(/Clothesline/.test(await page.textContent('#ultd')) && (await page.evaluate(() => window.PQUI.save().captain)) === 'peg', `${tag}: the line names Clothesline, the save keeps peg`);
+    check(!(await overflow(page)) && await inView('#caps [data-cap="pip"]') && await inView('#ultd'), `${tag}: home with the crown row has no sideways scroll`);
+    await shot(page, `pq-cap-home-${theme}-${VW}`);
+    await page.click('[data-cap="peg"]');
+    check((await page.evaluate(() => window.PQUI.save().captain)) === null, `${tag}: tap again: no Captain`);
+    await page.click('[data-cap="peg"]');
+    // the fight: the bar fills from Peg blocks (a 2-chain adds 2), at 5 a gold block drops in
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(3, 'light', 11, ['pip', 'peg', 'brew'], { pip: 1, peg: 0, brew: 0 }); window.PQUI.advance(2); const S = window.PQUI.get(); S.lane = ['peg', 'peg', 'pip']; window.PQUI.advance(0); });
+    check((await st(page)).cap === 'peg', `${tag}: the fight has Captain Peg (from the home pick)`);
+    const pipsOn = () => page.evaluate((L) => document.querySelectorAll((L ? '#hchips .hchip.capt' : '#heroes .hc.capt') + ' .pips i.on').length, land);
+    check(await page.locator(land ? '#hchips .hchip.capt .pips i' : '#heroes .hc.capt .pips i').count() === 5 && await pipsOn() === 0, `${tag}: 5 empty gold pips on the Captain's ${land ? 'chip' : 'card'}`);
+    await page.click('#lane [data-i="0"]');
+    check((await st(page)).star === 2 && await pipsOn() === 2, `${tag}: a Peg 2-chain lights 2 pips`);
+    await page.evaluate(() => { const S = window.PQUI.get(); S.star = 4; S.lane = ['pip', 'peg']; window.PQUI.advance(0); });
+    await page.click('#lane [data-i="1"]');
+    await page.evaluate(() => window.PQUI.advance(0.1));
+    let s1 = await st(page);
+    check(s1.star === 0 && s1.lane.filter((c) => c === '*peg').length === 1 && await page.locator('#lane .blk.gold').count() === 1, `${tag}: the 5th Peg block drops a gold block, the bar starts again`);
+    check(await inView('#lane .blk.gold') && /Clothesline/.test(await page.getAttribute('#lane .blk.gold', 'aria-label')), `${tag}: the gold block is on screen and named`);
+    await shot(page, `pq-cap-gold-${theme}-${VW}`);
+    // it never chains: Peg next to it stays its own block
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['*peg', 'peg', 'peg']; window.PQUI.advance(0); });
+    check(JSON.stringify(await page.evaluate(() => window.PQ.groups(window.PQUI.get().lane).map((g) => g.n))) === '[1,2]', `${tag}: the gold block never chains`);
+    const hp0 = (await st(page)).foes.reduce((a, f) => a + f.hp, 0), meter0 = (await st(page)).meter;
+    await page.click('#lane .blk.gold');
+    s1 = await st(page);
+    check(s1.ults === 1 && s1.foes.reduce((a, f) => a + f.hp, 0) < hp0 && s1.meter === meter0, `${tag}: tap it: Clothesline hits, the charm does not fill`);
+    check(await page.locator('#floats .ultban').count() === 1 && /Clothesline/.test(await page.textContent('#floats .ultban')), `${tag}: the Ultimate banner shows`);
+    await shot(page, `pq-cap-ult-${theme}-${VW}`);
+    // a full lane: the gold block waits, then drops into the first free slot
+    await page.evaluate(() => { const S = window.PQUI.get(); S.star = 5; S.lane = ['pip', 'peg', 'brew', 'pip', 'peg', 'brew', 'pip', 'peg']; S.spawn = 0; window.PQUI.advance(0.1); });
+    s1 = await st(page);
+    check(s1.star === 5 && !s1.lane.some((c) => c[0] === '*') && s1.lane.length === 8, `${tag}: lane full: no gold block yet, the bar holds at 5`);
+    await page.click('#lane [data-i="0"]');
+    await page.evaluate(() => window.PQUI.advance(0.1));
+    s1 = await st(page);
+    check(s1.lane.indexOf('*peg') >= 0 && s1.star === 0, `${tag}: a slot frees: the gold block drops in`);
+    check(!(await overflow(page)), `${tag}: the fight has no sideways scroll`);
+    if (land) check(await page.evaluate(() => { const r = document.querySelector('#lane .blk.gold').getBoundingClientRect(); return r.bottom <= innerHeight + 1; }), `${tag}: the gold block is inside the screen`);
+    await context.close();
+  }
+  // each Ultimate fires from its gold block (Bathroom: a Lid Guard winds up Big Bonk); Iron Hug waits for a wind-up
+  {
+    const { context, page } = await open(390);
+    await fresh(page, 'light');
+    await page.evaluate(CAPSAVE);
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.heroes.brew.xp = 160; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    for (const id of ['tuff', 'pip', 'nip', 'peg', 'zap', 'brew']) {
+      const party = [id].concat(['pip', 'peg', 'zap'].filter((x) => x !== id)).slice(0, 3);
+      await page.evaluate(([p, c]) => { window.PQUI.manual(); window.PQUI.start(2, 'light', 7, p, {}, c); window.PQUI.advance(2);
+        const S = window.PQUI.get(); S.lane = ['*' + c]; if (c === 'brew') { const h = S.heroes.find((x) => x.id !== 'brew'); h.hp = 0; h.down = 1; } window.PQUI.advance(0); }, [party, id]);
+      const name = await page.evaluate((c) => window.PQ.ULT[c].name, id);
+      let s = await st(page);
+      check(s.cap === id, `ult ${id}: Captain ${id}`);
+      if (id === 'tuff') {
+        await page.click('#lane .blk.gold');
+        s = await st(page);
+        check(s.ults === 0 && /only while a big attack winds up/.test(await page.textContent('#skill')) && await page.locator('#lane .blk.gold.wait').count() === 1, 'ult tuff: no wind-up: Iron Hug waits (dimmed, a line says why)');
+        await page.evaluate(() => { const S = window.PQUI.get(); const f = S.foes.find((x) => x.kind === 'lid'); f.wind = 2; f.blk = 0; window.PQUI.advance(0); });
+      }
+      const before = await st(page);
+      await page.click('#lane .blk.gold');
+      s = await st(page);
+      const foeHp = (x) => x.foes.reduce((a, f) => a + f.hp, 0);
+      const did = { tuff: () => s.foes.some((f) => f.blk === 2) && s.safe > 0, pip: () => foeHp(s) < foeHp(before) && s.foes.some((f) => f.stun > 0),
+        nip: () => foeHp(s) < foeHp(before), peg: () => s.foes.every((f) => f.hp < (before.foes.find((b) => b.uid === f.uid) || f).hp || f.hp === 0),
+        zap: () => s.storm === 2 && foeHp(s) < foeHp(before), brew: () => s.heroes.every((h) => !h.down) }[id]();
+      check(s.ults === 1 && did && /!/.test(await page.textContent('#floats .ultban')) && (await page.textContent('#floats .ultban')).includes(name), `ult ${id}: ${name} fires and does its job`);
+    }
+    if (SHOTS) await shot(page, 'pq-cap-fullpot-390');
+    await context.close();
+  }
+
   // reduced motion
   {
     const { context, page } = await open(320, { reducedMotion: 'reduce' });

@@ -77,6 +77,7 @@
     // charms
     light: F + '<circle cx="50" cy="44" r="26" fill="url(#pqGlow)" opacity=".5"/><path d="M36 50a14 14 0 1 1 28 0v14H36z" fill="url(#pqGlow)"/><rect x="34" y="64" width="32" height="12" rx="4" fill="url(#pqSilver)"/>' + eyes(50, 50, 5) + smile(46, 56, 4),
     bottle: F + '<rect x="28" y="34" width="44" height="50" rx="16" fill="url(#pqPink)"/><rect x="42" y="22" width="16" height="14" rx="3" fill="url(#pqRed)"/><path d="M36 50h28M36 58h28M36 66h28" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>' + eyes(50, 56, 6) + smile(45, 64, 5),
+    crown: '<path d="M10 72L16 28l20 22 14-32 14 32 20-22 6 44z" fill="#f5c542" stroke="#9a6406" stroke-width="6" stroke-linejoin="round"/><rect x="11" y="70" width="78" height="14" rx="5" fill="#d18a0b" stroke="#9a6406" stroke-width="5"/><circle cx="50" cy="56" r="7" fill="#fff"/>',
     star: star(50, 50, 40),
     starOff: star(50, 50, 40, 'pqDust')
   };

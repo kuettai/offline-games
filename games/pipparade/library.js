@@ -1,6 +1,6 @@
 // Pip Parade Library and the short How to play (v1.145.0; design offline-apps-design/block-quest/library).
 // Only builds HTML: ui.js owns the views, the save and the clicks. Every number comes from the PQ tables (HEROES, FOES,
-// CHARMS, STAGES, MUL, SK_LV, BLOCKED, GAIN, METER, LANE, TUNE, RAGE, STAR_HP), so a tune never leaves old text.
+// CHARMS, STAGES, MUL, SK_LV, BLOCKED, GAIN, METER, LANE, TUNE, RAGE, STAR_HP, CAP, ULT), so a tune never leaves old text.
 // Tabs: Heroes, Foes (the boss with a gold tag), Big hits (each wind-up and its answer), Blocks, Charms.
 // Shut entries are '?' tiles: a hero until its stars, a foe (and its big hit) until a stage with it is open. No new save field.
 // ctx = { stars, stageOpen(i), level(id), xp(id) }.
@@ -60,7 +60,17 @@
     return '<div class="tiles">' + ids.map(function (id) {
       return heroOpen(ctx, id) ? tile('hero', id, H[id].name, H[id].job + ' · Lv ' + ctx.level(id), id === sel) : lock(PQ.UNLOCK[id] + ' stars to open');
     }).join('') + '</div><p class="lnote">Heroes get XP every stage, won or lost. Skill 2 opens at Lv ' + PQ.SK_LV[1] + ', skill 3 at Lv ' + PQ.SK_LV[2] +
-      '. After each wave the party heals <b>' + pct(PQ.TUNE.rest) + '</b>.</p>';
+      '. After each wave the party heals <b>' + pct(PQ.TUNE.rest) + '</b>.</p>' + capNote();
+  }
+  // The Captain: one note, shown under the hero list and in Blocks.
+  function capNote() {
+    return '<p class="lnote capn"><span class="crown" aria-hidden="true">' + A('crown') + '</span><b>Captain:</b> crown 1 hero at Lv ' + PQ.CAP.lv + '+ before a stage. Its blocks come a bit more often (' + pct(PQ.CAP.share) +
+      '). Use ' + PQ.CAP.bar + ' of them: a <b>gold block</b> drops in. Tap it: the hero\'s <b>Ultimate</b>. It takes a lane slot, never chains and does not fill the charm.</p>';
+  }
+  function ultRow(ctx, id) {
+    var u = PQ.ULT[id], open = ctx.level(id) >= PQ.CAP.lv;
+    return '<div class="sub">Ultimate: when Captain</div><div class="skrow ult' + (open ? '' : ' shut') + '"><div class="top"><span class="crown" aria-hidden="true">' + A('crown') + '</span><b>' + esc(u.name) + '</b><span class="chip gold">' + (open ? 'Captain' : 'Lv ' + PQ.CAP.lv + ' to open') + '</span>' +
+      (u.wind ? '<span class="chip blue">in a wind-up</span>' : '') + '</div><p>' + cap(esc(fill(u.says, u.v))) + '. <i>' + PQ.CAP.bar + ' ' + esc(H[id].name) + ' blocks: a gold block.</i></p></div>';
   }
   function heroCard(ctx, id) {
     var h = H[id], l = ctx.level(id), next = PQ.LEVELS[l];
@@ -78,7 +88,7 @@
     return '<section class="pc lcard" aria-label="' + esc(h.name) + '"><div class="lhead"><span class="face">' + A(id) + '</span><h3>' + esc(h.name) + ' <small>' + esc(h.job) + '</small></h3>' +
       '<div class="chips"><span class="chip">HP ' + Math.round(h.hp * PQ.lvMul(l)) + '</span><span class="chip">Hit ' + h.hit + ' every ' + h.every + ' s</span>' +
       '<span class="chip blue">Lv ' + l + (next != null ? ' · XP ' + ctx.xp(id) + '/' + next : ' · top') + '</span></div></div>' +
-      '<div class="sub">Levels: +' + pct(PQ.LV_UP) + ' HP and hit each</div>' + lv + '<div class="sub">Skills: bring 1 to a stage</div>' + key + sk + '</section>';
+      '<div class="sub">Levels: +' + pct(PQ.LV_UP) + ' HP and hit each</div>' + lv + '<div class="sub">Skills: bring 1 to a stage</div>' + key + sk + ultRow(ctx, id) + '</section>';
   }
 
   // ---- Foes
@@ -123,7 +133,7 @@
   function blocks() {
     var r = [[1, 'One block', 'The skill once.'], [2, 'x' + PQ.MUL[2], 'Two in a row.'], [3, 'x' + PQ.MUL[3] + ' + bonus', 'Three in a row.']];
     return '<div class="chain3">' + r.map(function (x) { return '<div class="pc crow"><span class="bx" aria-hidden="true">' + mini('pip', x[0], x[0] === 3) + '</span><div><b>' + x[1] + '</b><p>' + x[2] + ' Charm +' + PQ.GAIN[x[0]] + '.</p></div></div>'; }).join('') + '</div>' +
-      '<p class="lnote">A new block each ' + PQ.SPAWN + ' s. Lane full at <b>' + PQ.LANE + '</b>: no new blocks. A fallen hero\'s blocks leave. The hero with the most HP stands in front.</p>';
+      '<p class="lnote">A new block each ' + PQ.SPAWN + ' s. Lane full at <b>' + PQ.LANE + '</b>: no new blocks. A fallen hero\'s blocks leave. The hero with the most HP stands in front.</p>' + capNote();
   }
   function charms() {
     return Object.keys(CH).map(function (k) { return '<section class="pc lcard" aria-label="' + esc(CH[k].name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(CH[k].name) + '</h3><div class="chips"><span class="chip gold">full at ' + PQ.METER + '</span></div></div><p class="lnote">' + esc(CH[k].says) + '.</p></section>'; }).join('') +
