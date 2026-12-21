@@ -2435,6 +2435,60 @@ async function pickPort() {
       await cc.close();
     }
 
+    // ---- v1.157.0 world challenges (design bug-path-2/challenge/worlds): a flag on every stage of worlds 2-6, a line a
+    // world, a locked card names the world that brings its towers, a sheet with 2 bases, bans do not apply, the Lawn
+    // plan wins at gold in the page (390 + 320) ----
+    for (const W of [390, 320]) {
+      const { context: cw, page: pw2 } = await newPage(W);
+      await pw2.goto(GAME); await pw2.waitForSelector('#board', { state: 'attached' });
+      const seedW = (upTo, extra) => pw2.evaluate(([u, x]) => { const best = {}; BugPath.MAP_IDS.forEach((m) => { if (m <= u) best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; });
+        localStorage.setItem('og.bugpath.v2', JSON.stringify(Object.assign({ v: 2, best, crumbs: 0, tree: { 'common:0': 'a' }, run: null, starBack: 1 }, x || {}))); }, [upTo, extra]);
+      const wflags = (w) => pw2.evaluate((w) => BugPath.WORLDS[w - 1].stages.map((m) => { const b = document.querySelector('.mapb[data-map="' + m + '"] .chb'); return b ? b.className.split(' ')[1] : '-'; }).join(), w);
+      // the Attic won, no Roof yet: Lawn needs the Storm Rod
+      await seedW(20); await pw2.reload(); await pw2.waitForSelector('.mapb', { state: 'attached' });
+      check(/towers/.test((await wflags(2)).split(',')[0]), `${W}: Lawn's challenge waits for its towers (${await wflags(2)})`);
+      await stage(pw2, 6, true);
+      const lk = await pw2.evaluate(() => ({ dis: document.getElementById('chgo').disabled, w: document.querySelector('.chw').textContent }));
+      check(lk.dis && /Own .*Storm Rod.* first \(The Roof\)\.$/.test(lk.w), `${W}: a locked world card names the Roof (${lk.w})`);
+      // every world won
+      await seedW(30); await pw2.reload(); await pw2.waitForSelector('.mapb', { state: 'attached' });
+      const all = await pw2.evaluate(() => [2, 3, 4, 5, 6].filter((w) => BugPath.CHALLENGES[BugPath.WORLDS[w - 1].stages[0]]).map((w) => document.querySelector('.world.wc-' + w + ' .chl') ? document.querySelector('.world.wc-' + w + ' .chl').textContent : '-'));
+      check(await wflags(2) === 'open,open,open,open,open' && all.length >= 2 && all.every((t) => /0 gold \u00b7 0 silver \u00b7 5 open/.test(t)), `${W}: Home: 5 open flags and a line on every world card with challenges (${all.join(' | ')})`);
+      check(/challenge open/.test(await pw2.getAttribute('.mapb[data-map="9"]', 'aria-label')), `${W}: a Garden stage button says its challenge`);
+      await pw2.evaluate(() => { const c = document.querySelector('.world.wc-2'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); }); await pw2.waitForTimeout(1500);
+      await pw2.screenshot({ path: path.join(SHOTS, `chw-home-${W}.png`) });
+      // Hose Line bans the Slingshot; its challenge has one
+      await stage(pw2, 9, true);
+      const bn = await pw2.evaluate(() => ({ ban: [...document.querySelectorAll('.kitb.ban')].map((b) => b.dataset.k).join(), open: document.querySelector('.chc').classList.contains('open'), ic: document.querySelectorAll('.chc canvas[data-tic]').length }));
+      check(bn.ban.includes('sling') && bn.open && bn.ic === 6, `${W}: Hose Line: Slingshot banned for the stage, the challenge card open (${JSON.stringify(bn)})`);
+      await pw2.evaluate(() => scrollTo(0, 0)); await pw2.screenshot({ path: path.join(SHOTS, `chw-kit-${W}.png`) });
+      await pw2.click('#chgo'); await pw2.waitForTimeout(200);
+      const sh = await pw2.evaluate((w) => { const s = document.getElementById('chsheet'), r = s.querySelector('.hsheet-in').getBoundingClientRect(), C = BugPath.CHALLENGES[9];
+        return { h: document.getElementById('chs-h').textContent, name: C.name, ic: s.querySelectorAll('canvas[data-tic]').length, bs: document.getElementById('chs-bs').textContent, lim: [...document.querySelectorAll('#chs-r span')].map((x) => x.textContent).join(','), cap: C.cap, fit: r.right <= w && r.bottom <= innerHeight + 1 }; }, W);
+      check(sh.h === sh.name && sh.ic === 6 && sh.bs === '+ bases: Magnifier, Cork Coaster' && sh.lim.startsWith('180 gold,20 lives,12 waves,Max ' + sh.cap + ' towers,Tree off') && sh.fit, `${W}: the Hose Line sheet: 6 towers, 2 bases, 12 waves, fits (${JSON.stringify(sh)})`);
+      await pw2.screenshot({ path: path.join(SHOTS, `chw-intro-${W}.png`) });
+      await pw2.click('#chs-go'); await pw2.waitForTimeout(200);
+      const hk = await pw2.evaluate(() => ({ ch: BugPath.ui.s.ch, kit: BugPath.ui.s.kit.join(), bases: BugPath.ui.s.chBases.join() }));
+      check(hk.ch === 9 && hk.kit.split(',').includes('sling') && hk.bases === 'mag,cork', `${W}: the Hose Line challenge run has its Slingshot (${JSON.stringify(hk)})`);
+      // the Lawn plan in the page: gold
+      await pw2.evaluate(() => BugPath.ui.beginChallenge(6));
+      const win = await pw2.evaluate(() => new Promise((res) => {
+        const P = BugPath.CHALLENGES[6].plan.slice();
+        const tick = () => {
+          const s = BugPath.ui.s;
+          if (BugPath.ui.mode === 'over') return res({ won: s.won, lives: s.lives, f: BugPath.ui.save.chal[6].f, cr: BugPath.ui.save.crumbs, t: document.getElementById('pn-title').textContent });
+          if (!s.running) { while (P.length && P[0][0] <= s.wave + 1) BugPath.chApply(s, P.shift()); BugPath.ui.start(); }
+          BugPath.ui.step(400); setTimeout(tick, 0);
+        };
+        tick();
+      }));
+      check(win.won && win.lives === 20 && win.f === 2 && win.cr === 40 && win.t === 'Challenge held', `${W}: the Lawn plan wins in the page: gold, +40 crumbs (${JSON.stringify(win)})`);
+      await pw2.waitForTimeout(900); await pw2.screenshot({ path: path.join(SHOTS, `chw-win-${W}.png`) });
+      await pw2.click('#again'); await pw2.waitForTimeout(300);
+      check(await wflags(2) === 'gold,open,open,open,open' && /1 gold/.test(await pw2.textContent('.world.wc-2 .chl')) && /0 gold/.test(await pw2.textContent('.world.wc-1 .chl')), `${W}: Home: Lawn gold, counted on the Garden card only (${await wflags(2)})`);
+      await cw.close();
+    }
+
     // ---- v1.144.0 trees v2 (design bug-path-2/trees-v2): 5 rows, a 3-pick row (pick 1 of 3, side c), Common 10 rows,
     // row costs, Free Move on a tower card, Aim All on any shooter, the new zones on the board (390 + 320)
     for (const W of [390, 320]) {

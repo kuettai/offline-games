@@ -4,6 +4,7 @@
 // all 20 lives: a gold flag (+20 more, once). Hints: the proven plan's steps, 2 free, then 1 more after each lost try.
 // Each plan is a test (tests/logic-bugpath.test.js): it must win with 20 lives, so a balance change that breaks a
 // challenge fails. No DOM; adds itself to BugPath (loaded after save.js).
+// v1.157.0 world challenges: the Garden and the Kitchen too (6-15), each with its own kit, bases, cap and plan (CH below).
 // v1.144.1 a tower limit a challenge (C.cap: towers on the board at once; bases do not count; a sell frees a slot).
 // save.chal = { map: { f: 0 none | 1 silver | 2 gold, l: lost tries } }. A challenge run is never saved (no Continue).
 (function (root) {
@@ -30,7 +31,43 @@
          lean: [5, 0.4], cap: 6, plan: [[1,'b',0,10,'honey'], [1,'b',2,7,'sling'], [1,'b',4,2,'tack'], [2,'b',1,8,'sling'], [3,'b',1,0,'tack'], [3,'b',1,2,'tack'], [4,'m',1,1,'mag'], [4,'u',4,2], [5,'s',0,10], [5,'b',1,1,'tack'], [6,'s',1,0], [6,'b',6,5,'trap'], [6,'s',6,5], [6,'b',1,3,'barrel'], [6,'u',4,2,0,'b'], [6,'u',1,1], [6,'u',1,1,0,'a'], [7,'s',1,3], [7,'b',2,8,'glue'], [8,'u',2,7], [8,'u',1,8], [9,'u',2,8], [9,'u',2,8,0,'a'], [10,'s',4,2], [10,'b',1,7,'sling'], [11,'s',1,2]] },
     5: { name: 'Hold the boss', kit: ['sugar', 'trap', 'ink', 'rod', 'pepper', 'flytrap'], bases: ['mag'],
          job: { sugar: 'stops bugs', trap: 'big bite', ink: 'splash', rod: 'big bolt', pepper: 'no heals', flytrap: 'eats one' },
-         lean: [15, 0.2], cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] }
+         lean: [15, 0.2], cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] },
+    // v1.157.0 world challenges (design offline-apps-design/bug-path-2/challenge/worlds): one on every stage of worlds 2-6.
+    // Kits: as many of the world's own towers as a fair kit allows (2+ answers to every threat the stage sends), the rest
+    // from any world. Plans: found by worlds/search.js under the cap, proven at gold (the exact run and 200 late runs),
+    // lean from worlds/lean.js (none when 300 or less is left before the last wave anyway).
+    // WORLDS-BEGIN
+    6: { name: 'Soak the lawn', kit: ['sprinkler', 'sling', 'flytrap', 'glue', 'pepper', 'rod'], bases: ['mag', 'cork'],
+         job: { sprinkler: 'makes Wet', sling: 'hits flyers', flytrap: 'eats one', glue: 'holds', pepper: 'no heals', rod: 'x2 on Wet' },
+         lean: [5, 0.9], cap: 5, plan: [[1,'b',5,3,'rod'], [2,'b',5,4,'rod'], [3,'b',3,4,'sling'], [4,'b',6,3,'sprinkler'], [5,'b',0,1,'pepper'], [5,'s',0,1], [5,'b',2,3,'rod'], [6,'s',6,3], [6,'b',2,4,'rod'], [7,'u',5,3], [8,'s',5,4], [8,'b',0,1,'flytrap'], [8,'u',2,4], [9,'u',2,4,0,'b'], [9,'s',0,1], [9,'b',0,3,'glue'], [10,'s',3,4], [10,'b',3,3,'sling'], [10,'u',0,3], [10,'u',0,3,0,'a'], [12,'u',3,3], [12,'u',3,3,0,'b']] },
+    7: { name: 'Toy guard', kit: ['sling', 'flytrap', 'factory', 'pin', 'glue', 'trap'], bases: ['mag', 'cork'],
+         job: { sling: 'hits flyers', flytrap: 'eats one', factory: 'toy soldiers', pin: 'hits flyers', glue: 'holds', trap: 'hits hidden' },
+         lean: [7, 0.9], cap: 6, plan: [[1,'b',7,6,'factory'], [1,'u',7,6], [2,'b',7,7,'glue'], [2,'b',7,5,'pin'], [3,'b',5,7,'flytrap'], [4,'b',5,9,'pin'], [4,'u',7,5], [5,'u',7,5,0,'a'], [6,'b',4,6,'pin'], [7,'u',7,7], [7,'u',4,6], [7,'u',4,6,0,'a'], [8,'u',7,7,0,'a'], [9,'s',5,9], [9,'b',5,6,'factory'], [10,'u',5,6], [10,'u',5,6,0,'a'], [10,'u',5,7], [11,'s',7,6], [11,'b',6,8,'trap'], [12,'s',5,6], [12,'b',4,7,'sling'], [12,'u',4,7], [12,'u',6,8], [12,'u',6,8,0,'b'], [12,'u',4,7,0,'b']] },
+    8: { name: 'Wet sparks', kit: ['sprinkler', 'flytrap', 'factory', 'lamp', 'trap', 'rod'], bases: ['mag', 'cork'],
+         job: { sprinkler: 'makes Wet', flytrap: 'eats one', factory: 'toy soldiers', lamp: 'sees hidden', trap: 'hits hidden', rod: 'x2 on Wet' },
+         lean: [11, 0.9], cap: 5, plan: [[1,'b',3,0,'lamp'], [1,'m',5,2,'cork'], [1,'b',5,2,'sprinkler'], [2,'b',3,1,'factory'], [3,'b',3,12,'trap'], [4,'u',3,1], [5,'b',3,2,'rod'], [6,'u',3,1,0,'b'], [7,'s',3,12], [7,'b',5,1,'rod'], [8,'u',3,0], [8,'u',3,2], [9,'s',3,1], [9,'b',2,1,'rod'], [9,'u',3,0,0,'b'], [9,'u',5,1], [10,'u',3,2,0,'b'], [11,'u',2,1], [11,'u',2,1,0,'a'], [12,'u',5,2]] },
+    9: { name: 'Hose and bolt', kit: ['sprinkler', 'sling', 'factory', 'ink', 'trap', 'rod'], bases: ['mag', 'cork'],
+         job: { sprinkler: 'makes Wet', sling: 'hits flyers', factory: 'toy soldiers', ink: 'splash', trap: 'hits hidden', rod: 'x2 on Wet' },
+         lean: [11, 0.9], cap: 6, plan: [[1,'b',0,4,'ink'], [1,'b',2,9,'sling'], [2,'b',0,3,'factory'], [3,'u',0,3], [4,'u',0,4], [5,'b',7,8,'trap'], [6,'b',0,1,'rod'], [7,'u',0,4,0,'b'], [8,'b',0,6,'factory'], [9,'u',0,6], [10,'s',0,1], [10,'b',0,5,'factory'], [11,'u',0,5], [11,'u',0,6,0,'a'], [12,'s',7,8], [12,'b',0,7,'ink'], [12,'u',0,7], [12,'u',0,7,0,'a']] },
+    10: { name: 'Up and under', kit: ['sling', 'flytrap', 'factory', 'trap', 'fan', 'rod'], bases: ['mag', 'cork'],
+         job: { sling: 'hits flyers', flytrap: 'eats one', factory: 'toy soldiers', trap: 'hits hidden', fan: 'pushes flyers', rod: 'big bolt' },
+         lean: [13, 0.05], cap: 6, plan: [[1,'b',5,2,'rod'], [2,'b',6,2,'factory'], [3,'b',2,6,'fan'], [3,'s',2,6], [3,'b',6,10,'trap'], [4,'b',5,3,'rod'], [5,'b',6,9,'sling'], [6,'b',4,12,'trap'], [6,'s',4,12], [6,'u',6,2], [7,'u',6,2,0,'a'], [8,'b',2,6,'flytrap'], [8,'s',2,6], [8,'b',6,3,'rod'], [9,'u',5,3], [10,'u',5,3,0,'a'], [11,'u',6,3], [11,'u',6,3,0,'a'], [12,'u',5,2], [13,'s',6,9], [13,'b',3,5,'rod'], [13,'u',5,2,0,'b'], [13,'u',3,5], [17,'s',6,10]] },
+    11: { name: 'Sticky counter', kit: ['pepper', 'sugar', 'glue', 'sling', 'flytrap', 'rod'], bases: ['mag'],
+         job: { pepper: 'no heals', sugar: 'stops bugs', glue: 'holds', sling: 'hits flyers', flytrap: 'eats one', rod: 'big bolt' },
+         lean: [11, 0.9], cap: 7, plan: [[1,'b',3,2,'glue'], [1,'u',3,2], [1,'u',3,2,0,'a'], [2,'b',4,11,'sugar'], [2,'b',3,10,'glue'], [2,'s',4,11], [3,'b',5,1,'pepper'], [4,'b',5,2,'rod'], [5,'s',3,10], [5,'m',3,5,'mag'], [5,'u',5,1], [6,'s',5,1], [6,'s',5,2], [6,'b',3,7,'rod'], [6,'u',3,7], [6,'u',3,7,0,'b'], [7,'b',5,1,'glue'], [8,'b',3,5,'glue'], [8,'u',3,5], [8,'u',3,5,0,'a'], [9,'b',3,6,'rod'], [10,'b',5,5,'sling'], [10,'b',5,7,'sling'], [11,'u',5,7], [11,'u',5,7,0,'b'], [12,'s',5,1], [12,'b',5,0,'flytrap']] },
+    12: { name: 'Storm in the sink', kit: ['pepper', 'glue', 'lamp', 'flytrap', 'rod', 'barrel'], bases: ['mag'],
+         job: { pepper: 'no heals', glue: 'holds', lamp: 'sees hidden', flytrap: 'eats one', rod: 'x2 on Wet', barrel: 'makes Wet' },
+         lean: [6, 0.6], cap: 5, plan: [[1,'b',1,2,'glue'], [1,'u',1,2], [1,'u',1,2,0,'a'], [2,'b',6,2,'lamp'], [3,'b',2,0,'pepper'], [4,'b',0,10,'glue'], [4,'s',2,0], [4,'b',3,10,'rod'], [5,'b',2,10,'barrel'], [6,'s',0,10], [6,'b',2,0,'barrel'], [7,'s',1,2], [7,'b',0,10,'lamp'], [7,'s',0,10], [7,'b',6,3,'rod'], [8,'s',2,10], [8,'b',5,3,'rod'], [8,'s',3,10], [8,'b',6,4,'barrel'], [9,'u',2,0], [9,'u',2,0,0,'b'], [9,'u',5,3], [9,'u',6,4], [9,'u',6,4,0,'b'], [10,'s',6,2], [10,'b',0,10,'flytrap'], [10,'s',0,10], [10,'b',5,2,'rod']] },
+    13: { name: 'Toy cooks', kit: ['pepper', 'sprinkler', 'sling', 'factory', 'trap', 'rod'], bases: ['mag'],
+         job: { pepper: 'no heals', sprinkler: 'makes Wet', sling: 'hits flyers', factory: 'toy soldiers', trap: 'hits hidden', rod: 'x2 on Wet' },
+         lean: [9, 0.8], cap: 5, plan: [[1,'b',2,6,'pepper'], [1,'b',2,7,'factory'], [2,'b',2,5,'sling'], [3,'b',1,7,'trap'], [4,'b',3,4,'trap'], [5,'s',2,5], [5,'b',4,3,'rod'], [6,'s',2,6], [6,'m',2,5,'mag'], [6,'b',2,5,'sprinkler'], [6,'s',3,4], [6,'b',1,3,'rod'], [7,'s',2,7], [7,'b',2,6,'rod'], [8,'s',4,3], [8,'b',2,7,'rod'], [8,'u',2,6], [8,'u',2,6,0,'b'], [9,'s',1,7], [9,'b',2,3,'sling'], [10,'s',2,3], [10,'b',2,3,'sling'], [10,'u',1,3], [10,'u',2,3], [10,'u',1,3,0,'a'], [11,'u',2,3,0,'b']] },
+    14: { name: 'Sweet snap', kit: ['sugar', 'sling', 'flytrap', 'factory', 'trap', 'rod'], bases: ['mag'],
+         job: { sugar: 'stops bugs', sling: 'hits flyers', flytrap: 'eats one', factory: 'toy soldiers', trap: 'hits hidden', rod: 'big bolt' },
+         lean: [6, 0.7], cap: 5, plan: [[1,'b',3,9,'factory'], [1,'b',3,12,'factory'], [2,'b',5,10,'factory'], [3,'b',3,10,'trap'], [4,'u',5,10], [5,'s',3,9], [5,'b',3,8,'rod'], [6,'m',3,11,'mag'], [6,'b',3,11,'rod'], [7,'s',3,10], [7,'b',2,11,'factory'], [8,'s',2,11], [8,'b',4,11,'sugar'], [8,'u',5,10,0,'a'], [9,'u',4,11], [9,'u',3,8], [10,'s',3,12], [10,'u',3,8,0,'a'], [10,'u',3,11], [11,'b',3,7,'sling'], [12,'s',3,7], [12,'b',5,11,'flytrap'], [12,'s',5,11]] },
+    15: { name: 'Rain and boots', kit: ['pepper', 'stamp', 'sling', 'factory', 'rod', 'barrel'], bases: ['mag'],
+         job: { pepper: 'no heals', stamp: 'big hit', sling: 'hits flyers', factory: 'toy soldiers', rod: 'x2 on Wet', barrel: 'makes Wet' },
+         lean: [13, 0.05], cap: 6, plan: [[1,'b',5,10,'factory'], [1,'b',3,2,'pepper'], [2,'u',5,10], [3,'b',3,6,'barrel'], [4,'b',5,3,'rod'], [5,'b',2,7,'sling'], [6,'u',5,3], [7,'m',5,8,'mag'], [7,'b',5,8,'stamp'], [8,'u',5,3,0,'b'], [10,'s',2,7], [10,'b',6,3,'rod'], [11,'s',3,2], [11,'b',5,4,'rod'], [11,'u',5,4], [11,'u',6,3], [11,'u',5,4,0,'b'], [13,'u',6,3,0,'b'], [14,'s',3,6], [14,'b',5,2,'rod'], [15,'u',5,2], [15,'u',5,2,0,'a'], [16,'s',5,10], [16,'b',3,2,'barrel']] }
+    // WORLDS-END
   };
   var CH_CR = 20, CH_HINTS = 2, CH_GOLD = 180, CH_LIVES = 20;
 
@@ -83,6 +120,8 @@
   // Hint n (0-based) in words and where: { w, a, c, r, k, text, up, side }. The tower at a square is read from the plan
   // itself (not the run), so the words stay right when the player built something else.
   var AN = /^[AEIOU]/;
+  // v1.157.0 (world challenges): what each base does, said after a base hint
+  var BASE_SAY = { mag: 'It sees hidden bugs.', cork: 'The tower on it reaches 0.3 further.', cap: 'Any tower can stand on this water.', coin: 'Kills by the tower on it pay 1 more gold.', heat: 'The tower on it fires 15% faster.' };
   function an(nm) { return (AN.test(nm) ? 'an ' : 'a ') + nm; }
   function chHint(m, n) {
     var P = CH[m].plan, at = {}, i;
@@ -94,7 +133,7 @@
     var st = P[n]; if (!st) return null;
     var key = st[2] + ',' + st[3], cur = at[key], when = 'Before wave ' + st[0] + ': ', h = { w: st[0], a: st[1], c: st[2], r: st[3], k: st[1] === 'b' || st[1] === 'm' ? st[4] : cur && cur.k };
     if (st[1] === 'b') h.text = when + an(DATA.TOWERS[st[4]].name) + ' here.';
-    else if (st[1] === 'm') h.text = when + an(DATA.BASES[st[4]].name) + ' base here. It sees hidden bugs.';
+    else if (st[1] === 'm') h.text = when + an(DATA.BASES[st[4]].name) + ' base here. ' + BASE_SAY[st[4]];   // v1.157.0 any base
     else if (st[1] === 's') h.text = when + 'sell this ' + DATA.TOWERS[cur.k].name + '. That frees a slot and gold.';   // v1.144.1 (the tower limit)
     else { var T = DATA.TOWERS[cur.k], u = cur.lvl === 1 ? DATA.FORKS[cur.k][st[5] || DATA.FORK_TODAY[cur.k]] : T.ups[0]; h.up = cur.lvl + 1; h.side = cur.lvl === 1 ? st[5] || DATA.FORK_TODAY[cur.k] : null; h.text = when + 'upgrade this ' + T.name + ': ' + u.name + '.'; }
     return h;
@@ -115,8 +154,9 @@
     }
     return out;
   }
-  function chCount(save) { var n = { gold: 0, silver: 0, open: 0 }; Object.keys(CH).forEach(function (m) { var st = chState(save, +m); if (n[st] != null) n[st]++; }); return n; }
-  // save.chal from any stored value: Desk challenge stages only, f 0-2, l 0-99.
+  // stages: only these (a world's; v1.157.0), else every challenge
+  function chCount(save, stages) { var n = { gold: 0, silver: 0, open: 0 }; Object.keys(CH).filter(function (m) { return !stages || stages.indexOf(+m) >= 0; }).forEach(function (m) { var st = chState(save, +m); if (n[st] != null) n[st]++; }); return n; }
+  // save.chal from any stored value: challenge stages only, f 0-2, l 0-99.
   function cleanChal(o) {
     var out = null; if (!o || typeof o !== 'object') return out;
     Object.keys(CH).forEach(function (m) {

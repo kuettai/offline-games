@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.148.0', date: '2026-12-21', items: [
+      'Bug Path: the first time a stage has a special square (spilled ink, a stove top, a window and the rest), a small card says what it does. Once for each kind.',
+      'Bug Path: tap a special road square, such as spilled ink or a stove ring, to see a short tip about it.',
+      'Bug Path: on a special square, the build ring says what the tower you picked gets there, such as “Here: +25% fire rate”.'
+    ] },
     { version: 'v1.147.1', date: '2026-12-21', items: [
       'Bug Path: Lamp sparks and Mirror bounces now hit flying bosses (the Moth Mother, the Hornet Queen) and Crane Flies in full. Ground bosses still take half.',
       'Bug Path: an inked bug cannot heal or be healed. The Ink Pot now stops Nurse Ants, the Hive Queen and the Roach King\'s Feast.',

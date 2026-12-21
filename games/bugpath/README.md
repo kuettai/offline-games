@@ -2,6 +2,13 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## World challenges, part 1: the Garden and the Kitchen (v1.157.0)
+
+Design, kits, search and proofs: `offline-apps-design/bug-path-2/challenge/worlds/` (`PR.md`). Ten new challenges in `challenge.js` `CHALLENGES` (stages 6-15), same rules as the Desk ones: 6 set towers, tree off, 180 gold, 20 lives, a tower limit (`cap` 5-7), gold and silver flags, hints from the proven plan, open at 3 stars + owning the kit. Bans do not apply (`newChallenge` passes the kit; Hose Line bans the Slingshot, its challenge has one).
+- **Kits:** as many of the world's own towers as a fair kit allows (Garden 3, Kitchen 1-2), the rest from any world. Fair = 2+ answers to every threat the stage sends (the kit-aid chip rules, plus the Magnifier, Snap Trap, Pepper Shaker and Candle for Hidden); no two kits alike in a world. Bases: Magnifier on all, the Cork Coaster in the Garden.
+- **Plans:** `worlds/search.js` (the limit search with swaps and the spend pass, plus a retry pass, a look-ahead at the last boss wave and base+tower moves), pruned, proven at gold on v1.155.0's numbers (exact run + 200 late runs). A world plan builds 5 or 6 of its kit towers. `lean` from `worlds/lean.js` (100-300 gold left before the last wave; pay in 5% steps, Big Kitchen and Mole Hill from wave 13 at 5%).
+- **UI:** the Home line counts each world's own challenges (`chCount(save, stages)`); a locked card names the world of the latest tower it needs; the sheet lists 1 or 2 bases; a base hint says what that base does.
+
 ## Anti-air, Glue Mark, tree adds as a share (v1.155.0)
 
 Design and sims: `offline-apps-design/bug-path-2/anti-air/` (README, `sims/`); build notes `anti-air/build/PR.md`. Review fixes #8 and #9 (`offline-apps-design/reviews/bug-path/README.md`).

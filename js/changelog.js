@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.157.0', date: '2026-12-22', items: [
+      'Bug Path: Challenges now come to the Garden and the Kitchen: one on each of their 10 stages, each with its own 6 towers and tower limit.',
+      'Bug Path: each new challenge has a plan that wins with all 20 lives, and hints that show it step by step. Get 3 stars on the stage first.',
+      'Bug Path: bans are for normal stages. A challenge may hand you a tower that its stage bans.'
+    ] },
     { version: 'v1.156.0', date: '2026-12-22', items: [
       'Pip Climb balance: the Wyvern\'s burn now goes up to 3 (Hot Scales 4, Breath++ 5), 2 lower than before. It won too many level 3 runs with every threat on.',
       'Pip Climb: the Wyvern\'s rule, its tree boxes, How to play and the Library say the new burn cap.'
@@ -56,13 +61,7 @@
     { version: 'v1.148.1', date: '2026-12-21', items: [
       'Bug Path Challenges: from a set wave on, bugs and waves pay less gold (for example from wave 12, 20%). The winning plans now end with under 300 gold to spare, not up to 1,900.',
       'Bug Path Challenges: the challenge card shows when the gold drops, and the game tells you when that wave starts.'
-    ] },
-    { version: 'v1.148.0', date: '2026-12-21', items: [
-      'Bug Path: the first time a stage has a special square (spilled ink, a stove top, a window and the rest), a small card says what it does. Once for each kind.',
-      'Bug Path: tap a special road square, such as spilled ink or a stove ring, to see a short tip about it.',
-      'Bug Path: on a special square, the build ring says what the tower you picked gets there, such as “Here: +25% fire rate”.'
     ] }
-
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

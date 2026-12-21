@@ -1,4 +1,4 @@
-// Bug Path UI: Challenge mode (v1.140.0, design offline-apps-design/bug-path-2/challenge). The flag on each Desk stage
+// Bug Path UI: Challenge mode (v1.140.0, design offline-apps-design/bug-path-2/challenge; v1.157.0 worlds too). The flag on each challenge stage
 // button (Home), the Challenge card on the loadout, the intro sheet (#chsheet), the Hint button and its ghost tower on
 // the board (#chghost, a layer over the canvas), the HUD flag (#chhud) and the challenge win panel. The rules are in
 // challenge.js. Loaded after ui/screens.js and before ui/home.js (Home reads UI.chBadge); UI.begin is read at tap time.
@@ -16,7 +16,10 @@
   function names(ks) { return ks.map(function (k) { return BP.TOWERS[k] ? BP.TOWERS[k].name : BP.BASES[k].name; }); }
   function why(m, st) {
     if (st === 'stars') return 'Get 3 stars here first.';
-    if (st === 'towers') { var need = BP.chNeed(UI.save, m); return 'Own ' + names(need).join(', ') + ' first (' + BP.WORLDS[(BP.TOWER_WORLD[need[0]] || BP.BASES[need[0]] && BP.BASES[need[0]].world) - 1].name + ').'; }
+    if (st === 'towers') {   // v1.157.0 the world that opens the last of them
+      var need = BP.chNeed(UI.save, m), wd = Math.max.apply(null, need.map(function (k) { return BP.TOWER_WORLD[k] || (BP.BASES[k] && BP.BASES[k].world) || 1; }));
+      return 'Own ' + names(need).join(', ') + ' first (' + BP.WORLDS[wd - 1].name + ').';
+    }
     if (st === 'gold') return 'Gold flag. Play it again any time.';
     if (st === 'silver') return 'Silver flag. Win with all 20 lives for gold.';
     return 'Silver: win. Gold: all 20 lives.';
@@ -28,7 +31,7 @@
   };
   UI.chLine = function (w) {
     if (!w.stages.some(function (m) { return BP.challengeOf(m); })) return '';
-    var n = BP.chCount(UI.save);
+    var n = BP.chCount(UI.save, w.stages);   // v1.157.0 this world's challenges
     return '<p class="chl">' + FLAG + ' Challenges: <b>' + n.gold + ' gold</b> \u00b7 ' + n.silver + ' silver \u00b7 ' + n.open + ' open</p>';
   };
   // ---- the loadout card (over the picks)
@@ -51,7 +54,7 @@
     $('chs-st').textContent = BP.MAPS[m].name + ' challenge';
     $('chs-h').textContent = C.name;
     $('chs-g').innerHTML = C.kit.map(function (k) { return '<div class="cht">' + icons([k], 34) + '<b>' + esc(BP.TOWERS[k].name) + '</b><small>' + esc(C.job[k]) + '</small></div>'; }).join('');
-    $('chs-bs').textContent = '+ base: ' + names(C.bases).join(', ');
+    $('chs-bs').textContent = C.bases.length ? (C.bases.length > 1 ? '+ bases: ' : '+ base: ') + names(C.bases).join(', ') : '';
     $('chs-r').innerHTML = [BP.CH_GOLD + ' gold', '20 lives', BP.MAPS[m].waves.length + ' waves', 'Max ' + C.cap + ' towers', 'Tree off'].concat(C.lean ? [BP.chLeanSay(C)] : []).map(function (t) { return '<span>' + t + '</span>'; }).join('');
     var f = BP.chFlag(UI.save, m), h = BP.chHints(UI.save, m);
     $('chs-goal').textContent = 'Win: silver. Win with all 20 lives: gold.';
