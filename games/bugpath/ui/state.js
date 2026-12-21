@@ -36,7 +36,7 @@
   // Between waves only: a run in a wave keeps the save from before it.
   // v1.140.0 a challenge run is never saved (no Continue)
   function saveRun() { if (UI.s && !UI.s.running && !UI.s.over && !UI.s.ch) { UI.save.run = BP.snap(UI.s); write(); } }
-  try { UI.speed = JSON.parse(localStorage.getItem(SET_KEY)).speed === 2 ? 2 : 1; } catch (e) { UI.speed = 1; }
+  try { var sp = JSON.parse(localStorage.getItem(SET_KEY)).speed; UI.speed = sp === 2 || sp === 3 ? sp : 1; } catch (e) { UI.speed = 1; }   // review fix 3: 1x, 2x or 3x
   function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify({ speed: UI.speed })); } catch (e) { /* ignore */ } }
 
   // v1.102.1: numbers on screen. num: up to 2 decimals, no trailing zeros (2.3, 0.75, 1.5); a tree sum like

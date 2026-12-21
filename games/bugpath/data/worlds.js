@@ -422,19 +422,20 @@
   // a world: none; stages 2-3: one; stages 4-5: two. Each ban: [tower, try, why] (try: the tower that fills a saved
   // pick's slot and the reason line's hint; null: no hint). Never a world's must-take tower, never the last answer
   // to a threat on the stage; Lamp only from the Kitchen on; Pin never in the Garden or the Roof; Stamp never on Mole
-  // Hill; no tower on all of a world's stages 2-5. Relax: bans need owned - bans >= KIT (bugpath.js bansOf).
+  // Hill; no tower on all of a world's stages 2-5.
+  // Bug Path review fixes: each why is about its Try tower (tests: logic-bugpath-review). Relax: bans need owned - bans >= KIT (bugpath.js bansOf).
   DATA.BANS = {
     2: [['stamp', 'glue', 'a glued boss takes +75%']], 3: [['pin', 'sling', 'it hits flyers']],
-    4: [['stamp', 'glue', 'a glued boss takes +75%'], ['ink', 'sling', 'it hits shells']], 5: [['pin', 'sling', 'it hits flyers'], ['ink', 'flytrap', 'it eats shells']],
+    4: [['stamp', 'glue', 'a glued boss takes +75%'], ['ink', 'sling', 'it hits flyers']], 5: [['pin', 'sling', 'it hits flyers'], ['ink', 'flytrap', 'it eats shells']],
     7: [['stamp', 'glue', 'a glued boss takes +75%']], 8: [['stamp', 'glue', 'a glued boss takes +75%']],
     9: [['stamp', 'glue', 'a glued boss takes +75%'], ['sling', 'ink', 'its blast hits the crowd']], 10: [['sling', 'pin', 'it hits flyers'], ['glue', 'factory', 'it holds fast bugs']],
-    12: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']], 13: [['ink', 'sugar', 'it holds fast bugs']],
-    14: [['stamp', 'glue', 'a glued boss takes +75%'], ['pin', 'sugar', 'Tacks open the stage']], 15: [['ink', 'sling', 'it hits the King'], ['lamp', 'sugar', 'a Magnifier base shows hidden bugs']],
+    12: [['lamp', 'sling', 'it hits flyers']], 13: [['ink', 'sugar', 'it holds fast bugs']],
+    14: [['stamp', 'glue', 'a glued boss takes +75%'], ['pin', 'sugar', 'ground bugs stop at it while your Tacks hit them']], 15: [['ink', 'sling', 'it hits flyers'], ['lamp', 'sugar', 'hidden bugs stop to chew it too']],
     17: [['pin', 'sling', 'it hits flyers']], 18: [['stamp', 'trap', 'it bites bosses']],
-    19: [['ink', 'trap', 'it cracks shells'], ['glue', 'candle', 'put it by your Pins']], 20: [['ink', 'trap', 'it bites the Spider Mother'], ['glue', 'candle', 'put it by your Pins']],
-    22: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']], 23: [['stamp', 'sniper', 'it hits bosses hard']],
+    19: [['ink', 'trap', 'shells do not stop its snap'], ['glue', 'candle', 'put it by your Pins']], 20: [['ink', 'trap', 'it bites the Spider Mother'], ['glue', 'candle', 'put it by your Pins']],
+    22: [['lamp', 'sling', 'it hits flyers']], 23: [['stamp', 'sniper', 'it hits bosses hard']],
     24: [['pin', 'sling', 'it hits flyers'], ['ink', 'sniper', 'it hits the Rhino hard']], 25: [['stamp', 'sniper', 'it hits the Rhino hard'], ['glue', null, '']],
-    27: [['stamp', 'sniper', 'it hits bosses hard']], 28: [['lamp', 'sling', 'a Magnifier base shows hidden bugs']],
-    29: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['ink', 'trap', 'it cracks shells']], 30: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['lamp', 'trap', 'a Magnifier base or Big Needle sees hidden bugs']]
+    27: [['stamp', 'sniper', 'it hits bosses hard']], 28: [['lamp', 'sling', 'it hits flyers']],
+    29: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['ink', 'trap', 'shells do not stop its snap']], 30: [['stamp', 'sniper', 'it hits the Hornet Queen hard'], ['lamp', 'trap', 'it snaps hidden bugs too']]
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,3 +1,5 @@
+/* Bug Path review fix 14: no text under .7rem (11.2 px; it went down to .6rem); a plain small is .83em, .7rem at least. */
+small { font-size: max(.7rem, .83em); }
 /* Bug Path: ink bugs on squared paper, stationery towers. Light only (data-theme-only="light", like Pip Climb). */
 header.bar { grid-template-columns: 1fr auto 1fr; row-gap: 6px; }
 header.bar .hud { grid-column: 1 / -1; }
@@ -45,7 +47,15 @@ header.bar .hud { grid-column: 1 / -1; }
 .mapb.won { border-color: var(--fg); }
 .mapb.won small { color: var(--ok); }
 
-.ctl { display: flex; gap: 6px; width: 100%; }
+/* Bug Path review fix 5: Start, speed and Pause dock to the bottom at every screen height (they used to only at
+   760 px tall or less); .bp keeps room under the board so the last rows and the tip line can scroll clear of it. */
+.ctl {
+  display: flex; gap: 6px; width: 100%;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--line); max-width: 560px; margin: 0 auto;
+}
+/* .bp's bottom padding is the bar's height (ui/board.js fit) */
+.ctl .pause-btn { flex: 0 0 48px; }
 .ctl #start { flex: 1; font-weight: 600; }
 .ctl .speed { flex: 0 0 64px; font-weight: 700; }
 
@@ -90,14 +100,10 @@ header.bar .hud { grid-column: 1 / -1; }
   header.bar .exit { padding-left: 10px; padding-right: 10px; min-width: 44px; }
   .score { padding: 0 4px; }
   .score b { font-size: 1.1rem; }
-  .bp { padding-top: 4px; padding-bottom: 0; }
-  .ctl {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    background: var(--bg); border-top: 1px solid var(--line); max-width: 560px; margin: 0 auto;
-  }
+  .bp { padding-top: 4px; }
 }
 @media (max-width: 360px) {
-  .score small { font-size: .6rem; letter-spacing: .02em; }
+  .score small { font-size: .7rem; letter-spacing: .02em; }
   header.bar { gap: 5px; }
 }
 /* A coin that flies from a kill to the Gold box (bugpath-ui.js coinFly). */
@@ -143,7 +149,7 @@ header.bar .hud { grid-column: 1 / -1; }
 .quarters { display: grid; grid-template-columns: 52px 52px; grid-template-rows: 52px 52px; gap: 3px; padding: 3px; border: 2px solid var(--fg); background: var(--card-2); }
 .quarter { min-height: 0; min-width: 0; padding: 0; flex-direction: column; gap: 0; font-weight: 700; font-size: .82rem; line-height: 1.1; background: #e4ead8; }
 .quarter.lane { background: #d6dbe2; color: var(--muted); font-weight: 400; }
-.quarter.lane small { font-size: .68rem; }
+.quarter.lane small { font-size: .7rem; }
 .quarter.has { background: var(--accent-soft); }
 /* v1.98.0: Start never wraps; at 320 2x gets narrower. */
 .ctl #start { white-space: nowrap; min-width: max-content; }
@@ -193,7 +199,7 @@ html.lib-open body { overflow: hidden; }
 .lanim .loop { position: absolute; right: 6px; bottom: 3px; font-size: .7rem; color: var(--muted); }
 .lstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
 .lstats div { background: #fff; border: 1px solid var(--line); border-radius: 6px; text-align: center; padding: 4px 2px; min-width: 0; }
-.lstats small { display: block; font-size: .64rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; color: var(--muted); }
+.lstats small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; color: var(--muted); }
 .lstats b { font: 700 1.02rem var(--serif); }
 .lcard .gb { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: .8rem; margin-bottom: 8px; }
 .lcard .gb div { border-radius: 6px; padding: 5px 7px; line-height: 1.35; }
@@ -270,7 +276,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .wstars .ws { position: relative; font-size: 2.6rem; line-height: 1; color: #c9c9c2; -webkit-text-stroke: 1.5px #111; }
 .wstars .ws.on { color: #b07a10; }
 .wstars .ws.new { animation: ws-pop .3s ease-out both; animation-delay: calc(.7s + var(--d) * .45s); }
-.wstars .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .62rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; -webkit-text-stroke: 0; animation: ws-tag .2s ease-out both; animation-delay: calc(.9s + var(--d) * .45s); }
+.wstars .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .7rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; -webkit-text-stroke: 0; animation: ws-tag .2s ease-out both; animation-delay: calc(.9s + var(--d) * .45s); }
 @keyframes ws-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes ws-tag { from { opacity: 0; } }
 .crbox { width: 100%; max-width: 270px; margin-top: 12px; border: 1.5px solid var(--fg); border-radius: 6px; background: var(--card); overflow: hidden; }
@@ -385,7 +391,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 @keyframes nwl-in { from { opacity: 0; transform: translateX(-16px); } }
 .nw-hd { display: flex; align-items: center; gap: 4px; font-size: .74rem; color: #2f2f2c; min-height: 24px; }
 .nw-hd b { flex: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
-.nw-g { display: inline-grid; place-items: center; min-width: 16px; height: 15px; padding: 0 2px; background: #24548a; color: #fff; font: 700 .68rem var(--font); font-style: normal; border-radius: 2px; }
+.nw-g { display: inline-grid; place-items: center; min-width: 16px; height: 15px; padding: 0 2px; background: #24548a; color: #fff; font: 700 .7rem var(--font); font-style: normal; border-radius: 2px; }
 .nw-x { pointer-events: auto; position: relative; z-index: 1; width: 44px; height: 44px; min-height: 0; min-width: 0; margin: -10px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: #111; }   /* a 44 px tap */
 .nw-x .bx { width: 24px; height: 24px; box-sizing: border-box; border: 1px solid rgba(17, 17, 17, .5); border-radius: 4px; background: rgba(255, 255, 255, .75); display: grid; place-items: center; }   /* round a 24 px box */
 .nw-x svg { width: 16px; height: 16px; }
@@ -396,7 +402,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .nw-row.pk::before { content: ''; position: absolute; left: 1px; top: 0; bottom: 0; border-left: 2.5px solid #b3201e; }
 .nw-row.pk.top::before { top: 3px; border-top: 2.5px solid #b3201e; border-top-left-radius: 5px; width: 4px; }
 .nw-row.pk.end::before { bottom: 3px; border-bottom: 2.5px solid #b3201e; border-bottom-left-radius: 5px; width: 4px; }
-.nw-pk { margin-left: auto; padding: 1px 4px; background: #b3201e; color: #fff; font: 700 .6rem var(--font); letter-spacing: .04em; border-radius: 3px; }
+.nw-pk { margin-left: auto; padding: 1px 4px; background: #b3201e; color: #fff; font: 700 .7rem var(--font); letter-spacing: .04em; border-radius: 3px; }
 .nw-row.drop { animation: nw-drop .58s ease-out; }
 @keyframes nw-drop { 14% { background: rgba(224, 168, 0, .45); } 100% { background: transparent; } }
 .nw-ic { position: relative; width: 28px; height: 28px; flex: none; }
@@ -410,7 +416,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .nw-t i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; box-sizing: border-box; }
 .nw-t i svg { width: 11px; height: 11px; }
 .nw-t.e i { border: 1.5px solid #5a3d00; box-shadow: inset 0 0 0 2px #e0a800; background: #fff8e0; }
-.nw-t.l i { border: 2px solid #4a0a0a; box-shadow: inset 0 0 0 2px #c0261f; background: #fff0ee; color: #8a1712; font-size: .62rem; }
+.nw-t.l i { border: 2px solid #4a0a0a; box-shadow: inset 0 0 0 2px #c0261f; background: #fff0ee; color: #8a1712; font-size: .7rem; }
 @media (prefers-reduced-motion: reduce) { .nwl { transition: none; } .nwl.enter, .nw-row.drop { animation: none; } }
 
 /* v1.120.0 the tower menus on the board (design bug-path-2/tower-menu; places from ui/place.js). A: a card beside a
@@ -453,15 +459,15 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-pop .aimb:first-child { border-left: 0; }
 .tm-pop .aimb svg { width: 15px; height: 15px; flex: none; }
 .tm-pop .aimb[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.tmenu.sm .tm-pop .aimb { flex-direction: column; gap: 1px; font-size: .68rem; }
+.tmenu.sm .tm-pop .aimb { flex-direction: column; gap: 1px; font-size: .7rem; }
 .tm-fks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
 .tm-pop .fcard { align-items: flex-start; justify-content: flex-start; text-align: left; gap: 0; padding: 4px 6px; border: 2px solid var(--fg); }
 .fcard .fc1 { display: flex; width: 100%; justify-content: space-between; align-items: center; }
 .fcard .fc1 i { font-style: normal; font: 700 .72rem var(--font); border: 1.5px solid currentColor; border-radius: 3px; min-width: 17px; height: 17px; display: inline-grid; place-items: center; }
 .fcard .fc { font: 700 .8rem var(--font); }
 .fcard b { font: 700 .86rem/1.1 var(--serif); }
-.tm-pop .fcard small { color: var(--muted); font-size: .68rem; line-height: 1.2; }
-.fcard .vs { font-size: .66rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 5px; color: var(--fg); margin-top: 1px; }
+.tm-pop .fcard small { color: var(--muted); font-size: .7rem; line-height: 1.2; }
+.fcard .vs { font-size: .7rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 5px; color: var(--fg); margin-top: 1px; }
 .fk { font-style: normal; font-family: var(--font); font-weight: 700; font-size: .7rem; display: inline-flex; align-items: center; justify-content: center;
   min-width: 15px; height: 15px; padding: 0 2px; border: 1.5px solid currentColor; border-radius: 3px; line-height: 1; margin: 0 3px; }
 .tm-arrow { position: absolute; width: 12px; height: 12px; margin: -7px 0 0 -7px; background: var(--card); border: 2px solid var(--fg); transform: rotate(45deg); pointer-events: none; }
@@ -476,7 +482,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tm-rb { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--fg); background: var(--card); color: var(--fg); padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 2px 0 rgba(17, 17, 17, .2); cursor: pointer; pointer-events: auto; font: inherit; }
 .tm-rb canvas { width: 26px; height: 26px; margin-top: -2px; }
-.tm-rb .c { font: 700 .66rem/1 var(--font); font-variant-numeric: tabular-nums; }
+.tm-rb .c { font: 700 .7rem/1 var(--font); font-variant-numeric: tabular-nums; }
 .tm-rb.poor { opacity: .55; border-style: dashed; }
 /* v1.124.0 a tower that cannot go here (the Sniper outside the Garage and the Roof, a second Sniper); a base; Sell base */
 .tm-rb.no { opacity: .4; border-style: dotted; }
@@ -489,8 +495,8 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .tmenu.sm .tm-pop .fcard { padding: 2px 4px; gap: 0; }
 .tmenu.sm .fcard .fc1 i { min-width: 15px; height: 15px; }
 .tmenu.sm .tm-pop .btn { font-size: .78rem; padding: 3px 4px; }
-.tmenu.sm .tm-pop .btn small { font-size: .64rem; }
-.tmenu.sm .fcard .vs { font-size: .6rem; border-radius: 6px; padding: 0 3px; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.tmenu.sm .tm-pop .btn small { font-size: .7rem; }
+.tmenu.sm .fcard .vs { font-size: .7rem; border-radius: 6px; padding: 0 3px; white-space: nowrap; max-width: 100%; overflow: hidden; }
 .tm-rb:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
 .tm-cap { position: absolute; left: 4px; right: 4px; margin: 0; background: var(--card); border: 2px solid var(--fg); border-radius: 6px; padding: 4px 8px;
   font-size: .76rem; line-height: 1.25; box-shadow: 0 3px 0 rgba(17, 17, 17, .15); pointer-events: none; }
@@ -563,7 +569,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .ka.off .si { opacity: .5; }
 .ka.none { border-color: #c99700; border-style: dashed; color: #6a4a00; background: #fbf3dc; } .ka.none > i { background: #b8860b; }   /* no owned tower for it yet: not a dead end */
 .ka em { font-style: normal; font-size: .7rem; opacity: .85; }
-@media (max-width: 340px) { .kar { gap: 4px; } .ka { padding: 2px 6px 2px 2px; gap: 2px; font-size: .74rem; min-height: 30px; } .ka > i { width: 16px; height: 16px; font-size: .66rem; } .ka .si svg { width: 13px; height: 13px; } }   /* 3 chips a row: 2 rows at 320 */
+@media (max-width: 340px) { .kar { gap: 4px; } .ka { padding: 2px 6px 2px 2px; gap: 2px; font-size: .74rem; min-height: 30px; } .ka > i { width: 16px; height: 16px; font-size: .7rem; } .ka .si svg { width: 13px; height: 13px; } }   /* 3 chips a row: 2 rows at 320 */
 /* v1.140.0 Challenge mode (design bug-path-2/challenge): stage flags, the loadout card, the sheet, the hint, the win flag */
 .chf { width: 12px; height: 12px; display: block; }
 .home .stg { position: relative; }
@@ -622,7 +628,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .chbig.silver { border-color: #6f7680; background: #e3e6ea; color: #4d545c; }
 .chbig.gold { border-color: #9a7208; background: #f6e3a6; color: #7a5806; }
 .chbig.new { animation: ws-pop .3s ease-out .5s both; }
-.chbig .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .62rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; }
+.chbig .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .7rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; }
 .chnew { margin: 6px 0 0; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .chbig.new { animation: none; } }
 /* v1.143.0 tower bans (design bug-path-2/bans): a banned tile (stripes, dashed edge, grey icon, struck name, a lock) and the reason box */
@@ -630,7 +636,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .kitb.ban .tic { filter: grayscale(1); opacity: .45; }
 .kitb.ban .kn { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .kitb.ban .bnl { position: absolute; top: 4px; right: 5px; width: 15px; height: 15px; color: #55554f; }
-.bnt { font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #55554f; }
+.bnt { font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #55554f; }
 .bnn { margin: 4px 0 5px; padding: 6px 9px; border: 1.5px solid #8a8a84; border-radius: 10px; background: #f4f3ee; text-align: left; }
 .maps .bnn p { margin: 0; max-width: none; font-family: var(--font); font-style: normal; color: var(--fg); }
 .maps .bnh { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-weight: 700; font-size: .85rem; line-height: 1.2; }
@@ -652,3 +658,31 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .pnr { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .82rem; line-height: 1.25; }
 .pnew .pnx { margin: 0; font-size: .74rem; color: #55554f; }
 .lcard .ptl { margin: 6px 0; font-weight: 700; font-size: .9rem; }
+
+/* Bug Path review bug 10: the app's "New version ready" bar (js/app.js) waits until the wave ends */
+body.bp-wave .update-banner { display: none; }
+/* between waves it sits just above the docked Start bar, not over it */
+body:not(.on-home) .update-banner { bottom: calc(68px + env(safe-area-inset-bottom)); }
+/* Bug Path review fix 4: the loss card (ui/screens.js lossBox) */
+.maps.lossb { max-width: 300px; }
+.lsb { display: grid; grid-template-columns: 44px 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; background: #fff; border: 1.5px solid var(--fg); border-radius: 10px; }
+.lsb .lsbug { grid-row: span 2; width: 40px; height: 40px; }
+.lsb p { margin: 0; max-width: none; font-family: var(--font); font-style: normal; font-size: .9rem; color: var(--fg); line-height: 1.3; }
+.lsb .lst { color: #3a3a36; }
+.lsb .lsk { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 6px; }
+/* Bug Path review fix 13: Fill gaps under the threat chips */
+.kafill { width: 100%; margin-top: 6px; min-height: 44px; flex-direction: column; gap: 0; line-height: 1.15; font-weight: 700; }
+.kafill small { font-weight: 400; font-size: .74rem; color: var(--muted); }
+/* Bug Path review fix 7: low lives show by more than colour: a red frame and a "!" */
+.score.low { box-shadow: inset 0 0 0 2px var(--spot); }
+.score.low small::after { content: ' !'; }
+/* Bug Path review fix 1: the new-bugs card before a wave, on short screens (ui/screens.js bugNew; .pnew's look) */
+.bnew .bnm { margin: 0; font-size: .84rem; line-height: 1.3; }
+#live { margin: 0; top: 0; }   /* (its p margin made the page 17 px taller than the board and the docked bar) */
+/* the world rules on each Home world card (ui/home.js rules) and the pick rule on the loadout */
+.home .wrules { margin: 6px 0 0; background: rgba(255, 255, 255, .88); border: 1px solid rgba(0, 0, 0, .25); border-radius: 8px; padding: 0 8px; }
+.home .wrules summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: .86rem; cursor: pointer; }
+.home .wrules ul { margin: 0 0 8px; padding-left: 18px; font-size: .84rem; line-height: 1.35; color: #2b2b29; }
+.home .wrules li { margin: 0 0 3px; }
+.kitr { margin: 0 0 6px; font-size: .84rem; line-height: 1.35; color: #3a3a36; text-align: left; }
+.next.sr-only { width: 1px; min-height: 0; max-height: none; top: 0; left: 0; }   /* review fix 1: off the board, still read */

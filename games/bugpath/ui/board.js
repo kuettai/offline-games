@@ -18,8 +18,11 @@
   function fit() {
     UI.compact = window.matchMedia('(max-height: 760px)').matches;
     var vw = document.documentElement.clientWidth - 16, top = wrap.getBoundingClientRect().top + window.scrollY;
-    // v1.120.0: the menus sit on the board, so below it only Start and the next-wave tip (4 lines at most)
-    var below = UI.compact ? $('ctl').offsetHeight + 10 : $('ctl').offsetHeight + 8 + 8 + 80 + 16;
+    // v1.120.0: the menus sit on the board, so below it only Start and the next-wave tip (4 lines at most).
+    // Bug Path review fixes 1, 5: the Start bar is docked at every height, and .bp keeps its height free under the board, so
+    // on a very short screen (bug 11: 460 px) the last rows scroll clear of it. A short screen shows the tips as a card on the board.
+    var ch = $('ctl').offsetHeight; $('bp').style.paddingBottom = ch + 'px';
+    var below = UI.compact ? ch + 4 : ch + 8 + 80 + 16;
     var t = Math.floor(Math.min(vw / NC() - 0.6, (window.innerHeight - top - below - 4) / NR(), 60));
     UI.tile = Math.max(NC() > 7 ? 33 : 40, t);
     UI.dpr = Math.min(2, window.devicePixelRatio || 1);   // 3x costs 2.25x the pixels for no visible gain
@@ -28,7 +31,7 @@
     cv.style.width = (w + 4) + 'px'; cv.style.height = (h + 4) + 'px';   // border-box: 2 px frame each side
     wrap.style.width = (w + 4) + 'px'; wrap.style.height = (h + 4) + 'px';
     UI.ctx.setTransform(UI.dpr, 0, 0, UI.dpr, 0, 0);
-    ['ctl', 'next'].forEach(function (id) { if (!UI.compact) $(id).style.width = (w + 4) + 'px'; else $(id).style.width = ''; });
+    $('next').style.width = UI.compact ? '' : (w + 4) + 'px';   // (short screens: the line is sr-only, 1 px)
     draw();
   }
   function readColors() {
@@ -870,17 +873,20 @@
   }
   function star5(x, y, r) { UI.ctx.fillStyle = '#e0a800'; UI.ctx.strokeStyle = '#5a3d00'; UI.ctx.lineWidth = 1.3; UI.ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; UI.ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.stroke(); }
   function crown(x, y, w) { UI.ctx.fillStyle = '#c0261f'; UI.ctx.strokeStyle = '#4a0a0a'; UI.ctx.lineWidth = 1.4; UI.ctx.beginPath(); UI.ctx.moveTo(x - w / 2, y + w * 0.35); UI.ctx.lineTo(x - w / 2, y - w * 0.2); UI.ctx.lineTo(x - w / 4, y + w * 0.05); UI.ctx.lineTo(x, y - w * 0.35); UI.ctx.lineTo(x + w / 4, y + w * 0.05); UI.ctx.lineTo(x + w / 2, y - w * 0.2); UI.ctx.lineTo(x + w / 2, y + w * 0.35); UI.ctx.closePath(); UI.ctx.fill(); UI.ctx.stroke(); }
-  // v1.104.0 status dots under a bug: Oiled (black drop), Wet (blue drop), Inked (navy blot); 2 at most.
-  var DOTS = [['oilT', '#16161a'], ['wetT', '#2463b0'], ['inkT', '#1b2a6b']];
+  // v1.104.0 status dots under a bug: Oiled, Wet (blue drop), Inked (navy blot); 2 at most.
+  // Bug Path review fix 14: each its own shape, not only its colour: Oiled is a black diamond (it was a drop like Wet), and the dots are 4 px at least.
+  var DOTS = [['oilT', '#16161a', 'diamond'], ['wetT', '#2463b0', 'drop'], ['inkT', '#1b2a6b', 'blot']];
+  UI.DOT_SHAPE = { oilT: 'diamond', wetT: 'drop', inkT: 'blot' };
   function statusDots(b, x, y) {
     var on = DOTS.filter(function (d) { return b[d[0]] > 0; }).slice(0, 2); if (!on.length) return;
     UI.dotsDrawn = (UI.dotsDrawn || 0) + on.length;
-    var r = Math.max(3, UI.tile * 0.09);
+    var r = Math.max(4, UI.tile * 0.1);
     on.forEach(function (d, i) {
       var cx = x + (i - (on.length - 1) / 2) * r * 2.4;
       UI.ctx.fillStyle = '#fff'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(cx, y, r, 0, TAU); UI.ctx.fill(); UI.ctx.stroke();
       UI.ctx.fillStyle = d[1]; UI.ctx.beginPath();
-      if (d[0] === 'inkT') UI.ctx.arc(cx, y, r * 0.55, 0, TAU);
+      if (d[2] === 'blot') UI.ctx.arc(cx, y, r * 0.55, 0, TAU);
+      else if (d[2] === 'diamond') { UI.ctx.moveTo(cx, y - r * 0.7); UI.ctx.lineTo(cx + r * 0.6, y); UI.ctx.lineTo(cx, y + r * 0.7); UI.ctx.lineTo(cx - r * 0.6, y); UI.ctx.closePath(); }
       else { UI.ctx.moveTo(cx, y - r * 0.75); UI.ctx.quadraticCurveTo(cx + r * 0.65, y + r * 0.1, cx, y + r * 0.65); UI.ctx.quadraticCurveTo(cx - r * 0.65, y + r * 0.1, cx, y - r * 0.75); }
       UI.ctx.fill();
     });

@@ -2,6 +2,18 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Review fixes, part 2 (v1.152.0)
+
+From the persona review (`offline-apps-design/reviews/bug-path/README.md`); build notes in `offline-apps-design/bug-path-2/review-ui/PR.md`.
+- **Bottom bar (fix 5, bug 11):** `#pause` moved from the header into `.ctl` with Start and speed; `.ctl` is docked to the bottom at every height. `fit()` sets `.bp`'s bottom padding to the bar's height, so on a very short screen (320 x 460) the board's last row scrolls clear of the bar.
+- **3x (fix 3):** the speed button (and key 2) cycles 1x, 2x, 3x; its text is the speed; the setting keeps 1, 2 or 3.
+- **New-bug tips on short screens (fix 1):** at 760 px tall or less there is no room for the tip line, so before a wave with something new (`UI.nextTips`: new bugs, the boss, Elites, combos, hidden bugs) a "Wave N: new" card sits on the board (`#bnew`, `.pnew`'s look), once a wave; a board tap or Start closes it. `#next` stays in the page as `sr-only` (it was `hidden`, so screen readers lost it too).
+- **Loss card (fix 4):** `s.bites` counts lives bitten by bug kind (saved as `bi`). `BP.lossTip(save, s)`: the top biter, its first `KIT_AID` threat, the owned, unbanned towers that answer it (`had` in the kit, `more` not; never the Mirror or a tower the world cannot hold) and a base. The loss panel shows "Most bites: Moths, 9 lives" and "Try ...".
+- **Fill gaps (fix 13, bug 9):** `BP.fillGaps(save, map, pick, mk)` swaps in towers until no red kit-aid chip a pick could fix is left (fewest red, then most chips answered, add before swap). A button under the chips.
+- **Accessibility (fix 7):** the board canvas is `role="application"`; arrows say the square ("Column 4, row 6: empty. Enter builds here."); lives lost are said at most every 1.5 s; How to play, the challenge sheet, Leave and Restart keep Tab inside them; low lives get a red frame and a "!".
+- **Signals (fix 14):** unlit stars are outlines (\u2606); Oiled dots are diamonds, Wet drops, Inked blots, 4 px at least; no text under .7rem.
+- **Ban reasons (bug 3):** each `why` in `BANS` is about its Try tower (Try towers unchanged, so no sim moves). **Restart stage (bug 7)** pays like leaving: best, Stats, Crumbs. **Update bar (bug 10):** hidden while a wave runs (`body.bp-wave`), then above the docked bar.
+
 ## How to play and the icon key (v1.151.0)
 
 The user's ask: drop the tower lines from How to play (the Library has them) and say what each icon means. How to play (the ? sheet, `index.html`) keeps the core rules short: goal, build, upgrade and the A/B pick, waves (packs, hidden bugs), lives and stars, Crumbs and the tree, then one line and a button `#help-lib` to the Library (it closes the sheet first). The per-world bug, place, aura and combo paragraphs left too: the Library's Bugs, Places, Bases and Combos tabs have them; the Q key moved to the Keys line. Each tower's old line is now `DATA.ABOUT` in `data/towers.js`, the "What it does" box on its Library card (the Factory's joins its squad box). The icon key: each icon in `ui/icons.js` `I` has a `key` (2-4 words); `keyHTML()` draws the list for How to play (`#help-icons`, filled by `ui/home.js`) and the Library's sixth tab, Icons. `tests/logic-bugpath.test.js` fails if an icon the texts use (`data/words.js` and its upLine/towerLine) has no key. Shots: `offline-apps-design/bug-path-2/howto-icons/`.

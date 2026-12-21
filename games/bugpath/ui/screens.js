@@ -382,7 +382,7 @@
     pnEl.innerHTML = '<h3 id="pnew-h">New on this stage</h3>' + nw.map(function (p) {
       return '<p class="pnr" data-k="' + p.id + '"><canvas width="60" height="60" data-place="' + p.id + '" aria-hidden="true"></canvas><span><b>' + esc(p.name) + '</b>' + esc(p.tip()) + '</span></p>'; }).join('') +
       '<p class="pnx">It goes at your first tap or wave.</p>';
-    pnEl.hidden = false;
+    pnEl.hidden = false; UI.bugNewClose();   // review fix 1: this card goes first (the wave's tips stay in the list and for screen readers)
     pnEl.querySelectorAll('canvas[data-place]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'place', c.dataset.place); });
     // top or bottom of the board: the first that misses the next-wave list (and the toast at the top)
     var nl = $('nwl'), wr = $('wrap').getBoundingClientRect(), bh = UI.tile * UI.s.rows, h = pnEl.offsetHeight;
@@ -471,8 +471,30 @@
     // v1.139.0 packs: '8 Hoppers and 6 Beetles come together, in one pack.'
     var pks = BP.packList(UI.s.map, w).map(function (p) { return p.map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); }).join(' and ') + ' come together, in one pack.'; });
     if (boss && BP.BUGS[boss].dig && UI.s.map === MOLE_HILL) tips.push(DIG_TIP);   // v1.139.0 Mole Hill stays a Stamp stage (the user's ok)
+    UI.nextTips = { w: w, ks: ks.filter(function (k) { return TIPS[k]; }).concat(boss && ks.indexOf(boss) < 0 && TIPS[boss] ? [boss] : []), more: tips.filter(function (t) { return ks.concat([boss]).every(function (k) { return TIPS[k] !== t; }); }).concat(hd.length ? [hd.join(', ') + ': a Lamp shows them.'] : []) };
     return '<b>Wave ' + w + ':</b> ' + parts.join(', ') + '.' + (pks.length ? ' ' + pks.join(' ') : '') + (hd.length ? ' ' + hd.join(', ') + ': a Lamp shows them.' : '') + (tips.length ? ' ' + tips.join(' ') : '') + (ht ? ' ' + ht : '');
   }
+  // Bug Path review fix 1: a short screen (760 px tall or less) has no room for the tip line under the board, so before a
+  // wave with something new (a new bug, a boss, Elites, a combo, hidden bugs) its tips come as a card on the board, once a
+  // wave. A tap on the board (taps go through it, as on the first-time card) or Start closes it. The tip line stays for screen readers (sr-only, not hidden).
+  var bnEl = null;
+  function bugNew() {
+    var N = UI.nextTips; if (!UI.compact || !N || !(N.ks.length || N.more.length) || UI.mode !== 'play' || UI.s.running || UI.s.over) return;
+    var id = UI.s.map + ':' + N.w + ':' + (UI.s.ch || 0); if (UI.bugNewFor === id) return;
+    if ($('pnew') && !$('pnew').hidden) return;   // the stage's own first-time card goes first
+    UI.bugNewFor = id;
+    if (!bnEl) { bnEl = document.createElement('div'); bnEl.id = 'bnew'; bnEl.className = 'pnew bnew'; bnEl.setAttribute('role', 'note'); bnEl.setAttribute('aria-labelledby', 'bnew-h'); $('wrap').appendChild(bnEl); }
+    bnEl.innerHTML = '<h3 id="bnew-h">Wave ' + N.w + ': new</h3>' + N.ks.map(function (k) {
+      return '<p class="pnr" data-k="' + k + '"><canvas width="60" height="60" data-k="' + k + '" aria-hidden="true"></canvas><span>' + esc(TIPS[k]) + '</span></p>'; }).join('') +
+      N.more.map(function (t) { return '<p class="bnm">' + esc(t) + '</p>'; }).join('') + '<p class="pnx">It goes at your first tap or wave.</p>';
+    bnEl.hidden = false;
+    bnEl.querySelectorAll('canvas[data-k]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'bug', c.dataset.k); });
+    var nl = $('nwl'), wr = $('wrap').getBoundingClientRect(), bh = UI.tile * UI.s.rows, h = bnEl.offsetHeight;
+    var L = nl && !nl.hidden ? nl.getBoundingClientRect() : null, ys = [6, bh - h - 6];
+    var y = ys.filter(function (v) { return !L || v + wr.top + h <= L.top - 2 || v + wr.top >= L.bottom + 2; })[0];
+    bnEl.style.top = Math.max(2, y != null ? y : 6) + 'px';
+  }
+  UI.bugNewClose = function () { if (bnEl) bnEl.hidden = true; };
 
   var MOLE_HILL = 10, DIG_TIP = UI.DIG_TIP = 'Dig boss: Stamp hits it when it pops up.';
   // v1.104.0 the hit table in the next-wave tip: for the first 2 traits the wave has (shells, flyers, hidden, big),
@@ -509,10 +531,17 @@
     startBtn.disabled = !can;
     startL.textContent = UI.s && UI.s.over ? (UI.s.ch ? (UI.s.won ? 'Challenge held' : 'Challenge lost') : UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' of ' + UI.s.waves :   // v1.151.0 (it said 'coming' while the wave was on)
       (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
-    speedBtn.setAttribute('aria-pressed', UI.speed === 2 ? 'true' : 'false');
+    // Bug Path review fix 3: one button cycles 1x, 2x, 3x (pressed: faster than 1x)
+    speedBtn.textContent = UI.speed + 'x';
+    speedBtn.setAttribute('aria-pressed', UI.speed > 1 ? 'true' : 'false');
+    speedBtn.setAttribute('aria-label', 'Speed ' + UI.speed + 'x. Tap for ' + (UI.speed % 3 + 1) + 'x');
     nextEl.innerHTML = nextNote();
     nextList();
-    nextEl.hidden = UI.compact;
+    nextEl.classList.toggle('sr-only', UI.compact);   // review fix 1 (it was hidden on short screens, for screen readers too)
+    nextEl.hidden = false;
+    if (UI.compact && UI.mode === 'play' && UI.s && !UI.s.running) bugNew(); else if (!UI.compact || UI.mode !== 'play') UI.bugNewClose();
+    // Bug Path review bug 10: the app's "New version ready" bar waits for the wave to end (bugpath.css body.bp-wave)
+    document.body.classList.toggle('bp-wave', !!(UI.s && UI.s.running && !UI.s.over && UI.mode !== 'pick'));
     UI.shownGold = UI.s ? UI.s.gold : -1;
     menu();
     if (UI.chRefresh) UI.chRefresh();   // v1.140.0 Challenge: the Hint button, the ghost, the HUD flag
@@ -535,8 +564,8 @@
 
   // ---- the world select (bug-path-2/bp2-world mock): a card a world, its stages as chips with stars,
   // locked worlds 'Coming soon', and the Tower tree button with your Crumbs.
-  var STAR = '\u2605';
-  function starRow(n) { return '<span class="stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + STAR + '</i>'; }).join('') + '</span>'; }
+  var STAR = '\u2605', STAR0 = '\u2606';   // Bug Path review fix 14: a lit star is filled, an unlit one an outline
+  function starRow(n) { return '<span class="stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + (i < n ? STAR : STAR0) + '</i>'; }).join('') + '</span>'; }
   function stageNote(m) {
     var b = UI.save.best[m], w = BP.worldOf(m), i = w.stages.indexOf(m), n = BP.starsOf(b), W = BP.MAPS[m].waves.length;
     if (!BP.unlocked(UI.save, m)) return 'Win ' + BP.MAPS[w.stages[i - 1]].name + ' to open';
@@ -646,7 +675,17 @@
         var say = r.name + ': ' + (r.st === 'off' ? 'none on this stage' : r.n + ' on this stage, ' + (r.st === 'none' ? 'no tower for it yet' : r.who.length ? 'answered by ' + r.who.map(kaName).join(', ') : 'nothing in your picks answers them'));
         return '<span class="ka ' + r.st + '" role="listitem" data-k="' + r.k + '" aria-label="' + esc(say) + '"><i aria-hidden="true">' + (r.st === 'ok' ? '\u2713' : r.st === 'no' ? '!' : r.st === 'none' ? '?' : '\u2013') + '</i>' +
           '<span aria-hidden="true">' + ic('{' + KA_IC[r.k] + '}') + '</span><b aria-hidden="true">' + r.name + '</b>' + (r.n ? '<small aria-hidden="true">' + r.n + '</small>' : '') + (r.st === 'none' ? '<em aria-hidden="true">no tower yet</em>' : '') + '</span>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' + (bad.length && UI.kitFor && fillNow() ? '<button class="btn kafill" id="kafill" type="button">Fill gaps<small>swap in a tower for ' + esc(bad.join(', ')) + '</small></button>' : '') + '</div>';
+  }
+  // Bug Path review fix 13: Fill gaps (BP.fillGaps) on the loadout's picks
+  function fillNow() { var req = BP.required(BP.worldOf(UI.kitFor).id, BP.owned(UI.save)); return BP.fillGaps(UI.save, UI.kitFor, UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }), UI.mkPick || 0); }
+  function fillGaps() {
+    var f = fillNow(); if (!f) return;
+    var req = BP.required(BP.worldOf(UI.kitFor).id, BP.owned(UI.save)), nm = function (ks) { return ks.map(function (k) { return BP.TOWERS[k].name; }).join(', '); };
+    UI.kitPick = UI.kitPick.filter(function (k) { return req.indexOf(k) >= 0; }).concat(f.pick);
+    var m = (f.dropped.length ? 'Swapped ' + nm(f.dropped) + ' for ' + nm(f.added) : 'Added ' + nm(f.added)) + '.';
+    kitView(); toast(m); tell(m + ' ' + ($('kafill') ? 'Some threats still have no answer.' : 'Every threat has an answer.'));
+    var b = mapsEl.querySelector('.kitb[data-k="' + f.added[0] + '"]'); if (b) b.focus({ preventScroll: true });
   }
   // v1.143.0 tower bans (design bug-path-2/bans): the reason line ("Pin. Try a Slingshot: it hits flyers") and a lock.
   var BAN_LOCK = '<svg class="bnl" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
@@ -667,10 +706,14 @@
     var banBox = bans.length ? '<div class="bnn" role="note"><p class="bnh">' + BAN_LOCK + 'Banned on this stage <small>' + bans.length + (bans.length === 1 ? ' tower' : ' towers') + '</small></p>' +
       bans.map(function (b) { return '<p class="bnr" data-k="' + b.k + '"><b>' + BP.TOWERS[b.k].name + '.</b>' + (b.t ? ' ' + banTry(b) : '') + '</p>'; }).join('') + '</div>' : '';
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
-    mapsEl.innerHTML = (UI.chCard ? UI.chCard(UI.kitFor) : '') + kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
+    // the pick rule (How to play said it until v1.151.0): when the loadout comes, what always comes, that the pick is kept
+    var rule = '<p class="kitr">You own ' + own.length + ' towers, so you take ' + BP.KIT + ' into each stage.' + (req.length ? ' ' + BP.worldOf(UI.kitFor).name + '\u2019s own ' + (req.length === 1 ? 'tower' : 'towers') + ' always ' + (req.length === 1 ? 'comes' : 'come') + '.' : '') +
+      ' Your pick is kept for the next stage.' + (bans.length ? ' A banned tower sits out; its Try tower takes its slot.' : '') + '</p>';
+    mapsEl.innerHTML = (UI.chCard ? UI.chCard(UI.kitFor) : '') + rule + kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
       banBox + '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
     drawIcs(mapsEl); if (UI.chWire) UI.chWire();   // v1.140.0 the Challenge card's button
+    if ($('kafill')) $('kafill').onclick = fillGaps;
     pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.' +
       (bans.length ? ' Banned here: ' + bans.map(function (b) { return BP.TOWERS[b.k].name; }).join(', ') + '.' : '');
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;
@@ -712,7 +755,7 @@
     var old = n - st.n, tot = cr + st.crumbs;
     mapsEl.className = 'maps winb';
     mapsEl.innerHTML = '<div class="wstars" aria-hidden="true">' + [0, 1, 2].map(function (i) {
-      return '<span class="ws' + (i < n ? ' on' : '') + (i >= old && i < n ? ' new' : '') + '" style="--d:' + (i - old) + '">' + STAR + (i >= old && i < n ? '<i class="newt">NEW</i>' : '') + '</span>';
+      return '<span class="ws' + (i < n ? ' on' : '') + (i >= old && i < n ? ' new' : '') + '" style="--d:' + (i - old) + '">' + (i < n ? STAR : STAR0) + (i >= old && i < n ? '<i class="newt">NEW</i>' : '') + '</span>';
     }).join('') + '</div><div class="crbox" role="group" aria-label="Crumbs">' +
       '<p><span>Win \u00b7 ' + UI.s.waves + ' waves held</span><b>+' + cr + '</b></p>' +
       (st.n ? '<p class="sl"><span>+' + st.n + ' new ' + (st.n === 1 ? 'star' : 'stars') + '</span><b>+' + st.crumbs + '</b></p>' : '') +
@@ -751,6 +794,29 @@
       if (arrive.length || shown < target) requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
+  }
+  // Bug Path review fix 4: the loss card, from the run's bite log (BP.lossTip): the bug that bit most, and the towers
+  // you own that answer it: "Most bites: Moths, 9 lives. Try Slingshot, Lamp." A tower in this run's kit: build more.
+  function names(ks) { var n = ks.map(function (k) { return BP.TOWERS[k].name; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' or ' + n[n.length - 1]; }
+  function lossSay(L) {
+    var bug = plural(BP.BUGS[L.k].name, 2), had = L.had.slice(0, 2), more = L.more.slice(0, 3);
+    if (!L.threat) return 'Build more towers by the road early, and upgrade them.';
+    var tr = more.length ? 'Try ' + names(more) + (L.base ? ', or a ' + BP.BASES[L.base].name + ' base' : '') + '.' : L.base && !had.length ? 'Try a ' + BP.BASES[L.base].name + ' base.' : '';
+    if (had.length) return (more.length ? tr + ' ' : '') + 'Your ' + names(had) + ' ' + (had.length > 1 ? 'answer' : 'answers') + ' ' + L.name.toLowerCase() + ': build more, nearer the store, or upgrade.';
+    return tr || 'Nothing you own answers ' + bug + ' yet.';
+  }
+  UI.lossSay = lossSay;
+  function lossBox() {
+    var L = BP.lossTip(UI.save, UI.s); if (!L) return;
+    var kinds = (L.had.length ? L.more.slice(0, 3).concat(L.had.slice(0, 2)) : L.more.slice(0, 3));
+    var tip = lossSay(L), bite = plural(BP.BUGS[L.k].name, 2) + ', ' + L.n + (L.n === 1 ? ' life' : ' lives');
+    mapsEl.className = 'maps lossb';
+    mapsEl.innerHTML = '<div class="lsb" role="group" aria-label="Why you lost"><canvas class="lsbug" width="80" height="80" data-k="' + L.k + '" aria-hidden="true"></canvas>' +
+      '<p class="lsh"><b>Most bites:</b> ' + esc(bite) + '</p><p class="lst">' + esc(tip) + '</p>' +
+      (kinds.length ? '<div class="lsk" aria-hidden="true">' + kinds.map(function (k) { return towerIc(k, 26); }).join('') + '</div>' : '') + '</div>';
+    drawIcs(mapsEl);
+    var bc = mapsEl.querySelector('canvas.lsbug'); if (bc && window.BugPathLib && BugPathLib.icon) BugPathLib.icon(bc, 'bug', L.k);
+    mapsEl.dataset.say = 'Most bites: ' + bite + '. ' + tip;
   }
   var CRUMB_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4-2.5 4.5 2L10 9l-5 1.5L1.5 8z" fill="#b8863b" stroke="#3d2a10" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 
@@ -806,6 +872,7 @@
       pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + (wm ? ' ' + wm + (wm === 1 ? ' mark' : ' marks') + ' on: Crumbs x' + UI.num(1 + BP.MARK_CR * wm) + '.' : '') + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '') + (UI.s.map === BP.worldOf(UI.s.map).stages[4] && wm === 0 ? ' Swarm marks are open in ' + BP.worldOf(UI.s.map).name + ': pick them before a stage.' : '')
         : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves on ' + BP.MAPS[UI.s.map].name + '.' + cr;
       if (UI.s.won) winBox(n, opts.crumbs || 0, opts.star || { n: 0, crumbs: 0 });
+      else lossBox();
       againBtn.textContent = 'Home';
       goBtn.hidden = false;
       goBtn.textContent = UI.s.won ? (nx ? 'Next: ' + BP.MAPS[nx].name : 'Play again') : 'Try again';
