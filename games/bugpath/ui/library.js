@@ -118,7 +118,7 @@
     if (T.kind === 'flame') { good.push(reason(function (B) { return B.shell || B.curl; }, 'fire gets past shells')); good.push(reason(function (B) { return nb(B) && !B.fly; }, 'x2 on oil')); }
     if (T.kind === 'bolt') { good.push(reason(function (B) { return B.boss; }, 'one big bolt')); good.push(reason(function (B) { return nb(B) && !B.noWet; }, 'x2 and jumps when wet')); }
     if (T.kind === 'soak') good.push(reason(function (B) { return B.landWet; }, 'a wet one lands'));
-    if (T.kind === 'snipe') { good.push(reason(function (B) { return B.boss && !B.fly; }, 'a hit from anywhere')); good.push(reason(function (B) { return B.shell && !B.boss; }, 'shells do not stop it')); }
+    if (T.kind === 'snipe') { good.push(reason(function (B) { return B.boss; }, 'a hit from anywhere, flyers too')); good.push(reason(function (B) { return B.shell && !B.boss; }, 'shells do not stop it')); }
     if (T.kind === 'sling') good.push(reason(function (B) { return nb(B) && B.fly; }, 'flyers first, and flyers near'));
     if (T.kind === 'blow') good.push(reason(function (B) { return nb(B) && B.fly; }, 'blows them back'));
     if (T.kind === 'trap') good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'snaps for ' + num(T.dmg)));
@@ -134,7 +134,7 @@
     if (T.kind === 'point') bad.push(reason(function (B) { return B.shell; }, 'shells block it'));
     if (!T.air) bad.push(reason(function (B) { return nb(B) && B.fly; }, 'cannot hit flyers'));
     if (T.kind === 'bolt' || T.kind === 'soak') bad.push(reason(function (B) { return B.noWet; }, 'never wet'));
-    if (T.kind === 'snipe') bad.push(reason(function (B, x) { return nb(B) && !B.fly && (x === 'ant' || x === 'mite' || B.split); }, 'one bug every 5 s'));
+    if (T.kind === 'snipe') bad.push(reason(function (B, x) { return nb(B) && (x === 'ant' || x === 'mite' || x === 'moth' || B.split); }, 'one bug every ' + num(T.rate) + ' s'));   // v1.145.1 flyers too, its own rate
     if (T.kind === 'sling') bad.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 4; }, 'ground bugs take 1'));
     if (T.kind === 'blow') bad.push(reason(function (B) { return nb(B) && !B.fly; }, 'ground bugs: no push'));
     if (T.kind === 'flame') bad.push(reason(function (B) { return nb(B) && B.hide; }, 'cannot see hidden'));
@@ -160,7 +160,7 @@
     if (B.fly) { add('rod'); add('sling'); add('lamp'); add('pin'); add('fan'); side(function (u) { return u.lure || u.airX; }); }
     if (B.hide) { add('lamp'); }
     if (B.heal) { add('pepper'); add('stamp'); }
-    if (B.boss && !B.fly) add('sniper');
+    if (B.boss) add('sniper');   // v1.145.1 flyers too
     if (B.boss) { add('stamp'); side(function (u) { return u.bossX; }); add('ink'); }
     if (B.dig) { add('ink'); add('lamp'); }
     if (B.web) { add('lamp'); add('ink'); }
@@ -534,11 +534,11 @@
     } };
     return { still: 0.5, f: function () {} };
   }
-  // The hit table row of a tower as chips: only what is not a plain hit (and any note).
+  // The hit table row of a tower as chips: only what is not a plain hit (and any note). v1.145.1: a 0 reads "can't hit".
   function vsChips(k) {
     var row = BP.HITS && BP.HITS[k]; if (!row) return '';
     var ch = (BP.TRAITS || []).filter(function (t) { return row[t] !== 1 || row.notes[t]; }).map(function (t) {
-      var v = row[t], m = v === 0 ? '\u2013' : v === 0.5 ? 'x\u00bd' : 'x' + v, cls = v === 0 ? 'no' : v > 1 ? 'up' : v < 1 ? 'dn' : '';
+      var v = row[t], m = v === 0 ? 'can\u2019t hit' : v === 0.5 ? 'x\u00bd' : 'x' + v, cls = v === 0 ? 'no' : v > 1 ? 'up' : v < 1 ? 'dn' : '';
       return '<span class="vsc ' + cls + '"><b>' + esc(BP.TRAIT_NAME[t]) + '</b> ' + m + (row.notes[t] ? ' <small>' + esc(row.notes[t]) + '</small>' : '') + '</span>';
     });
     return ch.length ? '<p class="forkh">Hit table</p><div class="vsrow">' + ch.join('') + '</div>' : '';

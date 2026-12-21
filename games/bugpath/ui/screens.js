@@ -62,7 +62,7 @@
     if (k === 'candle') return a ? 'Flame ' + st.range + ': lit shots burn ' + st.burn + ' a second for ' + st.burnT + ' s.' : 'Flame ' + st.range + ': burning bugs walk ' + pc(st.wax) + ' slower.';
     if (k === 'honey') return a ? 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all.' : 'Pays ' + st.pay + ' a wave, ' + st.hold + ' in all; towers within ' + st.keeperR + ' pay ' + pc(st.keeper) + ' less for upgrades.';
     if (k === 'flytrap') return a ? 'Eats ' + st.eat + ' bugs at once, digests ' + st.rate + ' s.' : 'Bites bosses, Elites and Leaders for ' + st.bite + '.';
-    if (k === 'sniper') return a ? 'Hit ' + st.dmg + ' to every ground bug on its line, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The bug takes +' + pc(st.markX) + ' from every tower for ' + UI.num(st.markS + ((t.mods && t.mods.snMarkL) || 0)) + ' s.';
+    if (k === 'sniper') return a ? 'Hit ' + st.dmg + ' to every bug on its line, every ' + st.rate + ' s.' : 'Hit ' + st.dmg + '. The bug takes +' + pc(st.markX) + ' from every tower for ' + UI.num(st.markS + ((t.mods && t.mods.snMarkL) || 0)) + ' s.';
     if (k === 'sling') return a ? 'Hit ' + st.dmg + ' to every flyer within ' + st.splash + ', every ' + st.rate + ' s.' : 'Hit ' + st.dmg + ' every ' + st.rate + ' s. The flyer falls in a net for ' + UI.num(st.net + ((t.mods && t.mods.slNet) || 0)) + ' s (bosses half): it walks, so ground towers hit it.';
     if (k === 'fan') return a ? 'Blows flyers ' + st.push + ' back, every ' + st.rate + ' s.' : 'No push. Torches within ' + st.bellows + ' hit x' + st.bellowsX + ' with +' + st.bellowsR + ' range.';
     return a ? 'Resets in ' + st.rate + ' s.' : 'Hit ' + st.dmg + ', holds the bug ' + st.hold + ' s, resets in ' + st.rate + ' s.';
@@ -83,7 +83,7 @@
     sling: 'Anti-air: hits flyers first, and flyers near them. Weak on the ground.',
     sugar: 'On the road: ground bugs stop to chew it (health 20). No damage.', candle: 'No shot: Pin, Tack and Ink shots through its flame set bugs burning.',
     honey: 'Gold: 20 at each wave held, until it has paid back its cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
-    sniper: 'The whole map: one ground bug every 5 s, hit 10. No flyers. One a map, Garage and Roof only.'
+    sniper: 'The whole map: one bug every 6 s, hit 10, flyers too. One a map, Garage and Roof only.'
   };
   var menuEl = UI.menuEl, menuKey = '';
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }

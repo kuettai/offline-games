@@ -936,13 +936,21 @@ async function pickPort() {
       await pc.screenshot({ path: path.join(OUT, `lib-combo-${W}.png`) });
       await pc.click('#lib .lcard button.ti[data-k="lamp"]');
       const T = await pc.evaluate(() => ({ chips: [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), view: BugPathLib.view }));
-      check(T.view.card === 'tower' && T.view.k === 'lamp' && T.chips.includes('Big x½') && T.chips.includes('Diggers (under) –') && T.chips.some((c) => /^Wet \+ spark x2/.test(c)), `${W}: Lamp card: hit table chips + its combo (${T.chips.join(' | ')})`);
+      check(T.view.card === 'tower' && T.view.k === 'lamp' && T.chips.includes('Big x½') && T.chips.includes('Diggers (under) can’t hit') && T.chips.some((c) => /^Wet \+ spark x2/.test(c)), `${W}: Lamp card: hit table chips + its combo (${T.chips.join(' | ')})`);
       await pc.click('#lib .vsc.combo[data-k="wetSpark"]');
       check(await pc.evaluate(() => BugPathLib.view.card === 'combo'), `${W}: a combo chip on a tower card opens the combo`);
       await pc.evaluate(() => BugPathLib.open({ tower: 'stamp' }));
       const st = await pc.evaluate(() => [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
       check(st.includes('Big x1.5') && st.some((c) => /^Shells x1 inked x1.5/.test(c)), `${W}: Stamp card: Big x1.5, inked shells x1.5 (${st.join(' | ')})`);
       await pc.screenshot({ path: path.join(OUT, `lib-stamp-${W}.png`) });
+      // v1.145.1: a 0 in the hit table reads "can't hit" (was a dash); the Sniper hits flyers (no Flyers chip)
+      await pc.evaluate(() => BugPathLib.open({ tower: 'torch' }));
+      const tc = await pc.evaluate(() => [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
+      check(tc.includes('Flyers can’t hit') && !tc.some((c) => /–/.test(c)), `${W}: Torch card: Flyers can't hit (${tc.join(' | ')})`);
+      await pc.evaluate(() => BugPathLib.open({ tower: 'sniper' }));
+      const sc = await pc.evaluate(() => [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
+      check(!sc.some((c) => /^Flyers/.test(c)) && sc.some((c) => /^Hidden can’t hit/.test(c)), `${W}: Sniper card: no Flyers chip, it hits them (${sc.join(' | ')})`);
+      await pc.screenshot({ path: path.join(OUT, `lib-sniper-${W}.png`) });
       await pc.evaluate(() => BugPathLib.close());
       // the board: a Sprinkler wets, a Lamp sparks a wet bug x2: a mark and a dot
       await stage(pc, 6);

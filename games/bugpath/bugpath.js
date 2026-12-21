@@ -854,13 +854,17 @@
   // and a tower that came due this step keeps the part of the step it overran (a 0.32 s Warm Glow gap fires every
   // 0.32 s on average, not every 0.35). A tower that sat idle (cd far below 0) starts its gap fresh from the shot.
   var CD_EPS = 1e-9;
+  // v1.145.1 thrown shots: tiles a second by kind, FLY_T s at most (the Ink Pot's 2-square throw takes 0.25 s; a pebble
+  // 0.16 s at most, as it was drawn).
+  var FLY_SP = { blast: 8, point: 14, sling: 16, cloud: 10 }, FLY_T = 0.25;
+  function bugById(s, id) { for (var i = 0; i < s.bugs.length; i++) if (s.bugs[i].id === id && s.bugs[i].hp > 0) return s.bugs[i]; return null; }
   function rearm(t, rate, dt) { t.cd = rate + (t.cd > -dt ? Math.min(t.cd, 0) : 0); }
 
-  // v1.124.0 the Sniper's targets, its pick first: live ground bugs it sees anywhere, by its target mode (First = the
+  // v1.124.0 the Sniper's targets, its pick first: live bugs it sees anywhere (v1.145.1: flyers too), by its target mode (First = the
   // same order as other towers). The UI draws its aim line at [0] between shots.
   function snipeList(s, t, st) {
     st = st || runStats(s, t);
-    var L = s.bugs.filter(function (b) { return b.hp > 0 && b.d >= 0 && !(b.under > 0) && !flies(b) && (!b.tun || (s.mods && s.mods.snUnder)) && seen(s, b, st.see); });
+    var L = s.bugs.filter(function (b) { return b.hp > 0 && b.d >= 0 && !(b.under > 0) && (!b.tun || (s.mods && s.mods.snUnder)) && seen(s, b, st.see); });
     if (s.routes) L.sort(function (a, b) { return (s.paths[a.path].len - a.d) - (s.paths[b.path].len - b.d); }); else L.sort(function (a, b) { return b.d - a.d; });
     if (t.aim === 's') L.sort(function (a, b) { return b.hp - a.hp; }); else if (t.aim === 'l') L.sort(function (a, b) { return (b.tier || 0) - (a.tier || 0); });
     return L;
@@ -1102,7 +1106,20 @@
       });
       s.lampsNow = L0;
     }
-    s.towers.forEach(function (t) {
+    // v1.145.1 shots in flight land first (they follow their bug; a dead bug's blot or cloud lands where it was)
+    if (s.shots && s.shots.length) {
+      var due = [];
+      s.shots = s.shots.filter(function (sh) {
+        var lb = bugById(s, sh.b); if (lb) { sh.p = lb.pos.slice(); sh.path = lb.path; sh.d = lb.d; }
+        sh.t -= dt; if (sh.t <= CD_EPS) { due.push(sh); return false; } return true;
+      });
+      due.forEach(function (sh) { var tw = null; for (var ti = 0; ti < s.towers.length; ti++) if (s.towers[ti].id === sh.tw) tw = s.towers[ti]; if (!tw) return; var f0 = s.fx.length; act(tw, sh); for (var fi = f0; fi < s.fx.length; fi++) s.fx[fi].land = 1; });
+      s.curT = null;
+    }
+    s.towers.forEach(function (t) { act(t, null); });
+    // One tower's turn (sh null), or the landing of its shot sh (v1.145.1): the same hit code, on sh's bug.
+    function act(t, sh) {
+      if (sh) return land(t, sh);
       if (t.fire > 0) t.fire -= dt;
       if (t.webT > 0 && !(t.k === 'trap' && s.mods && s.mods.trapWeb)) { t.webT -= dt; return; }   // webbed: it stops
       if (t.webT > 0) t.webT -= dt;
@@ -1111,9 +1128,11 @@
       if (t.k === 'mirror' || t.k === 'sugar' || t.k === 'candle' || t.k === 'honey') return;   // a Mirror only bounces Lamp sparks (v1.128.0: a cube, a candle, a pot: no shot)
       t.cd -= dt;
       if (t.k === 'flytrap' && t.ate && s.mods && s.mods.ftSpit) { if (t.cd > CD_EPS) spit(s, t, dt); else t.ate = 0; }   // v1.144.0 Spit while it digests
-      if (t.cd > CD_EPS) return;               // a hair over 0 is float noise, not time left
+      if (t.flying) return;                    // v1.145.1 its shot is on the way: it rearms when the shot lands
+      var thrown = !s.instant && FLY_SP[TOWERS[t.k].kind];
+      if (t.cd > (thrown ? FLY_T : 0) + CD_EPS) return;               // a hair over 0 is float noise, not time left
       var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
-      var air = st.air || st.kind === 'push' || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0) || (st.kind === 'glue' && M.glueSky) || (t.k === 'stamp' && M.stampSwat) || (t.k === 'sniper' && M.snSky && st.line);   // v1.144.0 Sky Glue, Swatter   // v1.124.0 a Sprinkler sees flyers (spare slots wet them)
+      var air = st.air || st.kind === 'push' || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0) || (st.kind === 'glue' && M.glueSky) || (t.k === 'stamp' && M.stampSwat);   // v1.144.0 Sky Glue, Swatter (v1.145.1 the Sniper: st.air)   // v1.124.0 a Sprinkler sees flyers (spare slots wet them)
       var cands = s.bugs.filter(function (b) {
         var B = BUGS[b.t];
         return b.hp > 0 && b.d >= 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see);
@@ -1126,9 +1145,40 @@
       else if (t.aim === 'l' && aimOk(t)) cands.sort(function (a, b) { return (b.tier || 0) - (a.tier || 0); });
       if (st.lure) cands.sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); });
       var tg = cands[0];
+      if (st.kind === 'sling') tg = cands.slice().sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); })[0];   // (its own pick: flyers first)
       if (st.kind === 'blast' && M.inkAim && (t.n + 1) % M.inkAim === 0) { var bb = cands.filter(function (b) { return BUGS[b.t].boss; })[0] || cands.slice().sort(function (a, b) { return b.hp - a.hp; })[0]; if (bb) { tg = bb; mark(s, bb, 'aim'); } }   // v1.144.0 Boss Blot
       if (t.k === 'stamp' && M.stampWind && s.time - (t.lastAt != null ? t.lastAt : -1e9) >= STAMP_REST) { st.dmg *= M.stampWind; mark(s, tg, 'x' + M.stampWind); }   // v1.144.0 Wind Up
       if (t.k === 'stamp') t.lastAt = s.time;
+      // v1.145.1 (user report: "the bug is damaged, then the ink flies out"): a thrown shot (Ink Pot, Pin, Tack,
+      // Slingshot, Pepper Shaker) hits when it lands, FLY_T s later at most; the shot follows its bug.
+      // It throws its flight time before it is ready, so the shot lands (and hits) when the old instant shot did and
+      // the tower keeps its rate; an idle tower (ready, no bug till now) waits the flight.
+      if (thrown && FLY_SP[st.kind]) {
+        var ft0 = Math.min(FLY_T, dist(tp, tg.pos) / FLY_SP[st.kind]);
+        if (t.cd > ft0 + CD_EPS) return;
+        var left = t.cd > CD_EPS ? t.cd : ft0;
+        s.shots = s.shots || []; s.shots.push({ t: left, tw: t.id, b: tg.id, bt: tg.t, p: tg.pos.slice(), path: tg.path, d: tg.d });
+        s.fx.push({ k: 'fly', kind: t.k, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], id: tg.id, t: left });
+        t.flying = 1; return;
+      }
+      return fire(t, st, tp, M, air, cands, tg, null);
+    }
+    // The landing: the bug if it lives (out of range or not), else (a blot, a cloud) a stand-in where it was.
+    function land(t, sh) {
+      var st = runStats(s, t), tp = towerPos(t), M = s.mods || {};
+      var air = st.air || st.kind === 'push' || (st.kind === 'blast' && M.inkAir && (t.n + 1) % M.inkAir === 0);
+      var tg = bugById(s, sh.b);
+      if (!tg && (st.kind === 'point' || st.kind === 'sling')) {   // its bug died on the way: the live bug nearest that spot (within 1) takes it
+        var nd0 = 1; s.bugs.forEach(function (b) { if (b.hp > 0 && b.d >= 0 && !gone(b) && (!flies(b) || air) && seen(s, b, st.see) && dist(b.pos, sh.p) <= nd0) { nd0 = dist(b.pos, sh.p); tg = b; } });
+        if (!tg) { t.flying = 0; return; }   // lost: it throws again at once
+      }
+      if (!tg) tg = { id: -1, t: sh.bt, pos: sh.p, path: sh.path, d: sh.d, hp: 0, max: 1 };
+      var cands = [tg].concat(s.bugs.filter(function (b) { return b !== tg && b.hp > 0 && b.d >= 0 && !gone(b) && (!flies(b) || air) && dist(b.pos, tp) <= st.range && seen(s, b, st.see); }));
+      fire(t, st, tp, M, air, cands, tg, sh);
+      // (a landing comes before the tower's own turn in this step: rearm as if that turn's dt had passed)
+      t.flying = 0; t.n = (t.n || 0) + 1; t.fire = 0.12; t.cd -= dt; rearm(t, st.rate, dt); t.cd += dt;
+    }
+    function fire(t, st, tp, M, air, cands, tg, sh) {
       if (st.kind === 'chomp') {                                      // v1.128.0 Flytrap: eats non-boss ground bugs whole, then digests
         var eat = cands.filter(function (b) { return !flies(b) && !BUGS[b.t].boss && (!b.tier || (M.ftElite && b.tier === 2)); }).slice(0, st.eat);   // v1.144.0 Big Mouth: Elites (2) too
         if (!eat.length) {
@@ -1156,16 +1206,16 @@
         if (killed && M.trapHair && t.lvl >= 2 && t.fork === 'a') t.cd = 0;   // v1.144.0 Hair Trigger
         return;
       }
-      if (st.kind === 'snipe') {                                      // Sniper (v1.124.0): one ground bug anywhere (Pierce: all on its line)
+      if (st.kind === 'snipe') {                                      // Sniper (v1.124.0): one bug anywhere (Pierce: all on its line; v1.145.1 flyers too)
         var sn = snipeList(s, t, st); if (!sn.length) return;
         var stg = sn[0], hx = M.snHead && (t.n + 1) % M.snHead === 0 ? 2 : 1, shot = [stg];
         if (M.snSteady && t.waveShot !== s.wave) { t.waveShot = s.wave; hx *= M.snSteady; }   // v1.144.0 Steady Aim
         if (st.line) s.bugs.forEach(function (b) {
-          if (b === stg || b.hp <= 0 || b.under > 0 || (flies(b) && !(M.snSky && t.fork === 'a')) || !seen(s, b, st.see)) return;   // v1.144.0 Sky Line
+          if (b === stg || b.hp <= 0 || b.under > 0 || !seen(s, b, st.see)) return;   // (v1.145.1 flyers too)
           var ax = stg.pos[0] - tp[0], ay = stg.pos[1] - tp[1], L2 = ax * ax + ay * ay || 1, u = ((b.pos[0] - tp[0]) * ax + (b.pos[1] - tp[1]) * ay) / L2;
           if (u < 0 || u > 1.15) return; var px = tp[0] + u * ax - b.pos[0], py = tp[1] + u * ay - b.pos[1]; if (px * px + py * py <= st.line * st.line) shot.push(b);
         });
-        shot.forEach(function (b) { hit(s, b, st.dmg * hx, 'snipe'); });
+        shot.forEach(function (b) { hit(s, b, st.dmg * hx * (M.snSky && st.line && flies(b) ? M.snSky : 1), 'snipe'); });   // v1.145.1 Sky Line: Pierce Shot x1.5 on flyers
         if (st.markS) sn.slice(0, M.snTwoMark || 1).forEach(function (mb2) { mb2.snMarkT = st.markS + (M.snMarkL || 0); mb2.snMarkX = st.markX; });   // v1.144.0 Two Marks
         s.fx.push({ k: 'snipe', x: stg.pos[0], y: stg.pos[1], fx: tp[0], fy: tp[1], pts: shot.map(function (b) { return b.pos.slice(); }), line: st.line || 0, t: 0.3 });
       } else if (st.kind === 'bolt') {                                       // Storm Rod: one bug, then Wet bugs near it (Chain Rod: any)
@@ -1203,8 +1253,8 @@
         });
         s.fx.push({ k: 'flame', x: ft.pos[0], y: ft.pos[1], fx: tp[0], fy: tp[1], r: st.splash, t: 0.25 });
       } else if (st.kind === 'sling') {                               // Slingshot (v1.123.0): flyers first; ground bugs take gnd
-        cands.sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); });
-        var sg = cands[0];
+        if (!sh) cands.sort(function (a, b) { return (flies(b) ? 1 : 0) - (flies(a) ? 1 : 0); });
+        var sg = sh ? tg : cands[0];
         if (flies(sg)) {
           var sfd = st.dmg + (M.slAir || 0), sl = st.splash ? cands.filter(function (b) { return flies(b) && (b === sg || dist(b.pos, sg.pos) <= st.splash); }) : [sg];
           var sg2 = M.slTwin ? cands.filter(function (b) { return flies(b) && sl.indexOf(b) < 0; })[0] : null;   // v1.144.0 Twin Band: 2 flyers, 60% each
@@ -1367,10 +1417,11 @@
         }
         s.fx.push({ k: st.kind, x: tg.pos[0], y: tg.pos[1], fx: tp[0], fy: tp[1], t: 0.15 });
       }
+      if (sh) return;   // a landing: land() rearms the tower
       t.n = (t.n || 0) + 1;
       t.fire = 0.12;
       rearm(t, st.rate, dt);
-    });
+    }
     s.curT = null;
     for (var cz = s.towers.length - 1; cz >= 0; cz--) { var CZ = s.towers[cz]; if (CZ.k === 'sugar' && CZ.hp <= 0) { s.towers.splice(cz, 1); var cp = towerPos(CZ); s.fx.push({ k: 'crumble', x: cp[0], y: cp[1], t: 0.5 }); if (s.mods && s.mods.sugCrumb) addPool(s, cp[0], cp[1], POOL_R, 3, s.mods.sugCrumb, 0); } }   // v1.144.0 Crumble   // an eaten cube is gone
     // deaths and splits
@@ -1390,7 +1441,7 @@
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s); waveEnd2(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
+      s.running = false; s.shots = []; s.towers.forEach(function (t) { t.flying = 0; }); earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s); waveEnd2(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
       if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
@@ -1410,7 +1461,7 @@
   }
 
   var BugPath = {
-    WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
+    FLY_SP: FLY_SP, FLY_T: FLY_T, WELL: WELL, keeperAt: keeperAt, lensAt: lensAt, quarterXY: quarterXY, towerPos: towerPos, runStats: runStats, lit: lit, litAt: litAt, DARK_CUT: DARK_CUT, WEB_T: WEB_T, COLS: COLS, ROWS: ROWS, HOP_D: HOP_D, PUSH_MAX: PUSH_MAX, DIG_T: DIG_T, DIG_D: DIG_D, DIG_END: DIG_END, WATER_SLOW: WATER_SLOW, canBuildOn: canBuild, onWater: onWater, LIVES: LIVES, GOLD: GOLD, TOWERS: TOWERS, FORKS: FORKS, FORK_TODAY: FORK_TODAY, LAMP_BIG: LAMP_BIG, glowAt: glowAt, hit: hit, addBug: addBug, tierPlan: tierPlan, roadsOf: DATA.roadsOf, flies: flies, AIMED: AIMED, setAim: setAim, TIER_HP: TIER_HP, TIER_GOLD: TIER_GOLD, TIER_CR: TIER_CR, AURA: AURA, AURA_R: AURA_R, STATUS: STATUS, COMBO: COMBO, COMBOS: DATA.COMBOS, HITS: DATA.HITS, TRAITS: DATA.TRAITS, TRAIT_NAME: DATA.TRAIT_NAME, BIG_X: BIG_X, NEEDLE_HIT: NEEDLE_HIT, NEEDLE_RATE: NEEDLE_RATE, NEEDLE_AIR: NEEDLE_AIR, ORDER: ORDER, BUGS: BUGS, MAPS: MAPS, MAP_IDS: MAP_IDS,
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, ROW_COSTS: DATA.ROW_COSTS, rowCost: rowCost, treeSideOk: treeSideOk, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,

@@ -9,6 +9,11 @@ const path = require('path');
 const BP = require('../games/bugpath/bugpath.js');
 const { run } = require('../tools/bugpath-sim.js');
 const ROOT = path.join(__dirname, '..');
+// v1.145.1 thrown shots (Ink Pot, Pin, Tack, Slingshot, Pepper) hit when they land, up to 0.25 s later. The mechanic
+// tests here check hit math step by step, so their games hit at once (s.instant). Bot sims and challenge plans
+// (newGame from tools/bugpath-sim.js or challenge.js) play for real.
+const NEW_GAME = BP.newGame;
+BP.newGame = function (m, o) { const s = NEW_GAME(m, o); if (!/bugpath-sim\.js|challenge\.js/.test(new Error().stack)) s.instant = 1; return s; };
 
 // An empty map 1 with one bug of a kind put on the path at distance d.
 // Routes v2 moved the roads of 6, 11 and 16. Mechanics tests that place towers by square keep the old roads as
@@ -1184,17 +1189,18 @@ test('bugpath v1.123.0: the Slingshot: flyers first with a splash, 1 on ground b
 function onSq(s, f) { for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) if (f(c, r)) return [c, r]; return null; }
 function addBug(s, k, d, hp) { const b = { id: 60 + Math.round(d * 10), t: k, hp, max: hp, d, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0 }; b.pos = BP.posAt(s.paths[0], d); s.bugs.push(b); return b; }
 function liveGame(m) { const s = BP.newGame(m, { kit: BP.ORDER }); s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
-test('bugpath v1.124.0: the Sniper: ground only, whole map, Strongest first, one a map, Garage and Roof only', () => {
+test('bugpath v1.124.0: the Sniper: flyers too (v1.145.1), whole map, Strongest first, one a map, Garage and Roof only', () => {
   const T = BP.TOWERS.sniper, F = BP.FORKS.sniper;
-  assert.deepEqual([T.cost, T.rate, T.dmg, T.ups[0].dmg, F.a.dmg, F.a.line, F.b.dmg, F.b.markX, F.b.markS], [150, 5, 10, 15, 12, 0.35, 20, 0.25, 3]);
-  assert.equal(BP.TOWER_WORLD.sniper, 5); assert.ok(T.range >= 50 && !T.air);
+  assert.deepEqual([T.cost, T.rate, T.dmg, T.ups[0].dmg, F.a.dmg, F.a.line, F.b.dmg, F.b.markX, F.b.markS], [150, 6, 10, 15, 12, 0.35, 20, 0.25, 3], 'v1.145.1: every 6 s (was 5)');
+  assert.equal(BP.TOWER_WORLD.sniper, 5); assert.ok(T.range >= 50 && T.air, 'v1.145.1: it hits flyers');
   for (const m of [1, 6, 11, 16]) { const g = BP.newGame(m, { kit: BP.ORDER }); assert.equal(onSq(g, (c, r) => BP.canBuild(g, c, r, null, 'sniper')), null, BP.MAPS[m].name + ': no Sniper square'); }
   const s = liveGame(26), sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'sniper')), t = BP.build(s, 'sniper', sq[0], sq[1]);
   assert.equal(t.aim, 's', 'starts on Strongest');
   assert.equal(onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'sniper')), null, 'one a map');
-  const weak = addBug(s, 'ant', 6, 30), strong = addBug(s, 'beetle', 1, 60), fly = addBug(s, 'moth', 3, 99);
+  const weak = addBug(s, 'ant', 6, 30), strong = addBug(s, 'beetle', 1, 60), fly = addBug(s, 'moth', 3, 55);
   BP.step(s, 0.05);
-  assert.equal(strong.hp, 50, 'Strongest: the 60 beetle; a shell does not stop it'); assert.equal(weak.hp, 30); assert.equal(fly.hp, 99, 'no flyers');
+  assert.equal(strong.hp, 50, 'Strongest: the 60 beetle; a shell does not stop it'); assert.equal(weak.hp, 30); assert.equal(fly.hp, 55);
+  t.cd = 0; BP.step(s, 0.05); assert.equal(fly.hp, 45, 'v1.145.1: then the 55 flyer, now the strongest');
   BP.setAim(t, 'f'); t.cd = 0; BP.step(s, 0.05); assert.equal(weak.hp, 20, 'First: the bug furthest on');
   const m2 = liveGame(26), t2 = BP.build(m2, 'sniper', sq[0], sq[1]); BP.upgrade(m2, t2); BP.upgrade(m2, t2, 'b');
   const B = addBug(m2, 'beetle', 4, 100);
@@ -1203,8 +1209,65 @@ test('bugpath v1.124.0: the Sniper: ground only, whole map, Strongest first, one
   const p = liveGame(26), t3 = BP.build(p, 'sniper', sq[0], sq[1]); BP.upgrade(p, t3); BP.upgrade(p, t3, 'a');
   const a1 = addBug(p, 'ant', 4, 100), a2 = addBug(p, 'ant', 4.05, 50); BP.setAim(t3, 's');
   BP.step(p, 0.05); assert.ok(a1.hp === 88 && a2.hp === 38, 'Pierce Shot: 12 to the target and a bug on its line');
-  assert.equal(BP.runStats(Object.assign({}, m2, { mods: { snFast: 0.5 } }), t2).rate, 4.5, 'Quick Bolt');
+  assert.equal(BP.runStats(Object.assign({}, m2, { mods: { snFast: 0.5 } }), t2).rate, 5.5, 'Quick Bolt (6 - 0.5)');
   assert.equal(BP.costOf({ mods: { snCost: 20 } }, 'sniper'), 130, 'Cheap Sniper');
+});
+// v1.145.1 (it_3688f9f0, user report "Garage 5.1, Sniper doesn't seem to hit the last boss"): Oil Stain (Garage stage 1)
+// ends with the Moth Mother and Horseflies, all flyers; the Sniper was ground only, so it never fired that wave.
+// User ruling: the Sniper hits flyers too, every 6 s. Each upgrade side and aim mode hits her.
+test('bugpath v1.145.1: the Sniper hits the Oil Stain wave 12 Moth Mother (flyers), each side and aim mode', () => {
+  for (const side of [null, 'a', 'b']) for (const aim of ['s', 'f', 'l']) {
+    const s = BP.newGame(21, { kit: BP.ORDER }); s.gold = 99999; s.lives = 9999; s.wave = 11;
+    const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'sniper')), t = BP.build(s, 'sniper', sq[0], sq[1]);
+    if (side) { BP.upgrade(s, t); BP.upgrade(s, t, side); }
+    BP.setAim(t, aim); BP.startWave(s);
+    let boss = null, hitHer = 0, shots = 0;
+    for (let i = 0; i < 20000 && (s.running || s.queue.length); i++) {
+      const n0 = t.n; BP.step(s, 0.05);
+      boss = boss || s.bugs.find((b) => b.t === 'mother');
+      if (boss && t.n > n0) shots++;
+      if (boss && boss.hp < boss.max) hitHer = 1;
+    }
+    assert.ok(boss && BP.BUGS.mother.fly, 'her wave has the Moth Mother, a flyer');
+    assert.ok(shots > 0 && t.n > 0, `side ${side} aim ${aim}: the Sniper fires in an all-flyer wave (${t.n} shots)`);
+    if (aim !== 'f') assert.ok(hitHer, `side ${side} aim ${aim}: the Sniper hurts the Moth Mother`);
+  }
+  // the hit table and kit aid count it: Flyers 1, no 'ground only' note; Oil Stain's Flyers chip is answered by a Sniper alone
+  assert.equal(BP.HITS.sniper.fly, 1); assert.equal(BP.HITS.sniper.notes.fly, undefined);
+  const fl = BP.kitAid(null, 21, ['torch', 'sniper'], 0).find((c) => c.k === 'fly');
+  assert.ok(fl.n > 0 && fl.who.join() === 'sniper' && fl.st === 'ok', 'kit aid: the Sniper answers Flyers');
+});
+// v1.145.1 (user report: "the bug is damaged, then the Ink animation flies out"): a thrown shot hits when it lands.
+// For each thrown tower: its 'fly' event comes first, nothing is hit while it flies, and the hit lands with its
+// landing event in the step its flight time runs out (FLY_T s at most). The Sniper, Torch and Storm Rod stay instant.
+test('bugpath v1.145.1: Ink Pot, Pin, Tack, Slingshot, Pepper: the hit comes when the shot lands, never before', () => {
+  for (const [k, bug, hit] of [['ink', 'ant', 'blast'], ['pin', 'ant', 'point'], ['tack', 'ant', 'point'], ['sling', 'moth', 'pebble'], ['pepper', 'ant', 'cloud']]) {
+    const s = liveGame(21); s.instant = 0;
+    const b = addBug(s, bug, 4, 999); b.stunT = 99;
+    const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, k) && BP.dist([c + 0.5, r + 0.5], b.pos) <= BP.stats({ k, lvl: 0 }).range - 0.1 && BP.dist([c + 0.5, r + 0.5], b.pos) >= Math.min(1, BP.stats({ k, lvl: 0 }).range * 0.6));
+    assert.ok(sq, k + ': a square in range'); BP.build(s, k, sq[0], sq[1]);
+    BP.step(s, 0.05);
+    const fly = s.fx.find((f) => f.k === 'fly'); assert.ok(fly && fly.id === b.id && fly.t > 0.05 && fly.t <= BP.FLY_T, `${k}: thrown, flight ${fly && fly.t}`);
+    const ft = fly.t; let t = 0, landT = null;
+    while (t < 1) {
+      const hp0 = b.hp, c0 = (s.clouds || []).length; BP.step(s, 0.05); t += 0.05;
+      const landed = s.fx.some((f) => f.land && f.k === hit);
+      if (b.hp < hp0 || (s.clouds || []).length > c0) { landT = t; assert.ok(landed, `${k}: the hit comes with its landing event`); break; }
+      assert.ok(!landed, `${k}: no landing before the hit`);
+    }
+    assert.ok(landT != null && landT >= ft - 0.05 - 1e-9 && landT <= ft + 0.05 + 1e-9, `${k}: lands at ${landT}, flight ${ft}`);
+  }
+  for (const k of ['sniper', 'torch']) {   // instant: the hit in the shot's own step
+    const s = liveGame(21); s.instant = 0; const b = addBug(s, 'ant', 4, 999); b.stunT = 99;
+    const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, k) && BP.dist([c + 0.5, r + 0.5], b.pos) <= BP.stats({ k, lvl: 0 }).range - 0.3);
+    BP.build(s, k, sq[0], sq[1]); BP.step(s, 0.05); assert.ok(b.hp < 999 && !s.fx.some((f) => f.k === 'fly'), k + ': instant');
+  }
+  // a bug that dies on the way: a Pin shot goes to the live bug nearest that spot; a blot still lands where it was
+  const s = liveGame(21); s.instant = 0; const a = addBug(s, 'ant', 4, 999); a.stunT = 99; const n = addBug(s, 'ant', 4.3, 999); n.stunT = 99;
+  const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'pin') && BP.dist([c + 0.5, r + 0.5], a.pos) <= 1.8 && BP.dist([c + 0.5, r + 0.5], a.pos) >= 1);
+  BP.build(s, 'pin', sq[0], sq[1]); BP.step(s, 0.05); const tg = s.fx.find((f) => f.k === 'fly').id === a.id ? a : n, other = tg === a ? n : a;
+  tg.hp = 0; s.bugs.splice(s.bugs.indexOf(tg), 1); for (let i = 0; i < 6; i++) BP.step(s, 0.05);
+  assert.ok(other.hp < 999, 'the shot went on to the bug beside it');
 });
 test('bugpath v1.124.0: water squares take the water towers (any tower on a Bottle Cap); the water bonus', () => {
   const g = BP.newGame(8, { kit: BP.ORDER }); g.gold = 9999;

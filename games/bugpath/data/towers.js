@@ -61,11 +61,12 @@
   // `net` s (bosses half): it walks (flies() is false), so ground towers hit it.
   TOWERS.sling = { name: 'Slingshot', cost: 70, range: 2.5, rate: 1.2, dmg: 3, gnd: 1, splash: 0.5, kind: 'sling', air: 1,
                    ups: [{ name: 'Strong Band', cost: 55, dmg: 4, range: 2.8 }, null] };
-  // World 5 (v1.124.0, design bug-path-2/sniper-env section 1, the user's picks). Sniper: ground bugs only, the
-  // whole map (range 99), every 5 s, hit 10; shells do not stop it, hidden bugs it does not see (tree row 3).
+  // World 5 (v1.124.0, design bug-path-2/sniper-env section 1, the user's picks). Sniper: the whole map (range 99),
+  // hit 10; shells do not stop it, hidden bugs it does not see (tree row 3). v1.145.1 (user ruling, sniper-boss): it hits
+  // flyers too (air), and every 6 s (was 5; no fork or up sets its own rate).
   // rooms: the worlds it may stand in (the Garage and the Roof; carried elsewhere it cannot be placed). one: one a map.
   // aim0: its starting target mode (Strongest).
-  TOWERS.sniper = { name: 'Sniper', cost: 150, range: 99, rate: 5, dmg: 10, kind: 'snipe', rooms: [5, 6], one: 1, aim0: 's',
+  TOWERS.sniper = { name: 'Sniper', cost: 150, range: 99, rate: 6, dmg: 10, kind: 'snipe', air: 1, rooms: [5, 6], one: 1, aim0: 's',
                     ups: [{ name: 'Scope', cost: 90, dmg: 15 }, null] };
   // Water towers (v1.124.0, sniper-env section 2): they may stand on a water square off the road (a Garden puddle, the
   // Roof gutter) and there get WATER_BONUS (ui/screens.js says it on the card).
