@@ -49,7 +49,7 @@ test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, pat
   assert.equal(BP.newGame(3).paths.length, 2, 'Two Gates has two paths');
   assert.notDeepEqual(BP.MAPS[2].waves, BP.MAPS[1].waves, 'map 2 has its own waves');
   assert.notDeepEqual(BP.MAPS[3].waves, BP.MAPS[1].waves, 'map 3 has its own waves');
-  assert.equal(Object.keys(BP.TOWERS).length, 20, '5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0) + Sniper (v1.124.0) + Flytrap, Sugar Cube, Candle, Honey Pot (v1.128.0)');
+  assert.equal(Object.keys(BP.TOWERS).length, 21, '(v1.146.0 + Factory) 5 + Sprinkler + Tack, Pepper Shaker + Mirror, Snap Trap (v1.100.0) + Torch, Fan (v1.105.0) + Storm Rod, Rain Barrel (v1.106.0) + Slingshot (v1.123.0) + Sniper (v1.124.0) + Flytrap, Sugar Cube, Candle, Honey Pot (v1.128.0)');
   for (const k of BP.ORDER) assert.equal(BP.TOWERS[k].ups.length, 2, k + ': 2 upgrades');
   assert.equal(Object.values(BP.BUGS).filter((b) => b.boss).length, 9, '4 + Mole Cricket, Roach King, Spider Mother, Rhino Beetle, Hornet Queen');
   assert.equal(Object.values(BP.BUGS).filter((b) => !b.boss).length, 19, '9 + Hopper, Leafcutter, Silverfish, Weevil, Spider, Wasp + Pill Bug, Horsefly + Strider, Crane Fly');
@@ -321,11 +321,11 @@ test('bugpath v1.97.0: loadout: a stage takes 6 towers; build refuses one left a
   assert.equal(BP.kitOf(own, own).length, 6, 'never more than 6');
   assert.deepEqual(BP.owned(BP.blankSave()), ['pin', 'ink', 'glue', 'lamp', 'stamp'], 'the Desk: the 5');
   const g = BP.blankSave(); [1, 2, 3, 4, 5].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap'], 'the Garden open: + the Sprinkler, the Slingshot (v1.123.0) and the Flytrap (v1.128.0)');
+  assert.deepEqual(BP.owned(g), ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'factory'], 'the Garden open: + the Sprinkler, the Slingshot (v1.123.0), the Flytrap (v1.128.0) and the Factory (v1.146.0)');
   [6, 7, 8, 9, 10].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 11), 'the Kitchen open: 11 towers, so a stage takes 6 (the pick screen shows)');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 12), 'the Kitchen open: 12 towers (v1.146.0 + Factory), so a stage takes 6 (the pick screen shows)');
   [11, 12, 13, 14, 15].forEach((m) => { g.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
-  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 14), 'the Attic open: 14 towers');
+  assert.deepEqual(BP.owned(g), BP.ORDER.slice(0, 15), 'the Attic open: 15 towers');
   assert.equal(BP.kitOf(BP.owned(g), ['tack', 'pepper', 'pin', 'ink', 'glue', 'lamp']).join(), 'pin,ink,glue,lamp,tack,pepper');
   const s = BP.newGame(1, { kit: ['ink', 'glue', 'lamp', 'stamp'] });
   assert.equal(BP.build(s, 'pin', 2, 2), null, 'the Pin stayed home');
@@ -612,7 +612,7 @@ test('bugpath v1.100.0: the Attic bot: empty tree 0-3%, full tree high (the full
 function forkGame(tree, map) { const s = BP.newGame(map || 1, { tree: tree || {}, kit: BP.ORDER }); s.gold = 9999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s; }
 function maxed(s, k, c, r, side) { const t = BP.build(s, k, c, r); BP.upgrade(s, t); assert.ok(BP.upgrade(s, t, side), k + ' takes side ' + side); return t; }
 test('bugpath v1.101.0: FORKS is a plain table: 12 towers (v1.105.0), each side a name, a cost, what it is for; one side is today', () => {
-  assert.equal(Object.keys(BP.FORKS).length, 20);
+  assert.equal(Object.keys(BP.FORKS).length, 21);   // v1.146.0 + Factory
   for (const k of BP.ORDER) for (const sd of ['a', 'b']) {
     const F = BP.FORKS[k][sd]; assert.ok(F.name && F.cost > 0 && F.vs, k + ' ' + sd);
   }
@@ -803,7 +803,7 @@ test('bugpath v1.105.0: the Garage: 5 stages, 9 x 13, 12 / 20 waves, opens with 
   assert.equal(BP.worldOpen(sv, 5), false, '9 stars: shut');
   sv.best[19] = { won: true, wave: 12, lives: 1 };   // 10
   assert.equal(BP.worldOpen(sv, 5), true, '10 stars: open');
-  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 17)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
+  assert.deepEqual(BP.owned(sv), BP.ORDER.slice(0, 18)); assert.deepEqual(BP.kitOf(BP.ORDER, null, 5).slice(0, 2), ['torch', 'fan']);
 });
 test('bugpath v1.105.0: route graphs: the walks, lengths, and bugs take turns (gate n mod G, each gate its stores in turn)', () => {
   assert.deepEqual(BP.MAPS[22].routes, [{ gate: 'A', exit: 'X' }, { gate: 'B', exit: 'X' }]);
@@ -991,7 +991,7 @@ test('bugpath v1.107.0: every tower fires at its stated rate (shots in 60 s = 60
   const sides = [[0], [1], [2, 'a'], [2, 'b']];
   let checked = 0;
   for (const k of BP.ORDER) for (const [lvl, side] of sides) {
-    if (!BP.TOWERS[k].rate || BP.TOWERS[k].kind === 'chomp') continue;   // v1.128.0 a cube, a candle, a pot: no shot; a Flytrap: its own test
+    if (!BP.TOWERS[k].rate || BP.TOWERS[k].kind === 'chomp' || BP.TOWERS[k].kind === 'squad') continue;   // v1.128.0 a cube, a candle, a pot: no shot; a Flytrap, a Factory (soldiers): their own tests
     const s = forkGame(null, BP.TOWERS[k].rooms ? 21 : 1), path = s.paths[0];   // v1.124.0 the Sniper: a Garage stage
     let t = null, d0 = 0;
     for (let c = 0; c < s.cols && !t; c++) for (let r = 0; r < s.rows && !t; r++) {
@@ -1787,7 +1787,7 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   // 'none': no owned tower could answer it yet (the Garden has no Pepper Shaker): not red; red once one is owned
   const gs = BP.blankSave(); BP.WORLDS[0].stages.forEach((m) => { gs.best[m] = { won: true, wave: BP.MAPS[m].waves.length, lives: 20 }; });
   const LAWN = BP.MAP_IDS.find((m) => BP.MAPS[m].name === 'Lawn'), gl = by(BP.kitAid(gs, LAWN, ['sprinkler', 'ink'], 0));
-  assert.equal(gl.heal.st, 'none', 'Healers on the Garden: no tower for it yet'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
+  assert.equal(gl.heal.st, 'no', 'v1.146.0 Healers on the Garden: the Factory answers (owned, not picked)'); assert.equal(by(BP.kitAid(gs, LAWN, ['sprinkler', 'factory'], 0)).heal.st, 'ok'); assert.equal(gl.hide.st, 'no', 'the Lamp is owned: red');
   assert.equal(by(BP.kitAid(sv, LAWN, ['sprinkler', 'ink'], 0)).heal.st, 'no', 'with the Pepper Shaker owned: red');
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
   { const MK = globalThis.BugPathData.MARK_K, k1 = MK[1]; MK[1] = 3.2; try { assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts'); } finally { MK[1] = k1; } }   // (v1.144.0 the Desk's MARK_K is 1.47 now: +7%, no bug crosses 1.5; checked at the old 3.2)
@@ -1983,8 +1983,8 @@ test('bugpath v1.143.0 bans: the table (0 / 1 / 1 / 2 / 2 a world; never require
     for (const k of BP.ORDER) assert.ok(!w.stages.slice(1).every((m) => (BP.BANS[m] || []).some((x) => x[0] === k)), 'spread: ' + k + ' not on all of ' + w.name + ' 2-5');
   }
   assert.ok(!BP.BANS[10].some((x) => x[0] === 'stamp'), 'Mole Hill: Stamp never');
-  assert.deepEqual([BP.BANS[10][1][0], BP.BANS[25][1][0]], ['glue', 'glue'], 'Glue the 2nd ban on 10 and 25 (no Try line)');
-  assert.equal(BP.BANS[10][1][1], null); assert.equal(BP.BANS[25][1][1], null);
+  assert.deepEqual([BP.BANS[10][1][0], BP.BANS[25][1][0]], ['glue', 'glue'], 'Glue the 2nd ban on 10 and 25');
+  assert.equal(BP.BANS[10][1][1], 'factory', 'v1.146.0 Mole Hill: Try the Factory (it holds fast bugs)'); assert.equal(BP.BANS[25][1][1], null);
 });
 test('bugpath v1.143.0 bans: never the last answer (each world with only its own and older towers)', () => {
   for (const m of BP.MAP_IDS) {
@@ -1996,14 +1996,14 @@ test('bugpath v1.143.0 bans: never the last answer (each world with only its own
 test('bugpath v1.143.0 bans: relax rule (owned - bans >= 6), Challenge none, Glue for Bosses except Mole Hill', () => {
   const sv = BP.blankSave();
   assert.equal(BP.owned(sv).length, 5); assert.deepEqual(BP.bansOf(sv, 4), [], 'a new player (5 towers): no bans');
-  const g = banSave(2); assert.equal(BP.owned(g).length, 8, 'the Garden open: 8 towers');
-  assert.deepEqual(BP.bansOf(g, 4).map((b) => b.k), ['stamp', 'ink'], 'Desk replays keep their bans at 8 owned');
+  const g = banSave(2); assert.equal(BP.owned(g).length, 9, 'the Garden open: 9 towers (v1.146.0 + Factory)');
+  assert.deepEqual(BP.bansOf(g, 4).map((b) => b.k), ['stamp', 'ink'], 'Desk replays keep their bans at 9 owned');
   assert.deepEqual(BP.bansOf(g, 9).map((b) => b.k), ['stamp', 'sling']);
   assert.deepEqual(BP.bansOf(null, 4).map((b) => [b.k, b.t]), [['stamp', 'glue'], ['ink', 'sling']]);
   assert.deepEqual(BP.bansOf(null, 1), []); assert.deepEqual(BP.bansOf(null, 6), [], 'stage 1: none');
-  // the relax rule on the module's own count: 8 owned keeps at most 2 bans (a 3rd would leave 5)
-  const keep = BP.BANS[4]; BP.BANS[4] = keep.concat([['glue', null, '']]);
-  try { assert.equal(BP.bansOf(g, 4).length, 2, '8 owned: 2 of 3'); assert.equal(BP.bansOf(null, 4).length, 3, '20 owned: all 3'); } finally { BP.BANS[4] = keep; }
+  // the relax rule on the module's own count: 9 owned keeps at most 3 bans (a 4th would leave 5)
+  const keep = BP.BANS[4]; BP.BANS[4] = keep.concat([['glue', null, ''], ['lamp', null, '']]);
+  try { assert.equal(BP.bansOf(g, 4).length, 3, '9 owned: 3 of 4'); assert.equal(BP.bansOf(null, 4).length, 4, '21 owned: all 4'); } finally { BP.BANS[4] = keep; }
   const by = (rows) => Object.fromEntries(rows.map((r) => [r.k, r]));
   assert.equal(by(BP.kitAid(null, 9, ['sprinkler', 'glue'], 0)).boss.st, 'ok', 'Hose Line: Glue answers bosses');
   assert.equal(by(BP.kitAid(null, 10, ['sprinkler', 'glue'], 0)).boss.st, 'no', 'Mole Hill: the Mole digs out of Glue');
@@ -2018,7 +2018,9 @@ test('bugpath v1.143.0 bans: a saved kit drops the banned tower and takes the Tr
   assert.deepEqual(BP.kitOf(o, null, 1, b4), o.filter((x) => x !== 'stamp' && x !== 'ink').slice(0, 6), 'no pick: the owned towers less the banned');
   assert.deepEqual(BP.kitOf(o, ['pin', 'stamp'], 1, []), ['pin', 'stamp'], 'no bans: as before');
   const g10 = BP.kitOf(BP.owned(banSave(3)), ['glue', 'pin', 'ink', 'stamp', 'lamp', 'sprinkler'], 2, BP.bansOf(banSave(3), 10));
-  assert.ok(!g10.includes('glue') && g10.includes('sprinkler') && g10.length === 5, 'Glue with no Try: dropped');
+  assert.ok(!g10.includes('glue') && g10.includes('sprinkler') && g10.includes('factory') && g10.length === 6, 'v1.146.0 Glue on Mole Hill: the Factory fills its slot');
+  const g25 = BP.kitOf(BP.owned(banSave(6)), ['glue', 'pin', 'ink', 'lamp', 'torch', 'fan'], 5, BP.bansOf(banSave(6), 25));
+  assert.ok(!g25.includes('glue') && g25.length < 6, 'Glue with no Try (Big Garage): dropped');
 });
 test('bugpath v1.143.0 bans: the saved pick keeps a banned tower for later stages (back in place of its Try tower)', () => {
   const b3 = [{ k: 'pin', t: 'sling', why: '' }];

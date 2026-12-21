@@ -137,11 +137,22 @@
   var FORK_VS = { pin: ['big flyers', 'crowds'], ink: ['damage', 'team damage'], glue: ['damage', 'hold'], lamp: ['see far', 'towers near'],
     stamp: ['crowds', 'bosses'], sprinkler: ['hold a few', 'slow many'], tack: ['crowds', 'shells'], pepper: ['wide area', 'one spot'],
     mirror: ['crowds', 'towers near'], trap: ['many snaps', 'bosses'], torch: ['bosses', 'oil anywhere'], fan: ['flyers', 'fire'], rod: ['bosses', 'crowds'], barrel: ['wet more', 'slow'], sling: ['flyer swarms', 'ground them'], sniper: ['a line', 'one big bug'], sugar: ['hold long', 'crowds'], candle: ['more burn', 'slow'], honey: ['gold', 'cheap upgrades'], flytrap: ['crowds', 'bosses'] };
+  // v1.146.0 the Factory (World 2; design bug-path-2/factory, all picks). A squad of `men` toy soldiers (manHp health
+  // each) at its flag, a point on a road in its ring (range). One soldier holds one ground bug (it stops) and hits it
+  // dmg every rate s (a melee hit: through shells); the bug bites back (its bite a second, a boss FAC_BOSS); a charge
+  // tramples one soldier. A fallen soldier is back in `respawn` s; all are back at each wave start. Flyers, diggers
+  // under ground and hops pass. Fork A Mixer: every `drop` s a mix (Water / Ink / Oil, the Mix chip) on the road at
+  // the flag for `life` s, 2 at most. Fork B Candy Press: every `drop` s a mini Sugar Cube (`mini` bites) 1 square
+  // before the flag, 2 at most.
+  TOWERS.factory = { name: 'Factory', cost: 80, range: 2.2, rate: 1.0, dmg: 2, kind: 'squad', men: 2, manHp: 8, respawn: 8,
+                     ups: [{ name: 'Drill Yard', cost: 60, men: 3, manHp: 10 }, null] };
+  FORKS.factory = { a: { name: 'Mixer', cost: 90, drop: 8, life: 10, mix: 1 }, b: { name: 'Candy Press', cost: 90, drop: 8, mini: 6 } };
+  FORK_TODAY.factory = 'a'; FORK_VS.factory = ['combos', 'hold'];
   Object.keys(FORKS).forEach(function (k) { FORKS[k].a.vs = FORK_VS[k][0]; FORKS[k].b.vs = FORK_VS[k][1]; TOWERS[k].ups[1] = FORKS[k][FORK_TODAY[k]]; });
   // v1.139.0 Glue Mark (design bug-path-2/boss-answers, the user's +75%): a boss with a Glue blob on it (glueT) takes +75% from every hit.
   DATA.GLUE_MARK = 0.75;
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
-  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
+  var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'factory', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
   // Target modes (v1.106.0, elites-routes section 3): towers that pick one bug have 'Shoot first': First | Strongest | Leader.
   DATA.AIMED = { pin: 1, tack: 1, stamp: 1, lamp: 1, torch: 1, rod: 1, sniper: 1, flytrap: 1 };
 })(typeof window !== 'undefined' ? window : globalThis);

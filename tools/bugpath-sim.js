@@ -71,7 +71,9 @@ const FOCUS_W = { 2: 'lamp', 3: 'lamp' };
 // v1.123.0 the Garden: Sprinkler (required) + Slingshot, Pin, Ink, Lamp, Stamp (Glue out); one Slingshot taken to Pebble Burst after the first 14 builds.
 const KITS = { 2: ['sling', 'pin', 'ink', 'lamp', 'stamp'], 3: ['pin', 'ink', 'lamp', 'stamp'], 4: ['pin', 'ink', 'stamp', 'glue'], 5: ['pin', 'ink', 'lamp', 'stamp'], 6: ['pin', 'ink', 'lamp', 'stamp'] };   // the Garage: Torch + Fan required   // the Attic: Glue over Pepper (Pepper 51-54% full tree, Glue 76-88%)
 const EXTRA = { 2: [14, ['sling', 'up sling', 'up sling']], 6: [3, ['rod', 'barrel', 'up rod', 'pin', 'up pin', 'up rod', 'pin', 'up pin', 'up barrel']], 3: [4, ['tack', 'tack', 'up tack', 'tack']], 4: [9, ['mirror', 'up mirror', 'mirror', 'up mirror']], 5: [3, ['torch', 'fan', 'up torch', 'pin', 'up pin', 'up torch', 'pin', 'up pin', 'up pin']] };
-const BAN_FILL = { 10: 'pin', 25: 'sniper' };
+const BAN_FILL = { 25: 'sniper' };   // (v1.146.0 Mole Hill's Glue ban has a Try: the Factory)
+// v1.146.0 the Factory's Mix chip a world (the design sims): Ink where Stamps meet shells, Oil by the Garage Torches, else Water
+const MIX_AUTO = { 1: 'ink', 2: 'water', 3: 'ink', 4: 'water', 5: 'oil', 6: 'water' };
 if (process.env.HPX) process.env.HPX.split(',').forEach((x) => { const [m, k] = x.split(':'); BP.MAPS[m].hp *= +k; });
 if (process.env.MKK) process.env.MKK.split(',').forEach((x) => { const [w, k] = x.split(':'); BP.MARK_K[w] = +k; });
 function act(s, plan, rnd) {
@@ -92,17 +94,18 @@ function act(s, plan, rnd) {
       const tile = s.want && !BP.TOWERS[it].road && it !== 'honey' && BP.canBuild(s, s.want[0], s.want[1], null, it) ? [0, s.want[0], s.want[1]] : bestTile(s, it, rnd); if (!tile) { plan.shift(); continue; }
       if (s.want && tile[1] === s.want[0] && tile[2] === s.want[1]) s.want = null;
       if (s.gold < BP.buildCost(s, it, tile[1], tile[2])) return;   // v1.127.0 a high shelf costs 40 more
-      BP.build(s, it, tile[1], tile[2]); plan.shift();
+      const nt = BP.build(s, it, tile[1], tile[2]); plan.shift();
+      if (nt && it === 'factory') BP.setMix(nt, MIX_AUTO[W_NOW]);   // v1.146.0 the bot's Mix chip
     }
   }
 }
 
 // Tree stand-ins for the bot (v1.97.0): the side it takes in each row (a/b), Common first then each tower.
 // half = rows 1-2 of every branch, full = every row.
-const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab', sugar: 'aaa', candle: 'aaa', honey: 'aaa', flytrap: 'aaa' };
+const BOT_SIDES = { common: 'aaab', pin: 'aab', ink: 'abb', glue: 'abb', lamp: 'bab', stamp: 'abb', sprinkler: 'abb', tack: 'aab', pepper: 'aba', mirror: 'abb', trap: 'aab', torch: 'abb', fan: 'aab', rod: 'abb', barrel: 'abb', sling: 'aaa', sniper: 'aab', sugar: 'aaa', candle: 'aaa', honey: 'aaa', flytrap: 'aaa', factory: 'aaa' };
 // v1.144.0 trees v2: the bot's side in each new row (tower rows 4-5, Common rows 5-10), from the design's BOT.
 // tree 'full' stays the today tree (rows 1-3, Common 1-4: the bands); 'max' adds every new row; 'd4' adds tower row 4 only.
-const BOT_SIDES2 = { common: 'baaabb', pin: 'aa', ink: 'ba', glue: 'aa', lamp: 'bb', stamp: 'aa', torch: 'aa', fan: 'ba', mirror: 'ba', sprinkler: 'aa', tack: 'aa', pepper: 'aa', sugar: 'a', trap: 'aa', candle: 'aa', sling: 'aa', sniper: 'aa', rod: 'aa', barrel: 'aa', flytrap: 'aa', honey: 'a' };
+const BOT_SIDES2 = { common: 'baaabb', pin: 'aa', ink: 'ba', glue: 'aa', lamp: 'bb', stamp: 'aa', torch: 'aa', fan: 'ba', mirror: 'ba', sprinkler: 'aa', tack: 'aa', pepper: 'aa', sugar: 'a', trap: 'aa', candle: 'aa', sling: 'aa', sniper: 'aa', rod: 'aa', barrel: 'aa', flytrap: 'aa', factory: 'ba', honey: 'a' };
 function treeOf(kind) {
   const t = {};
   if (!kind || kind === 'empty') return t;
@@ -143,12 +146,12 @@ function run(bot, seed, map, tree) {
     if (i >= 0) s.kit[i] = 'sniper'; else if (drop === 'none') s.kit.push('sniper');   // none: a 7th slot (measures the Sniper alone)
     plan.splice(at + 12, 0, 'up sniper'); plan.splice(at + 6, 0, 'up sniper'); plan.splice(at, 0, 'sniper');
   }
-  // v1.128.0 the new towers and bases, off by default (the bands are the 6-tower kits). TB=flytrap|sugar|candle|honey
+  // v1.128.0 the new towers and bases, off by default (the bands are the 6-tower kits). TB=flytrap|sugar|candle|honey|factory
   // puts the tower in a 7th slot with the design's plan; TBB=cork|heat|coin|mag puts a base before the 1st and 9th build.
   const TB = process.env.TB;
   if (bot === 'smart' && TB && BP.TOWERS[TB] && BP.worldOpen({ best: Object.fromEntries(BP.MAP_IDS.map((m) => [m, { won: true, lives: 20 }])) }, BP.TOWER_WORLD[TB])) {
     s.kit.push(TB);
-    const P = { flytrap: [[10, TB], [20, 'up ' + TB], [21, 'up ' + TB]], sugar: [[14, 'up ' + TB], [15, 'up ' + TB]], candle: [[8, TB], [9, 'up ' + TB], [20, 'up ' + TB]], honey: [[3, TB], [16, 'up ' + TB], [17, 'up ' + TB]] }[TB] || [];
+    const P = { factory: [[8, TB], [9, 'up ' + TB], [20, 'up ' + TB]], flytrap: [[10, TB], [20, 'up ' + TB], [21, 'up ' + TB]], sugar: [[14, 'up ' + TB], [15, 'up ' + TB]], candle: [[8, TB], [9, 'up ' + TB], [20, 'up ' + TB]], honey: [[3, TB], [16, 'up ' + TB], [17, 'up ' + TB]] }[TB] || [];
     P.slice().reverse().forEach((x) => plan.splice(x[0], 0, x[1]));
     if (TB === 'sugar') s.keepSugar = 1;
   }
@@ -161,6 +164,7 @@ function run(bot, seed, map, tree) {
   if (bot === 'smart') for (const pr of swaps) {
     const [a, b] = pr.split(':'), i = s.kit.indexOf(a);
     if (i >= 0) { if (s.kit.includes(b)) s.kit.splice(i, 1); else s.kit[i] = b; }
+    else if (BP.TOWERS[b] && !s.kit.includes(b) && s.kit.length < BP.KIT) s.kit.push(b);   // v1.146.0 a free slot takes the Try tower (Mole Hill: Glue's Try, the Factory)
     for (let j = 0; j < plan.length; j++) if (plan[j] === a) plan[j] = b; else if (plan[j] === 'up ' + a) plan[j] = 'up ' + b;
     if (b === 'sugar') s.keepSugar = 1;
   }
