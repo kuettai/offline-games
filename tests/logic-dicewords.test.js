@@ -125,7 +125,7 @@ test('v1.137.2 the foe\'s next move as an icon line: same numbers as the long te
   assert.ok(n > 1000, n);
   let s = plain(D.newRun('RS-48213')); D.enter(s, 0); s.fight.foe = 'spider'; s.fight.step = 0; s.fight.traits = [];
   assert.match(D.intentText(s.fight), /^Bite (\d+) \u00d7 2 \+ Weak 2$/);
-  assert.match(D.intentShort(s.fight), /^\d+ \{fist\} \u00d72 \+ \{weak\}2$/);
+  assert.match(D.intentShort(s.fight), /^Bite \d+ \{fist\} \u00d72 \+ \{weak\}2$/);
   s.fight.doomEnd = true; assert.equal(D.intentShort(s.fight), null);   // End stays long
   assert.ok(!I.fits('Bite 3 \u00d7 2', '3 {fist}') && I.fits('Top face 6', '{d6}'));
 });

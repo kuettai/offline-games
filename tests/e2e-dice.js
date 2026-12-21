@@ -84,6 +84,7 @@ const SECTIONS = [
   { id: 'lib107', t: 8, w: 1, tags: ['lib', 'fight', 'traits', 'status', '320'] },   // v1.107.1 Statuses & tags, chips open the Library
   { id: 'icons', t: 8, w: 1, tags: ['fight', 'cover', 'reward', 'words', '320'] },   // v1.137.0 Icon text
   { id: 'iconsall', t: 14, w: 1, tags: ['fight', 'tree', 'lib', 'pacts', 'words', '320'] },   // v1.137.0 Icon text on everywhere
+  { id: 'review153', t: 25, w: 1, tags: ['fight', 'howto', 'map', 'levels', 'pause', 'words', 'reward', '320'] },   // v1.153.0 the persona review's quick fixes
   { id: 'offline', t: 3, tags: ['offline'] },
 ];
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -1094,7 +1095,7 @@ async function worker() {
     await page.click('#tray .die[data-d="0"]'); await page.click('#gear .eq[data-c="1"]');
     check((await page.textContent('#me-fx')).includes('Duck ready'), 'Duck ready chip');
     await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq[data-c="2"]');
-    check((await page.textContent('#foe-fx')).includes('Weak 2') && (await page.textContent('#intent-t')).length > 0, 'Trap: the foe shows Weak 2');
+    check((await page.textContent('#foe-fx')).includes('Dazed 2') && (await page.textContent('#intent-t')).length > 0, 'Trap: the foe shows Dazed 2 (v1.153.0: one name)');
     check((await page.textContent('#foe-fx')).includes('\u221230%'), 'v1.92.0: the foe Weak chip shows \u221230%');
     await page.click('#end');
     await sleep(140);
@@ -1185,10 +1186,10 @@ async function worker() {
     await play('RS-00042');
     check(await tyOf() === '0:atk 1:def 2:util 3:atk', 'Warrior fight: Sword attack, Shield defense, Cleaver utility, Torch attack: ' + await tyOf());
     const tyc = await page.$$eval('#gear .eq .ty i', (x) => x.map((i) => getComputedStyle(i).backgroundColor).join(' '));
-    check(tyc === 'rgb(184, 92, 0) rgb(36, 84, 138) rgb(107, 107, 102) rgb(184, 92, 0)', 'strip colours: orange attack, blue defense, grey utility: ' + tyc);
+    check(tyc === 'rgb(166, 83, 0) rgb(36, 84, 138) rgb(107, 107, 102) rgb(166, 83, 0)', 'strip colours: orange attack, blue defense, grey utility: ' + tyc);
     // v1.25.0: a 4px strip with no shapes; the shape is a 12px mark after the name, in the type colour.
     const slim = await page.$$eval('#gear .eq', (x) => x.map((e) => { const t = e.querySelector('.ty').getBoundingClientRect(), m = e.querySelector('.eq-h b .tym svg'); return Math.round(t.width) + ':' + !e.querySelector('.ty svg') + ':' + (m ? Math.round(m.getBoundingClientRect().width) + getComputedStyle(m.parentNode).color : '-'); }));
-    check(slim.join(' ') === '4:true:12rgb(184, 92, 0) 4:true:12rgb(36, 84, 138) 4:true:12rgb(107, 107, 102) 4:true:12rgb(184, 92, 0)', 'slim marks: 4px strips, no shape box, a 12px coloured mark by each name: ' + slim.join(' '));
+    check(slim.join(' ') === '4:true:12rgb(166, 83, 0) 4:true:12rgb(36, 84, 138) 4:true:12rgb(107, 107, 102) 4:true:12rgb(166, 83, 0)', 'slim marks: 4px strips, no shape box, a 12px coloured mark by each name: ' + slim.join(' '));
     check(await page.$$eval('#gear .eq .tym i', (x) => x.every((i) => i.querySelector('use') && /#i-ty-(atk|def|util)$/.test(i.querySelector('use').getAttribute('href')))), 'every mark has its type shape');
     const eqH = await page.$$eval('#gear .eq', (x) => x.map((e) => Math.round(e.getBoundingClientRect().height)));
     check(eqH.every((h) => h <= 160), 'card heights back near v1.23 (v1.39.0: + the Torch quest line; ' + eqH.join(', ') + ' px)');
@@ -3113,9 +3114,9 @@ async function worker() {
         await vset(`s.fight.dice = [{ v: 3, on: -1 }, { v: 2, on: -1 }];`);
         await p.click('#tray .die[data-d="0"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
         const fx = await p.textContent('#foe-fx'), msg = await p.textContent('#msg');
-        check(/Weak 1/.test(fx) && /Knotted Arrow!/.test(msg), W + ' px v1.43.0 Knotted Arrow: the first shot leaves the foe Weak 1: ' + fx + ' | ' + msg);
+        check(/Dazed 1/.test(fx) && /Knotted Arrow!/.test(msg), W + ' px v1.43.0 Knotted Arrow: the first shot leaves the foe Weak 1: ' + fx + ' | ' + msg);
         await p.click('#tray .die[data-d="1"]'); await p.click('#gear .eq[data-c="0"]'); await p.waitForTimeout(250);
-        check(/Weak 1/.test(await p.textContent('#foe-fx')), W + ' px v1.43.0 Knotted Arrow: the 2nd shot this turn adds none');
+        check(/Dazed 1/.test(await p.textContent('#foe-fx')), W + ' px v1.43.0 Knotted Arrow: the 2nd shot this turn adds none');
       }
       await shot('v143-' + q.id + '-reward', '#fight');
       // A failed quest: greyed 'Quest failed' on the item.
@@ -4711,7 +4712,7 @@ async function worker() {
   // ---- v1.82.1 at 390 and 320: the Pause buttons in one column (user: 'buttons are all over the place'). Every button
   // the same width and at least 44 px high, top to bottom in the markup order (= Tab order), no overlap, Resume first,
   // Resign last; Fight speed as wide as the column; fits; Escape closes the Resign ask, else resumes ----
-  const WANT = 'resume pz-turn pz-fight pz-perks pz-lib pz-short pz-icons pz-speed pz-cover pz-resign';
+  const WANT = 'pz-turn pz-fight pz-perks pz-lib pz-short pz-icons pz-speed pz-cover pz-resign resume';   // v1.153.0 Resume last
   for (const W of SEC_W) for (const [cls, wpn, sh] of [['warrior', 'sword', 0], ['magician', 'hands', 1]]) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
@@ -4744,7 +4745,7 @@ async function worker() {
       check(!bad(L).length, tag + ': one column, same width (' + Math.round(L.cw) + '), 44 px, no overlap, fits: ' + bad(L).join(', '));
       // Tab order = what you see: from Resume, Tab walks the same buttons down.
       const want = await p.evaluate(() => [...document.querySelectorAll('#pause-ov .pz-col button')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.id || b.dataset.speed));
-      await p.focus('#resume'); const tabs = ['resume'];
+      await p.focus('#' + want[0]); const tabs = [want[0]];   // v1.153.0 Resume is last: start at the top button
       for (let i = 1; i < want.length; i++) { await p.keyboard.press('Tab'); tabs.push(await p.evaluate(() => document.activeElement.id || document.activeElement.dataset.speed || '?')); }
       check(want.length >= 9 && tabs.join(' ') === want.join(' '), tag + ': Tab order matches: ' + tabs.join(' '));
       check(await p.$eval('#pz-resign', (b) => getComputedStyle(b).color) !== await p.$eval('#pz-lib', (b) => getComputedStyle(b).color), tag + ': Resign is red');
@@ -5344,7 +5345,7 @@ async function worker() {
     await fset(`s.fight.foe = 'spider'; s.fight.step = 0; s.fight.traits = []; s.fight.guard = 0; s.fight.fdLv = 3; s.fight.fd = [{ id: 'bomb', v: 3, c: 4, t: 2 }];`);
     a = await audit('#intent');
     const nx = { sr: await p.textContent('#intent-t .sr-only'), w: (await said('#intent-t .words'))[0] || '', ti: await p.getAttribute('#intent-t .words', 'title') };
-    check(ok(a) && a.n === 1 && /^Next: \d+ \[damage\]/.test(nx.w) && /^Next: Bite \d+/.test(nx.sr) && nx.ti === nx.sr && digits(nx.w) === digits(nx.sr),
+    check(ok(a) && a.n === 1 && /^Next: Bite \d+ \[damage\]/.test(nx.w) && /^Next: Bite \d+/.test(nx.sr) && nx.ti === nx.sr && digits(nx.w) === digits(nx.sr),
       W + ' px v1.137.2 the next move: ' + JSON.stringify(nx) + ' ' + JSON.stringify(a));
     await tapc('#intent');
     check((await p.textContent('#msg')).includes(nx.sr), W + ' px v1.137.2 a tap on the next move says it long: ' + await p.textContent('#msg'));
@@ -5402,6 +5403,88 @@ async function worker() {
     check(wrows >= 300, W + ' px Library: ' + wrows + ' of ' + rows + ' rows show an icon line');
     check(cerr.length === 0, W + ' px icon text on: no console errors: ' + cerr.slice(0, 3).join(' | '));
     check(ext.length === 0, W + ' px icon text on: no outside requests: ' + ext.join(' '));
+    await cx.close();
+  }
+  });
+  sec('review153', async (SEC_W) => {
+  // ---- v1.153.0 the persona review's quick fixes (offline-apps-design/reviews/pip-climb/README.md, ranks 1-7 and 9-12, bug 10),
+  // at 390x844 and 320x568: the hint in the sticky dice row, a full gear row at 320x568, How to play tables fit, focus
+  // stays after a key action, card fit words, the next level after a first win (once), first-loss words, the tray Pause and
+  // Resume last, the tapped map room after a reload, no sideways scroll, no outside requests. ----
+  for (const W of SEC_W) {
+    const H = W === 320 ? 568 : 844;
+    const cx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const p = await cx.newPage(), ext = [], e0 = errors.length;
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    const setRun = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); };
+    const rshot = async (name) => { if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'review153-' + name + '-' + W + '.png') }); } };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    // How to play: every table fits its column (bug 6)
+    await p.click('#howto summary');
+    const wide = await p.evaluate(() => [...document.querySelectorAll('#howto table')].filter((t) => t.getBoundingClientRect().width > t.parentElement.getBoundingClientRect().width + 1 || t.getBoundingClientRect().right > innerWidth).map((t) => t.getAttribute('aria-label')));
+    check(wide.length === 0, W + ' px How to play: every table fits its column: ' + (wide.join(', ') || 'all fit'));
+    await p.click('#howto summary');
+    // a first fight: the hint in the sticky dice row, in view; the Sword− line once
+    await p.fill('#code-in', 'R0SN-11111'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    // the tapped room comes back after a reload (bug 10): floor 1 has one first room, so walk one fight first
+    await p.click('#go'); await p.waitForSelector('#fight.on');
+    const L = await p.evaluate(() => { const m = document.querySelector('#msg').getBoundingClientRect(), t = document.querySelector('#trayrow').getBoundingClientRect(), g = document.querySelector('#gear .eq').getBoundingClientRect();
+      return { inTray: !!document.querySelector('#trayrow #msg'), top: m.top >= t.top - 1, bottom: m.bottom <= innerHeight, gear: g.bottom <= t.top + 1, text: document.querySelector('#msg').textContent, sw: document.documentElement.scrollWidth }; });
+    check(L.inTray && L.top && L.bottom, W + ' px the hint sits in the sticky dice row, in view: ' + JSON.stringify(L));
+    check(L.gear, W + 'x' + H + ' a full gear row shows above the dice row (bug 9)');
+    check(/Sword- is a step down/.test(L.text) && /At 8 XP it is back to plain/.test(L.text), W + ' px the first fight says why the Sword has a − and that 8 XP lifts it');
+    check(L.sw <= W, W + ' px fight: no sideways scroll (' + L.sw + ')');
+    check(/^Next: Guard \d+, blocks your hits$|Next: \S.* \d+/.test(await p.textContent('#intent-t')) && !/^Next: \d/.test(await p.textContent('#intent-t')), W + ' px the foe\'s next move keeps its name: ' + await p.textContent('#intent-t'));
+    await rshot('fight');
+    // card fit words for a screen reader (rank 11)
+    await p.click('#tray .die[data-d="0"]');
+    const fit = await p.evaluate(() => [...document.querySelectorAll('#gear .eq')].map((b) => b.getAttribute('aria-label').split(' (')[0]));
+    check(fit.some((x) => / fits the \d$/.test(x)) && fit.every((x) => / fits the \d$| does not fit the \d: /.test(x)), W + ' px a lifted die: each card says fits / does not fit: ' + fit.join('; '));
+    await p.click('#tray .die[data-d="0"]');
+    // focus stays after a key action (bug 7)
+    await p.focus('#tray .die[data-d="0"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    const f1 = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? (a.id || a.className) : 'body'; });
+    await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    const f2 = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? (a.id || a.className) : 'body'; });
+    check(f1 !== 'body' && f2 !== 'body', W + ' px focus stays after Enter on a die (lift, drop): ' + f1 + ' / ' + f2);
+    // the thumb-reach Pause, Resume last
+    await p.click('#tpause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    const pz = await p.evaluate(() => { const b = [...document.querySelectorAll('#pause-ov .pz-col button')].filter((x) => x.offsetParent); return b[b.length - 1].id; });
+    check(pz === 'resume', W + ' px the dice row Pause opens Pause; Resume is the last button: ' + pz);
+    await p.click('#resume');
+    // first loss: words that it is normal and the Pips stay (rank 9)
+    await p.click('#pause'); await p.click('#pz-resign'); await p.click('#pz-ryes'); await p.waitForSelector('#over.on');
+    check(/Most first runs end at the first boss\. Your Pips are kept/.test(await p.textContent('#ov-pips')), W + ' px a first loss: most first runs end at the first boss, Pips kept');
+    // a first L0 win: Level 1 is open once, Play level 1, the cover picks level 1 (rank 3, bug 3)
+    const win = async () => {
+      if (await p.isVisible('#tocover')) await p.click('#tocover');
+      await p.fill('#code-in', 'R0SN-22222'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await p.click('#go'); await p.waitForSelector('#fight.on');
+      await setRun(`s.floor = 3; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [0, 8]]; s.cleared = [[0], [0], [0]]; s.fight.foe = 'king'; s.fight.hp = 2; s.fight.block = 0; s.fight.stun = false; s.fight.guard = 0; s.gear.push({ id: 'thorns', up: false }); s.fight.dice[0].v = 2;`);
+      await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${await p.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
+      await p.waitForSelector('#over.on', { timeout: 4000 }).catch(() => {});
+      return p.textContent('#ov-banner');
+    };
+    let b = await win();
+    check(/^Run won.*Level 1 is open\./.test(b) && await p.isVisible('#ov-next') && (await p.textContent('#ov-next')) === 'Play level 1', W + ' px a first L0 win: Level 1 is open, Play level 1: ' + b);
+    await p.click('#tocover');
+    check((await p.getAttribute('#levels button[data-lv="1"]', 'aria-checked')) === 'true', W + ' px the cover picks level 1 after the first L0 win');
+    await p.click('#levels button[data-lv="0"]');
+    b = await win();
+    check(/^Run won/.test(b) && !/is open/.test(b) && !await p.isVisible('#ov-next'), W + ' px a 2nd L0 win: no "Level 1 is open" again, no Play level 1: ' + b);
+    // the tapped map room after a reload (bug 10): floor 2's first step has two rooms on this code at some point; pick any
+    await p.click('#tocover'); await p.fill('#code-in', 'R0SN-33333'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await setRun(`s.path[0] = [0]; s.cleared[0] = [0]; s.at = 0;`);
+    const rooms = await p.evaluate(() => [...document.querySelectorAll('#fmap .node.can')].map((g) => g.dataset.n));
+    if (rooms.length > 1) {
+      await p.click('#fmap .node.can[data-n="' + rooms[1] + '"]');
+      await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#map.on');
+      check(await p.evaluate((n) => !!document.querySelector('#fmap .node.sel[data-n="' + n + '"]'), rooms[1]), W + ' px a tapped map room is still picked after a reload');
+    } else check(false, W + ' px the map test needs a fork after the first room: ' + rooms.join(','));
+    check(ext.length === 0 && errors.length === e0, W + ' px no outside requests, no page errors: ' + ext.length + ' / ' + (errors.length - e0));
     await cx.close();
   }
   });
