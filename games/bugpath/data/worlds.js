@@ -188,7 +188,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.620095, 0.76383, 0.546323, 0.567117, 1.094429];   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.06 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
+  var AH = [0.620095, 0.840213, 0.620077, 0.567117, 1.094429];   // v1.147.1 retune (counters: the Lamp full on flyer bosses): 17 x1.1, 18 x1.135 (was [0.620095, 0.76383, 0.546323, 0.567117, 1.094429])   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.06 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
   // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
@@ -217,7 +217,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.883575, 0.699922, 0.7156, 0.60885, 0.389744];   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  var XH = [0.883575, 0.699922, 0.744224, 0.60885, 0.389744];   // v1.147.1 retune (counters): 23 x1.04 (was [0.883575, 0.699922, 0.7156, 0.60885, 0.389744])   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20

@@ -416,25 +416,30 @@
   // v1.136.0 kit aid (design bug-path-2/kit-aid, the user's rulings): the loadout's threat chips. For each threat:
   // n = how many such bugs the stage sends (its real queue, marks on), who = the picks (and owned bases) that answer it.
   // st: 'off' (none here), 'ok' (answered) or 'no'. Hidden: a Lamp or the Magnifier base only (seeing upgrades do not count).
-  var KIT_SLOW = { glue: 1, sprinkler: 1, fan: 1, sugar: 1, barrel: 1, honey: 1, factory: 1 };   // slow, push back or stop (v1.146.0 the Factory holds)
+  var KIT_SLOW = { glue: 1, sprinkler: 1, fan: 1, sugar: 1, barrel: 1, factory: 1 };   // slow, push back or stop (v1.146.0 the Factory holds)
   var KIT_AID = [
-    { k: 'fly', name: 'Flyers', has: function (B) { return B.fly; }, ok: function (t) { return DATA.HITS[t].fly >= 1; } },
+    // v1.147.1 (counters, the picks): Flyers and Flyer boss need a hit (not the Fan's push, not the Rain Barrel's Wet)
+    { k: 'fly', name: 'Flyers', has: function (B) { return B.fly; }, ok: airHit },
     { k: 'shell', name: 'Shells', has: function (B) { return B.shell; }, ok: function (t) { var H = DATA.HITS[t]; return H.shell >= 1 && (TOWERS[t].dmg > 0 || t === 'flytrap') && t !== 'factory' && !/no damage|not through|stops/.test(H.notes.shell || ''); } },   // (v1.146.0 the Factory: a stall, not a shell answer)
-    { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t) { return t === 'lamp'; }, base: 'mag' },
-    { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t) { return !!KIT_SLOW[t]; } },
-    { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper' || t === 'factory'; } },   // v1.146.0 a held Nurse heals no one
+    // v1.147.1 Hidden: + the Pin (Big Needle sees), + on the Roof the Rain Barrel and Sprinkler (rain shows a Wet bug)
+    { k: 'hide', name: 'Hidden', has: function (B, q) { return B.hide || q.hid; }, ok: function (t, x) { return t === 'lamp' || t === 'pin' || (x.roof && (t === 'barrel' || t === 'sprinkler')); }, base: 'mag' },
+    { k: 'fast', name: 'Fast', has: function (B, q, s) { return B.sp * (s.mkSp || 1) >= 1.5; }, ok: function (t, x) { return !!KIT_SLOW[t] || (t === 'honey' && x.smell); } },   // v1.147.1 the Honey Pot with Sweet Smell only
+    { k: 'heal', name: 'Healers', has: function (B) { return B.heal; }, ok: function (t) { return t === 'pepper' || t === 'factory' || t === 'flytrap' || t === 'ink'; } },   // v1.146.0 a held Nurse heals no one; v1.147.1 + Flytrap (eats Nurses), Ink (Inked: no healing)
     // v1.143.0 (bans): Glue counts for Bosses (the Glue Mark: a glued boss takes +75%), not on Mole Hill (the Mole digs out).
-    { k: 'boss', name: 'Bosses', has: function (B) { return B.boss; }, ok: function (t, dig) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !dig); } }
+    // v1.147.1 one chip each for ground bosses and flyer bosses (Stamp, Glue and Snap Trap cannot touch a Moth Mother)
+    { k: 'boss', name: 'Ground boss', has: function (B) { return B.boss && !B.fly; }, ok: function (t, x) { return (DATA.HITS[t].boss >= 1 && TOWERS[t].dmg >= 6) || (t === 'glue' && !x.dig); } },
+    { k: 'fboss', name: 'Flyer boss', has: function (B) { return B.boss && B.fly; }, ok: airHit }
   ];
+  function airHit(t) { return DATA.HITS[t].fly >= 1 && t !== 'fan' && t !== 'barrel'; }
   function kitAid(save, mapId, kit, mk) {
-    var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [], dig = mapId === 10;
+    var s = newGame(mapId, { mk: mk }), n = {}, bases = save ? ownedBases(save) : [], x = { dig: mapId === 10, roof: worldOf(mapId).id === 6, smell: !!(save && treeMods(save.tree).honSmell) };
     for (var w = 1; w <= s.waves; w++) queueOf(s, w).forEach(function (q) { var B = BUGS[q.t]; KIT_AID.forEach(function (c) { if (c.has(B, q, s)) n[c.k] = (n[c.k] || 0) + 1; }); });
     return KIT_AID.map(function (c) {
-      var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t, dig); });
+      var who = kit.filter(function (t) { return TOWERS[t] && c.ok(t, x); });
       if (c.base && bases.indexOf(c.base) >= 0) who.push('base:' + c.base);
       // v1.136.0 'none': no owned tower or base could answer it at all yet (Healers in the Garden: no Pepper Shaker yet),
       // so it is not a dead end to warn about. 'no' only when an owned one could, but none is picked. (No save: all owned.)
-      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t, dig); });
+      var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t, x); });
       return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : can ? 'no' : 'none' };
     });
   }
@@ -678,7 +683,7 @@
   function crew(s, S, k) { var r = auraR(s, S); return s.bugs.filter(function (o) { return o !== S && o.hp > 0 && !gone(o) && auraOk(k, o) && dist(o.pos, S.pos) <= r; }); }
   function feast(s, d) {
     s.bugs.forEach(function (K) {
-      if (K.hp <= 0 || gone(K) || auraKind(K) !== 'feast' || (K.feastCd || 0) > s.time + 1e-9 || dist(K.pos, d.pos) > auraR(s, K)) return;
+      if (K.hp <= 0 || gone(K) || K.inkT > 0 || auraKind(K) !== 'feast' || (K.feastCd || 0) > s.time + 1e-9 || dist(K.pos, d.pos) > auraR(s, K)) return;
       K.hp = Math.min(K.max, K.hp + K.max * AURAS.feast.x); K.feastCd = s.time + (K.elder ? AURAS.feast.elderCd : AURAS.feast.cd);
       s.fx.push({ k: 'feast', x: K.pos[0], y: K.pos[1], t: 0.5 });
     });
@@ -808,6 +813,19 @@
   // v1.124.0 a Sprinkler spray slot not used on a ground bug wets a flyer: a Wet small flyer drops and walks LAND_T s,
   // once a bug every LAND_GAP s. Bosses never fall (and are not picked).
   var LAND_T = 1, LAND_GAP = 4;
+  // v1.147.1 (counters) the hold cap: no bug is held (stunned) more than HOLD_MAX s in any HOLD_WIN s. Past it, a stun
+  // does nothing until older held time drops out of the window (4 Super Glues and no damage tower held a Grub forever).
+  // b.hw: held seconds in HOLD_SLOT slots (a ring, slot b.hk now). b.noCap: no cap (tests that pin a bug).
+  var HOLD_MAX = 5, HOLD_WIN = 10, HOLD_SLOT = 0.25, HOLD_N = HOLD_WIN / HOLD_SLOT;
+  function holdCap(s, b, dt) {
+    if (!(b.stunT > 0) || b.noCap) return;
+    var k = Math.floor(s.time / HOLD_SLOT + 1e-9), i, sum = 0;
+    if (!b.hw || k - b.hk >= HOLD_N) { b.hw = []; for (i = 0; i < HOLD_N; i++) b.hw.push(0); b.hk = k; }
+    while (b.hk < k) { b.hk++; b.hw[b.hk % HOLD_N] = 0; }
+    for (i = 0; i < HOLD_N; i++) sum += b.hw[i];
+    if (sum + dt > HOLD_MAX + 1e-9) { b.stunT = 0; if (!b.freed) { b.freed = 1; mark(s, b, 'free'); } return; }
+    b.hw[k % HOLD_N] += dt;
+  }
   function landFlyers(s, cands, n) {
     if (n <= 0) return [];
     var fl = cands.filter(function (b) { return flies(b) && !BUGS[b.t].boss && !(b.landCd > 0); }).slice(0, n);
@@ -839,7 +857,7 @@
     if (bug.brT > 0 && shell) dmg *= 1 + m.inkBrittle;
     // v1.104.0 the hit table + combos (data/effects.js): one factor, one mark
     var x = 1;
-    if (B.big) x *= kind === 'spark' ? LAMP_BIG : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too)
+    if (B.big) x *= kind === 'spark' ? (flies(bug) ? 1 : LAMP_BIG) : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too); v1.147.1 full on big flyers
     if ((kind === 'spark' || kind === 'bolt') && bug.wetT > 0) x *= COMBO.wetSpark;
     if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
     if (kind === 'fire' && s.ring && s.ring[Math.floor(bug.pos[0]) + ',' + Math.floor(bug.pos[1])]) x *= ENVX.ringFire;   // v1.127.0 fire on a stove ring
@@ -1114,6 +1132,7 @@
     for (var i = s.bugs.length - 1; i >= 0; i--) {
       var b = s.bugs[i], B = BUGS[b.t];
       var sf = b.slowT > 0 ? ((B.boss && !(s.mods && s.mods.glueBoss)) || B.halfGlue ? b.slowF / 2 : b.slowF) : 0; // bosses (and Silverfish) feel half the glue
+      holdCap(s, b, dt);   // v1.147.1 no endless hold
       var sp = b.stunT > 0 ? 0 : B.sp * (1 - sf) * (s.mkSp || 1);   // v1.129.0 Quick Feet
       b.age = (b.age || 0) + dt; if (B.boss && s.mods && s.mods.cBossSlow && b.age <= BOSS_SLOW_T) sp *= 1 - s.mods.cBossSlow;   // v1.144.0 Slow Start
       if (b.curlT > 0) { sp *= B.curlSp; b.curlT -= dt; }
@@ -1206,8 +1225,8 @@
     } else s.bugs.forEach(function (b) { b.peppered = false; });
     // healers (not inside a pepper cloud, and they mend no bug inside one; v1.146.0 a held bug is not healed, and a held healer heals no one)
     s.bugs.forEach(function (h) {
-      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered || gone(h) || h.held) return;
-      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && !gone(o) && !o.held && dist(o.pos, h.pos) <= (H.healR || 1.2)) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
+      var H = BUGS[h.t]; if (!H.heal || h.hp <= 0 || h.peppered || h.inkT > 0 || gone(h) || h.held) return;   // v1.147.1 an Inked bug neither heals nor is healed
+      s.bugs.forEach(function (o) { if (o !== h && o.hp > 0 && !o.peppered && !(o.inkT > 0) && !gone(o) && !o.held && dist(o.pos, h.pos) <= (H.healR || 1.2)) o.hp = Math.min(o.max, o.hp + H.heal * dt); });
     });
     // towers (in the dark: this step's lights, worked out once)
     s.lampsNow = null; s.glowsNow = glows(s);

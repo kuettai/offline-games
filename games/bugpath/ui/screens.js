@@ -13,9 +13,9 @@
   var TIPS = UI.TIPS = {
     mite: 'Mites are fast.', beetle: 'Beetles have shells: Pins do nothing to them.', moth: 'Moths fly: only Pins and Lamps hit them (from the Garden, the Slingshot too).',
     shade: 'Shades hide: a Lamp\u2019s light shows them; a Big Needle Pin sees them too.', roach: 'Roaches split into 2 Ants.',
-    grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them.', snail: 'Snails are tough, and a Beetle crawls out.',
+    grub: 'Grubs split into a Roach.', nurse: 'Nurse Ants heal bugs near them. Ink or pepper stops it.', snail: 'Snails are tough, and a Beetle crawls out.',
     queen: 'Boss: the Queen Ant. She drops 6 Ants.', stag: 'Boss: the Stag Beetle. A shell, so no Pins.',
-    mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals.',
+    mother: 'Boss: the Moth Mother. She flies: Pins, Lamps and Slingshots.', hive: 'Final boss: the Hive Queen. She heals. Ink or pepper stops it.',
     hopper: 'Hoppers jump 2 squares on every 5 s, out of any glue.', leaf: 'Leafcutters carry a leaf: their first 2 hits do nothing.',
     mole: 'Boss: the Mole Cricket. It digs under (nothing hits it), then pops up 2 squares on, every 8 s. Never in the last 4 squares.',
     silver: 'Silverfish are small and fast: they take the short cut, and feel half the glue.', weevil: 'Weevils dig under for 2 s every 6 s: nothing can hit them then.',
@@ -586,7 +586,7 @@
   UI.markBadge = markBadge; UI.markSay = markSay; UI.MK_SVG = MK_SVG;
   // v1.136.0 kit aid (design bug-path-2/kit-aid): a chip a threat this stage has (BP.kitAid), green when a pick answers
   // it. Colour is never alone: a tick, an '!' or a dash, and the words in aria-label. Not a lock: Start still works.
-  var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown' };
+  var KA_IC = { fly: 'wing', shell: 'shell', hide: 'eye', fast: 'snail', heal: 'heart', boss: 'crown', fboss: 'crown' };
   function kaName(w) { return w.indexOf('base:') === 0 ? BP.BASES[w.slice(5)].name + ' base' : BP.TOWERS[w].name; }   // 'Magnifier base': why Hidden is green with no Lamp
   function kitAidRow(kit) {
     var rows = BP.kitAid(UI.save, UI.kitFor, kit, UI.mkPick || 0), bad = rows.filter(function (r) { return r.st === 'no'; }).map(function (r) { return r.name; }), yet = rows.filter(function (r) { return r.st === 'none'; }).map(function (r) { return r.name; });

@@ -936,7 +936,7 @@ async function pickPort() {
       await pc.screenshot({ path: path.join(OUT, `lib-combo-${W}.png`) });
       await pc.click('#lib .lcard button.ti[data-k="lamp"]');
       const T = await pc.evaluate(() => ({ chips: [...document.querySelectorAll('#lib .vsrow .vsc')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), view: BugPathLib.view }));
-      check(T.view.card === 'tower' && T.view.k === 'lamp' && T.chips.includes('Big x½') && T.chips.includes('Diggers (under) can’t hit') && T.chips.some((c) => /^Wet \+ spark x2/.test(c)), `${W}: Lamp card: hit table chips + its combo (${T.chips.join(' | ')})`);
+      check(T.view.card === 'tower' && T.view.k === 'lamp' && T.chips.includes('Big x½ flyers x1') && T.chips.includes('Diggers (under) can’t hit') && T.chips.some((c) => /^Wet \+ spark x2/.test(c)), `${W}: Lamp card: hit table chips + its combo (${T.chips.join(' | ')})`);
       await pc.click('#lib .vsc.combo[data-k="wetSpark"]');
       check(await pc.evaluate(() => BugPathLib.view.card === 'combo'), `${W}: a combo chip on a tower card opens the combo`);
       await pc.evaluate(() => BugPathLib.open({ tower: 'stamp' }));
@@ -1192,7 +1192,7 @@ async function pickPort() {
       await pg.screenshot({ path: path.join(OUT, `glow-${RM === 'reduce' ? 'still' : 'move'}-390.png`) });
       await pg.click('#libt');
       const lc = await pg.evaluate(() => document.querySelector('#lib .lcard').textContent);
-      check(/half on big bugs/.test(lc) && /Warm Glow/.test(lc) && /25% faster/.test(lc), `${RM}: the Lamp's Library card: bad vs big bugs (half), Warm Glow 25% faster`);
+      check(/half on big ground bugs/.test(lc) && /Warm Glow/.test(lc) && /25% faster/.test(lc), `${RM}: the Lamp's Library card: bad vs big bugs (half), Warm Glow 25% faster`);
       await cg.close();
     }
     // ---- v1.103.0 Home (design bug-path-2/home): its own page, Continue card, ask before leaving, newest world in view ----
@@ -2217,22 +2217,23 @@ async function pickPort() {
         rows: new Set([...document.querySelectorAll('#maps .ka')].map((c) => Math.round(c.getBoundingClientRect().top))).size, h: Math.min(...[...document.querySelectorAll('#maps .ka')].map((c) => c.getBoundingClientRect().height)) }));
       await setKit(['ink', 'stamp', 'glue', 'flytrap']);
       const bad = await chips();
-      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:no:3,boss:ok:3' && bad.ic === 6 && bad.mark === '!\u2713!\u2713!\u2713' && bad.head === 'Flyers, Hidden, Healers: nothing answers' && bad.heal === 'Healers: 3 on this stage, nothing in your picks answers them' && bad.yet === '' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows <= 3 && bad.h >= 30,
-        `${W}: kit aid on Lawn: Flyers, Hidden, Healers red (v1.146.0: the Factory answers Healers in the Garden) with Sprinkler, Ink, Stamp, Glue, Flytrap; 6 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
+      // v1.147.1 7 chips (Ground boss, Flyer boss); the Ink Pot and Flytrap answer Healers
+      check(bad.st.join() === 'fly:no:17,shell:ok:14,hide:no:8,fast:ok:10,heal:ok:3,boss:ok:2,fboss:no:1' && bad.ic === 7 && bad.mark === '!\u2713!\u2713\u2713\u2713!' && bad.head === 'Flyers, Hidden, Flyer boss: nothing answers' && bad.heal === 'Healers: 3 on this stage, answered by Ink Pot, Flytrap' && bad.yet === '' && /^Hidden: 8 on this stage, nothing in your picks/.test(bad.lab) && bad.fit && bad.rows <= 3 && bad.h >= 30,
+        `${W}: kit aid on Lawn: Flyers, Hidden, Flyer boss red with Sprinkler, Ink, Stamp, Glue, Flytrap; Healers answered by Ink Pot and Flytrap; 7 icon chips, a tick or '!', ${bad.rows} rows (${JSON.stringify(bad)})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-bad-${W}.png`) });
       await setKit(['pin', 'ink', 'glue', 'lamp']);
       const good = await chips();
-      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:no:3,boss:ok:3' && /Healers/.test(good.head) && !/no tower yet/.test(good.head) && /answered by Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Lamp answers Hidden (${good.st.join(' ')})`);
+      check(good.st.join() === 'fly:ok:17,shell:ok:14,hide:ok:8,fast:ok:10,heal:ok:3,boss:ok:2,fboss:ok:1' && good.head === 'your picks answer every threat' && /answered by Pin, Lamp$/.test(good.lab), `${W}: kit aid redraws on each pick: a Pin and a Lamp answer Hidden and the Flyer boss (${good.st.join(' ')})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-good-${W}.png`) });
       await setKit(['pin', 'ink', 'lamp', 'factory']);
       const fac = await chips();
       check(fac.st[3] === 'fast:ok:10' && fac.st[4] === 'heal:ok:3' && /Factory/.test(fac.heal), `${W}: v1.146.0 the Factory answers Fast and Healers (${fac.st.join(' ')} | ${fac.heal})`);
       await setKit(['pin', 'ink', 'glue', 'stamp']);
-      check((await chips()).st[2] === 'hide:no:8', `${W}: a Pin (Big Needle sees later) does not answer Hidden`);
+      { const pc = await chips(); check(pc.st[2] === 'hide:ok:8' && /answered by Pin$/.test(pc.lab), `${W}: v1.147.1 a Pin (Big Needle sees) answers Hidden (${pc.lab})`); }
       // the Magnifier: once the Kitchen is open it answers Hidden with no Lamp
       await pk.evaluate(() => { const S = JSON.parse(localStorage.getItem('og.bugpath.v2')); BugPath.MAP_IDS.forEach((m) => { S.best[m] = { won: true, wave: BugPath.MAPS[m].waves.length, lives: 20 }; }); localStorage.setItem('og.bugpath.v2', JSON.stringify(S)); });
       await pk.reload(); await pk.waitForSelector('.mapb', { state: 'attached' }); await stage(pk, ST, true);
-      await setKit(['pin', 'sugar', 'glue', 'stamp']);   // v1.143.0 Stove bans the Ink Pot
+      await setKit(['sugar', 'glue', 'stamp', 'flytrap']);   // v1.143.0 Stove bans the Ink Pot (v1.147.1 no Pin: it answers Hidden too)
       const mg = await chips();
       check(mg.st[2] === 'hide:ok:14' && /answered by Magnifier base$/.test(mg.lab) && !mg.st.some((x) => x.includes(':none:')), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-stove-${W}.png`) });
@@ -2409,7 +2410,7 @@ async function pickPort() {
       check(kv.dis === 'true' && kv.pr === 'false' && kv.lock && kv.word === 'Banned' && kv.strike.includes('line-through') && kv.lbl === 'Pin: banned on this stage. Try Slingshot.', `${W} bans: a locked tile: off, a lock, BANNED, struck name, its label (${kv.lbl})`);
       check(kv.before && kv.head.startsWith('Banned on this stage') && kv.box.join('|') === 'Pin. Try Slingshot: it hits flyers.|Ink Pot. Try Sniper: it hits the Rhino hard.', `${W} bans: the reason box over the picks (${kv.box.join('|')})`);
       check(kv.pick === 'torch,fan,lamp,stamp,sling,sniper', `${W} bans: the saved kit drops Pin and Ink Pot, their Try towers fill (${kv.pick})`);
-      check(kv.chips === 6 && !kv.over && kv.h >= 44, `${W} bans: 6 chips, no side scroll, tiles 44 px (${kv.h})`);
+      check(kv.chips === 7 && !kv.over && kv.h >= 44, `${W} bans: 7 chips, no side scroll, tiles 44 px (${kv.h})`);
       const ka = await pb.evaluate(() => [...document.querySelectorAll('.kaid .ka')].map((c) => c.getAttribute('aria-label')).join(' | '));
       check(!/answered by[^|]*(Pin|Ink Pot)\b/.test(ka), `${W} bans: the chips count no banned tower`);
       if (SHOTS) await pb.screenshot({ path: path.join(SHOTS, `bans-pick-${W}.png`) });
