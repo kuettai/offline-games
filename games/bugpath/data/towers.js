@@ -1,7 +1,7 @@
 // Bug Path data: the towers (TOWERS), their last-upgrade picks (FORKS, FORK_TODAY, FORK_VS, the Big Needle numbers)
 // and the tower order. Plain data, no DOM; loaded before bugpath.js (index.html, or bugpath.js itself in Node).
 // To add a tower: an entry here (kind, cost, range, rate, dmg, ups), its FORKS sides, ORDER; then TOWER_WORLD and
-// maybe REQUIRED in data/worlds.js, a TREE branch in data/tree.js, drawTower in ui/board.js, a line in How to play.
+// maybe REQUIRED in data/worlds.js, a TREE branch in data/tree.js, drawTower in ui/board.js, its ABOUT line (the Library card).
 (function (root) {
   'use strict';
   var DATA = root.BugPathData = root.BugPathData || {};
@@ -153,6 +153,30 @@
   DATA.GLUE_MARK = 0.75;
   DATA.LAMP_BIG = 0.5;   // v1.102.3: Lamp sparks (and Mirror bounces of them) on big bugs (BUGS[k].big)
   var ORDER = DATA.ORDER = ['pin', 'ink', 'glue', 'lamp', 'stamp', 'sprinkler', 'sling', 'flytrap', 'factory', 'tack', 'pepper', 'sugar', 'mirror', 'trap', 'candle', 'torch', 'fan', 'sniper', 'rod', 'barrel', 'honey'];
+  // v1.151.0 each tower's 'What it does' box in the Library (moved from How to play, which keeps only the core rules).
+  DATA.ABOUT = {
+    pin: 'Cheap and fast. Hits flyers. Shells block it.',
+    ink: 'Splashes a group and cracks shells. An inked bug cannot heal or be healed for 2 s.',
+    glue: 'Slows bugs. Bosses feel half, but a glued boss takes +75% from every hit (Glue Mark).',
+    lamp: 'The light tower. Every tower can hit a hidden bug in its light (2.0, Bright Lamp 2.4, 2.8 after the last pick). A small spark that jumps to 2 bugs; half on big ground bugs (Beetles, Snails, Grubs, ground bosses); full on big flyers (the Moth Mother, Crane Flies).',
+    stamp: 'One big, slow hit: x1.5 on big bugs (Beetles, Snails, Grubs, bosses). Good on bosses; a crowd of small bugs gets past it.',
+    sprinkler: 'No damage: pushes up to 3 ground bugs back half a square. Each bug can be pushed 3 times. A spray it does not need on the ground wets a flyer: a wet small flyer drops and walks for 1 s, so ground towers can hit it (once every 4 s a bug; bosses never fall).',
+    sling: 'Anti-air: hits flyers first, 3 to the flyer and to flyers right by it; only 1 to a ground bug. Shells do not block it.',
+    flytrap: 'Eats one ground bug whole (no bosses; an Elite or Leader only gets a bite of 20), then digests for 4 s. A Roach it eats leaves no Ants. Starts on Strongest.',
+    factory: 'Flyers, diggers under ground and hops pass; a charge tramples one soldier. A held bug is not healed.',
+    tack: 'Small and cheap: fits a quarter of a split tile. Shells block it.',
+    pepper: 'A pepper cloud: hurts ground bugs inside for 3 s, and nothing heals in it.',
+    sugar: 'Built on the road. Ground bugs stop to chew it (a boss chews x4) while your towers hit them. Eaten, it is gone. Flyers fly over it.',
+    mirror: 'Small: fits a quarter. A Lamp spark that ends near it jumps to it, then on at full power.',
+    trap: 'Built on the road (not on a short cut): snaps the first ground bug on it, then resets.',
+    candle: 'No shot of its own: a Pin, Tack or Ink Pot shot that flies through its flame sets the bug burning, 1.5 a second for 2 s (bosses half; wet halves it).',
+    torch: 'Fire: hits the first ground bug and bugs right by it. x2 on oiled bugs, half on wet ones. Fire gets past shells.',
+    fan: 'No damage: blows up to 3 flyers back half a square. Its last pick Bellows makes Torches near it hotter.',
+    sniper: 'The whole map: one bug at a time, flyers too; shells do not stop it. No hidden bugs. One a map, and only on Garage and Roof stages. It starts on Strongest.',
+    rod: 'A bolt on one bug that jumps to wet bugs near it. x2 on wet bugs. Hits flyers.',
+    barrel: 'No damage: splashes bugs round the first one, flyers too, and makes them wet.',
+    honey: 'One a map. Pays gold at each wave held, until it has paid back what it cost. It sells for half.'
+  };
   // Target modes (v1.106.0, elites-routes section 3): towers that pick one bug have 'Shoot first': First | Strongest | Leader.
   DATA.AIMED = { pin: 1, tack: 1, stamp: 1, lamp: 1, torch: 1, rod: 1, sniper: 1, flytrap: 1 };
 })(typeof window !== 'undefined' ? window : globalThis);

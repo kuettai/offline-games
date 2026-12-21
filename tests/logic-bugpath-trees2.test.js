@@ -1,5 +1,5 @@
 // Bug Path v1.144.0 trees v2 (design offline-apps-design/bug-path-2/trees-v2): the tree's shape (5 rows a tower, 4 for
-// Sugar Cube and Honey Pot, Common 10, six 3-pick rows, costs to 4190), side c in buy / pick / save, and one check a
+// Sugar Cube and Honey Pot, Common 10, six 3-pick rows, costs to 4380), side c in buy / pick / save, and one check a
 // new box: each runs a small scene with the box and without it. Run: node --test tests/logic-bugpath-trees2.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +23,7 @@ const ab = (id, f, map) => [f(game([id], map)), f(game([], map))];   // [with th
 // map 1 (Switchback, 7 x 11): the road runs (1,0) down to (1,3), right to (5,3), down to (5,6), left to (1,6) ...
 // d 6 = (3.5, 3.5) on the top row of road; square (3,2) sits right above it, (3,4) below it.
 
-test('trees v2: 5 rows a tower (Sugar Cube, Honey Pot 4), Common 10, six 3-pick rows, a full tree is 4190 Crumbs', () => {
+test('trees v2: 5 rows a tower (Sugar Cube, Honey Pot 4), Common 10, six 3-pick rows, a full tree is 4380 Crumbs', () => {
   for (const br of BP.BRANCHES) assert.equal(BP.TREE[br].rows.length, br === 'common' ? 10 : br === 'sugar' || br === 'honey' ? 4 : 5, br);
   const three = BP.BRANCHES.flatMap((br) => BP.TREE[br].rows.map((r, i) => r.length === 3 ? br + ':' + i : null)).filter(Boolean);
   assert.deepEqual(three, ['common:4', 'pin:4', 'ink:4', 'glue:4', 'lamp:4', 'stamp:4']);
@@ -354,7 +354,7 @@ test('Rain Barrel 5: Flash Flood (a Downpour pushes 0.2 back); Freeze (3 s in Co
   assert.deepEqual([fz(['barFreeze']), fz([])], [1, 0]);
 });
 // ---- Honey Pot
-test('Honey Pot 4: Bee Guard (bees sting 1 a second within 1.2); Royal Jelly (+1 life when a pot has paid all it holds)', () => {
+test('Honey Pot 4: Bee Guard (bees sting 1 a second within 1.2); Last Drop (v1.151.0, was Royal Jelly: +1 life when a pot has paid all it holds)', () => {
   const bg = (ids) => { const s = game(ids); BP.build(s, 'honey', 3, 2); const b = bug(s, 'roach', 6, { hp: 99, max: 99, stunT: 9 }); run(s, 2.05); return 99 - b.hp; };
   assert.deepEqual([bg(['honGuard']), bg([])], [2, 0]);
   const rj = (ids) => { const s = game(ids), t = BP.build(s, 'honey', 3, 2); t.paid = BP.stats(t).hold - 5; s.queue = []; const l = s.lives; BP.step(s, 0.05); const l1 = s.lives; s.running = true; s.queue = []; BP.step(s, 0.05); return [l1 - l, s.lives - l1]; };

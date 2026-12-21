@@ -63,9 +63,14 @@ header.bar .hud { grid-column: 1 / -1; }
 .howto-body { padding: 0 0 12px; }
 .howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.4; }
 .howto-body p.muted { color: var(--muted); }
-.towers { border-collapse: collapse; margin: 0 0 8px; font-size: .88rem; }
-.towers th { text-align: left; padding: 3px 10px 3px 0; font-family: var(--serif); white-space: nowrap; vertical-align: top; }
-.towers td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+/* v1.151.0 How to play: the Library row and the icon key (ui/icons.js keyHTML, also the Library's Icons tab) */
+.hlib { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 4px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.hlib p { margin: 0; font-size: .9rem; font-weight: 700; }
+.hlib .btn { flex: 0 0 auto; min-height: 44px; }
+.ikh { margin: 10px 0 4px; font-family: var(--serif); font-size: 1.05rem; }
+.ikey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+.ikey li { display: flex; align-items: center; gap: 6px; min-height: 30px; font-size: .86rem; line-height: 1.2; min-width: 0; }
+.ikey li .si { flex: 0 0 auto; margin: 0; }
 .hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
 @media (hover: none) { .hint { display: none; } }
 /* v1.97.0: the toast sits on the board's top edge, inside the board, so it never covers the tip line, the
@@ -164,12 +169,12 @@ html.lib-open body { overflow: hidden; }
 .lib-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; border-bottom: 3px double var(--fg); padding-bottom: 8px; margin-bottom: 10px; }
 .lib-bar h2 { margin: 0; font-family: var(--serif); font-size: 1.45rem; }
 .lib-bar .btn { justify-self: start; min-width: 64px; }
-.lib-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+.lib-tabs { display: grid; grid-template-columns: repeat(6, 1fr); border: 1.5px solid var(--fg); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
 .ltab { border: 0; border-radius: 0; min-height: 48px; font-weight: 700; background: var(--card); padding: 4px 2px; font-size: .88rem; }   /* v1.129.0 4 tabs */
 .ltab[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .bp-lib .ltab { flex-direction: column; gap: 0; }
 .bp-lib .ltab small { display: block; margin: 0; font-weight: 400; font-size: .8rem; }   /* v1.135.0 5 tabs: the name, the count under it */
-@media (max-width: 340px) { .ltab { font-size: .78rem; padding: 4px 1px; } }
+@media (max-width: 340px) { .ltab { font-size: .74rem; padding: 4px 0; } }   /* v1.151.0 6 tabs */
 .bp-lib .wl { font: 700 .72rem var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 2px 5px; }
 .bp-lib .tl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .bp-lib .ti { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; min-height: 52px; padding: 6px 8px; line-height: 1.2; }
