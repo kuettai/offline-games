@@ -387,7 +387,7 @@
         ['Feast', { otHeal: 1 }, 'When you transform, heal 1 more (2 in all).'], ['Small Feast', { otHeal: 1 }, 'When you transform, heal 1.', '3']]
     ],
     wyvern: [
-      ['Fire', ['Hot Scales', { fireMax: 1 }, 'Burn goes up to 6.'],
+      ['Fire', ['Hot Scales', { fireMax: 1 }, 'Burn goes up to 4.'],
         ['Fire Skin', { otImm: 1 }, 'When you transform, no Weak or Clumsy on you until the Grove opens.'], ['Hot Ash', { emberG: 1 }, 'Each die you put in the Grove burns the foe 1.'],
         ['Ember Grove', { otBurn: 1 }, 'When you transform, the foe burns 1 more (2 in all).'], ['Warm Grove', { otBurn: 1 }, 'When you transform, the foe burns 1.', '3']],
       ['Wing', ['Glide', { missFull: 1 }, 'A boosted block card makes the next foe hit miss, not deal half.'],

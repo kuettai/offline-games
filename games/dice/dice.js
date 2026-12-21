@@ -61,6 +61,7 @@
   D.MIRROR_REST = 1;                   // v1.67.0 Mirror: after it sends a hit back, it rests this many turns (L5 bosses' Raise made it a free kill)
   D.GBIG_AT = 12;                      // v1.48.0 Old Wounds (Guardian tree): a foe hit this big (before block) gives more Grudge
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
+  D.WYV_BURN_CUT = 2;       // v1.156.0 a Wyvern run's burn cap is 2 lower (3; Hot Scales 4)
   // v1.26.0 tuning: burn the Fire Sword would add past the cap hits at once (D.place); rules 2+: after
   // burn ticks at the end of a turn it drops by D.BURN_FADE (D.endTurn); a thrown Long Sword is back
   // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
@@ -221,7 +222,7 @@
   D.BEASTS = [
     { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 5 more once; each block card blocks 4 more once.' },
     { ch: 'W', id: 'wolf', cls: 'druid', name: 'Wolf', open: 0, rule: 'Transform: each attack card hits twice, once.' },
-    { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once.' },
+    { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once. Burn goes up to 3.' },
     { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
   ];
   // v1.70.0 Magician: one subclass, Hands (no letter: RK-12345). Its card is never shown as gear: the fight is two poker
@@ -639,7 +640,7 @@
             B: { name: 'Mauler', up: { fx: { otCor: 3 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 3' }, up2: { fx: { otCor: 1 }, text: 'Grove: add {v}. At 12: the Bear, and the foe gets Corrode 4' } } },
     wolf: { A: { name: 'Pack Bite', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Dazed 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Wolf, and the foe is Dazed 5' } },
             B: { name: 'Run Down', up: { fx: { otImm: 1 }, text: 'Grove: add {v}. At 12: the Wolf; no Weak or Clumsy on you until the Grove opens' }, up2: { fx: { otImmAtk: 1 }, text: 'Grove: add {v}. At 12: the Wolf; until the Grove opens, no Weak or Clumsy and attacks +1' } } },
-    wyvern: { A: { name: 'Breath', up: { fx: { otBurn: 3 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 3' }, up2: { fx: { otBurn: 2, fireMax: 2 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 5 (burn up to 7)' } },
+    wyvern: { A: { name: 'Breath', up: { fx: { otBurn: 3 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 3' }, up2: { fx: { otBurn: 2, fireMax: 2 }, text: 'Grove: add {v}. At 12: the Wyvern, and the foe burns 5 (burn up to 5)' } },
               B: { name: 'Dive', up: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 1 for each die put in' }, up2: { fx: { otDie: 1 }, text: 'Grove: add {v}. At 12: the Wyvern, and block 2 for each die put in' } } },
     owl: { A: { name: 'Far Sight', up: { fx: { otImm: 2 }, text: 'Grove: add {v}. At 12: the Owl; no Weak or Clumsy on you this fight' }, up2: { fx: { otCoal: 1 }, text: 'Grove: add {v}. At 12: the Owl; no Weak, Clumsy or Frozen on you this fight' } },
            B: { name: 'Night Hunt', up: { fx: { otWeak: 3 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Dazed 3' }, up2: { fx: { otWeak: 2 }, text: 'Grove: add {v}. At 12: the Owl, and the foe is Dazed 5' } } },
@@ -2222,6 +2223,9 @@
       f.corCap = D.CORRODE_MAX + W(s, 'corMax');
       if (s.embers) f.burn = Math.min(f.fireCap, s.embers);
     }
+    // v1.156.0 the Wyvern's burn stops 2 lower (3; Hot Scales 4): full tree, level 3, every threat won 53% (review rank 8).
+    // A fixed cut: never more with threats or marks.
+    if (s.weapon === 'wyvern') { f.fireCap = Math.max(1, (f.fireCap || D.FIRE_MAX) - D.WYV_BURN_CUT); if (f.burn > f.fireCap) f.burn = f.fireCap; }
     s.embers = 0;
     if (s.cls === 'mage') {
       if (s.tree || wOn(s)) f.manaCap = D.skillMax(s) + W(s, 'manaMax');
