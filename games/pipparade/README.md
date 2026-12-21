@@ -1,6 +1,6 @@
 # Pip Parade
 
-A block-chain party game (Adventure, v1.138.0; heroes, skills, levels and wind-ups v1.141.0; Library v1.145.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
+A block-chain party game (Adventure, v1.138.0; heroes, skills, levels and wind-ups v1.141.0; Library v1.145.0; Captain and Ultimates v1.147.0). Pip, Peg and Brew walk through the house at night and fight dust pests on their own; you tap hero-coloured blocks, or chains of 2 or 3, for their skills. The mechanics follow a 2015 block-chain party game; all names, words and art are our own. Design: `offline-apps-design/block-quest/README.md`.
 
 ## Files
 
@@ -8,7 +8,7 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 | File | What |
 |---|---|
-| `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed, party, lv, sk)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
+| `pipparade.js` | The rules only. No DOM. `PQ.newRun(stage, charm, seed, party, lv, sk, cap)`, `PQ.tick(S)` (0.1 s), `PQ.step(S, sec)`, `PQ.tap(S, i)`, `PQ.useCharm(S)`, `PQ.groups(lane)`, `PQ.valid`. Effects go to `S.fx` for the page. |
 | `art.js` | `PQArt`: every picture as soft-3D SVG (shared gradients added once by `PQArt.defs()`). |
 | `library.js` | `PQLib` (v1.145.0): builds the short How to play and the Library pages as HTML from the PQ tables. No state, no clicks. |
 | `ui.js` | Home (stage, party, skills, charm), the fight (scene, party, lane, charm), pause, end, How to play, Library views and clicks, save. Test hooks `window.PQUI`. |
@@ -32,11 +32,13 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 | Landscape | `(orientation: landscape) and (max-height: 500px)` (v1.142.0): in a fight the app bar hides (Exit is in the pause panel), hero chips sit in the top bar, the room is full width with units at their portrait px spots, and the next wave waits faded past a door (landscape only). Lane along the bottom, charm at the right edge. Home: stage and party left, skills, charm and Start right (Start sticks to the bottom). |
 | How to play | 6 short lines with icons (win, tap, chains, red bar + guard, charm, stars), numbers from `PQ.MUL`, `BLOCKED`, `METER`, `STAR_HP`, and a Library button. |
 | Library | v1.145.0 (design `offline-apps-design/block-quest/library`). From Home (with a seen count, `15/18`), How to play, the pause panel and the menu sheet; Back returns where it came from (a fight comes back paused, its panel open; Escape too). Tabs: **Heroes** (card: HP each level, XP, 3 skills as 1/2/3-block numbers and the 3-chain bonus, shut skills dim; tab note: XP, skill levels, the rest heal), **Foes** (the Dust King with a gold boss tag; card: weak spot, answer, big hit, rooms), **Big hits** (Big Bonk, Dust Storm: who it hits, the bar, guard answer `n x BLOCKED`, every guard skill), **Blocks**, **Charms**. A hero is `?` until its stars, a foe and its big hit until a stage with it is open (no new save field). Lid answers come from the skills' `lid: 1` flag. Landscape: the app bar hides, one top row, list and card side by side. |
+| Captain | v1.147.0 (design `offline-apps-design/block-quest/ultimate`). On Home, under Party, tap 1 party hero at Lv 3+ for the crown (`PQ.CAP.lv`; tap again: no Captain). Its blocks are 35% of the spawns, the other two share the rest (`PQ.CAP.share`; even again while it is down). Each Captain block used lights 1 of 5 gold pips on its card (landscape: its top-bar chip); a 3-chain lights 3. At 5 a **gold block** (`'*' + id` in `S.lane`) drops in: it takes a slot, waits while the lane is full, never chains and does not fill the charm; one at a time (the bar holds at 5 while it waits). It fires only in a fight; a fallen Captain's gold block leaves with its blocks. |
+| Ultimates | `PQ.ULT` (damage at Lv 1, +4% a level): Tuff **Iron Hug**, only while a big attack winds up: it lands at 0, no damage 0.5 s. Pip **Thimble Charge** 35 to the front foe, lid off, stun 1.5 s. Nip **Shadow Dance** 3 x 14 on the weakest foe, x2 under half HP. Peg **Clothesline** 35 to every foe, lids off. Zap **Static Storm** 15 to every foe each second for 3 s, every wind-up starts over. Brew **Full Pot** all heal 5%, a fallen hero wakes at 25%. A gold banner names it. |
 | Feel | Hit-stop 70-80 ms on big hits and unblocked big attacks, light shake, big and crit numbers, a spark burst from the fired chain. Reduced motion: none of these, no slide. |
 
 ## Save
 
-`og.pipparade.v1` = `{ v: 1, run, stars, charm, heroes: { id: { xp } }, party: [3 ids], skills: { id: 0-2 } }`. A save from before v1.141.0 keeps its stars and charm and gets heroes at level 1, the party Pip, Peg, Brew and each hero's first skill; an old run in progress plays on (`PQ.fix`). `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. Stats id `pipparade` (level `s1`..`s5`; sums: stars, Dust King beaten).
+`og.pipparade.v1` = `{ v: 1, run, stars, charm, heroes: { id: { xp } }, party: [3 ids], skills: { id: 0-2 }, captain: id | null }`. `captain` (v1.147.0) is missing in older saves: no Captain; it clears when that hero leaves the party. A run keeps `cap`, `star`, `ults`, `safe`, `storm`; `PQ.fix` gives an old run no Captain. A save from before v1.141.0 keeps its stars and charm and gets heroes at level 1, the party Pip, Peg, Brew and each hero's first skill; an old run in progress plays on (`PQ.fix`). `run` is the whole state (seeded random number kept in it), saved each second, on pause and when the page hides; `null` when the fight ends. Stats id `pipparade` (level `s1`..`s5`; sums: stars, Dust King beaten).
 
 ## Balance
 
@@ -52,6 +54,16 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 
 Attic, all 540 party + skill sets (100 runs): 0 over 75 %, top 63 %, median 0 %.
 
+Captain (v1.147.0): `CAP=peg node tools/pipparade-sim.js 200 pip:1,peg:0,brew:0 3` crowns one; `CAP=each` prints none and each Captain. First party (Pip Guard, Peg Shot, Brew Sip), Lv 3, Night Light, 200 runs:
+
+| Stage | None | Pip | Peg | Brew |
+|---|---|---|---|---|
+| 1 Hallway | 94 | 95 | 94 | 97 |
+| 2 Kitchen | 86 | 89 | 97 | 92 |
+| 3 Bathroom | 92 | 98 | 98 | 95 |
+| 4 Stairs | 91 | 90 | 93 | 92 |
+| 5 Attic | 64 | 80 | 76 | 93 |
+
 ## Tests
 
-`tests/logic-pipparade.test.js` (chains and multipliers, skills and bonuses, guard, front, levels, lane, charm, foes, waves, stars, save and old saves, bot, art, lid flags, Library counts and numbers) and `tests/e2e-pipparade.js` (Library tabs, `?` tiles, a hero card, pause -> Library -> back to the same fight, landscape 844x390 and 568x320; party and skill pick, unlocks, an old save, a wind-up blocked on the page, the lane slide, a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).
+`tests/logic-pipparade.test.js` (Captain: crown rules, 35% share, the bar, the gold block in the lane, each Ultimate, old saves; chains and multipliers, skills and bonuses, guard, front, levels, lane, charm, foes, waves, stars, save and old saves, bot, art, lid flags, Library counts and numbers) and `tests/e2e-pipparade.js` (Captain: the crown pick, pips filling, the gold block, a full lane waiting, every Ultimate fired from the page, 390/320/844/568, light and dark; Library tabs, `?` tiles, a hero card, pause -> Library -> back to the same fight, landscape 844x390 and 568x320; party and skill pick, unlocks, an old save, a wind-up blocked on the page, the lane slide, a won and a lost stage through the page's own buttons, resume from save, pause, keys, 390 and 320, light and dark, reduced motion, 0 outside requests, 0 console errors).

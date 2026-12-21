@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.147.0', date: '2026-12-21', items: [
+      'Pip Parade: crown a Captain. On Home, tap a hero at level 3 or more under Party. Its blocks come a bit more often.',
+      'Pip Parade: use 5 Captain blocks and a gold block drops into the lane. Tap it for the Captain\'s Ultimate. It takes a slot, never joins a chain and does not fill the charm.',
+      'Pip Parade Ultimates: Tuff Iron Hug (stops a big attack fully, only while one winds up), Pip Thimble Charge, Nip Shadow Dance, Peg Clothesline, Zap Static Storm, Brew Full Pot.',
+      'Pip Parade: 5 gold pips on the Captain\'s card show how close the gold block is. The Library shows every hero\'s Ultimate.'
+    ] },
     { version: 'v1.146.0', date: '2026-12-21', items: [
       'Bug Path: a new Garden tower, the Factory (80 gold). Its toy soldiers stand at a flag on the road. Each one holds a ground bug and hits it, so your other towers get more shots.',
       'Bug Path Factory: bugs hit back, and a boss hits hard. A fallen soldier is back in 8 s, and all are back at each wave start. A held bug is not healed, and a held Nurse heals no one.',
@@ -54,11 +60,8 @@
       'Pip Parade: heroes earn XP and grow to level 5. Levels add a little health and damage and open skills 2 and 3.',
       'Pip Parade: big attacks wind up with a red bar. Fire a guard skill (Pip Guard, Tuff Wall, Brew Bubble) in time and it lands at a quarter.',
       'Pip Parade: blocks slide in and snap into chains, and big hits land with a short pause, a shake and big numbers.'
-    ] },
-    { version: 'v1.140.2', date: '2026-12-20', items: [
-      'Bug Path: every combo in the Library has its own short loop with the game\'s own towers, bugs and squares. Oil + fire, Wet + fire and Rain + aura are new; the tiles show the combo too.',
-      'Bug Path: Restart wave, in the pause menu during a wave and when you lose. The wave starts again as it was when you pressed Start: the same towers, gold and lives. In a challenge it is not a lost try.'
     ] }
+
 
 
 

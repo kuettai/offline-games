@@ -1,12 +1,13 @@
 // Pip Parade bot: a fair player. Looks every 0.5 s. Blocks a big attack that is winding up with a guard skill (and keeps
-// guard blocks for it while such a foe is out), heals when someone is low, fires 3-chains, uses the biggest chain when the
-// lane is full, the charm when full. Returns { tap: i } | { charm: 1 } | null.
+// guard blocks for it while such a foe is out), fires the Captain's gold block when it answers something, heals when someone
+// is low, fires 3-chains, uses the biggest chain when the lane is full, the charm when full. Returns { tap: i } | { charm: 1 } | null.
 // bot.pick(open, stage, PQ, lv) picks a party and 1 skill each for a stage. Also loaded in the browser test (window.PQBot).
 (function (root) {
   'use strict';
   function bot(S, PQ) {
     if (S.phase !== 'fight') return null;
-    var g = PQ.groups(S.lane), up = PQ.up(S), foes = PQ.live(S);
+    var all = PQ.groups(S.lane), gold = all.filter(function (x) { return PQ.isGold(x.c); })[0];
+    var g = all.filter(function (x) { return !PQ.isGold(x.c); }), up = PQ.up(S), foes = PQ.live(S);
     var sk = function (c) { return PQ.skillOf(S, c); };
     var guard = function (x) { return !!sk(x.c).guard; };
     var heals = function (x) { return x.c === 'brew' && !sk('brew').guard; };
@@ -16,6 +17,7 @@
       var ans = g.filter(guard).sort(function (a, b) { return b.n - a.n; })[0];
       if (ans) return { tap: ans.at };
     }
+    if (gold && PQ.canUlt(S, gold.c.slice(1)) && useGold(S, PQ, gold.c.slice(1), foes, up, winding)) return { tap: gold.at };
     if (S.meter >= PQ.METER) return { charm: 1 };
     if (!g.length) return null;
     var hurt = function (f) { return up.some(function (h) { return h.hp < h.max * f; }); };
@@ -32,6 +34,20 @@
       return { tap: best.at };
     }
     return null;
+  }
+  // When to fire the Captain's gold block: when it answers something, or when the lane is full.
+  function useGold(S, PQ, id, foes, up, winding) {
+    if (!foes.length) return false;
+    if (S.lane.length >= PQ.LANE) return true;
+    var low = up.some(function (h) { return h.hp < h.max * 0.4; }), fallen = S.heroes.some(function (h) { return h.down; });
+    var boss = foes.some(function (f) { return PQ.FOES[f.kind].boss; }), hp = foes.reduce(function (a, f) { return a + f.hp; }, 0);
+    if (id === 'tuff') return winding;
+    if (id === 'pip') return winding && foes[0].wind > 0 || boss || !!foes[0].lid || foes[0].hp > 80;
+    if (id === 'nip') return boss || hp > 60;
+    if (id === 'peg') return foes.length >= 2 || boss || foes.some(function (f) { return f.lid; });
+    if (id === 'zap') return winding || foes.length >= 2 || boss;
+    if (id === 'brew') return fallen || low;
+    return true;
   }
   // A party and skills for a stage: a front hero with a guard skill when the stage has big attacks, Brew with Sip,
   // and a hitter: one-target for the boss, many-foe otherwise. Skills not open yet fall back to skill 1.

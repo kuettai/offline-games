@@ -19,6 +19,7 @@
   PQ.ALL.forEach(function (id) { if (!save.heroes[id]) save.heroes[id] = { xp: 0 }; });
   if (!Array.isArray(save.party) || save.party.length !== 3) save.party = PQ.ORDER.slice();
   if (!save.skills) save.skills = {}; // v2 proto: the skill each hero brings (0-2)
+  if (save.captain === undefined || (save.captain !== null && !H[save.captain])) save.captain = null; // v1.147.0: the crowned hero (old saves: none)
   write(KEY, save);
   var S = null, U = { view: 'home', stage: 0, paused: true, acc: 0, last: 0, saveT: 0, recorded: false, raf: 0 };
   PQArt.defs();
@@ -45,7 +46,12 @@
   function xpBar(id) { var x = save.heroes[id].xp, l = lvOf(id), a = PQ.LEVELS[l - 1], b = PQ.LEVELS[l]; return b == null ? 100 : Math.round(100 * (x - a) / (b - a)); }
   function skOf(id) { var k = save.skills[id] | 0; return PQ.skillOpen(lvOf(id), k) ? k : 0; }
   function skills() { var o = {}; PQ.ALL.forEach(function (id) { o[id] = skOf(id); }); return o; }
-  function newRun(st, seed) { return PQ.newRun(st, save.charm, seed, save.party, levels(), skills()); }
+  function capOpen(id) { return !!H[id] && lvOf(id) >= PQ.CAP.lv; }
+  function captain() { return save.captain && save.party.indexOf(save.captain) >= 0 && capOpen(save.captain) ? save.captain : null; }
+  function newRun(st, seed) { return PQ.newRun(st, save.charm, seed, save.party, levels(), skills(), captain()); }
+  function crown(cls) { return '<span class="' + (cls || 'crown') + '" aria-hidden="true">' + PQArt.svg('crown') + '</span>'; }
+  function pips(n) { var s = ''; for (var i = 0; i < PQ.CAP.bar; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="pips" aria-hidden="true">' + s + '</span>'; }
+  function ultSays(id) { var u = PQ.ultText(id); return u.name + ': ' + u.says + '.'; }
   function chainSays(c, k, n) { var t = PQ.skillText(c, k); return (n > 1 ? 'x' + PQ.MUL[n] + ': ' : '') + t.says + (n === 3 ? '. 3-chain: ' + t.bonus : ''); }
 
   // ---- home ----------------------------------------------------------------------------------
@@ -63,14 +69,26 @@
       return '<button class="pc ch" type="button" data-ch="' + k + '" aria-pressed="' + (save.charm === k) + '"><span class="face">' + PQArt.svg(k) + '</span><div><h3>' + esc(c.name) + '</h3><p>' + esc(c.says) + '</p></div></button>';
     }).join('');
     save.party = save.party.filter(heroOpen);
+    if (save.captain && !captain()) save.captain = null; // left the party
+    var cap = captain();
     $('party').innerHTML = PQ.ALL.map(function (id) {
       var h = H[id], on = heroOpen(id), sel = save.party.indexOf(id) >= 0, l = lvOf(id);
       return '<button class="pc pk c-' + id + '" type="button" data-hero="' + id + '" aria-pressed="' + sel + '"' + (on ? '' : ' disabled') +
-        ' aria-label="' + h.name + ', ' + h.job + (on ? ', level ' + l + (sel ? ', in the party' : '') : ', locked, needs ' + PQ.UNLOCK[id] + ' stars') + '">' +
+        ' aria-label="' + h.name + ', ' + h.job + (on ? ', level ' + l + (sel ? ', in the party' : '') + (id === cap ? ', Captain' : '') : ', locked, needs ' + PQ.UNLOCK[id] + ' stars') + '">' + (id === cap ? crown('capb') : '') +
         '<span class="face">' + PQArt.svg(id) + '</span><b>' + h.name + '</b><small>' + (on ? h.job + ' · Lv ' + l : PQ.UNLOCK[id] + ' stars') + '</small>' +
         (on ? '<span class="xp"><i style="width:' + xpBar(id) + '%"></i></span>' : '<span class="lock">Locked</span>') + '</button>';
     }).join('');
     document.querySelector('#v-home .party').innerHTML = save.party.slice().sort(function (x, y) { return H[y].role - H[x].role; }).map(function (id) { return '<span>' + PQArt.svg(id) + '</span>'; }).join('');
+    var psort = save.party.slice().sort(function (a, b) { return H[a].role - H[b].role; });
+    $('l-cap').textContent = 'Captain: tap 1 hero for the crown (Lv ' + PQ.CAP.lv + '+)';
+    $('caps').innerHTML = psort.map(function (id) {
+      var on = capOpen(id), u = PQ.ultText(id);
+      return '<button class="pc cp c-' + id + '" type="button" data-cap="' + id + '" aria-pressed="' + (id === cap) + '"' + (on ? '' : ' disabled') +
+        ' aria-label="Captain ' + H[id].name + (on ? ', Ultimate ' + u.name + '. ' + u.says : ', opens at level ' + PQ.CAP.lv) + '">' + (id === cap ? crown() : '') +
+        '<span class="face">' + PQArt.svg(id) + '</span><b>' + H[id].name + '</b><small>' + (on ? esc(u.name) : 'Opens at Lv ' + PQ.CAP.lv) + '</small></button>';
+    }).join('');
+    $('ultd').innerHTML = cap ? '<b>' + esc(PQ.ultText(cap).name) + '</b>: ' + esc(PQ.ultText(cap).says) + '. ' + H[cap].name + ' blocks come a bit more often. Use ' + PQ.CAP.bar + ' ' + H[cap].name + ' blocks: a gold block drops in. Tap it to fire.'
+      : psort.some(capOpen) ? 'No Captain. Tap a hero above to crown one.' : 'A hero at Lv ' + PQ.CAP.lv + ' can be Captain and gets an Ultimate.';
     var bigs = {}; ST[U.stage].waves.forEach(function (w) { w.forEach(function (k) { if (FO[k].big) bigs[FO[k].big.name] = 1; }); });
     var sorted = save.party.slice().sort(function (a, b) { return H[a].role - H[b].role; });
     $('skills').innerHTML = sorted.map(function (id) {
@@ -99,6 +117,11 @@
     var id = b.getAttribute('data-hero'), k = save.party.indexOf(id);
     if (k >= 0) save.party.splice(k, 1); else if (save.party.length < 3) save.party.push(id); else { say('The party is full. Tap a hero to take it out first.'); return; }
     write(KEY, save); renderHome(); var f = $('party').querySelector('[data-hero="' + id + '"]'); if (f) f.focus();
+  });
+  $('caps').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cap]'); if (!b || b.disabled) return;
+    var id = b.getAttribute('data-cap'); save.captain = save.captain === id ? null : id;
+    write(KEY, save); renderHome(); var f = $('caps').querySelector('[data-cap="' + id + '"]'); if (f) f.focus();
   });
   $('skills').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sk]'); if (!b || b.disabled) return;
@@ -253,13 +276,15 @@
     renderPeek();
     // hero chips in the top bar (landscape; hidden in portrait)
     $('hchips').innerHTML = S.heroes.map(function (h) {
-      return '<span class="hchip c-' + h.id + (h.down ? ' down' : '') + '"><span class="face">' + PQArt.svg(h.id) + '</span><b>' + (h.down ? 'Down' : h.hp + (h.sh ? '<small>+' + h.sh + '</small>' : '')) + '</b>' +
-        '<span class="hb"><i style="width:' + (100 * h.hp / h.max) + '%"></i></span></span>';
+      var c = h.id === S.cap;
+      return '<span class="hchip c-' + h.id + (h.down ? ' down' : '') + (c ? ' capt' : '') + '"><span class="face">' + PQArt.svg(h.id) + '</span><b>' + (h.down ? 'Down' : h.hp + (h.sh ? '<small>+' + h.sh + '</small>' : '')) + '</b>' +
+        '<span class="hb"><i style="width:' + (100 * h.hp / h.max) + '%"></i></span>' + (c ? crown() + pips(S.star) : '') + '</span>';
     }).join('');
     // hero cards
     $('heroes').innerHTML = S.heroes.map(function (h) {
-      return '<div class="pc hc c-' + h.id + (h.down ? ' down' : '') + '"><span class="face">' + PQArt.svg(h.id) + '</span><h3>' + H[h.id].name + ' <small>' + PQ.skillOf(S, h.id).name + '</small></h3><span class="hp">' + (h.down ? 'Down' : h.hp + ' / ' + h.max + (h.sh ? ' +' + h.sh : '')) + '</span>' +
-        '<span class="hpbar"><i style="width:' + (100 * h.hp / h.max) + '%"></i></span></div>';
+      var c = h.id === S.cap;
+      return '<div class="pc hc c-' + h.id + (h.down ? ' down' : '') + (c ? ' capt' + (S.star >= PQ.CAP.bar ? ' full' : '') : '') + '"' + (c ? ' aria-label="Captain ' + H[h.id].name + ', ' + PQ.ULT[h.id].name + ' ' + S.star + ' of ' + PQ.CAP.bar + '"' : '') + '><span class="face">' + PQArt.svg(h.id) + '</span><h3>' + (c ? crown() : '') + H[h.id].name + ' <small>' + PQ.skillOf(S, h.id).name + '</small></h3><span class="hp">' + (h.down ? 'Down' : h.hp + ' / ' + h.max + (h.sh ? ' +' + h.sh : '')) + '</span>' +
+        '<span class="hpbar"><i style="width:' + (100 * h.hp / h.max) + '%"></i></span>' + (c ? pips(S.star) : '') + '</div>';
     }).join('');
     renderLane();
     var full = S.meter >= PQ.METER, cb = $('b-charm');
@@ -303,11 +328,18 @@
         var i = x.at + j, id = U.ids[i], el = blockEl(id), pc = x.n === 1 ? '' : j === 0 ? ' gs' : j === x.n - 1 ? ' ge' : ' gm';
         if (!el) {
           el = document.createElement('button'); el.type = 'button'; el.setAttribute('data-b', id);
-          el.innerHTML = '<span class="ic">' + PQArt.svg('b-' + x.c) + '</span><span class="n"></span>';
+          el.innerHTML = PQ.isGold(x.c) ? '<span class="ic">' + PQArt.svg('b-' + x.c.slice(1)) + '</span>' + crown('gc') + '<span class="ul">ULT</span><span class="n"></span>'
+            : '<span class="ic">' + PQArt.svg('b-' + x.c) + '</span><span class="n"></span>';
           el.style.setProperty('--i', PQ.LANE); lane.appendChild(el); void el.offsetWidth; // start off the right end
         } else if (+el.getAttribute('data-i') !== i) slid = true;
         el.style.setProperty('--i', i);
         el.setAttribute('data-i', i);
+        if (PQ.isGold(x.c)) { // the Captain's gold block: never chains; Iron Hug waits for a wind-up
+          var gid = x.c.slice(1), ready = PQ.canUlt(S, gid) || (S.phase === 'walk' && !PQ.ULT[gid].wind);
+          el.className = 'blk gold g1' + (ready ? '' : ' wait') + (wind && PQ.ULT[gid].wind ? ' guardme' : '');
+          el.setAttribute('aria-label', 'Gold block: ' + H[gid].name + ' Ultimate, ' + ultSays(gid) + (ready ? '' : ' Waits for a big attack.'));
+          continue;
+        }
         el.className = 'blk ' + x.c + ' g' + x.n + pc + (fresh ? ' snap' : '') + (wind && PQ.skillOf(S, x.c).guard ? ' guardme' : '');
         el.querySelector('.n').textContent = x.n > 1 && j === x.n - 1 ? 'x' + x.n : '';
         el.setAttribute('aria-label', H[x.c].name + ', ' + (x.n > 1 ? x.n + '-chain' : '1 block') + ', ' + PQ.skillOf(S, x.c).name + ' ' + chainSays(x.c, S.sk[x.c] | 0, x.n) +
@@ -324,7 +356,15 @@
   }
   function tapAt(i) {
     if (!S || (U.paused && !U.manual)) return;
-    var g = PQ.tap(S, i);
+    var p = PQ.preview(S, i), g = PQ.tap(S, i);
+    if (!g && p && p.gold) { var gi = p.c.slice(1); $('skill').innerHTML = '<b>' + esc(p.name) + '</b> ' + (S.phase !== 'fight' ? 'fires in a fight.' : PQ.ULT[gi].wind ? 'only while a big attack winds up. Keep it for the next red bar.' : ''); return; }
+    if (g && PQ.isGold(g.c)) {
+      var gf = U.ids.splice(g.at, 1); U.cols.splice(g.at, 1);
+      if (window.FX && FX.burst && !calm()) { var ge = blockEl(gf[0]); if (ge) FX.burst(ge, 22, 1.4); }
+      dropBlocks(gf, true); hitStop(90);
+      var gid = g.c.slice(1); $('skill').innerHTML = '<b>' + H[gid].name + ' · ' + esc(PQ.ULT[gid].name) + '!</b> ' + esc(PQ.ultText(gid).says) + '.';
+      after(); return;
+    }
     if (g) {
       var fired = U.ids.splice(g.at, g.n); U.cols.splice(g.at, g.n);
       if (window.FX && FX.burst && !calm()) { var el = blockEl(fired[fired.length - 1]); if (el) FX.burst(el, 6 + g.n * 5, 0.6 + g.n * 0.3); }
@@ -335,7 +375,7 @@
   }
   function skillLine(c, n) { $('skill').innerHTML = '<b>' + H[c].name + ' · ' + PQ.skillOf(S, c).name + (n > 1 ? ' x' + PQ.MUL[n] : '') + '</b> ' + esc(chainSays(c, S.sk[c] | 0, n).replace(/^x[\d.]+: /, '')); }
   $('lane').addEventListener('click', function (e) { var b = e.target.closest('.blk[data-i]'); if (b) tapAt(+b.getAttribute('data-i')); });
-  $('lane').addEventListener('focusin', function (e) { var b = e.target.closest('[data-i]'); if (b && S) { var p = PQ.preview(S, +b.getAttribute('data-i')); if (p) $('skill').innerHTML = 'Tap: <b>' + H[p.c].name + ' · ' + p.name + (p.n > 1 ? ' x' + PQ.MUL[p.n] : '') + '</b> ' + esc(chainSays(p.c, S.sk[p.c] | 0, p.n).replace(/^x[\d.]+: /, '')); } });
+  $('lane').addEventListener('focusin', function (e) { var b = e.target.closest('[data-i]'); if (b && S) { var p = PQ.preview(S, +b.getAttribute('data-i')); if (p && p.gold) $('skill').innerHTML = 'Tap: <b>' + esc(p.name) + '</b> ' + esc(PQ.ultText(p.c.slice(1)).says) + '.'; else if (p) $('skill').innerHTML = 'Tap: <b>' + H[p.c].name + ' · ' + p.name + (p.n > 1 ? ' x' + PQ.MUL[p.n] : '') + '</b> ' + esc(chainSays(p.c, S.sk[p.c] | 0, p.n).replace(/^x[\d.]+: /, '')); } });
   $('b-charm').addEventListener('click', function () { if (S && (!U.paused || U.manual) && PQ.useCharm(S)) { $('skill').innerHTML = '<b>' + PQ.CHARMS[S.charm].name + '!</b> ' + esc(PQ.CHARMS[S.charm].says); after(); } });
 
   // ---- effects -------------------------------------------------------------------------------
@@ -360,7 +400,7 @@
   function fx() {
     if (!S.fx || !S.fx.length) return;
     var q = S.fx; S.fx = [];
-    var said = q.filter(function (e) { return /^(fall|wake|wave|clear|call|wind|block|broke)$/.test(e.k); });
+    var said = q.filter(function (e) { return /^(fall|wake|wave|clear|call|wind|block|broke|gold|ult)$/.test(e.k); });
     if (q.length > 24) q = q.slice(-24).concat(said.filter(function (e) { return q.indexOf(e) < q.length - 24; })); // a long jump (tests, a slow frame): only the latest pictures, every spoken line
     q.forEach(function (e) {
       if (e.k === 'hit') {
@@ -383,6 +423,13 @@
       else if (e.k === 'big') {
         float(null, e.name + (e.blk ? ': blocked' : '!'), 'big' + (e.blk ? ' blockf' : ' warnf'));
         if (!e.blk) { hitStop(80); shake(true); if (window.FX && FX.flash) FX.flash($('scene'), 'rgba(229,72,77,.35)'); } else shake();
+      }
+      else if (e.k === 'gold') { float('h-' + e.h, 'Gold block!', 'big goldf'); say('Gold block: ' + H[e.h].name + ' ' + PQ.ULT[e.h].name + ' is ready.'); }
+      else if (e.k === 'ult') {
+        var bn = document.createElement('div'); bn.className = 'ultban'; bn.innerHTML = crown() + '<b>' + esc(H[e.h].name + ' · ' + e.name) + '!</b><small>' + esc(PQ.ultText(e.h).says) + '</small>';
+        $('floats').querySelectorAll('.ultban').forEach(function (x) { x.remove(); }); $('floats').appendChild(bn); setTimeout(function () { bn.remove(); }, calm() ? 1100 : 1500);
+        say(H[e.h].name + ' fires ' + e.name + '.');
+        if (!calm()) { if (window.FX && FX.flash) FX.flash($('scene'), 'rgba(245,197,66,.45)'); if (window.FX && FX.burst) FX.burst($('scene'), 24); shake(); }
       }
       else if (e.k === 'charm') { float(null, PQ.CHARMS[e.c].name + '!', 'big'); if (window.FX && FX.burst) FX.burst($('scene'), 18); }
       else if (e.k === 'wave') { say('Wave ' + (e.w + 1) + '. ' + PQ.live(S).map(function (f) { return FO[f.kind].name; }).join(', ') + '.'); }
@@ -475,6 +522,6 @@
 
   window.PQUI = { get: function () { return S; }, advance: function (sec) { advance(sec); }, save: function () { return read(KEY); }, pause: pause,
     // tests: time moves only by advance(); start(stage, charm, seed) opens a fight with that seed.
-    manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk) { start(PQ.newRun(st, ch, seed, party, levels(), sk || skills())); if (U.manual) pause(); } };
+    manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { start(PQ.newRun(st, ch, seed, party, levels(), sk || skills(), cap === undefined ? captain() : cap)); if (U.manual) pause(); } };
   show('home');
 })();

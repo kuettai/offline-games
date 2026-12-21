@@ -276,3 +276,95 @@ test('pipparade Library: open entries from stars and open stages, numbers from t
   assert.ok(Lib.page(ctx(0, 1), { tab: 'heroes', card: 'tuff' }, false).includes('data-card="pip"'), 'a shut hero shows the list, not its card');
   delete globalThis.PQ; delete globalThis.PQArt;
 });
+
+// v1.147.0 the Captain
+function capFight(stage, kinds, party, cap, lv) {
+  party = party || ['pip', 'peg', 'brew'];
+  const S = PQ.newRun(stage || 0, 'light', 42, party, Object.fromEntries(party.map((id) => [id, lv || 3])), {}, cap);
+  PQ.step(S, 1.5);
+  if (kinds) {
+    S.foes = [];
+    kinds.forEach((k) => { const d = PQ.FOES[k], hp = Math.round(d.hp * PQ.STAGES[S.stage].hp); S.foes.push({ uid: ++S.uid, kind: k, hp, max: hp, cd: 9, stun: 0, lid: d.lid ? 1 : 0, big: d.big ? 9 : 0, wind: 0, blk: 0, calls: 0 }); });
+  }
+  S.lane = []; S.fx = [];
+  return S;
+}
+test('pipparade Captain: crowned only from the party at Lv 3+; no Captain plays exactly as before', () => {
+  assert.strictEqual(capFight(0, null, null, 'peg').cap, 'peg');
+  assert.strictEqual(capFight(0, null, null, 'peg', 2).cap, null, 'under Lv 3');
+  assert.strictEqual(capFight(0, null, null, 'zap').cap, null, 'not in the party');
+  assert.deepStrictEqual([PQ.CAP.share, PQ.CAP.bar, PQ.CAP.lv, PQ.ULT.peg.v[0]], [0.35, 5, 3, 35]);
+  const lv = { pip: 3, peg: 3, brew: 3 };
+  const a = play(4, 'light', 1234, ['pip', 'peg', 'brew'], lv, { pip: 1 });
+  const b = play(4, 'light', 1234, ['pip', 'peg', 'brew'], lv, { pip: 1 }, null);
+  assert.strictEqual(a.t, b.t); assert.strictEqual(a.phase, b.phase); assert.strictEqual(a.ults, 0);
+  const c = play(4, 'light', 1234, ['pip', 'peg', 'brew'], lv, { pip: 1 }, 'peg');
+  assert.ok(c.ults > 0, 'the bot fires gold blocks');
+});
+test('pipparade Captain: about 35% of the blocks, the bar fills by chain size, a gold block at 5', () => {
+  const S = capFight(0, ['bunny'], null, 'peg'); S.foes[0].hp = S.foes[0].max = 1e6;
+  let n = 0, all = 0;
+  for (let i = 0; i < 4000; i++) {
+    S.spawn = 1; S.lane = []; S.star = 0; PQ.tick(S);
+    if (S.lane.length) { all++; if (S.lane[0] === 'peg') n++; }
+    S.heroes.forEach((h) => { h.hp = h.max; });
+  }
+  assert.ok(Math.abs(n / all - 0.35) < 0.03, 'share ' + n / all);
+  S.lane = ['peg', 'peg', 'pip']; S.star = 0; PQ.tap(S, 0); assert.strictEqual(S.star, 2);
+  S.lane = ['peg', 'peg', 'peg']; PQ.tap(S, 0); assert.strictEqual(S.star, 5, 'caps at 5');
+  S.spawn = 0; PQ.tick(S); assert.deepStrictEqual(S.lane, ['*peg']); assert.strictEqual(S.star, 0);
+  S.star = 5; S.spawn = 0; PQ.tick(S);
+  assert.strictEqual(S.lane.filter(PQ.isGold).length, 1, 'one gold block at a time'); assert.strictEqual(S.star, 5, 'the bar holds');
+});
+test('pipparade Captain: the gold block takes a slot, waits while the lane is full, never chains, no charm', () => {
+  const S = capFight(0, ['bunny'], null, 'peg'); S.foes[0].hp = S.foes[0].max = 1e6;
+  S.lane = ['pip', 'peg', 'brew', 'pip', 'peg', 'brew', 'pip', 'brew']; S.star = 5; S.spawn = 0; PQ.tick(S);
+  assert.ok(!PQ.hasGold(S) && S.lane.length === 8);
+  PQ.tap(S, 0); S.spawn = 0; PQ.tick(S); assert.strictEqual(S.lane[S.lane.length - 1], '*peg');
+  assert.deepStrictEqual(PQ.groups(['peg', '*peg', 'peg', 'peg']).map((g) => g.n), [1, 1, 2]);
+  S.lane = ['*peg']; S.meter = 7; const ch = S.chains.slice();
+  assert.ok(PQ.tap(S, 0)); assert.strictEqual(S.meter, 7); assert.deepStrictEqual(S.chains, ch); assert.strictEqual(S.ults, 1);
+  S.phase = 'walk'; S.lane = ['*peg']; assert.strictEqual(PQ.tap(S, 0), null, 'not on the walk');
+});
+test('pipparade Ultimates: each does its job', () => {
+  const lvm = PQ.lvMul(3);
+  let S = capFight(1, ['bunny', 'lid'], ['tuff', 'pip', 'brew'], 'tuff'); S.lane = ['*tuff'];
+  assert.strictEqual(PQ.tap(S, 0), null, 'Iron Hug: no wind-up, it waits');
+  S.foes[1].wind = 1; S.foes[1].blk = 1; assert.ok(PQ.tap(S, 0)); assert.strictEqual(S.foes[1].blk, 2, 'a quarter becomes 0');
+  const hp = S.heroes.map((h) => h.hp); PQ.step(S, 0.4); assert.deepStrictEqual(S.heroes.map((h) => h.hp), hp, 'no damage for 0.5 s');
+  S.fx = []; PQ.step(S, 0.7); const big = S.fx.find((e) => e.k === 'big'); assert.ok(big && big.blk === 2, 'Big Bonk lands at 0');
+  S = capFight(1, ['lid'], null, 'pip'); S.lane = ['*pip']; const f = S.foes[0], h0 = f.hp; PQ.tap(S, 0);
+  assert.strictEqual(f.lid, 0); assert.strictEqual(h0 - f.hp, Math.round(35 * lvm)); assert.strictEqual(f.stun, 1.5);
+  S = capFight(1, ['bunny', 'bunny'], ['nip', 'pip', 'brew'], 'nip'); S.foes[1].hp = 20; S.lane = ['*nip']; PQ.tap(S, 0);
+  assert.strictEqual(S.foes[1].hp, 0, 'Shadow Dance finishes the weak one');
+  S = capFight(1, ['bunny', 'lid'], null, 'peg'); S.lane = ['*peg']; const hs = S.foes.map((x) => x.hp); PQ.tap(S, 0);
+  assert.deepStrictEqual(S.foes.map((x, i) => hs[i] - x.hp), [Math.round(35 * lvm), Math.round(35 * lvm)]); assert.strictEqual(S.foes[1].lid, 0);
+  S = capFight(1, ['lid'], ['zap', 'pip', 'brew'], 'zap'); S.foes[0].wind = 2; S.foes[0].lid = 0; S.foes[0].hp = S.foes[0].max = 500; S.lane = ['*zap']; PQ.tap(S, 0);
+  assert.strictEqual(S.foes[0].wind, 0, 'the wind-up starts over'); assert.strictEqual(S.storm, 2);
+  PQ.step(S, 2.1); assert.strictEqual(S.storm, 0); assert.ok(500 - S.foes[0].hp >= 3 * Math.round(15 * lvm));
+  S = capFight(1, ['bunny'], null, 'brew'); const dn = S.heroes[0]; dn.hp = 0; dn.down = 1; S.lane = ['*brew']; PQ.tap(S, 0);
+  assert.strictEqual(dn.down, 0); assert.strictEqual(dn.hp, Math.round(dn.max * 0.25));
+});
+test('pipparade Captain: a fallen Captain takes its gold block away; old saves have no Captain; valid() reads gold blocks', () => {
+  const S = capFight(4, ['king'], null, 'peg'); S.lane = ['*peg', 'pip'];
+  S.heroes.forEach((h) => { if (h.id === 'peg') { h.hp = 1; h.sh = 0; } else { h.sh = 9999; h.shT = 99; } });
+  S.foes[0].wind = 0.1; PQ.tick(S); PQ.tick(S);
+  assert.ok(PQ.hero(S, 'peg').down); assert.deepStrictEqual(S.lane, ['pip']);
+  const old = JSON.parse(JSON.stringify(capFight(0, ['bunny'])));
+  ['cap', 'star', 'ults', 'safe', 'storm', 'stormT'].forEach((k) => { delete old[k]; });
+  PQ.fix(old); assert.strictEqual(old.cap, null); assert.strictEqual(old.star, 0); assert.ok(PQ.valid(old));
+  const g = capFight(0, ['bunny'], null, 'peg'); g.lane = ['*peg', 'pip']; assert.ok(PQ.valid(g)); g.lane = ['*zap']; assert.ok(!PQ.valid(g));
+  assert.ok(PQArt.ids.includes('crown'));
+});
+test('pipparade Library: every hero card shows its Ultimate from PQ.ULT; Heroes and Blocks carry the Captain note', () => {
+  globalThis.PQ = PQ; globalThis.PQArt = PQArt;
+  const L = require(path.join(__dirname, '..', 'games', 'pipparade', 'library.js'));
+  const ctx = { stars: 99, stageOpen: () => true, level: () => 3, xp: () => 80 };
+  for (const id of PQ.ALL) {
+    const h = L.page(ctx, { tab: 'heroes', card: id }, false), u = PQ.ultText(id);
+    assert.ok(h.includes(u.name) && h.includes(u.says.charAt(0).toUpperCase() + u.says.slice(1)), id + ' Ultimate text');
+    assert.ok(!L.page({ ...ctx, level: () => 2 }, { tab: 'heroes', card: id }, false).includes('>Captain</span>'), id + ' under Lv 3: shut');
+  }
+  assert.ok(/Captain:<\/b>.*gold block/.test(L.page(ctx, { tab: 'heroes' }, false)));
+  assert.ok(/Captain:<\/b>/.test(L.page(ctx, { tab: 'blocks' }, false)));
+});
