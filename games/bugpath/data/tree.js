@@ -222,7 +222,7 @@
     sniper: [
       [{ id: 'snUnder', name: 'Long Shot', text: 'Hits bugs under bridges and in tunnels' },
        { id: 'snSteady', name: 'Steady Aim', text: 'The first shot of each wave hits x2', v: 2 }],
-      [{ id: 'snSky', name: 'Sky Line', text: 'Pierce Shot also hits flyers on its line', fork: 'a' },
+      [{ id: 'snSky', name: 'Sky Line', text: 'Pierce Shot hits flyers x1.5', v: 1.5, fork: 'a' },
        { id: 'snTwoMark', name: 'Two Marks', text: 'Marker marks 2 bugs', v: 2, fork: 'b' }]
     ],
     rod: [

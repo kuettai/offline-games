@@ -7,6 +7,11 @@ const BP = require('../games/bugpath/bugpath.js');
 
 const where = {};
 BP.BRANCHES.forEach((br) => BP.TREE[br].rows.forEach((row, i) => row.forEach((b, j) => { where[b.id] = [br, i, 'abc'[j]]; })));
+// v1.145.1 thrown shots (Ink Pot, Pin, Tack, Slingshot, Pepper) hit when they land, up to 0.25 s later. The mechanic
+// tests here check hit math step by step, so their games hit at once (s.instant). Bot sims and challenge plans
+// (newGame from tools/bugpath-sim.js or challenge.js) play for real.
+const NEW_GAME = BP.newGame;
+BP.newGame = function (m, o) { const s = NEW_GAME(m, o); if (!/bugpath-sim\.js|challenge\.js/.test(new Error().stack)) s.instant = 1; return s; };
 function game(ids, map, kit) {
   const tree = {}; (ids || []).forEach((id) => { const w = where[id]; assert.ok(w, id); tree[BP.treeKey(w[0], w[1])] = w[2]; });
   const s = BP.newGame(map || 1, { tree, kit: kit || BP.ORDER }); s.gold = 99999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }]; return s;
@@ -316,9 +321,9 @@ test('Sniper 4: Long Shot (hits bugs in tunnels and under bridges); Steady Aim (
   const sa = (ids) => { const s = game(ids, 21), t = at(s, 'sniper', 6); const b = bug(s, 'roach', 6, { hp: 999, max: 999 }); BP.step(s, 0.05); const h1 = 999 - b.hp; t.cd = 0; BP.step(s, 0.05); return [h1, 999 - b.hp - h1]; };
   const w = sa(['snSteady']); assert.equal(w[0], w[1] * 2); const wo = sa([]); assert.equal(wo[0], wo[1]);
 });
-test('Sniper 5: Sky Line (Pierce Shot hits flyers on its line); Two Marks (Marker marks 2)', () => {
+test('Sniper 5: Sky Line (v1.145.1: Pierce Shot hits flyers x1.5); Two Marks (Marker marks 2)', () => {
   const sk = (ids) => { const s = game(ids, 21), t = at(s, 'sniper', 6, 2, 'a'); const b = bug(s, 'roach', 6, { hp: 999, max: 999 }); const tp = BP.towerPos(t); const m = bug(s, 'moth', 6, { hp: 999, max: 999 }); m.pos = [(tp[0] + b.pos[0]) / 2, (tp[1] + b.pos[1]) / 2]; m.stunT = 9; b.stunT = 9; BP.step(s, 0.05); return 999 - m.hp; };
-  assert.ok(sk(['snSky']) > 0 && sk([]) === 0);
+  assert.deepEqual([sk(['snSky']), sk([])], [18, 12], 'v1.145.1: every Sniper hits flyers; Sky Line x1.5 on them');
   const tm = (ids) => { const s = game(ids, 21); at(s, 'sniper', 6, 2, 'b'); const a = bug(s, 'roach', 6, { hp: 999, max: 999 }), b = bug(s, 'roach', 4, { hp: 999, max: 999 }); BP.step(s, 0.05); return [a.snMarkT > 0, b.snMarkT > 0].filter(Boolean).length; };
   assert.deepEqual([tm(['snTwoMark']), tm([])], [2, 1]);
 });

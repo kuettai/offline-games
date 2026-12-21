@@ -188,6 +188,20 @@
     }
     DRAW.hit({ x: f.x, y: f.y, col: '#6b6b64', n: 5 }, seg(p, 0.5, 1));
   });
+  // v1.145.1 a thrown shot on its way (Ink Pot drop, Pin or Tack needle, pebble, pepper): it follows its bug and
+  // lands when the engine hits. Each look matches the start of that tower's old shot.
+  def('fly', 0.5, function (f, p) {
+    var b = UI.s && UI.s.bugs.filter(function (q) { return q.id === f.id; })[0];
+    if (b) { f.x = P(b.pos[0]); f.y = P(b.pos[1]); }
+    var x = lerp(f.fx, f.x, p), y = lerp(f.fy, f.y, p);
+    if (f.kind === 'pin' || f.kind === 'tack') {
+      var dx = f.x - f.fx, dy = f.y - f.fy, L = Math.hypot(dx, dy) || 1;
+      UI.ctx.strokeStyle = C.pencil; UI.ctx.lineWidth = 2; UI.ctx.beginPath(); UI.ctx.moveTo(x - dx / L * 8, y - dy / L * 8); UI.ctx.lineTo(x, y); UI.ctx.stroke(); return;
+    }
+    if (f.kind === 'sling') { y -= UI.tile * 0.6 * 4 * p * (1 - p); UI.ctx.fillStyle = '#8d8d86'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, 3, 0, TAU); UI.ctx.fill(); UI.ctx.stroke(); return; }
+    y -= UI.tile * 1.2 * 4 * p * (1 - p);
+    UI.ctx.fillStyle = f.kind === 'pepper' ? '#8a6a4a' : C.fg; UI.ctx.beginPath(); UI.ctx.ellipse(x, y, 3.5, 4.5, 0, 0, TAU); UI.ctx.fill();
+  });
   def('burst', 0.5, function (f, p) {
     var R = f.r * eo(p);
     UI.ctx.globalAlpha = 1 - p; UI.ctx.fillStyle = '#8d8d86';
@@ -468,6 +482,8 @@
   function fromEngine(f) {
     var x = P(f.x), y = P(f.y), fc = Math.floor(f.fx), fr = Math.floor(f.fy);
     var tw = f.fx != null ? BP.towerAt(UI.s, fc, fr, UI.s.split[fc + ',' + fr] ? (f.fx - fc >= 0.5 ? 1 : 0) + (f.fy - fr >= 0.5 ? 2 : 0) : null) : null;
+    if (f.k === 'fly') { addFx('fly', f.t, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), id: f.id, kind: f.kind }); return; }   // v1.145.1 a thrown shot on its way
+    if (f.land) return landFx(f, x, y, tw);
     if (f.k === 'point') addFx('shot', 0.28, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), text: tw ? '-' + BP.stats(tw).dmg : '' });
     else if (f.k === 'clink') addFx('hit', 0.3, { x: x, y: y - UI.tile * 0.2, col: C.muted, n: 5 });
     else if (f.k === 'bolt') addFx('bolt', 0.22, { x: x, y: y, pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }) });
@@ -515,6 +531,19 @@
     else if (f.k === 'net') addFx('net', 0.4, { x: x, y: y });
     else if (f.k === 'cloud') addFx('splash', 0.6, { x: x, y: y, r: P(f.r) * 0.4, fx: P(f.fx), fy: P(f.fy), seed: seedN++ % 13, col: '#8a6a4a' });
   }
+  // v1.145.1 a shot that just landed (the engine hits now): its impact only, from where its throw part ends.
+  function landFx(f, x, y, tw) {
+    var o = null;
+    if (f.k === 'point') o = from(addFx('shot', 0.28, { x: x, y: y, fx: x, fy: y, text: tw ? '-' + BP.stats(tw).dmg : '' }), 0.45);
+    else if (f.k === 'pebble') o = from(addFx('pebble', 0.32, { x: x, y: y, fx: x, fy: y }), 0.5);
+    else if (f.k === 'blast') {
+      from(addFx('splash', 1.2, { x: x, y: y, r: P(f.r) * 0.45, fx: x, fy: y, seed: seedN++ % 13 }), 0.3);
+      if (tw && tw.lvl >= 2 && tw.fork !== 'b') addFx('boom', 0.6, { x: x, y: y, r: P(f.r) * 0.3 });   // Heavy Ink
+    } else if (f.k === 'cloud') from(addFx('splash', 0.6, { x: x, y: y, r: P(f.r) * 0.4, fx: x, fy: y, seed: seedN++ % 13, col: '#8a6a4a' }), 0.3);
+    else fromEngine(Object.assign({}, f, { land: 0 }));   // (anything else a landing makes: a net, a burst, a mark)
+    return o;
+  }
+  function from(o, p0) { if (o) o.t = o.life * (1 - p0); return o; }
   function nearestId(px, py) {               // the bug that just landed there (a hop event carries no id)
     var best = null, bd = 1e9;
     UI.s.bugs.forEach(function (b) { if (!BP.BUGS[b.t].hop) return; var d = Math.abs(b.pos[0] - px) + Math.abs(b.pos[1] - py); if (d < bd) { bd = d; best = b; } });

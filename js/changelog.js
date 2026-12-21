@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.145.1', date: '2026-12-21', items: [
+      'Bug Path: the Sniper now hits flying bugs too, so it can shoot the Moth Mother. It fires every 6 s (was 5). Sky Line: Pierce Shot hits flyers x1.5.',
+      'Bug Path fix: Ink Pot blots, Pins, Tacks, pebbles and pepper now hit when they land, not when they leave the tower.',
+      'Bug Path Library: the hit table says "can\u2019t hit" instead of a dash.'
+    ] },
     { version: 'v1.145.0', date: '2026-12-21', items: [
       'Pip Parade: a Library. Every hero, foe, big hit, block and charm has a card, with the game\'s own numbers. Open it from Home, How to play or the pause menu.',
       'Pip Parade Library: hero cards show HP for each level and every skill for 1, 2 and 3 blocks. Big hits show the warning bar and the guard skills that cut them to a quarter.',
@@ -50,11 +55,6 @@
     { version: 'v1.140.1', date: '2026-12-20', items: [
       'Bug Path: the Library\'s Places now show each square as it looks in the game: the stove ring\'s coil, the ink blot, the shelf, the vent and the rest.',
       'Bug Path: the Magnifier base costs 30, was 40.'
-    ] },
-    { version: 'v1.140.0', date: '2026-12-20', items: [
-      'Bug Path: Challenges on the 5 Desk stages. Get 3 stars and own the towers, then win with 6 set towers, 180 gold and no tree.',
-      'Bug Path: a challenge win gives a silver flag (+20 crumbs); a win with all 20 lives a gold flag (+20 more). Flags show on Home.',
-      'Bug Path: stuck? Tap Hint to see a step of a plan that wins, as a faded tower on its square. 2 hints, then 1 more after each lost try.'
     ] }
 
 

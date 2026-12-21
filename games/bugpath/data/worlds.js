@@ -217,7 +217,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.883575, 0.699922, 0.633274, 0.60885, 0.311795];   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  var XH = [0.883575, 0.699922, 0.7156, 0.60885, 0.389744];   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
@@ -246,7 +246,7 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.088529, 0.441075, 0.745031, 0.421367, 0.453986];   // v1.143.0 retune (tower bans): 29 x1.04 (was [1.088529, 0.441075, 0.745031, 0.405161, 0.453986])   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
+  var RH = [1.088529, 0.441075, 0.745031, 0.526709, 0.522084];   // v1.145.1 retune (the Sniper hits flyers): 29 x1.25, 30 x1.15 (was [1.088529, 0.441075, 0.745031, 0.421367, 0.453986])   // v1.143.0 retune (tower bans): 29 x1.04 (was [1.088529, 0.441075, 0.745031, 0.405161, 0.453986])   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
   // v1.130.0 (boss escorts, auras, Elders): 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // Route graphs (elites-routes section 4): nodes (tile coords; off-board = a gate or a store) and edges
   // [from, to, bends]. A node with no edge in is a gate, one with no edge out a store. roadsOf() turns every

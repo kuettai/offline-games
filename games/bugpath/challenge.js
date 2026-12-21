@@ -12,7 +12,8 @@
   // A plan step: [wave, act, c, r, tower or base, side]. Done in build time, before that wave starts.
   // act: b build, u upgrade (side on the last one; none = the tower's usual side), s sell, m a base.
   // The plans: offline-apps-design/bug-path-2/challenge/limit (v1.144.1: found by the search under each stage's tower
-  // limit, cap; proven at gold on v1.144.0: the exact run and 200 late runs).
+  // limit, cap; proven at gold on v1.144.0: the exact run and 200 late runs). v1.145.1 (thrown shots land later): Margin
+  // adds [8,'u',1,8] (a beetle got out at 1 health on wave 8), proven again at gold; the other 4 still win at gold.
   var CH = {
     1: { name: 'Burn line', kit: ['tack', 'sugar', 'candle', 'ink', 'sprinkler', 'sling'], bases: ['mag'],
          job: { tack: 'x1.5 on chewers', sugar: 'stops bugs', candle: 'shots burn', ink: 'splash', sprinkler: 'pushes back', sling: 'hits flyers' },
@@ -25,7 +26,7 @@
          cap: 7, plan: [[1,'b',4,6,'ink'], [2,'b',2,6,'torch'], [3,'b',3,4,'sling'], [4,'b',2,4,'sling'], [5,'b',4,9,'flytrap'], [5,'s',4,9], [5,'b',2,7,'fan'], [6,'b',4,9,'pepper'], [6,'m',4,7,'mag'], [7,'s',4,9], [7,'b',4,7,'torch'], [8,'b',4,4,'pepper'], [9,'u',4,7], [10,'u',2,6], [10,'u',4,6], [11,'u',4,7,0,'a'], [12,'u',3,4], [12,'u',2,6,0,'a'], [13,'u',4,6,0,'b'], [14,'u',3,4,0,'b'], [15,'s',2,7], [15,'b',5,6,'sling'], [16,'s',3,4], [16,'b',4,9,'flytrap'], [18,'s',4,9], [18,'b',2,7,'torch'], [18,'u',2,7], [18,'u',2,7,0,'b'], [19,'s',4,4], [19,'b',4,9,'fan'], [20,'u',4,9]] },
     4: { name: 'The keeper', kit: ['honey', 'tack', 'trap', 'sling', 'barrel', 'glue'], bases: ['mag'],
          job: { honey: 'pays gold', tack: 'cheap hits', trap: 'hits hidden', sling: 'hits flyers', barrel: 'makes Wet', glue: 'holds' },
-         cap: 6, plan: [[1,'b',0,10,'honey'], [1,'b',2,7,'sling'], [1,'b',4,2,'tack'], [2,'b',1,8,'sling'], [3,'b',1,0,'tack'], [3,'b',1,2,'tack'], [4,'m',1,1,'mag'], [4,'u',4,2], [5,'s',0,10], [5,'b',1,1,'tack'], [6,'s',1,0], [6,'b',6,5,'trap'], [6,'s',6,5], [6,'b',1,3,'barrel'], [6,'u',4,2,0,'b'], [6,'u',1,1], [6,'u',1,1,0,'a'], [7,'s',1,3], [7,'b',2,8,'glue'], [8,'u',2,7], [9,'u',2,8], [9,'u',2,8,0,'a'], [10,'s',4,2], [10,'b',1,7,'sling'], [11,'s',1,2]] },
+         cap: 6, plan: [[1,'b',0,10,'honey'], [1,'b',2,7,'sling'], [1,'b',4,2,'tack'], [2,'b',1,8,'sling'], [3,'b',1,0,'tack'], [3,'b',1,2,'tack'], [4,'m',1,1,'mag'], [4,'u',4,2], [5,'s',0,10], [5,'b',1,1,'tack'], [6,'s',1,0], [6,'b',6,5,'trap'], [6,'s',6,5], [6,'b',1,3,'barrel'], [6,'u',4,2,0,'b'], [6,'u',1,1], [6,'u',1,1,0,'a'], [7,'s',1,3], [7,'b',2,8,'glue'], [8,'u',2,7], [8,'u',1,8], [9,'u',2,8], [9,'u',2,8,0,'a'], [10,'s',4,2], [10,'b',1,7,'sling'], [11,'s',1,2]] },
     5: { name: 'Hold the boss', kit: ['sugar', 'trap', 'ink', 'rod', 'pepper', 'flytrap'], bases: ['mag'],
          job: { sugar: 'stops bugs', trap: 'big bite', ink: 'splash', rod: 'big bolt', pepper: 'no heals', flytrap: 'eats one' },
          cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] }

@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.140.0', date: '2026-12-20', items: [
+      'Bug Path: Challenges on the 5 Desk stages. Get 3 stars and own the towers, then win with 6 set towers, 180 gold and no tree.',
+      'Bug Path: a challenge win gives a silver flag (+20 crumbs); a win with all 20 lives a gold flag (+20 more). Flags show on Home.',
+      'Bug Path: stuck? Tap Hint to see a step of a plan that wins, as a faded tower on its square. 2 hints, then 1 more after each lost try.'
+    ] },
     { version: 'v1.139.0', date: '2026-12-20', items: [
       'Bug Path: Glue, Sprinkler, Fan, Rain Barrel and Sugar Cube cost about 25% less, Candle and Mirror about 15% less, upgrades too.',
       'Bug Path: from the Garden on, later waves send 2 groups at once in one pack. The next-wave list marks it with a red bracket and TOGETHER.',
