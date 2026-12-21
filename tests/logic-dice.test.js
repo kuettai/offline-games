@@ -2760,13 +2760,13 @@ function codeWith(type, cls) {
   throw new Error('no code with ' + type);
 }
 
-test('v1.29.0 Pips: fight 1, elite 2, boss 5, run won 10; x level (L0 0.5 .. L3 1.5; v1.89.0, was L5), +6% a threat point on L3, round down; Zen 0', () => {
+test('v1.29.0 Pips: fight 1, elite 2, boss 6 (v1.154.0; was 5), run won 10; x level (L0 0.5 .. L3 1.5; v1.89.0, was L5), +6% a threat point on L3, round down; Zen 0', () => {
   const s = { fights: 6, elites: 2, bosses: 3, level: 0, over: { won: true } };
-  assert.equal(M.pipsBase(s), 35);
+  assert.equal(M.pipsBase(s), 38);
   // v1.89.0 levels 0-3: level 3 pays what level 5 did (x1.5; was x1.1); an old level 4 or 5 run pays as level 3.
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), [17, 24, 31, 52, 52, 52]);
-  assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: { hit: 1, hp: 2 } })), 65);   // 35 x 1.5 x 1.24 = 65.1 (v1.85.0: +6% a point, was 10%)
-  assert.equal(M.pips(Object.assign({}, s, { level: 2, thrPick: { hit: 2 } })), 31);           // threats count on L3 only
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((lv) => M.pips(Object.assign({}, s, { level: lv }))), [19, 26, 34, 57, 57, 57]);
+  assert.equal(M.pips(Object.assign({}, s, { level: 3, thrPick: { hit: 1, hp: 2 } })), 70);   // 38 x 1.5 x 1.24 = 70.7 (v1.85.0: +6% a point, was 10%)
+  assert.equal(M.pips(Object.assign({}, s, { level: 2, thrPick: { hit: 2 } })), 34);           // threats count on L3 only
   assert.equal(M.pips(Object.assign({}, s, { level: D.ZEN })), 0);
   assert.equal(M.pips({ fights: 2, elites: 0, bosses: 0, level: 0, over: { won: false } }), 1);  // a loss earns too
   assert.equal(M.threatPts(ALL_THR()), M.MAX_PTS);

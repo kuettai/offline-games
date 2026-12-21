@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.154.0', date: '2026-12-22', items: [
+      'Pip Climb: a Your progress button on the start screen: Hero tree boxes of 341, Pips spent, weapons won of 22, signature tasks and each class\'s best level.',
+      'Pip Climb: Your progress also lists the Daily of the last 7 days, with your best try each day.',
+      'Pip Climb: Record stats is now on for a new player. It stays on this phone; nothing is sent. Phones that played before keep their setting.',
+      'Pip Climb: a boss now gives 6 Pips (was 5), so the middle of the climb pays a bit more.'
+    ] },
     { version: 'v1.153.0', date: '2026-12-22', items: [
       'Pip Climb: the fight hint now sits just above your dice, so you always see it. On short phones the fight is compact: a full row of cards shows.',
       'Pip Climb: after a first win on a level, the next level is picked for you, with a Play level button. \'Level 1 is open\' shows only once.',
@@ -56,13 +62,6 @@
       'Pip Parade: use 5 Captain blocks and a gold block drops into the lane. Tap it for the Captain\'s Ultimate. It takes a slot, never joins a chain and does not fill the charm.',
       'Pip Parade Ultimates: Tuff Iron Hug (stops a big attack fully, only while one winds up), Pip Thimble Charge, Nip Shadow Dance, Peg Clothesline, Zap Static Storm, Brew Full Pot.',
       'Pip Parade: 5 gold pips on the Captain\'s card show how close the gold block is. The Library shows every hero\'s Ultimate.'
-    ] },
-    { version: 'v1.146.0', date: '2026-12-21', items: [
-      'Bug Path: a new Garden tower, the Factory (80 gold). Its toy soldiers stand at a flag on the road. Each one holds a ground bug and hits it, so your other towers get more shots.',
-      'Bug Path Factory: bugs hit back, and a boss hits hard. A fallen soldier is back in 8 s, and all are back at each wave start. A held bug is not healed, and a held Nurse heals no one.',
-      'Bug Path Factory: flying bugs, digging bugs and Hoppers get past, and a Rhino charge knocks a soldier over. Tap the Factory, then Move flag, to put the flag on another road square.',
-      'Bug Path Factory: Drill Yard gives 3 soldiers. Last pick: Mixer spills Water, Ink or Oil on the road (pick it on the Mix row), or Candy Press drops mini Sugar Cubes. 5 tree rows.',
-      'Bug Path: on Mole Hill, the banned Glue now says try the Factory. The Factory counts for fast bugs and healers on the loadout. It has a Library card.'
     ] }
 
   ];

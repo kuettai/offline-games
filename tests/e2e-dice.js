@@ -85,8 +85,9 @@ const SECTIONS = [
   { id: 'icons', t: 8, w: 1, tags: ['fight', 'cover', 'reward', 'words', '320'] },   // v1.137.0 Icon text
   { id: 'iconsall', t: 14, w: 1, tags: ['fight', 'tree', 'lib', 'pacts', 'words', '320'] },   // v1.137.0 Icon text on everywhere
   { id: 'review153', t: 25, w: 1, tags: ['fight', 'howto', 'map', 'levels', 'pause', 'words', 'reward', '320'] },   // v1.153.0 the persona review's quick fixes
+  { id: 'progress', t: 8, w: 1, tags: ['stats', 'cover', 'daily', 'tree', '320'] },   // v1.154.0 Your progress
   { id: 'offline', t: 3, tags: ['offline'] },
-];
+]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
 const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
@@ -1767,7 +1768,7 @@ async function worker() {
       await p.fill('#sx-in', JSON.stringify(other)); await tapc('#sx-add');
       check((await REC()).runs.length === 4 && (await p.$$eval('#sx-who option', (o) => o.map((x) => x.textContent))).join() === 'All players,Ann,Bo', 'Import another player: merged, and the Show list tells them apart');
       await p.selectOption('#sx-who', 'Bo');
-      check(/Runs\s*2/.test(await p.textContent('#sx-tables ul.rows')), 'Show one player: only their runs');
+      check(/Runs\s*2/.test(await p.textContent('#sx-tables ul.rows:not(#prog)')), 'Show one player: only their runs');
       await p.fill('#sx-in', 'not stats'); await tapc('#sx-add');
       check((await p.textContent('#sx-msg')).includes('not Pip Climb stats'), 'Bad text is refused with a short line');
       await tapc('#sx-back'); await p.waitForSelector('#cover.on');
@@ -5485,6 +5486,49 @@ async function worker() {
       check(await p.evaluate((n) => !!document.querySelector('#fmap .node.sel[data-n="' + n + '"]'), rooms[1]), W + ' px a tapped map room is still picked after a reload');
     } else check(false, W + ' px the map test needs a fork after the first room: ' + rooms.join(','));
     check(ext.length === 0 && errors.length === e0, W + ' px no outside requests, no page errors: ' + ext.length + ' / ' + (errors.length - e0));
+    await cx.close();
+  }
+  });
+  sec('progress', async (SEC_W) => {
+  // ---- v1.154.0 Your progress (review rank 14): the cover button opens Stats at one progress view (boxes of 341, Pips
+  // spent, weapons won of 22, signature tasks of 6, best level by class, the Daily of the last 7 days); Record stats is on
+  // for a brand-new player and stays as it was on a phone that played before. ----
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 1 });
+    const p = await cx.newPage(), ext = [], e0 = errors.length;
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    await p.goto(GAME);
+    await p.evaluate(() => localStorage.clear());
+    await p.goto(GAME);
+    if (await p.isVisible('#skip')) await p.click('#skip');
+    await p.waitForSelector('#cover.on');
+    check(await p.getAttribute('#rec-toggle', 'aria-pressed') === 'true' && await p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.rec.v1')).on) === true, W + ' px a new player: Record stats is on');
+    // a phone that played before (a level save, no stats store): stays off
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    check(await p.getAttribute('#rec-toggle', 'aria-pressed') === 'false', W + ' px a phone that played before: Record stats stays off');
+    // a save with some progress and two Dailies this week
+    await p.evaluate(() => {
+      const st = window.__dice.meta(); st.own = ['tough1', 'tough2', 'purse']; st.pips = 12; st.earned = 40;
+      st.won = { c: { warrior: { 0: 0, 1: 0 }, archer: { z: 0 } }, w: { sword: { 0: 0, 1: 0 }, short: { z: 0 } } }; st.wonV = 1;
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify(st));
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 1, pick: 0 }));
+      const d = new Date(), y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+      const res = {}; res[Dice.dailyCode(d)] = [{ who: 'You', won: false, reached: 2, score: 900, time: '9:00' }]; res[Dice.dailyCode(y)] = [{ who: 'You', won: true, reached: 3, score: 2400, time: '19:00' }, { who: 'Ann', won: true, reached: 3, score: 9999, time: '1:00' }];
+      localStorage.setItem('og.dice.results.v1', JSON.stringify(res));
+    });
+    await p.goto(GAME); await p.waitForSelector('#cover.on');
+    check(/^3 of 341 boxes · 2 weapons won$/.test(await p.textContent('#prog-sub')), W + ' px the cover: Your progress ' + await p.textContent('#prog-sub'));
+    await p.click('#prog-open'); await p.waitForSelector('#stats.on');
+    const pr = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#prog li')].map((l) => l.textContent), cls: [...document.querySelectorAll('table[aria-label="Best level by class"] tbody tr')].map((r) => r.textContent),
+      day: [...document.querySelectorAll('table[aria-label^="Daily, last 7 days"] tbody tr')].map((r) => r.textContent), cap: (document.querySelector('table[aria-label^="Daily, last 7 days"]') || {}).ariaLabel, focus: document.activeElement.id, sw: document.documentElement.scrollWidth }));
+    check(pr.rows.join('|') === 'Hero tree boxes3 of 341|Pips spent' + (5 + 10 + 5) + ' · 12 to spend|Weapons won2 of 22|Signature tasks0 of 6', W + ' px Your progress rows: ' + pr.rows.join(' | '));
+    check(pr.cls[0] === 'WarriorLevel 1' && pr.cls[1] === 'ArcherZen only' && pr.cls.slice(2).every((x) => /locked$/.test(x)), W + ' px best level by class: ' + pr.cls.join(' | '));
+    check(pr.day.length === 7 && /^Today, .*floor 2 · 900$/.test(pr.day[0]) && /won · 2,400$/.test(pr.day[1]) && pr.day.slice(2).every((x) => /not played$/.test(x)) && /2 of 7 played/.test(pr.cap), W + ' px the Daily, last 7 days: ' + pr.day.slice(0, 3).join(' | '));
+    check(pr.focus === 'prog-h' && pr.sw <= W, W + ' px Your progress takes focus, no sideways scroll (' + pr.sw + ')');
+    if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'progress-' + W + '.png'), fullPage: false });
+    check(ext.length === 0 && errors.length === e0, W + ' px progress: no outside requests, no page errors');
     await cx.close();
   }
   });
