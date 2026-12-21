@@ -592,7 +592,7 @@
     Q.sort(function (a, b) { return a.at - b.at; });
     Q.forEach(function (q) { delete q.road; });
     if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w, s.tiers.per20);
-    if (MS && (s.mk & 4) && w >= (s.tiers ? s.tiers.from : 6)) tierUp(s, Q, w, [MS.e, MS.l], 1);   // Elite Call: more, at plain gold
+    if (MS && (s.mk & 4) && w >= 6) tierUp(s, Q, w, [MS.e, MS.l], 1);   // Elite Call: more, at plain gold, from wave 6 (its sheet line; the stage's own tiers may start later)
     hideUp(s, Q, w);
     return Q;
   }

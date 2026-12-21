@@ -469,6 +469,7 @@
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
     if (boss && BP.elderOn(UI.s.map) && ELDER_TIP[boss]) tips.push(ELDER_TIP[boss]);   // v1.130.0 an Elder's tip
+    var T = BP.MAPS[UI.s.map].tiers; if (T && w === T.from) tips.push(T.per20[1] ? 'Elites and Leaders from this wave.' : 'Elites from this wave: x' + BP.TIER_HP[2] + ' health, x' + BP.TIER_GOLD[2] + ' gold.');   // elites-mid: the stage's first tier wave
     if (w === 1) (BP.COMBOS || []).forEach(function (c, i) { if (c.stage === UI.s.map && !((UI.save.cb || 0) & (1 << i))) tips.push(c.tip); });   // v1.130.0 the teaching stage's combo tip (until it is found)
     var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
     // v1.126.0 hidden tags: '3 hidden Roaches.' (the bugs that come hidden this wave; Shades are hidden anyway)

@@ -84,6 +84,8 @@
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
     tell('Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
     if (boss) toast(BP.BUGS[boss].name + ' is coming!');
+    // elites-mid: the first Elite a player meets (no first-time card for bugs): a short toast, once a save (save.el; not for Roof players, who met them there)
+    if (!UI.save.el && !UI.save.best[28] && UI.s.queue.some(function (q) { return q.tier; })) { UI.save.el = 1; write(); var et = 'Elites! Gold ring: x' + BP.TIER_HP[2] + ' health, x' + BP.TIER_GOLD[2] + ' gold.'; if (!boss) toast(et); tell(et); }
     if (UI.s.lean && UI.s.wave === UI.s.lean[0]) { var ln = 'From now on, bugs and waves pay ' + Math.round(UI.s.lean[1] * 100) + '% gold.'; if (!boss) toast(ln); tell(ln); }   // v1.148.1 a challenge's lean waves
     refresh();
   }

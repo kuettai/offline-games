@@ -1037,6 +1037,37 @@ async function pickPort() {
       await pf.screenshot({ path: path.join(OUT, 'garage-fork-390.png') });
       await cf.close();
     }
+    // ---- elites-mid: a few Elites from the Kitchen on (Stove from wave 8): world tags, stage line, the next-wave tip and
+    // list, the first-Elite toast once a save, the Library card under the Kitchen bugs; 390 and 320 ----
+    for (const W of [390, 320]) {
+      const { context: ce, page: pe } = await newPage(W);
+      await pe.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); const b = {}; for (let m = 1; m <= 12; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
+      await pe.goto(GAME);
+      await pe.waitForSelector('.world', { state: 'attached' });
+      const H = await pe.evaluate(() => { const w = document.querySelector('.world[data-w="3"]'), t = w.querySelector('.tags'); return { tags: t.textContent, fit: [...t.children].every((c) => c.getBoundingClientRect().right <= w.getBoundingClientRect().right + 1), line: w.textContent }; });
+      check(/Elites/.test(H.tags) && H.fit, `${W}: the Kitchen card has an Elites tag, the tags fit (${H.tags})`);
+      check(/Elites from wave 8/.test(H.line), `${W}: the Stove line says Elites from wave 8`);
+      await stage(pe, 13);
+      const N = await pe.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; s.wave = 7; BugPath.ui.step(0); const rows = [...document.querySelectorAll('#nwl .nw-row')]; return { note: document.getElementById('next').textContent, e: rows.reduce((a, r) => a + +r.dataset.e, 0), l: rows.reduce((a, r) => a + +r.dataset.l, 0), tp: BugPath.tierPlan(13, 8) }; });
+      check(/Elites from this wave/.test(N.note) && N.e === N.tp[0] && N.e > 0 && N.l === 0, `${W}: Stove wave 8: the tip says Elites from this wave, the list has ${N.e} Elite, no Leader`);
+      const T = await pe.evaluate(() => { BugPath.ui.start(); return { toast: document.getElementById('toast').textContent, el: BugPath.ui.save.el, tiers: BugPath.ui.s.queue.filter((q) => q.tier).length }; });
+      check(/^Elites! Gold ring: x2 health, x1\.5 gold\.$/.test(T.toast) && T.el === 1 && T.tiers > 0, `${W}: the first Elite wave: a short toast (${T.toast}), saved once`);
+      await pe.screenshot({ path: path.join(OUT, `elites-stove-${W}.png`) });
+      const T2 = await pe.evaluate(() => { const s = BugPath.ui.s; s.queue = []; s.bugs = []; BugPath.ui.step(2); document.getElementById('toast').textContent = ''; BugPath.ui.start(); return { t: document.getElementById('toast').textContent, w: s.wave, n: s.queue.filter((q) => q.tier).length }; });
+      check(!/Elites!/.test(T2.t) && T2.w === 9 && T2.n > 0, `${W}: the next Elite wave (${T2.w}, ${T2.n} Elite): no toast again`);
+      await pe.reload(); await pe.waitForSelector('.world', { state: 'attached' });
+      check(await pe.evaluate(() => BugPath.ui.save.el === 1), `${W}: the toast flag stays after a reload`);
+      await pe.evaluate(() => { BugPathLib.open({ tab: 'bugs' }); });
+      const LB = await pe.evaluate(() => { const b = document.querySelector('#lib button.ti[data-kind="tiers"]'); let h = b; while (h && !(h.previousElementSibling && h.previousElementSibling.matches && h.previousElementSibling.matches('h3.wl'))) h = h.parentElement; return { has: !!b, world: h ? h.previousElementSibling.textContent : '' }; });
+      check(LB.has && /Kitchen/.test(LB.world), `${W}: Library: the Elite and Leader button sits with the Kitchen bugs (${LB.world})`);
+      await pe.click('#lib button.ti[data-kind="tiers"]');
+      const L = await pe.evaluate(() => ({ h: document.querySelector('#lib .lh').textContent, txt: document.querySelector('#lib .lcard').textContent, fit: document.querySelector('#lib .lcard').scrollWidth <= document.querySelector('#lib .lcard').clientWidth + 1 }));
+      check(/From the Kitchen/.test(L.h) && /The Kitchen: a few Elites from wave 8/.test(L.txt) && /The Garage: Elites and Leaders from wave 6/.test(L.txt) && L.fit, `${W}: Library: the card says where they come, fits`);
+      await pe.evaluate(() => BugPathLib.paintAt(1));
+      await pe.screenshot({ path: path.join(OUT, `lib-tiers-kitchen-${W}.png`) });
+      await pe.evaluate(() => BugPathLib.close());
+      await ce.close();
+    }
     // ---- v1.106.0 World 6 The Roof: Home card live, loadout, rain + gutter, tiers + chips, Shoot first + save slot 9, the fork arrow, Library ----
     for (const W of [390, 320]) {
       const { context: cr6, page: p6 } = await newPage(W);
@@ -2285,7 +2316,7 @@ async function pickPort() {
       await pk.reload(); await pk.waitForSelector('.mapb', { state: 'attached' }); await stage(pk, ST, true);
       await setKit(['sugar', 'glue', 'stamp', 'flytrap']);   // v1.143.0 Stove bans the Ink Pot (v1.147.1 no Pin: it answers Hidden too)
       const mg = await chips();
-      check(mg.st[2] === 'hide:ok:17' && /answered by Magnifier base$/.test(mg.lab) && !mg.st.some((x) => x.includes(':none:')), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
+      check(mg.st[2] === 'hide:ok:22' && /answered by Magnifier base$/.test(mg.lab) && !mg.st.some((x) => x.includes(':none:')), `${W}: Stove: the Magnifier base answers Hidden (${mg.lab})`);
       await pk.evaluate(() => scrollTo(0, 0)); await pk.screenshot({ path: path.join(SHOTS, `kit-aid-stove-${W}.png`) });
       await setKit(['pin', 'sugar', 'lamp', 'sling']);   // v1.143.0 Glue answers Bosses now: no Glue, no Stamp: Bosses red
       const red = (await chips()).st.filter((x) => x.includes(':no:'));
