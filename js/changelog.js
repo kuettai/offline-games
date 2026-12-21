@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.144.2', date: '2026-12-21', items: [
+      'Bug Path fix: a See Far Lamp no longer freezes flying bugs. A Moth in its light could get stuck at the top left where no tower could hit it, and the wave never ended.'
+    ] },
     { version: 'v1.144.1', date: '2026-12-20', items: [
       'Bug Path: each Desk challenge now has a tower limit, 5 to 13 towers on the board at once. Bases do not count. Sell a tower to free a slot.',
       'Bug Path: the challenge sheet shows the limit, and the bar shows Towers 3/9 as you build. New plans and hints for all 5 challenges.'
@@ -52,9 +55,6 @@
       'Bug Path: from the Garden on, later waves send 2 groups at once in one pack. The next-wave list marks it with a red bracket and TOGETHER.',
       'Bug Path: a glued boss takes 75% more from every hit. The Stamp hits twice as hard but half as often, so swarms of small bugs get past it.',
       'Bug Path: stage health tuned for the new rules.'
-    ] },
-    { version: 'v1.138.1', date: '2026-12-20', items: [
-      'Bug Path: Pin Triple Shot: 1 damage per needle, was 2.'
     ] }
 
 
