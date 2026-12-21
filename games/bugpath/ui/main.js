@@ -1,5 +1,5 @@
 // Bug Path UI, part 5 of 5: the game flow (begin, start, pause, a wave held, a run over), the frame loop (fixed
-// step, 1x or 2x), taps and keys, the start, the Library hook (window.BugPathArt) and the test hooks (BugPath.ui).
+// step, 1x, 2x or 3x), taps and keys, the start, the Library hook (window.BugPathArt) and the test hooks (BugPath.ui).
 (function () {
   'use strict';
   var UI = window.BugPathUI = window.BugPathUI || {};
@@ -78,7 +78,7 @@
     saveRun();
     var snap = { s: BP.cloneRun(UI.s), save: JSON.parse(JSON.stringify(UI.save)) };
     if (!BP.startWave(UI.s)) return;
-    UI.placeNewClose(false);   // v1.148.0
+    UI.placeNewClose(false); UI.bugNewClose();   // v1.148.0; review fix 1
     snap.run = UI.s; UI.waveSnap = snap;
     UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
@@ -90,12 +90,13 @@
     refresh();
   }
   // v1.123.0 Restart stage (pause menu): the same stage from wave 1 with the same loadout and the tree as it is now.
-  // The run left pays no Crumbs and leaves best and Stats as they were; its saved run is cleared.
+  // Bug Path review bug 7: the run left pays like leaving it (abandon): its best counts, Stats gets a loss, and its
+  // Crumbs are paid (it paid none before, so Maps then the same stage paid more). Its saved run is cleared.
   var askWave = false;   // v1.140.2 the dialog asks about the wave (Restart wave), not the stage
   function askRestart() {
     if (UI.mode !== 'paused' || !UI.s) return;
     askWave = false; $('restart-h').textContent = 'Restart this stage?';
-    $('restart-t').textContent = UI.s.ch ? 'The ' + BP.MAPS[UI.s.map].name + ' challenge starts again at wave 1. It is not a lost try.' : BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers. This run pays no crumbs.';
+    $('restart-t').textContent = UI.s.ch ? 'The ' + BP.MAPS[UI.s.map].name + ' challenge starts again at wave 1. It is not a lost try.' : BP.MAPS[UI.s.map].name + ' starts again at wave 1 with the same towers.' + (UI.s.wave > 0 ? ' This run pays ' + BP.crumbsOf(UI.s) + ' crumbs, as leaving does.' : '');
     $('restart').hidden = false; $('restart-keep').focus({ preventScroll: true });
   }
   // v1.140.2 Restart wave (pause menu during a wave, and the loss panel): back to the moment Start was pressed for
@@ -122,11 +123,13 @@
     if (!UI.s) return;
     if (UI.s.ch) { beginChallenge(UI.s.ch); return; }   // v1.140.0 a challenge starts over as a challenge
     var m = UI.s.map, k = UI.s.kit.slice(), mk = UI.s.mk || 0;
+    var cr = 0; if (UI.s.wave > 0 && !UI.s.over) { BP.noteBest(UI.save, UI.s); record(false); cr = BP.payCrumbs(UI.save, UI.s); }
     UI.s.paid = 1; UI.save.run = null; write();
     UI.s = BP.newGame(m, { tree: UI.save.tree, kit: k, mk: mk }); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0;
     saveRun();
     setMode('play');
-    toast(BP.MAPS[m].name + ': back to wave 1.'); tell(BP.MAPS[m].name + ' restarted at wave 1.');
+    var crS = cr ? ' +' + cr + ' crumbs.' : '';
+    toast(BP.MAPS[m].name + ': back to wave 1.' + crS); tell(BP.MAPS[m].name + ' restarted at wave 1.' + crS);
   }
   $('restartp').addEventListener('click', askRestart);
   $('restart-keep').addEventListener('click', function () { closeRestart(true); });
@@ -167,6 +170,14 @@
     }
   }
 
+  // Bug Path review fix 7: lives lost are said (polite, at most once every 1.5 s, the bites in between added up)
+  UI.lostN = 0; UI.lostAt = 0;
+  function lostSay(before, now) {
+    if (UI.s.lives < before) UI.lostN += before - UI.s.lives;
+    if (!UI.lostN || now - UI.lostAt < 1500 || UI.s.over) { if (UI.s.over) UI.lostN = 0; return; }
+    var n = UI.lostN; UI.lostN = 0; UI.lostAt = now;
+    tell('Lost ' + n + (n === 1 ? ' life. ' : ' lives. ') + UI.s.lives + ' left.' + (UI.s.lives <= 5 ? ' Low lives.' : ''));
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = UI.last ? Math.min(0.1, (now - UI.last) / 1000) : 0; UI.last = now;
@@ -178,6 +189,7 @@
     while (UI.acc >= DT && n < 8) { BP.step(UI.s, DT); harvest(); UI.acc -= DT; n++; }
     if (n === 8) UI.acc = 0;
     if (UI.s.lives < lives && window.FX) FX.flash($('lives-box'), C.spot);
+    lostSay(lives, now);
     if (wasRun && !UI.s.running) { waveDone(w); return; }
     if (UI.s.gold !== UI.shownGold) {         // gold came in: only the numbers and the buy buttons change
       UI.shownGold = UI.s.gold; hud();
@@ -203,7 +215,7 @@
   UI.flagTo = flagTo;
   function pick(c, r) {
     if (UI.mode !== 'play' || c < 0 || r < 0 || c >= NC() || r >= NR()) return;
-    UI.placeNewClose(false);   // v1.148.0 a tap on the board closes the first-time card
+    UI.placeNewClose(false); UI.bugNewClose();   // v1.148.0 a tap on the board closes the first-time card (review fix 1: and the new-bugs card)
     if (UI.moveT) { moveTo(c, r); return; }
     if (UI.flagT) { flagTo(c, r); return; }
    
@@ -245,6 +257,7 @@
       e.preventDefault();
       UI.cursor = UI.cursor || { c: 3, r: 5 };
       UI.cursor = { c: Math.max(0, Math.min(NC() - 1, UI.cursor.c + d[0])), r: Math.max(0, Math.min(NR() - 1, UI.cursor.r + d[1])) };   // no quarter
+      tell(squareSay(UI.cursor.c, UI.cursor.r));   // review fix 7
       draw();
     } else if ((e.key === 'q' || e.key === 'Q') && UI.cursor && UI.s && UI.s.split[UI.cursor.c + ',' + UI.cursor.r] && UI.mode === 'play') {
       e.preventDefault();                       // Q: the next quarter of a split square
@@ -256,6 +269,32 @@
     }
   });
   cv.addEventListener('blur', draw);
+  // Bug Path review fix 7: a sheet (How to play, the challenge card, Leave, Restart) keeps the keyboard inside it: Tab
+  // and Shift+Tab wrap round its buttons, and focus that lands outside goes back in (aria-modal tells screen readers).
+  var SHEETS = ['help', 'chsheet', 'leave', 'restart'];
+  function openSheet() { for (var i = SHEETS.length - 1; i >= 0; i--) { var el = $(SHEETS[i]); if (el && !el.hidden) return el; } return null; }
+  function focusables(el) { return [].filter.call(el.querySelectorAll('button, a[href], summary, input, select, [tabindex]:not([tabindex="-1"])'), function (b) { return !b.disabled && b.offsetParent !== null; }); }
+  UI.openSheet = openSheet;
+  document.addEventListener('keydown', function (e) {
+    var sh = openSheet(); if (e.key !== 'Tab' || !sh) return;
+    var f = focusables(sh); if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    var sh = openSheet(); if (!sh || sh.contains(e.target)) return;
+    var f = focusables(sh); if (f.length) f[0].focus();
+  });
+  // Bug Path review fix 7: the square under the keyboard cursor, in words, for screen readers.
+  function squareSay(c, r) {
+    var key = c + ',' + r, at = 'Column ' + (c + 1) + ', row ' + (r + 1) + ': ', t = BP.towerAt(UI.s, c, r), base = BP.baseAt(UI.s, c, r);
+    if (UI.s.split && UI.s.split[key]) return at + 'split square, ' + [0, 1, 2, 3].map(function (q) { return quarterSay(c, r, q); }).join('; ') + '. Q picks a quarter.';
+    if (t) return at + BP.TOWERS[t.k].name + ', level ' + (t.lvl + 1) + (t.webT > 0 ? ', stopped' : '') + '. Enter opens it.';
+    if (UI.s.pathTiles[key]) return at + (UI.s.water[key] ? 'road, a puddle' : 'road') + '. Bugs walk here.';
+    var p = UI.placeAt && UI.placeAt(c, r);
+    return at + (base ? BP.BASES[base.k].name + ' base, ' : '') + (BP.waterSq(UI.s, c, r) ? 'water' : 'empty') + (p && p.name ? ', ' + p.name : '') + '. Enter builds here.';
+  }
+  UI.squareSay = squareSay;
   function quarterSay(c, r, q) {
     var t = BP.towerAt(UI.s, c, r, q);
     return UI.s.laneQ[c + ',' + r + ',' + q] ? 'short cut path, no build' : t ? BP.TOWERS[t.k].name : 'free, small towers';
@@ -283,7 +322,7 @@
     if (e.target.closest && e.target.closest('button, a, summary, input, select')) return;
     if (k === ' ' && UI.mode === 'play') { e.preventDefault(); start(); }
   });
-  function toggleSpeed() { UI.speed = UI.speed === 1 ? 2 : 1; saveSet(); refresh(); tell(UI.speed === 2 ? 'Double speed.' : 'Normal speed.'); }
+  function toggleSpeed() { UI.speed = UI.speed % 3 + 1; saveSet(); refresh(); tell(UI.speed === 1 ? 'Normal speed.' : UI.speed === 2 ? 'Double speed.' : 'Triple speed.'); }   // review fix 3: 1x -> 2x -> 3x -> 1x
   startBtn.addEventListener('click', start);
   speedBtn.addEventListener('click', toggleSpeed);
   pauseBtn.addEventListener('click', function () { if (UI.mode === 'play') pause(); else resume(); });
@@ -319,6 +358,6 @@
     get save() { return UI.save; }, begin: begin, beginChallenge: beginChallenge, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
     get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },
-    step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave; BP.step(UI.s, DT); harvest(); fxTick(DT); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }
+    step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave, lv0 = UI.s.lives; BP.step(UI.s, DT); harvest(); fxTick(DT); lostSay(lv0, performance.now()); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }
   };
 })();

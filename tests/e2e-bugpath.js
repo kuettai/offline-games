@@ -159,11 +159,16 @@ async function pickPort() {
     check(await mode(page) === 'play', 'Esc resumes');
     t0 = await time(page); await page.waitForTimeout(800); const d1 = await time(page) - t0;
     await page.click('#speed');
-    check(await page.getAttribute('#speed', 'aria-pressed') === 'true', '2x pressed');
+    check(await page.getAttribute('#speed', 'aria-pressed') === 'true' && (await page.textContent('#speed')) === '2x' && /Speed 2x\. Tap for 3x/.test(await page.getAttribute('#speed', 'aria-label')), '2x pressed, the button says 2x');
     t0 = await time(page); await page.waitForTimeout(800); const d2 = await time(page) - t0;
     check(d1 > 0.4 && d2 > d1 * 1.5, `2x runs about twice as fast (${d1.toFixed(2)} s, then ${d2.toFixed(2)} s)`);
+    // Bug Path review fix 3: the same button (and key 2) goes on to 3x, then back to 1x; the choice is kept
     await page.keyboard.press('2');
-    check(await ui(page, () => BugPath.ui.speed) === 1, 'key 2: back to 1x');
+    check(await ui(page, () => BugPath.ui.speed) === 3 && (await page.textContent('#speed')) === '3x' && await page.evaluate(() => JSON.parse(localStorage.getItem('og.bugpath.settings')).speed) === 3, 'key 2: on to 3x, kept in the settings');
+    t0 = await time(page); await page.waitForTimeout(800); const d3 = await time(page) - t0;
+    check(d3 > d1 * 2.3, `3x runs about 3 times as fast (${d1.toFixed(2)} s, then ${d3.toFixed(2)} s)`);
+    await page.click('#speed');
+    check(await ui(page, () => BugPath.ui.speed) === 1 && (await page.textContent('#speed')) === '1x' && await page.getAttribute('#speed', 'aria-pressed') === 'false', 'the button: back to 1x');
     await page.keyboard.press('p');
     check(await mode(page) === 'paused', 'P pauses');
     await page.keyboard.press('p');
@@ -1416,7 +1421,7 @@ async function pickPort() {
           // tap outside closes; tap the tower again closes; another tower moves it; the game runs with it open
           const [a, b] = [sqs.mid, sqs.corner];
           await tap(pm, a[0], a[1]);
-          await pm.click('#speed'); await pm.click('#speed');
+          await pm.click('#speed'); await pm.click('#speed'); await pm.click('#speed');   // (review fix 3: 1x, 2x, 3x, back to 1x)
           check(await pm.evaluate(() => BugPath.ui.sel === null), `${W} ${RM} map ${m}: a tap outside the board closes the menu`);
           await tap(pm, a[0], a[1]); await tap(pm, a[0], a[1]);
           check(await pm.evaluate(() => BugPath.ui.sel === null), `${W} ${RM} map ${m}: a tap on the tower again closes it`);
@@ -1478,19 +1483,22 @@ async function pickPort() {
         await pv.keyboard.press('Escape');
       }
       // 2. Restart stage: pause menu, confirm, wave 1 with the same loadout, no Crumbs, the saved run cleared
-      const before = await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = 3; s.gold = 77; s.lives = 14; BugPath.ui.setMode('play'); return { crumbs: BugPath.ui.save.crumbs, best: JSON.stringify(BugPath.ui.save.best), kit: s.kit.join() }; });
+      const before = await pv.evaluate(() => { const s = BugPath.ui.s; s.wave = 3; s.gold = 77; s.lives = 14; BugPath.ui.setMode('play'); return { crumbs: BugPath.ui.save.crumbs, pay: BugPath.crumbsOf(s), map: s.map, best: JSON.stringify(BugPath.ui.save.best), kit: s.kit.join() }; });
       await pv.keyboard.press('p');
       const rb = await pv.locator('#restartp').boundingBox();
       check(await pv.isVisible('#restartp') && rb.height >= 44 && (await pv.textContent('#restartp')) === 'Restart stage', `${W}: the pause menu has Restart stage (44 px+: ${Math.round(rb.height)})`);
       await pv.click('#restartp');
       check(await pv.isVisible('#restart') && (await pv.textContent('#restart-h')) === 'Restart this stage?' && await pv.evaluate(() => document.activeElement.id) === 'restart-keep', `${W}: it asks 'Restart this stage?', focus on Keep playing`);
+      check((await pv.textContent('#restart-t')).includes('This run pays ' + before.pay + ' crumbs, as leaving does.'), `${W}: the ask says what the run pays`);
       await pv.screenshot({ path: SH('restart-ask') });
       await pv.keyboard.press('Escape');
       check(await pv.isHidden('#restart') && await mode(pv) === 'paused' && await pv.evaluate(() => document.activeElement.id) === 'restartp', `${W}: Esc keeps the run (still paused, focus back on Restart stage)`);
       await pv.focus('#restartp'); await pv.keyboard.press('Enter'); await pv.focus('#restart-go'); await pv.keyboard.press('Enter');
       const after = await pv.evaluate(() => { const s = BugPath.ui.s, sv = JSON.parse(localStorage.getItem('og.bugpath.v2')); return { mode: BugPath.ui.mode, wave: s.wave, gold: s.gold, lives: s.lives, towers: s.towers.length, kit: s.kit.join(), crumbs: BugPath.ui.save.crumbs, best: JSON.stringify(BugPath.ui.save.best), run: sv.run && sv.run.wave, rt: sv.run && sv.run.towers.length }; });
       check(after.mode === 'play' && after.wave === 0 && after.gold === 180 && after.lives === 20 && after.towers === 0 && after.kit === before.kit, `${W}: restarted by keys: wave 1, 180 gold, 20 lives, no towers, the same loadout`);
-      check(after.crumbs === before.crumbs && after.best === before.best && after.run === 0 && after.rt === 0, `${W}: no Crumbs for the run left, best as it was, the saved run is the fresh one`);
+      // Bug Path review bug 7: the run left pays like leaving it (it paid nothing before)
+      const bA = JSON.parse(after.best)[before.map];
+      check(before.pay > 0 && after.crumbs === before.crumbs + before.pay && bA && bA.wave >= 3 && after.run === 0 && after.rt === 0, `${W}: the run left pays its ${before.pay} crumbs (as leaving does), its best counts, the saved run is the fresh one (${after.crumbs - before.crumbs})`);
       // 3. star Crumbs: an old save gets its back pay once, Home shows what the stars still give
       await pv.evaluate(() => {
         BugPath.ui.s.over = true;   // so the pause on reload does not save this run over the seeded save
@@ -2589,6 +2597,117 @@ async function pickPort() {
       const chips = await pd.evaluate(() => BugPath.kitAid(BugPath.ui.save, 25, ['torch', 'fan', 'sugar', 'trap', 'sniper', 'pin'], 0).filter((c) => c.n).map((c) => c.k + ':' + c.st).join(' '));
       check(/web:ok/.test(chips) && /stink:ok/.test(chips) && /click:ok/.test(chips) && /gnaw:ok/.test(chips), `${W}: Big Garage kit aid has the trouble chips, answered (${chips})`);
       await cd.close();
+    }
+
+    // ---- Bug Path review fixes (offline-apps-design/reviews/bug-path; build bug-path-2/review-ui): Pause in the docked
+    // bottom bar at every height (and 460 px tall), the new-bugs card on short screens, 3x, a11y (cursor words, lives lost,
+    // sheets keep focus), outline stars, dot shapes, no text under .7rem, the loss card, Fill gaps, ban reasons, the
+    // update bar never mid-wave ----
+    for (const [W, HT] of [[390, 844], [320, 568], [320, 460]]) {
+      const { context: cv1, page: pr } = await newPage(W, { viewport: { width: W, height: HT } });
+      const tag = W + 'x' + HT, SR = (n) => path.join(SHOTS, `review-${n}-${tag}.png`);
+      await pr.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); const b = {}; for (let m = 1; m <= 23; m++) b[m] = { won: 1, lives: m === 2 ? 12 : 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null, el: 1, pt: 4095 })); });
+      await pr.goto(GAME); await pr.waitForSelector('.world', { state: 'attached' });
+      // outline stars on Home: stage 2 has 2 of 3 lit, the third an outline
+      const HS = await pr.evaluate(() => [...document.querySelectorAll('.mapb[data-map="2"] .stars i')].map((i) => (i.classList.contains('on') ? 'on' : 'off') + i.textContent).join(' '));
+      check(HS === 'on\u2605 on\u2605 off\u2606', `${tag}: Home: lit stars filled, unlit an outline (${HS})`);
+      // the world rules How to play cut in v1.151.0, back on each open world card (numbers from the engine)
+      const WR = await pr.evaluate(() => { const o = {}; document.querySelectorAll('.world:not(.locked)').forEach((w) => { const d = w.querySelector('details.wrules'); o[w.dataset.w] = d ? d.textContent : ''; }); const sm = document.querySelector('.wrules summary').getBoundingClientRect(); return { o, h: sm.height, fit: [...document.querySelectorAll('.wrules')].every((d) => d.getBoundingClientRect().right <= innerWidth) }; });
+      check(/x1\.25 health/.test(WR.o[2]) && /all x1\.25 here/.test(WR.o[2]) && /always come: Sprinkler\./.test(WR.o[2]) && /Split tiles/.test(WR.o[3]) && /Short cuts/.test(WR.o[3]) && /come hidden/.test(WR.o[3]) && /Dark: .*30% less range/.test(WR.o[4]) && /Oiled 3 s, and fire hits it x2/.test(WR.o[5]) && WR.h >= 44 && WR.fit,
+        `${tag}: each open world card has its rules (${Object.keys(WR.o).join(',')}; summary ${Math.round(WR.h)} px)`);
+      await pr.evaluate(() => { const d = document.querySelector('.world[data-w="2"] details.wrules'); d.open = true; d.scrollIntoView({ block: 'center' }); }); await pr.waitForTimeout(1500);
+      await pr.screenshot({ path: SR('world-rules') });
+      await pr.evaluate(() => scrollTo(0, 0));
+      await stage(pr, 1);
+      // the bottom bar: Pause, Start and speed in one row, docked to the bottom, 44 px+
+      const BAR = await pr.evaluate(() => { const c = document.getElementById('ctl'), r = c.getBoundingClientRect(), bs = ['pause', 'start', 'speed'].map((id) => document.getElementById(id).getBoundingClientRect());
+        return { inBar: c.contains(document.getElementById('pause')), pos: getComputedStyle(c).position, bottom: Math.round(r.bottom), ih: innerHeight, row: bs.every((b) => Math.abs(b.top - bs[0].top) < 2), big: bs.every((b) => b.height >= 44 && b.width >= 44), inside: bs.every((b) => b.left >= 0 && b.right <= innerWidth), top: !!document.querySelector('header.bar #pause') }; });
+      check(BAR.inBar && !BAR.top && BAR.pos === 'fixed' && BAR.bottom === BAR.ih && BAR.row && BAR.big && BAR.inside, `${tag}: Pause sits in the bottom bar with Start and speed, docked, one row, 44 px+ (${JSON.stringify(BAR)})`);
+      // bug 11: on a very short screen the board's last row scrolls clear of the bar
+      for (const m of [1, 12]) {
+        if (m === 12) { await pr.evaluate(() => { BugPath.ui.s.over = true; BugPath.ui.setMode('pick'); }); await stage(pr, 12); }
+        const SC = await pr.evaluate(async () => { scrollTo(0, 1e5); await new Promise((r) => setTimeout(r, 100)); const b = document.getElementById('board').getBoundingClientRect(), c = document.getElementById('ctl').getBoundingClientRect(); const o = { bb: Math.round(b.bottom), ct: Math.round(c.top), sh: document.documentElement.scrollHeight, ih: innerHeight }; scrollTo(0, 0); return o; });
+        check(SC.bb <= SC.ct + 1 && (HT < 600 || SC.sh <= SC.ih), `${tag} stage ${m}: scrolled down, the board's last row is clear of the bar (${JSON.stringify(SC)})`);
+      }
+      await pr.evaluate(() => { BugPath.ui.s.over = true; BugPath.ui.setMode('pick'); }); await stage(pr, 1);
+      // fix 1: the new-bug tips: a card on the board on short screens (the line stays for screen readers), the line on tall ones
+      const NB = await pr.evaluate(() => { const s = BugPath.ui.s; s.wave = 3; BugPath.ui.step(0); const c = document.getElementById('bnew'), n = document.getElementById('next'), b = document.getElementById('board').getBoundingClientRect(), r = c && c.getBoundingClientRect();
+        return { card: !!c && !c.hidden, txt: c ? c.textContent : '', fit: !!r && r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, line: n.textContent, lineHidden: n.hidden, sr: n.classList.contains('sr-only'), lineVis: n.getBoundingClientRect().height > 2 && !n.classList.contains('sr-only') }; });
+      if (HT <= 760) check(NB.card && /Wave 4: new/.test(NB.txt) && /Beetles have shells/.test(NB.txt) && NB.fit && !NB.lineHidden && NB.sr && /Beetles have shells/.test(NB.line), `${tag}: wave 4: a 'Wave 4: new' card on the board with the Beetle tip; the tip line stays for screen readers (${NB.txt.slice(0, 60)})`);
+      else check(!NB.card && NB.lineVis && /Beetles have shells/.test(NB.line), `${tag}: a tall screen keeps the tip line under the board, no card`);
+      await pr.screenshot({ path: SR('newbugs') });
+      if (HT <= 760) {
+        await tap(pr, 3, 1);
+        check(await pr.evaluate(() => document.getElementById('bnew').hidden), `${tag}: a tap on the board closes the card`);
+        if (await pr.evaluate(() => !!BugPath.ui.sel)) await pr.keyboard.press('Escape');
+        await pr.evaluate(() => { BugPath.ui.step(0); });
+        check(await pr.evaluate(() => document.getElementById('bnew').hidden), `${tag}: it does not come back for the same wave`);
+        const N5 = await pr.evaluate(() => { const s = BugPath.ui.s; s.wave = 4; BugPath.ui.step(0); return { on: !document.getElementById('bnew').hidden, t: document.getElementById('bnew').textContent }; });
+        const N5b = await pr.evaluate(() => { BugPath.ui.start(); return document.getElementById('bnew').hidden; });
+        check(N5b, `${tag}: Start closes it (wave 5: ${N5.on ? 'a card' : 'nothing new'})`);
+        await pr.evaluate(() => { const s = BugPath.ui.s; s.queue = []; s.bugs = []; BugPath.ui.step(2); });
+      }
+      // fix 7: the board is an application; the cursor square is said; lives lost are said
+      await pr.focus('#board'); await pr.keyboard.press('ArrowRight');
+      const A1 = await pr.evaluate(() => ({ role: document.getElementById('board').getAttribute('role'), live: document.getElementById('live').textContent }));
+      check(A1.role === 'application' && /^Column \d+, row \d+: (empty|road|water|.*level)/.test(A1.live), `${tag}: role=application; an arrow says the square (${A1.live})`);
+      await pr.keyboard.press('ArrowDown'); await pr.keyboard.press('ArrowDown');
+      const A2 = await pr.evaluate(() => document.getElementById('live').textContent);
+      check(/^Column \d+, row \d+: /.test(A2) && A2 !== A1.live, `${tag}: the next square too (${A2})`);
+      const LL = await pr.evaluate(() => { const s = BugPath.ui.s; s.lives = 6; BugPath.ui.start(); let said = ''; for (let i = 0; i < 2000 && !said; i++) { BugPath.ui.step(1); const t = document.getElementById('live').textContent; if (/^Lost /.test(t)) said = t; } return { said, low: document.getElementById('lives-box').classList.contains('low'), after: getComputedStyle(document.querySelector('#lives-box small'), '::after').content }; });
+      check(/^Lost \d+ li(fe|ves)\. \d+ left\./.test(LL.said), `${tag}: a bite is said (${LL.said})`);
+      check(!LL.low || /!/.test(LL.after), `${tag}: low lives show a "!" too, not only red (${LL.after})`);
+      // fix 4: the loss card from the bite log
+      const LS = await pr.evaluate(() => { const s = BugPath.ui.s; for (let i = 0; i < 4000 && !s.over; i++) { if (!s.running) BugPath.ui.start(); s.bites.moth = (s.bites.moth || 0) + (i === 0 ? 50 : 0); BugPath.ui.step(1); }
+        const c = document.querySelector('#maps .lsb'), r = c && c.getBoundingClientRect(); return { mode: BugPath.ui.mode, won: s.won, card: !!c, h: c ? c.querySelector('.lsh').textContent : '', t: c ? c.querySelector('.lst').textContent : '', ic: c ? c.querySelectorAll('canvas[data-tic]').length : 0, fit: !!r && r.left >= 0 && r.right <= innerWidth, live: document.getElementById('live').textContent }; });
+      check(LS.mode === 'over' && !LS.won && LS.card && /^Most bites: Moths, \d+ lives$/.test(LS.h) && /Slingshot|Lamp|Pin/.test(LS.t) && LS.ic > 0 && LS.fit, `${tag}: the loss card: ${LS.h}. ${LS.t}`);
+      check(/Most bites: Moths/.test(LS.live), `${tag}: the loss card is said`);
+      await pr.screenshot({ path: SR('loss') });
+      // bug 10: the update bar waits for the wave to end, then sits above the docked bar
+      await pr.click('#go'); await pr.waitForTimeout(100); if (await mode(pr) === 'kit') await pr.click('#go');
+      const UB = await pr.evaluate(() => { const d = document.createElement('div'); d.id = 'update-banner'; d.className = 'update-banner'; d.textContent = 'New version ready'; document.body.appendChild(d);
+        BugPath.ui.start(); const mid = getComputedStyle(d).display; const s = BugPath.ui.s; s.queue = []; s.bugs = []; BugPath.ui.step(2);
+        const r = d.getBoundingClientRect(), c = document.getElementById('ctl').getBoundingClientRect(); const o = { mid, after: getComputedStyle(d).display, clear: r.bottom <= c.top + 1, running: s.running }; d.remove(); return o; });
+      check(UB.mid === 'none' && UB.after !== 'none' && UB.clear && !UB.running, `${tag}: the update bar is hidden mid-wave, back between waves, above the Start bar (${JSON.stringify(UB)})`);
+      // fix 7: a sheet keeps the keyboard in it
+      await pr.keyboard.press('p'); await pr.click('#helpp'); await pr.waitForTimeout(100);
+      let inside = true; for (let i = 0; i < 6; i++) { await pr.keyboard.press('Tab'); inside = inside && await pr.evaluate(() => document.getElementById('help').contains(document.activeElement)); }
+      for (let i = 0; i < 4; i++) { await pr.keyboard.press('Shift+Tab'); inside = inside && await pr.evaluate(() => document.getElementById('help').contains(document.activeElement)); }
+      check(inside, `${tag}: How to play keeps Tab and Shift+Tab inside it`);
+      await pr.keyboard.press('Escape');
+      check(await pr.evaluate(() => document.getElementById('help').hidden && document.activeElement.id === 'helpp'), `${tag}: closed, focus back on How to play`);
+      await pr.click('#restartp');
+      let inR = true; for (let i = 0; i < 4; i++) { await pr.keyboard.press('Tab'); inR = inR && await pr.evaluate(() => document.getElementById('restart').contains(document.activeElement)); }
+      check(inR, `${tag}: the Restart ask keeps Tab inside it`);
+      await pr.keyboard.press('Escape');
+      // fix 14: no text under .7rem (11.2 px) on the board page with a tower card open, nor on the loadout
+      await pr.keyboard.press('Escape');
+      const small = async () => pr.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') return false; const t = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if (!t || e.closest('.sr-only')) return false; const r = e.getBoundingClientRect(); const f = parseFloat(getComputedStyle(e).fontSize); return r.width > 0 && f > 0 && f < 11.19; }).map((e) => e.tagName + '.' + e.className + ' ' + getComputedStyle(e).fontSize + ' ' + e.textContent.trim().slice(0, 12)).slice(0, 5));
+      await pr.evaluate(() => { const s = BugPath.ui.s; s.gold = 999; BugPath.build(s, 'pin', 2, 2); BugPath.ui.step(0); });
+      await tap(pr, 2, 2);
+      const sm1 = await small();
+      check(!sm1.length, `${tag}: the game page and a tower card: no text under .7rem (${sm1.join(' | ')})`);
+      check(await pr.evaluate(() => new Set(Object.values(window.BugPathUI.DOT_SHAPE)).size === 3), `${tag}: Oiled, Wet and Inked dots are 3 shapes`);
+      await pr.keyboard.press('Escape');
+      // fix 13 + bug 3: Paint Shelf's loadout: red chips and a Fill gaps button that turns them green; ban lines fit their Try tower
+      await pr.evaluate(() => { BugPath.ui.s.over = true; BugPath.ui.setMode('pick'); }); await stage(pr, 24, true);
+      const K0 = await pr.evaluate(() => ({ mode: BugPath.ui.mode, red: [...document.querySelectorAll('.ka.no')].map((c) => c.dataset.k).join(), fill: !!document.getElementById('kafill'), bans: [...document.querySelectorAll('.bnr')].map((p) => p.textContent).join(' | ') }));
+      check(K0.mode === 'kit' && K0.red && K0.fill, `${tag}: Paint Shelf: red chips (${K0.red}) and a Fill gaps button`);
+      const KR = await pr.evaluate(() => (document.querySelector('.kitr') || { textContent: '' }).textContent);
+      check(/^You own \d+ towers, so you take 6 into each stage\. The Garage\u2019s own towers always come\. Your pick is kept for the next stage\. A banned tower sits out/.test(KR), `${tag}: the loadout says the pick rule (${KR})`);
+      check(/Pin\. Try Slingshot: it hits flyers\./.test(K0.bans) && /Ink Pot\. Try Sniper: it hits the Rhino hard\./.test(K0.bans), `${tag}: the ban lines (${K0.bans})`);
+      const fb = await pr.locator('#kafill').boundingBox();
+      check(fb.height >= 44 && fb.x >= 0 && fb.x + fb.width <= W, `${tag}: Fill gaps: 44 px, fits (${Math.round(fb.width)})`);
+      await pr.screenshot({ path: SR('fill-before'), fullPage: true });
+      await pr.click('#kafill'); await pr.waitForTimeout(100);
+      const K1 = await pr.evaluate(() => ({ red: document.querySelectorAll('.ka.no').length, fill: !!document.getElementById('kafill'), n: BugPath.ui.kitPick ? 0 : 0, toast: document.getElementById('toast').textContent + document.getElementById('home-toast').textContent, live: document.getElementById('live').textContent, picks: document.querySelectorAll('.kitg .kitb[aria-pressed="true"]').length }));
+      check(K1.red === 0 && !K1.fill && /Swapped|Added/.test(K1.live) && /Every threat has an answer/.test(K1.live), `${tag}: Fill gaps: no red chip left, the button goes, it says what it swapped (${K1.live})`);
+      await pr.screenshot({ path: SR('fill-after'), fullPage: true });
+      const sm2 = await small();
+      check(!sm2.length, `${tag}: the loadout: no text under .7rem (${sm2.join(' | ')})`);
+      await pr.click('#go');
+      check(await mode(pr) === 'play' && await pr.evaluate(() => BugPath.ui.s.kit.includes('flytrap') || BugPath.ui.s.kit.includes('pepper')), `${tag}: the run takes the filled pick`);
+      await cv1.close();
     }
 
     // ---- offline: stop the server, reload the game from the cache ----

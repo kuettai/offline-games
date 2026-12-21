@@ -268,7 +268,7 @@
     function newState() { return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
-             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, kills: 0, bases: {}, grass: grass, win: win, ink: ink, ring: ring, bsq: bsq, wind: m.wind ? { t: ENVX.windEvery / 2, n: 0 } : null,
+             towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, bites: {}, kills: 0, bases: {}, grass: grass, win: win, ink: ink, ring: ring, bsq: bsq, wind: m.wind ? { t: ENVX.windEvery / 2, n: 0 } : null,
              tree: tree, mods: mods, kit: Array.isArray(opts.kit) ? opts.kit.slice() : ORDER.slice(0, KIT),
              pinFree: mods.freePin ? 1 : 0, upFree: mods.freeUp ? 1 : 0, killAcc: 0, mk: 0 }; }
   }
@@ -465,6 +465,48 @@
       var cnt = n[c.k] || 0, can = (save ? owned(save) : ORDER).some(function (t) { return c.ok(t, x); });
       return { k: c.k, name: c.name, n: cnt, who: who, st: !cnt ? 'off' : who.length ? 'ok' : can ? 'no' : 'none' };
     });
+  }
+  // Bug Path review fix 13 (and bug 9): the loadout's Fill gaps button. From a pick (the towers past the must-takes),
+  // swap in owned, unbanned towers until no red chip ('no' in kitAid: an owned tower could answer it, none picked) is
+  // left that a swap can turn green. Each step takes the move with the fewest red chips, then the most chips answered,
+  // then an add before a swap. Returns { pick, added, dropped } or null when nothing changes.
+  function fillGaps(save, mapId, pick, mk) {
+    var own = save ? owned(save) : ORDER, bk = bansOf(save, mapId).map(function (b) { return b.k; }), req = required(worldOf(mapId).id, own);
+    var pool = own.filter(function (t) { return bk.indexOf(t) < 0 && req.indexOf(t) < 0; }), free = KIT - req.length;
+    var x = { dig: mapId === 10, roof: worldOf(mapId).id === 6, smell: !!(save && treeMods(save.tree || {}).honSmell) };
+    var rows = kitAid(save, mapId, [], mk), bases = save ? ownedBases(save) : BASE_ORDER;
+    var chips = KIT_AID.filter(function (c, i) { return rows[i].n && !(c.base && bases.indexOf(c.base) >= 0) && own.some(function (t) { return c.ok(t, x); }); });
+    function score(p) { var k = req.concat(p), red = 0, ok = 0; chips.forEach(function (c) { if (k.some(function (t) { return c.ok(t, x); })) ok++; else red++; }); return [red, -ok]; }
+    var cur = (pick || []).filter(function (t) { return pool.indexOf(t) >= 0; }).slice(0, free), start = cur.slice(), now = score(cur);
+    for (var step = 0; step < free && now[0] > 0; step++) {
+      var best = null;
+      pool.forEach(function (t) {
+        if (cur.indexOf(t) >= 0) return;
+        var tries = cur.length < free ? [cur.concat([t])] : cur.map(function (u, i) { var p = cur.slice(); p[i] = t; return p; });
+        tries.forEach(function (p, j) { var sc = score(p), key = [sc[0], sc[1], cur.length < free ? 0 : 1, -j]; if (!best || lexLess(key, best.key)) best = { p: p, key: key, sc: sc }; });
+      });
+      if (!best || best.sc[0] >= now[0]) break;
+      cur = best.p; now = best.sc;
+    }
+    var added = cur.filter(function (t) { return start.indexOf(t) < 0; }), dropped = start.filter(function (t) { return cur.indexOf(t) < 0; });
+    return added.length ? { pick: cur, added: added, dropped: dropped } : null;
+  }
+  function lexLess(a, b) { for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] < b[i]; } return false; }
+  // Bug Path review fix 4: the loss card, from the run's bite log (s.bites: lives bitten by each bug kind). The kind
+  // that bit most, its first threat chip (KIT_AID order), and the towers you own (not banned here) that answer it:
+  // had = in this run's kit, more = not in it (never the Mirror: it only bounces a Lamp's sparks; never a tower this world cannot hold, the Sniper off the Garage and Roof); base: an owned base that answers it (the Magnifier for Hidden).
+  function lossTip(save, s) {
+    var by = s.bites || {}, ks = Object.keys(by).filter(function (k) { return BUGS[k] && by[k] > 0; });
+    if (!ks.length) return null;
+    ks.sort(function (a, b) { return by[b] - by[a] || (a < b ? -1 : 1); });
+    var k = ks[0], B = BUGS[k], x = { dig: s.map === 10, roof: worldOf(s.map).id === 6, smell: !!(save && treeMods(save.tree || {}).honSmell) };
+    var c = KIT_AID.filter(function (c) { return c.has(B, {}, s); })[0];
+    var out = { k: k, n: by[k], threat: c ? c.k : null, name: c ? c.name : null, had: [], more: [], base: null };
+    if (!c) return out;
+    var bk = bansOf(save, s.map).map(function (b) { return b.k; }), kit = s.kit || [];
+    (save ? owned(save) : ORDER).forEach(function (t) { if (bk.indexOf(t) < 0 && c.ok(t, x) && TOWERS[t].kind !== 'mirror' && !(TOWERS[t].rooms && TOWERS[t].rooms.indexOf(worldOf(s.map).id) < 0)) out[kit.indexOf(t) >= 0 ? 'had' : 'more'].push(t); });
+    if (c.base && (save ? ownedBases(save) : BASE_ORDER).indexOf(c.base) >= 0) out.base = c.base;
+    return out;
   }
   // The next upgrade's price; with s, the run's free upgrade counts (0).
   // side: at level 2, the fork side to price (none: the tower's side, or its 'today' side).
@@ -1242,7 +1284,7 @@
         if (b.under <= 0) { b.d += b.crewUp || 0; b.crewUp = 0; var up2 = posAt(s.paths[b.path], Math.min(s.paths[b.path].len, b.d)); s.fx.push({ k: 'popup', x: up2[0], y: up2[1], t: 0.5 }); }
       }
       var p = s.paths[b.path];
-      if (b.d >= p.len) { var bt = B.bite + (b.war ? 1 : 0); if (B.boss && s.mods && s.mods.cSkin) bt = Math.max(1, bt - s.mods.cSkin); s.lives -= bt; secondWind(s); s.leaked += bt; s.bugs.splice(i, 1); s.fx.push({ k: 'bite', t: 0.5 }); continue; }
+      if (b.d >= p.len) { var bt = B.bite + (b.war ? 1 : 0); if (B.boss && s.mods && s.mods.cSkin) bt = Math.max(1, bt - s.mods.cSkin); s.lives -= bt; secondWind(s); s.leaked += bt; s.bites[b.t] = (s.bites[b.t] || 0) + bt; s.bugs.splice(i, 1); s.fx.push({ k: 'bite', t: 0.5 }); continue; }
       b.pos = posAt(p, Math.max(0, b.d));
       b.tun = p.hide && !(b.under > 0) ? !!hideAt(p, b.d) : false;
     }
@@ -1682,7 +1724,7 @@
     hiddenNow: hiddenNow, inGrass: inGrass, MIRROR_SEE: MIRROR_SEE, HIDE_FROM: HIDE_FROM, WIN_X: WIN_X, WIN_T: WIN_T,
     honeyPay: honeyPay, candleOn: candleOn, burnIt: burnIt, cubeUp: cubeUp, CUBE_GAP: CUBE_GAP,
     ENVX: ENVX, BSQ: BSQ, sqOf: sqOf, buildCost: buildCost,
-    waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, kitAid: kitAid, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
+    waterSq: waterSq, onWaterSq: onWaterSq, baseAt: baseAt, canBase: canBase, placeBase: placeBase, sellBase: sellBase, baseSellValue: baseSellValue, ownedBases: ownedBases, kitAid: kitAid, lossTip: lossTip, fillGaps: fillGaps, KIT_AID: KIT_AID, snipeList: snipeList, BASES: BASES, BASE_ORDER: BASE_ORDER, WATER_T: WATER_T, WATER_BONUS: WATER_BONUS, LAND_T: LAND_T, LAND_GAP: LAND_GAP,
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, atCap: atCap, sellValue: sellValue, sell: sell, startWave: startWave, cloneRun: cloneRun, queueOf: queueOf, packsOf: packsOf, packList: packList, PACK_FROM: PACK_FROM, GLUE_MARK: GLUE_MARK, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,

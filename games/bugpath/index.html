@@ -51,7 +51,7 @@
         <div id="help-icons" aria-labelledby="help-icons-h"></div>
       </div>
     </details>
-    <p class="hint">Keys: Space starts a wave, 2 doubles speed, P or Esc pauses (Esc first closes an open menu). Arrows and Enter pick a square; Q steps the quarters of a split tile; Tab moves through a menu.</p>
+    <p class="hint">Keys: Space starts a wave, 2 changes speed (1x, 2x, 3x), P or Esc pauses (Esc first closes an open menu). Arrows and Enter pick a square; Q steps the quarters of a split tile; Tab moves through a menu.</p>
     </div>
   </div>
   <!-- v1.140.0 a challenge's intro sheet (ui/challenge.js) -->
@@ -78,7 +78,6 @@
   <header class="bar">
     <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
     <h1>Bug Path</h1>
-    <button id="pause" class="btn pause-btn end" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
     <div class="hud" role="group" aria-label="Lives, gold and wave">
       <div class="score" id="lives-box"><small>Lives</small><b id="lives">20</b></div>
       <div class="score" id="gold-box"><small>Gold</small><b id="gold">180</b></div>
@@ -88,7 +87,7 @@
   </header>
   <main class="bp" id="bp">
     <div class="board-wrap no-zoom" id="wrap">
-      <canvas id="board" tabindex="0" role="img" aria-label="The map. Bugs walk the pencil path to your store. Tap an empty square to build."></canvas>
+      <canvas id="board" tabindex="0" role="application" aria-roledescription="map" aria-label="The map. Bugs walk the pencil path to your store. Arrow keys move a square at a time, Enter builds or opens it."></canvas>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
         <h2 id="pn-title">Bug Path</h2>
         <p id="pn-text">Bugs walk the pencil path to your store. Build towers beside it. Hold every wave.</p>
@@ -107,9 +106,11 @@
       <div id="chghost" class="chghost" hidden></div>
     </div>
     <div class="ctl" id="ctl">
+      <!-- Bug Path review fixes: Pause sits in the bottom bar, by the thumb, at every screen height -->
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
       <button id="hint" class="btn hintb" type="button" hidden>Hint</button>
       <button id="start" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="start-l">Start wave 1</span></button>
-      <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Double speed" title="Double speed (2)">2x</button>
+      <button id="speed" class="btn speed" type="button" aria-pressed="false" aria-label="Speed 1x. Tap for 2x" title="Speed: 1x, 2x, 3x (2)">1x</button>
     </div>
     <p class="next" id="next"></p>
 

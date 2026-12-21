@@ -11,7 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return !!(mq && mq.matches); }
-  var STAR = '\u2605';
+  var STAR = '\u2605', STAR0 = '\u2606';   // Bug Path review fix 14: unlit stars are outlines
   // v1.123.0 a crumb (a small brown nugget) for the star Crumbs hints
   var CRUMB = '<svg class="crm" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4-2.5 4.5 2L10 9l-5 1.5L1.5 8z" fill="#b8863b" stroke="#3d2a10" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -44,9 +44,39 @@
     var left = w.stages.length * 3 - have(w);
     return low.length ? 'All ' + w.stages.length + ' won. Replay for stars: <b>' + low.join(', ') + '</b> \u00b7 <span class="crl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs</span> for the ' + left + (left === 1 ? ' star' : ' stars') + ' left.' : 'All ' + w.stages.length * 3 + ' stars.';
   }
-  function starRow(n) { return '<span class="s stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + STAR + '</i>'; }).join('') + '</span>'; }
+  function starRow(n) { return '<span class="s stars" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '>' + (i < n ? STAR : STAR0) + '</i>'; }).join('') + '</span>'; }
   function tags(w) { return '<div class="tags">' + w.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>'; }
 
+  // Bug Path review: the world rules How to play no longer lists (v1.151.0 cut them; places, bugs and towers have Library
+  // cards): toughness and Crumbs, the grid, split tiles and the short cut, hidden bugs, the dark, oil, routes, rain,
+  // Elders, the world's own towers. Numbers come from the engine. A closed box on each open world card.
+  function pct(v) { return Math.round(v * 100) + '%'; }
+  function rules(w) {
+    var D = window.BugPathData || {}, m0 = BP.MAPS[w.stages[0]], C = BP.COMBO || {}, S = BP.STATUS || {}, out = [];
+    out.push((m0.cols || BP.COLS) + ' x ' + (m0.rows || BP.ROWS) + ' squares.' + (w.mult > 1 ? ' Bugs are tougher here (about x' + w.mult + ' health).' : ''));
+    out.push('Crumbs: 1 a wave held, 10 more for a win' + (w.mult > 1 ? ', all x' + w.mult + ' here' : '') + '. Each new star pays ' + BP.starCr(w.stages[0], 1) + ' more, once. A run keeps the tree it began with.');
+    if (w.id === 3) {
+      out.push('Split tiles: tap one to see its 4 quarters. A free quarter takes a small tower (' + Object.keys(BP.TOWERS).filter(function (k) { return BP.TOWERS[k].small; }).map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '); big towers need a whole tile. Key Q steps the quarters.');
+      out.push('Short cuts run through some quarters: small bugs take them, big bugs keep to the road, and nothing is built on them.');
+    }
+    if (BP.HIDE_FROM && BP.HIDE_FROM[w.id]) out.push((w.id === 3 ? 'From here on some' : 'Some') + ' bugs come hidden (faded, a dashed edge). A tower aims at one only in a Lamp\u2019s light, on a Magnifier base, or with a pick that sees. Splash, clouds and traps still hit them.');
+    if (m0.dark) out.push('Dark: a tower outside a Lamp\u2019s light has ' + pct(BP.DARK_CUT) + ' less range and sees no hidden bugs.');
+    if (w.id === 5) {
+      out.push('Oil on the road: a ground bug on oil is Oiled ' + S.oil + ' s, and fire hits it x' + C.oilFire + '.');
+      out.push('Roads split: two gates can lead to one store, or one road forks to two. Bugs take turns at gates and forks; the next-wave list counts each gate.');
+    }
+    if (w.id === 6) {
+      out.push('Rain: a bug in the rain, or on the road by the gutter, is Wet ' + S.wet + ' s. Sparks and bolts hit Wet bugs x' + C.wetSpark + ', fire x' + C.wetFire + '. Every tower sees a Wet hidden bug, and a Wet boss\u2019s aura ring is x' + C.rainAura + '.');
+      out.push('Crossroads: two gates share a middle road, then split to two stores.');
+    }
+    if (D.ELDER_FROM && w.id >= D.ELDER_FROM) out.push('The Stag Beetle, Moth Mother and Roach King come as Elders (a gold crown, a double ring): stronger auras.');
+    else if (D.ELDER_BOSS5 === w.id) out.push('On ' + BP.MAPS[w.stages[4]].name + ' the Stag Beetle, Moth Mother and Roach King come as Elders (a gold crown, a double ring).');
+    var req = BP.REQUIRED[w.id] || [];
+    if (req.length) out.push('This world\u2019s towers always come: ' + req.map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '.');
+    return out;
+  }
+  UI.worldRules = rules;
+  function rulesBox(w) { return '<details class="wrules"><summary>World rules</summary><ul>' + rules(w).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
   function card(w, k) {
     var head = '<div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + esc(w.name) + '</b><small>' + esc(w.about) + '</small></div>';
     if (!isOpen(w)) {
@@ -70,7 +100,7 @@
       '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
       (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') +
       (mo ? '<span class="wmk" aria-label="' + mks + ' of 25 marks">\u25c6 ' + mks + '/25</span>' : '<span class="wmk off">marks: win stage 5</span>') + '</div></div>' +
-      '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + '</div></section>';
+      '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + rulesBox(w) + '</div></section>';
   }
   function contCard() {
     if (!UI.hasRun || !UI.hasRun()) return '';

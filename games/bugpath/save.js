@@ -14,7 +14,7 @@
   // with, so changing the tree changes the next run only.
   function blankSave() { return { v: 2, best: {}, run: null, crumbs: 0, tree: {} }; }
   function snap(s) {
-    return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills,
+    return { map: s.map, wave: s.wave, lives: s.lives, gold: s.gold, leaked: s.leaked, kills: s.kills, bi: s.bites || {},   // review fix 4: the bite log
              tree: s.tree || {}, kit: s.kit, pf: s.pinFree ? 1 : 0, uf: s.upFree ? 1 : 0, ka: s.killAcc || 0, mv: s.moved ? 1 : 0, wu: s.windUsed ? 1 : 0,   // v1.144.0 Free Move used, Second Wind used
              mk: s.mk || 0, ga: s.gAcc || 0,   // v1.129.0 the run's marks (bits) and Lean Purse's part gold
              ex: s.towers.map(function (t, i) { return t.k === 'sugar' ? [i, Math.round(t.hp * 100) / 100, 0] : t.k === 'honey' ? [i, 0, t.paid || 0] : null; }).filter(Boolean),   // v1.128.0 cube health, pot paid
@@ -45,6 +45,7 @@
     var s = newGame(run.map, { tree: cleanTree(run.tree), kit: kit && kit.length ? kit : null, mk: int(run.mk, 0, 31) || 0 }), w = int(run.wave, 0, s.waves - 1), lives = int(run.lives, 1, 999), gold = int(run.gold, 0, 1e7);
     if (w == null || lives == null || gold == null || !Array.isArray(run.towers)) return null;
     s.wave = w; s.lives = lives; s.gold = gold; s.leaked = int(run.leaked, 0, 1e6) || 0; s.kills = int(run.kills, 0, 1e7) || 0;
+    if (run.bi && typeof run.bi === 'object') Object.keys(run.bi).forEach(function (k) { var v = int(run.bi[k], 1, 1e6); if (DATA.BUGS[k] && v) s.bites[k] = v; });
     if (run.pf != null) s.pinFree = s.pinFree && run.pf ? 1 : 0;
     if (run.mv) s.moved = 1; if (run.wu) s.windUsed = 1;   // v1.144.0
     if (run.uf != null) s.upFree = s.upFree && run.uf ? 1 : 0;
