@@ -511,6 +511,7 @@
   function startWave(s) {
     if (s.running || s.over || s.wave >= s.waves) return false;
     s.wave++; s.running = true; s.waveTime = 0;
+    if (s.lean && s.wave >= s.lean[0] && !s.mkGold) { s.mkGold = 1 - s.lean[1]; s.gAcc = s.gAcc || 0; }   // v1.148.1 a challenge's lean waves: bugs and waves pay lean[1] (earn())
     s.towers.forEach(function (t) { if (t.k === 'factory') facFill(s, t); });   // v1.146.0 every soldier back and healed
     s.towers.forEach(function (t) {
       if (t.fresh && t.k === 'honey' && s.mods && s.mods.honFirst && !t.paid) { var hf = Math.min(s.mods.honFirst, stats(t).hold); t.paid = hf; s.gold += hf; }   // v1.128.0 Head Start (from what it holds)

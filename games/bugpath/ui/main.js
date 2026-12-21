@@ -84,6 +84,7 @@
     var boss = BP.bossOf(UI.s.map, UI.s.wave);
     tell('Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
     if (boss) toast(BP.BUGS[boss].name + ' is coming!');
+    if (UI.s.lean && UI.s.wave === UI.s.lean[0]) { var ln = 'From now on, bugs and waves pay ' + Math.round(UI.s.lean[1] * 100) + '% gold.'; if (!boss) toast(ln); tell(ln); }   // v1.148.1 a challenge's lean waves
     refresh();
   }
   // v1.123.0 Restart stage (pause menu): the same stage from wave 1 with the same loadout and the tree as it is now.
