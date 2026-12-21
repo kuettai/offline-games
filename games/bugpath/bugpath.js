@@ -989,7 +989,9 @@
     auras(s, dt);   // v1.130.0 boss auras: which bugs are in which ring this step
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
     var leads = s.bugs.filter(function (b) { return b.tier === 3 && b.hp > 0 && !gone(b) && !(s.mods && s.mods.barRinse && b.wetT > 0); });
-    s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); s.lures.push([towerPos(t), ls.range, ls.lure]); } });
+    // v1.144.2 (issue #74): only a Lamp with a lure slows flyers. See Far (side A since v1.126.0) has none: an undefined
+    // lure made a flyer's speed NaN, so it froze off the board (drawn top left) where no tower could reach it.
+    s.lures = []; s.towers.forEach(function (t) { if (t.k === 'lamp' && t.fork === 'a' && t.lvl >= 2 && !(t.webT > 0)) { var ls = runStats(s, t); if (ls.lure > 0) s.lures.push([towerPos(t), ls.range, ls.lure]); } });
     // move, acid, leak
     var dtC = dt / (1 + ((s.mods && s.mods.cCombo) || 0));   // v1.144.0 Long Combos: Wet and Oiled last 20% longer
     tick2(s, dt);

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.138.1', date: '2026-12-20', items: [
+      'Bug Path: Pin Triple Shot: 1 damage per needle, was 2.'
+    ] },
     { version: 'v1.138.0', date: '2026-12-20', items: [
       'New game: Pip Parade (Adventure). Pip, Peg and Brew walk through the house at night and fight dust pests.',
       'Blocks in each hero\'s colour slide into a lane. Tap one for a small skill, or a chain of 2 or 3 same-colour blocks for a bigger one. Use it now or wait.',

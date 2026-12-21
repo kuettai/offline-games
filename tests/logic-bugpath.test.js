@@ -1964,3 +1964,44 @@ test('bugpath v1.143.0 bans: the saved pick keeps a banned tower for later stage
   assert.deepEqual(BP.keepBanned(['ink', 'glue', 'lamp', 'stamp', 'sling', 'flytrap'], ['ink', 'glue', 'lamp', 'stamp', 'sling', 'flytrap'], b3), ['ink', 'glue', 'lamp', 'stamp', 'sling', 'flytrap'], 'Pin was not in the old pick: unchanged');
   assert.deepEqual(BP.keepBanned(['a'], null, b3), ['a']);
 });
+
+// v1.144.2 issue #74: a See Far Lamp (side A, no lure) made a flyer's speed NaN, so the last moth froze off the board
+// (drawn top left) and no tower could hit it; the wave never ended. Desk 2 waves 13-14 and Desk 5 wave 11 (the issue's waves; 14 and 5-11 have Moths).
+function playWave(s, max) {
+  let t = 0;
+  while (s.running && t < max) {
+    BP.step(s, 0.05); t += 0.05;
+    for (const b of s.bugs) {
+      assert.ok(Number.isFinite(b.d) && Number.isFinite(b.pos[0]) && Number.isFinite(b.pos[1]), `${b.t} has a real place (t ${t.toFixed(1)})`);
+      if (b.d > 0.5 && !BP.gone(b)) { const p = b.pos; assert.ok(p[0] >= -0.5 && p[0] <= s.cols + 0.5 && p[1] >= -0.5 && p[1] <= s.rows + 0.5, b.t + ' stays on the board'); }
+    }
+  }
+  return t;
+}
+function seeFarRun(m, w) {
+  const s = BP.newGame(m, { gold: 5000, lives: 999, kit: ['pin', 'ink', 'glue', 'lamp', 'stamp'] });
+  s.wave = w - 1;
+  const lamp = BP.build(s, 'lamp', 0, 0); assert.ok(lamp, 'a Lamp at 0,0');
+  assert.ok(BP.upgrade(s, lamp) && BP.upgrade(s, lamp, 'a') && lamp.fork === 'a', 'See Far');
+  let pin = null;   // a Pin on the first free square after the Lamp (the issue's Pin at 1,1 could not hit the moth)
+  for (let c = 0; c < s.cols && !pin; c++) for (let r = 0; r < s.rows && !pin; r++) pin = BP.build(s, 'pin', c, r);
+  assert.ok(pin, 'a Pin');
+  return s;
+}
+test('bugpath: issue #74, a See Far Lamp does not freeze flyers; every bug gets out or dies', () => {
+  for (const [m, w] of [[2, 13], [2, 14], [5, 11]]) {
+    const s = seeFarRun(m, w), lives = s.lives;
+    assert.ok(BP.startWave(s));
+    playWave(s, 400);
+    assert.equal(s.running, false, `map ${m} wave ${w} ends`);
+    assert.equal(s.bugs.length, 0, 'no bug left on the board');
+    assert.ok(s.kills > 0 || s.lives < lives);
+  }
+});
+test('bugpath: issue #74, a saved run with a See Far Lamp plays the wave out after Continue and after Restart wave', () => {
+  const s = seeFarRun(2, 14);
+  const back = BP.restore(JSON.parse(JSON.stringify(BP.snap(s))));
+  assert.ok(back && back.towers.some((t) => t.k === 'lamp' && t.lvl === 2 && t.fork === 'a'), 'the See Far Lamp comes back');
+  const copy = BP.cloneRun(back);   // Restart wave takes this copy as Start is pressed
+  for (const r of [back, copy]) { assert.ok(BP.startWave(r)); playWave(r, 400); assert.equal(r.running, false, 'the wave ends'); assert.equal(r.bugs.length, 0); }
+});
