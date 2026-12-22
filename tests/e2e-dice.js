@@ -1063,18 +1063,18 @@ async function worker() {
     await page.click('#go'); await page.waitForSelector('#fight.on');
     check((await page.textContent('#msg')).startsWith('Archer tip'), 'first Archer fight: a short tip');
     await page.evaluate(() => localStorage.setItem('og.dice.tut.v1', '1'));
-    // Long Bow (v1.24.0): any number of dice, one shot: the first deals itself, each more die +1.
+    // Long Bow (v1.24.0): any number of dice, one shot: the first deals itself, each more die +1. it_e5eda82b: the first -1.
     await setRun(`s.fight.dice = [{ v: 4, on: -1 }, { v: 5, on: -1 }, { v: 6, on: -1 }, { v: 1, on: -1 }]; s.fight.hp = s.fight.max = 40; s.fight.block = 0; s.fight.foe = 'rat'; s.fight.step = 0; s.fight.stun = false;`);
     await page.click('#tray .die[data-d="0"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 4; each more die +1', 'Long Bow preview on one die: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 3; each more die +1', 'Long Bow preview on one die: ' + await page.textContent('#gear .eq[data-c="0"] .pv'));
     await page.click('#gear .eq[data-c="0"]');
     await page.click('#tray .die[data-d="1"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 +1 = 5', 'Long Bow preview: 4 +1 = 5');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '3 +1 = 4', 'Long Bow preview: 3 +1 = 4');
     await page.click('#gear .eq[data-c="0"]');
     await page.click('#tray .die[data-d="3"]');
-    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '4 +1 +1 = 6', 'Long Bow preview, a 3rd die: 4 +1 +1 = 6');
+    check((await page.textContent('#gear .eq[data-c="0"] .pv')) === '3 +1 +1 = 5', 'Long Bow preview, a 3rd die: 3 +1 +1 = 5');
     await page.click('#gear .eq[data-c="0"]');
-    check((await S()).fight.hp === 34 && (await page.textContent('#msg')).includes('a shot of 6 (3 dice)'), 'Long Bow: 4, 5, 1 make a 6 shot (3 dice)');
+    check((await S()).fight.hp === 35 && (await page.textContent('#msg')).includes('a shot of 5 (3 dice)'), 'Long Bow: 4, 5, 1 make a 5 shot (3 dice): ' + await page.textContent('#msg'));
     check(await page.locator('#gear .eq[data-c="0"] .slot.many .v').count() === 3 && await page.locator('#gear .eq[data-c="0"] .slot.many span:not(.v)').count() === 0, 'Long Bow card shows its 3 dice and no box for more (v1.25.0: 3 at most)');
     await page.click('#tray .die[data-d="2"]');
     check((await page.locator('#gear .eq[data-c="0"].nofit').count()) === 1 && (await page.textContent('#gear .eq[data-c="0"]')).includes('3 dice in this shot'), 'Long Bow: a 4th die does not fit');
@@ -1246,7 +1246,7 @@ async function worker() {
     check(await page.$$eval('#gear .eq', (x) => x.map((e) => e.dataset.c).join()) === '0,4,1,2,3', 'fight: cards in the saved order (the bow first, then Nock)');
     check(!(await page.isVisible('#map-gear')) && !(await page.isVisible('#gearsheet')), 'no Gear button or list in a fight');
     await page.click('#tray .die[data-d="1"]'); await page.click('#gear .eq >> nth=0');
-    check((await S()).fight.hp === 37, 'fight: the 1st card shown (Long Bow) takes the die: 3 damage');
+    check((await S()).fight.hp === 38, 'fight: the 1st card shown (Long Bow) takes the die: 3 -1 = 2 damage');
     await shot('v124-fight-order-light-390');
     // The camp: a Gear button too.
     await setRun(`s.fight = null; s.phase = 'rest'; s.snapTurn = s.snapFight = null; s.offer = [{ t: 'rest', n: 8 }, { t: 'up', id: 'nock', cost: 20 }, { t: 'train', n: 3 }];`);
@@ -1356,7 +1356,7 @@ async function worker() {
     const boxes = [...card.querySelectorAll('.slot.many span')].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left - 0.5 && x.right <= r.right + 0.5; });
     return { sw: document.documentElement.scrollWidth, boxes, n: card.querySelectorAll('.slot.many .v').length, pv: (card.querySelector('.pv') || {}).textContent, hp: window.__dice.get().fight.hp };
   });
-  check(lfit.sw <= 320 && lfit.boxes && lfit.n === 3 && !lfit.pv && lfit.hp === 32, '320 px: Long Bow with 3 dice (6 +1 +1 = 8 dealt) fits; a 4th die does not fit (v1.25.0) ' + JSON.stringify(lfit));
+  check(lfit.sw <= 320 && lfit.boxes && lfit.n === 3 && !lfit.pv && lfit.hp === 33, '320 px: Long Bow with 3 dice (6 -1 +1 +1 = 7 dealt) fits; a 4th die does not fit (v1.25.0) ' + JSON.stringify(lfit));
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'v124-longbow-3-dice-light-320.png') });
   if (SHOTS) {
     // The reward pick at 320: win the fight with one shot.
@@ -1831,7 +1831,7 @@ async function worker() {
     check(/Ready in 3/.test(await p.textContent(`#gear .eq[data-c="${ta}"]`)), W + ' px Taunt rests after use (ready on turn 4): ' + await p.textContent(`#gear .eq[data-c="${ta}"] .tagline`));
     await tapc('#end'); await p.waitForTimeout(400);
     st = await GS();
-    check(st.fight.hp === 20 && st.fight.grudge === 4 && st.fight.thorns === 4 && /Thorns! Cave Bat loses 10/.test(await p.textContent('#msg')) && /Grudge 4/.test(await p.textContent('#msg')), W + ' px end turn: Thorns hit back 5 x 2, two hits past block give Grudge 2 each: ' + await p.textContent('#msg'));
+    check(st.fight.hp === 24 && st.fight.grudge === 4 && st.fight.thorns === 0 && /Thorns! Cave Bat loses 6/.test(await p.textContent('#msg')) && /Grudge 4/.test(await p.textContent('#msg')), W + ' px end turn (it_e5eda82b: a hit uses up 4 Thorns): Thorns hit back 5 then 1, two hits past block give Grudge 2 each: ' + await p.textContent('#msg'));
     check((await p.textContent('#me-fx .grudge')) === 'Grudge 4/10' && (await p.getAttribute('#me-fx .grudge', 'aria-label')).startsWith('Grudge 4 of 10'), W + ' px the chip reads 4/10');
     check(await sw() <= W, W + ' px Guardian fight fits');
     await gshot('v128-guardian-fight');

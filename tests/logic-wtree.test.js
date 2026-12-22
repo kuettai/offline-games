@@ -324,16 +324,16 @@ test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit an
 });
 
 test('v1.32.0 Long Bow: Heavy String, Full Draw, Quick Draw, Through Shot; Ready Nock, Bleeding Arrow, Pinning Arrow, Quiver of Four', () => {
-  const more = D.LB_MORE[0], full1 = fx('longbow-a1', 'full');
-  let s = at('longbow', [n('longbow', 'a1')], [3, 2, 2]); put(s, 0); put(s, 1, 0); assert.equal(dealt(s), 3 + more); put(s, 2, 0); assert.equal(dealt(s), 3 + 2 * more + full1);
-  s = at('longbow', [n('longbow', 'a1'), n('longbow', 'ax')], [3, 2, 2]); put(s, 0); put(s, 1, 0); put(s, 2, 0); assert.equal(dealt(s), 3 + 2 * more + full1 + fx('longbow-ax', 'full'));
-  s = at('longbow', [n('longbow', 'a1'), n('longbow', 'ay')], [3, 2, 2]); put(s, 0); assert.equal(dealt(s), 3 + fx('longbow-ay', 'single')); put(s, 1, 0); assert.equal(D.why(s, 2, 0), '');
-  s = at('longbow', path('longbow', 'a', 'x'), [3, 2]); s.fight.block = 9; put(s, 0); assert.equal(dealt(s), 3); assert.equal(s.fight.block, 9);   // the 1st die through the guard
-  s = at('longbow', [n('longbow', 'b1')], [3, 1]); put(s, 1, 'nock'); put(s, 0); assert.equal(dealt(s), 3 + 1 + fx('longbow-b1', 'nock'));
+  const more = D.LB_MORE[0], full1 = fx('longbow-a1', 'full'), L = D.BOW_PLUS.longbow;   // it_e5eda82b: the 1st die -1
+  let s = at('longbow', [n('longbow', 'a1')], [3, 2, 2]); put(s, 0); put(s, 1, 0); assert.equal(dealt(s), 3 + L + more); put(s, 2, 0); assert.equal(dealt(s), 3 + L + 2 * more + full1);
+  s = at('longbow', [n('longbow', 'a1'), n('longbow', 'ax')], [3, 2, 2]); put(s, 0); put(s, 1, 0); put(s, 2, 0); assert.equal(dealt(s), 3 + L + 2 * more + full1 + fx('longbow-ax', 'full'));
+  s = at('longbow', [n('longbow', 'a1'), n('longbow', 'ay')], [3, 2, 2]); put(s, 0); assert.equal(dealt(s), 3 + L + fx('longbow-ay', 'single')); put(s, 1, 0); assert.equal(D.why(s, 2, 0), '');
+  s = at('longbow', path('longbow', 'a', 'x'), [3, 2]); s.fight.block = 9; put(s, 0); assert.equal(dealt(s), 3 + L); assert.equal(s.fight.block, 9);   // the 1st die through the guard
+  s = at('longbow', [n('longbow', 'b1')], [3, 1]); put(s, 1, 'nock'); put(s, 0); assert.equal(dealt(s), 3 + L + 1 + fx('longbow-b1', 'nock'));
   s = at('longbow', [n('longbow', 'b1'), n('longbow', 'bx')], [3, 2]); put(s, 0); put(s, 1, 0); assert.equal(s.fight.corrode, 1);   // once a shot
-  s = at('longbow', [n('longbow', 'b1'), n('longbow', 'by')], [6, 4, 2]); s.gear[0].up = true; put(s, 0); assert.ok(!s.fight.fweak); put(s, 1, 0);
-  assert.equal(s.fight.fweak, fx('longbow-by', 'weak10'));   // v1.56.0 Weighted Draw: 6 + half of 4 = 8
-  s = at('longbow', path('longbow', 'b', 'x'), [1, 1, 1, 1]); [0, 1, 2, 3].forEach((d) => put(s, d, 0)); assert.equal(dealt(s), 1 + 3);
+  s = at('longbow', [n('longbow', 'b1'), n('longbow', 'by')], [6, 6, 2]); s.gear[0].up = true; put(s, 0); assert.ok(!s.fight.fweak); put(s, 1, 0);
+  assert.equal(s.fight.fweak, fx('longbow-by', 'weak10'));   // v1.56.0 Weighted Draw: 6 -1 + half of 6 = 8 (it_e5eda82b)
+  s = at('longbow', path('longbow', 'b', 'x'), [1, 1, 1, 1]); [0, 1, 2, 3].forEach((d) => put(s, d, 0)); assert.equal(dealt(s), Math.max(0, 1 + L) + 3);
 });
 
 test('v1.32.0 Crossbow: Oiled Crank, Heavy Bolt, Light Bolt, Second Bolt; Steady Aim, Pinning Bolt, Barbed Bolt, Last Bolt', () => {
@@ -342,7 +342,7 @@ test('v1.32.0 Crossbow: Oiled Crank, Heavy Bolt, Light Bolt, Second Bolt; Steady
   s = at('cross', [n('cross', 'a1'), n('cross', 'ay')], [3]); put(s, 0); assert.equal(dealt(s), 3 + D.BOW_PLUS.cross);
   s = at('cross', path('cross', 'a', 'y'), [4, 4]); put(s, 0); put(s, 1); assert.equal(dealt(s), 4 + D.BOW_PLUS.cross + Math.max(0, 4 + D.BOW_PLUS.cross - fx('cross-a3', 'less')));   // v1.132.0: 7 less
   s = at('cross', [n('cross', 'b1')], []); s.fight.dice = [{ v: 4, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 4 + D.BOW_PLUS.cross + fx('cross-b1', 'aim'));
-  s = at('cross', [n('cross', 'b1'), n('cross', 'bx')], [4]); put(s, 0); assert.equal(s.fight.fweak, fx('cross-bx', 'weak'));
+  s = at('cross', [n('cross', 'b1'), n('cross', 'bx')], [4, 6]); put(s, 0); assert.equal(s.fight.fweak, fx('cross-bx', 'pin'));   // it_e5eda82b: the 1st bolt a turn only
   s = at('cross', [n('cross', 'b1'), n('cross', 'by')], [4]); put(s, 0); assert.equal(s.fight.corrode, 1);
   s = at('cross', path('cross', 'b', 'x'), [4], { hp: 20 }); s.fight.hp = 10; put(s, 0); assert.equal(s.fight.hp, 10 - 4 - D.BOW_PLUS.cross - fx('cross-b3', 'low'));
 });

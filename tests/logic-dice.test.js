@@ -1293,15 +1293,17 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
   assert.match(D.why(s, 2, 0), /used twice/);
   s.gear[0].up = true; s.gear[0].path = 'B'; assert.match(D.why(s, 2, 0), /used twice/, 'v1.56.0: no flat + (was a third shot)');
   // Long Bow (v1.24.0): any number of dice make one shot. The first deals itself, each more die +1 (+: +2).
+  // it_e5eda82b: the first die deals itself -1 (D.BOW_PLUS.longbow).
   s = archerAt('RAL-48213', [4, 5, 6, 2, 1]);
-  assert.equal(D.preview(s, 0, 0), 'Deal 4; each more die +1');
-  D.place(s, 0, 0); assert.equal(s.fight.hp, 95);
-  assert.equal(D.preview(s, 1, 0), '4 +1 = 5');
-  D.place(s, 1, 0); assert.equal(s.fight.hp, 94, '4 +1');
+  assert.equal(D.BOW_PLUS.longbow, -1);
+  assert.equal(D.preview(s, 0, 0), 'Deal 3; each more die +1');
+  D.place(s, 0, 0); assert.equal(s.fight.hp, 96);
+  assert.equal(D.preview(s, 1, 0), '3 +1 = 4');
+  D.place(s, 1, 0); assert.equal(s.fight.hp, 95, '3 +1');
   assert.equal(D.why(s, 2, 0), '', 'a third die');
-  assert.equal(D.preview(s, 2, 0), '4 +1 +1 = 6');
+  assert.equal(D.preview(s, 2, 0), '3 +1 +1 = 5');
   D.place(s, 2, 0);
-  assert.equal(99 - s.fight.hp, 4 + 2, 'three dice: 4 +1 +1');
+  assert.equal(99 - s.fight.hp, 3 + 2, 'three dice: 3 +1 +1');
   // v1.25.0: 3 dice at most (the first + 2 more), on Long Bow, + and ++.
   for (const up of [false, true, 2]) { s.gear[0].up = up; assert.equal(D.why(s, 3, 0), 'Long Bow' + (up === 2 ? '++' : up ? '+' : '') + ' has 3 dice this turn.'); }
   for (let a = 1; a <= 6; a++) for (let k = 1; k <= 3; k++) for (const up of [false, true, 2]) {
@@ -1309,22 +1311,22 @@ test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (C
     for (let d = 0; d < k; d++) assert.ok(D.place(t, d, 0).ok);
     // v1.56.0: + / ++ play Weighted Draw: each more die adds half itself (1 at least; ++ round up).
     const more = [6, 1, 3, 2].slice(0, k - 1).reduce((x, m) => x + (up ? Math.max(1, up === 2 ? Math.ceil(m / 2) : Math.floor(m / 2)) : 1), 0);
-    assert.equal(99 - t.fight.hp, a + more, a + ' and ' + (k - 1) + ' more' + (up ? ' (+)' : ''));
+    assert.equal(99 - t.fight.hp, Math.max(0, a + D.BOW_PLUS.longbow) + more, a + ' and ' + (k - 1) + ' more' + (up ? ' (+)' : ''));
   }
-  // Long Bow+ (Weighted Draw) preview: 6 +2 +2 = 10.
+  // Long Bow+ (Weighted Draw) preview: 6 -1 +2 +2 = 9.
   s = archerAt('RAL-48213', [6, 4, 5]); s.gear[0].up = true; D.place(s, 0, 0); D.place(s, 1, 0);
-  assert.equal(D.preview(s, 2, 0), '6 +2 +2 = 10');
-  // Weak, Corrode, Mark and Nock count once a shot (on the first die): 4 -1 Weak +2 Corrode +4 Mark +1 Nock, then +1 +1.
+  assert.equal(D.preview(s, 2, 0), '5 +2 +2 = 9');
+  // Weak, Corrode, Mark and Nock count once a shot (on the first die): 4 -1 Weak +2 Corrode +4 Mark +1 Nock, then +1 +1 (it_e5eda82b: the 1st die -1).
   s = archerAt('RAL-48213', [4, 5, 6]); s.fight.weak = 2; s.fight.corrode = 2; s.fight.mark = 4; s.fight.nock = { n: 1, until: 9 };
-  D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 4 - 1 + 2 + 4 + 1);
+  D.place(s, 0, 0); assert.equal(99 - s.fight.hp, 4 - 1 - 1 + 2 + 4 + 1);
   D.place(s, 1, 0); D.place(s, 2, 0);
-  assert.equal(99 - s.fight.hp, 10 + 2, 'the more dice add +1 each, nothing else');
+  assert.equal(99 - s.fight.hp, 9 + 2, 'the more dice add +1 each, nothing else');
   assert.equal(s.fight.mark, 0); assert.equal(s.fight.nock, null);
   // Guard soaks the shot like any damage; a new turn starts a new shot.
-  s = archerAt('RAL-48213', [3, 3]); s.fight.block = 4; D.place(s, 0, 0); D.place(s, 1, 0);
+  s = archerAt('RAL-48213', [4, 3]); s.fight.block = 4; D.place(s, 0, 0); D.place(s, 1, 0);   // it_e5eda82b: 4 -1 +1
   assert.deepEqual([99 - s.fight.hp, s.fight.block], [0, 0]);
   // Wolf Tooth heals once a shot, when it reaches 6.
-  s = archerAt('RAL-48213', [5, 1, 1]); s.arts = ['wolf']; s.hp = 10;
+  s = archerAt('RAL-48213', [6, 1, 1]); s.arts = ['wolf']; s.hp = 10;   // it_e5eda82b: 6 -1
   D.place(s, 0, 0); assert.equal(s.hp, 10); D.place(s, 1, 0); assert.equal(s.hp, 11); D.place(s, 2, 0); assert.equal(s.hp, 11);
   // Crossbow: 4-6 (+ 3-6), through the foe's Guard (the Guard stays).
   s = archerAt('RAX-48213', [3, 5]); s.fight.block = 4;
@@ -2574,9 +2576,16 @@ test('v1.28.0 Thorns: each foe hit (blocked too) costs it your Thorns, at most 5
   const r = D.place(s, 0, 0);                               // Spiked Shield (v1.132.0): no block, Thorns 3 -1
   assert.deepEqual(r.ev.filter((e) => e.k === 'thorns').map((e) => e.total), [2]);
   const hp = s.fight.hp, ev = D.endTurn(s);
-  assert.equal(hp - s.fight.hp, 4, 'two hits, 2 Thorns each');
-  assert.equal(ev.find((e) => e.k === 'thorned').n, 4);
-  assert.equal(s.fight.thorns, 1, 'Thorns drop by 1 at the end of the turn');
+  // it_e5eda82b: a Spiked Shield run's Thorns are used up 4 a hit (D.GTUNE.spikedUse): the 1st hit meets 2, the 2nd none.
+  assert.equal(D.GTUNE.spikedUse, 4);
+  assert.equal(hp - s.fight.hp, 2, 'two hits: 2 Thorns, then used up');
+  assert.equal(ev.find((e) => e.k === 'thorned').n, 2);
+  assert.equal(s.fight.thorns, 0, 'used up, nothing left to drop');
+  const u = guardAt('RGS-48213', [3, 1, 1, 1], 'bat', 0); u.fight.thorns = 5; const uh = u.fight.hp; D.endTurn(u);
+  assert.equal(uh - u.fight.hp, 5 + 1, 'Thorns 5: the 1st hit meets 5, the 2nd 1 (5 - 4)');
+  assert.equal(u.fight.thorns, 0, '1 - 4 is 0, not below');
+  const t = guardAt('RGT-48213', [5, 3, 6, 2], 'bat', 0); t.fight.thorns = 2; const th = t.fight.hp; D.endTurn(t);
+  assert.deepEqual([th - t.fight.hp, t.fight.thorns], [4, 1], 'a Tower Shield run: two hits, 2 Thorns each, then drop 1');
   s.fight.thorns = 4; s.fight.turn++; s.fight.uses = {}; s.fight.dice = [{ v: 2, on: -1 }]; D.place(s, 0, 0);   // v1.132.0: a new turn (the 1st Spiked die), 2 -1
   assert.equal(s.fight.thorns, 5, 'at most 5');
   // A guard move: no hit, no Thorns damage; they still drop.
@@ -4897,9 +4906,9 @@ test('v1.56.0 paths: Archer paths (new ways to use dice)', () => {
   s = p144('short', 'A', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2);
   s = p144('short', 'B', true, [2, 2]); D.place(s, 0, 0); assert.equal(s.fight.dice.length, 3, 'Fresh Pull: the die back');
   D.place(s, 1, 0); assert.equal(s.fight.dice.length, 3, 'once a turn');
-  s = p144('longbow', 'A', true, [6, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 8, 'Weighted Draw: 6 + half of 4');
-  s = p144('longbow', 'B', true, [5, 5, 4]); [0, 1, 2].forEach((d) => D.place(s, d, 0)); assert.ok(!s.fight.held, 'a shot of 7 < 8');
-  s = p144('longbow', 'B', 2, [5, 5, 4]); [0, 1, 2].forEach((d) => D.place(s, d, 0)); assert.ok(s.fight.held, 'Stall Shot++: 7+');
+  s = p144('longbow', 'A', true, [6, 4]); D.place(s, 0, 0); D.place(s, 1, 0); assert.equal(s.fight.hp, 99 - 7, 'Weighted Draw: 6 -1 + half of 4');
+  s = p144('longbow', 'B', true, [6, 5, 4]); [0, 1, 2].forEach((d) => D.place(s, d, 0)); assert.ok(!s.fight.held, 'a shot of 7 < 8 (it_e5eda82b: 6 -1 +1 +1)');
+  s = p144('longbow', 'B', 2, [6, 5, 4]); [0, 1, 2].forEach((d) => D.place(s, d, 0)); assert.ok(s.fight.held, 'Stall Shot++: 7+');
   assert.ok(D.intent(s.fight).stun && D.intent(s.fight).held); assert.equal(D.incoming(s.fight), 0);
   const step = s.fight.step, hp = s.hp; D.endTurn(s);
   assert.equal(s.fight.step, step, 'the move waits'); assert.equal(s.hp, hp); assert.ok(!s.fight.held && s.fight.snared);

@@ -290,9 +290,9 @@
     cross: [
       ['Bolts', ['Oiled Crank', { nocrank: 1 }, 'No Slow Crank curse.'],
         ['Heavy Bolt', { six: 1 }, 'A 6 on the Crossbow deals 1 more.'], ['Light Bolt', { lo: 1, six: 1 }, 'The Crossbow takes 1 lower (3\u20136, +: 2\u20136), and a 6 deals 1 more.'],
-        ['Second Bolt', { per: 1, perOff: 1, less: 8 }, 'Every other turn (turns 1, 3, 5...) the Crossbow takes 2 dice; the 2nd deals 8 less.']],
+        ['Second Bolt', { per: 1, perOff: 1, less: 10 }, 'Every other turn (turns 1, 3, 5...) the Crossbow takes 2 dice; the 2nd deals 10 less.']],
       ['Hunter', ['Steady Aim', { aim: 1 }, 'An aimed die on the Crossbow deals 1 more.'],
-        ['Pinning Bolt', { weak: 1 }, 'Each bolt leaves the foe Dazed 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
+        ['Pinning Bolt', { pin: 1, pinAt: 1 }, 'The 1st bolt each turn leaves the foe Dazed 1.'], ['Barbed Bolt', { cor: 1, corTo: 1 }, 'A bolt gives the foe Corrode 1 if it has none.'],
         ['Last Bolt', { low: 1 }, 'The Crossbow deals 1 more again to a foe at half health or less (2 in all).'], ['Low Bolt', { low: 1 }, 'The Crossbow deals 1 more to a foe at half health or less.', '3']]
     ],
     acid: [
