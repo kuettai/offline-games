@@ -10,10 +10,12 @@
   var ROW_COST = DATA.ROW_COST = [10, 20, 30, 40]; var RESPEC = DATA.RESPEC = 0.7;
   var TREE = DATA.TREE = {
     common: { name: 'Common', rows: [
-      [{ id: 'startGold', name: 'Start gold', text: '+10 start gold', v: 10 }, { id: 'startLives', name: 'Lives', text: '+1 life', v: 1 }],
-      [{ id: 'waveGold', name: 'Wave gold', text: 'Each wave held pays 2 more', v: 2 }, { id: 'sell85', name: 'Sell back', text: 'Towers sell for 75%', v: 0.75 }],
-      [{ id: 'freePin', name: 'First Pin', text: 'Your first Pin costs 25 less', v: 25 }, { id: 'bossLife', name: 'Boss life', text: 'A boss kill gives 1 life', v: 1 }],
-      [{ id: 'killGold', name: 'Kill gold', text: '+5% gold from kills', v: 0.05 }, { id: 'freeUp', name: 'First upgrade', text: 'Your first upgrade costs 25 less', v: 25 }]] },
+      // Bug Path review fix 11: stronger rows 1-4 (were +10 start gold, +1 life, 2 a wave, 25 off the first Pin, 1 life a
+      // boss, +5% kill gold, 25 off the first upgrade), so a half tree wins some from the Kitchen on.
+      [{ id: 'startGold', name: 'Start gold', text: '+80 start gold', v: 80 }, { id: 'startLives', name: 'Lives', text: '+3 lives', v: 3 }],
+      [{ id: 'waveGold', name: 'Wave gold', text: 'Each wave held pays 8 more', v: 8 }, { id: 'sell85', name: 'Sell back', text: 'Towers sell for 75%', v: 0.75 }],
+      [{ id: 'freePin', name: 'First Pin', text: 'Your first Pin costs 40 less', v: 40 }, { id: 'bossLife', name: 'Boss life', text: 'A boss kill gives 2 lives', v: 2 }],
+      [{ id: 'killGold', name: 'Kill gold', text: '+10% gold from kills', v: 0.1 }, { id: 'freeUp', name: 'First upgrade', text: 'Your first upgrade costs 30 less', v: 30 }]] },
     pin: { name: 'Pin', rows: [
       [{ id: 'pinRange', name: 'Long Pin', text: 'Range +0.1', v: 0.1 }, { id: 'pinCost', name: 'Cheap Pin', text: 'Costs 5 less', v: 5 }],
       [{ id: 'pinDouble', name: 'Double', text: 'Every 8th shot hits twice', v: 8 }, { id: 'pinTriR', name: 'Wide Triple', text: 'Triple Shot range +0.2', v: 0.2, fork: 'b' }],

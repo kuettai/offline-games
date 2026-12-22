@@ -111,7 +111,7 @@ async function pickPort() {
     check(await page.isHidden('#pause') && await page.isHidden('#start') && await page.isHidden('#lives') && await page.isHidden('#speed') && await page.isHidden('#howto'), 'Home: no HUD, Pause, Start, 2x or How to play (the ? holds it)');
     await stage(page, 1);
     check(await mode(page) === 'play' && await page.isHidden('#panel'), 'map 1 starts');
-    check((await page.textContent('#lives')) === '20' && (await page.textContent('#gold')) === '180' && (await page.textContent('#wave')) === '0/20', 'HUD: 20 lives, 180 gold, wave 0/20');
+    check((await page.textContent('#lives')) === '20' && (await page.textContent('#gold')) === '180' && (await page.textContent('#wave')) === '0/12', 'HUD: 20 lives, 180 gold, wave 0/12 (review fix 10: Switchback has 12 waves)');
     check((await page.textContent('#next')).includes('Wave 1:'), 'the next wave is shown');
 
     // ---- tap, build, upgrade, sell ----
@@ -203,7 +203,7 @@ async function pickPort() {
     await page.goto(GAME);
     await page.waitForSelector('#board', { state: 'attached' });
     await page.click('#cont-go');
-    await ui(page, () => { const s = BugPath.ui.s; s.wave = 19; s.lives = 12; BugPath.ui.start(); s.queue = []; s.bugs = []; BugPath.ui.step(2); });
+    await ui(page, () => { const s = BugPath.ui.s; s.wave = s.waves - 1; s.lives = 12; BugPath.ui.start(); s.queue = []; s.bugs = []; BugPath.ui.step(2); });
     check(await mode(page) === 'over' && (await page.textContent('#pn-title')) === 'Stage held' && (await page.textContent('#pn-text')).includes('Spiral is open'), 'win: Stage held, Spiral is open');
     sv = await saved(page);
     check(sv.run === null && sv.best[1].won && sv.best[1].lives === 12, 'saved: best for map 1, 12 lives, no run');
@@ -337,10 +337,10 @@ async function pickPort() {
       tv = await p7.evaluate(() => ({ c: BugPath.ui.save.crumbs, t: BugPath.ui.save.tree }));
       check(tv.c === 28 && Object.keys(tv.t).length === 0, 'respec: 70% back, tree cleared');
       await p7.screenshot({ path: path.join(OUT, 'tree-390.png') });
-      // a run starts with the tree: Start gold +10
+      // a run starts with the tree: Start gold +80 (review fix 11; was +10)
       await p7.evaluate(() => { BugPath.buyRow(BugPath.ui.save, 'common', 0, 'a'); BugPath.ui.setMode('pick'); });
       await stage(p7, 2);
-      check(await p7.evaluate(() => BugPath.ui.s.gold === 190 && BugPath.ui.s.tree['common:0'] === 'a'), 'a run starts with the tree (190 gold)');
+      check(await p7.evaluate(() => BugPath.ui.s.gold === 260 && BugPath.ui.s.tree['common:0'] === 'a'), 'a run starts with the tree (260 gold)');
       // v1.116.0 the next-wave list on the board (no chips): a row a kind with its count, Elites and Leaders (as
       // tierPlan), the boss last with a crown, a wing on flyers; on all 30 stages (waves 1, 3, 7, 8, 9, last)
       const listOk = await p7.evaluate(() => {
@@ -364,10 +364,10 @@ async function pickPort() {
       });
       check(listOk.length === 0, 'next-wave list matches the wave list on all 30 stages: kinds, counts, Elites, Leaders, boss last with a crown, wings on flyers' + (listOk.length ? ': ' + listOk.slice(0, 4).join(' | ') : ''));
       check(await p7.evaluate(() => !document.getElementById('wchips') && !document.querySelector('.wc')), 'no next-wave chips beside Start');
-      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 4; U.s.waves = 20; U.pick(5, 5); U.pick(5, 5); const L = document.getElementById('nwl'), b = L.querySelector('.nw-row:last-child'); return { say: L.getAttribute('aria-label'), row: b && b.getAttribute('aria-label'), sheet: document.getElementById('tmenu').textContent }; });
-      check(boss.row === 'Boss: 1 Queen Ant' && boss.say.startsWith('Next wave 5: ') && boss.say.includes('8 Ants'), 'wave 5: the boss row last, named for screen readers (' + boss.say + ')');
+      const boss = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 11; U.s.waves = 12; U.pick(5, 5);   /* review fix 10: Switchback's boss is wave 12 */ U.pick(5, 5); const L = document.getElementById('nwl'), b = L.querySelector('.nw-row:last-child'); return { say: L.getAttribute('aria-label'), row: b && b.getAttribute('aria-label'), sheet: document.getElementById('tmenu').textContent }; });
+      check(boss.row === 'Boss: 1 Queen Ant' && boss.say.startsWith('Next wave 12: ') && boss.say.includes('10 Ants'), 'wave 12: the boss row last, named for screen readers (' + boss.say + ')');
       check(!/Queen Ant/.test(boss.sheet), 'no chip tip sentence under the board');
-      const fly = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 6; U.pick(5, 5); U.pick(5, 5); const r = document.querySelector('#nwl .nw-row[data-k="moth"]'); return r && r.getAttribute('aria-label'); });
+      const fly = await p7.evaluate(() => { const U = BugPath.ui; U.s.map = 1; U.s.wave = 5; U.pick(5, 5); U.pick(5, 5); const r = document.querySelector('#nwl .nw-row[data-k="moth"]'); return r && r.getAttribute('aria-label'); });
       check(/Moths, flying$/.test(fly || ''), 'a flyer row says flying (' + fly + ')');
       // taps pass through the list to the board; the hide button takes a 44 px tap
       await p7.waitForTimeout(300);

@@ -5,7 +5,7 @@
   var DATA = root.BugPathData = root.BugPathData || {};
   var TOWERS = DATA.TOWERS, AIMED = DATA.AIMED, FORK_TODAY = DATA.FORK_TODAY, MAPS = DATA.MAPS, KIT = DATA.KIT, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, treeKey = DATA.treeKey, newGame = DATA.newGame, sideOk = DATA.sideOk, canBuild = DATA.canBuild, upAt = DATA.upAt, crumbsOf = DATA.crumbsOf, worldOf = DATA.worldOf, worldOpen = DATA.worldOpen;
 
-  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' }, starBack?: 1,
+  // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' }, starBack?: 1, mkBack?: 1 (review fix 6),
   //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka, mk?, ga? },
 //   mk?: { map: best marks in a win }, mkOn?: { world: last marks used, bits } (v1.129.0) }.
   // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
@@ -95,14 +95,16 @@
       MAP_IDS.forEach(function (m) {
         var b = o.best[m];
         if (!b || typeof b !== 'object') return;
-        var wave = int(b.wave, 0, MAPS[m].waves.length), lives = int(b.lives, 0, 999);
+        var wave = int(b.wave, 0, 999), lives = int(b.lives, 0, 999);
         if (wave == null) return;
+        wave = Math.min(wave, MAPS[m].waves.length);   // review fix 10: Switchback went from 20 waves to 12 (an old win keeps)
         out.best[m] = { won: !!b.won && wave === MAPS[m].waves.length, wave: wave, lives: b.won ? (lives || 0) : 0 };
       });
     }
     if (o.v === 2) {
       out.crumbs = int(o.crumbs, 0, 1e7) || 0; out.tree = cleanTree(o.tree);
-      if (o.starBack) out.starBack = 1;   // v1.123.0: the old-save star back pay is done (BugPath.starBackPay)
+      if (o.starBack) out.starBack = 1;
+      if (o.mkBack) out.mkBack = 1;   // review fix 6: the old-save best-marks back pay is done (BugPath.markBackPay)   // v1.123.0: the old-save star back pay is done (BugPath.starBackPay)
       if (Array.isArray(o.kit)) out.kit = o.kit.filter(function (k) { return typeof k === 'string'; }).slice(0, KIT);   // towers of later worlds stay
       // v1.129.0 Swarm marks: mk = the most marks on in a win, a map; mkOn = the marks last used, a world (bits)
       if (o.mk && typeof o.mk === 'object') MAP_IDS.forEach(function (m) { var v = int(o.mk[m], 0, 5); if (v && out.best[m] && out.best[m].won) { out.mk = out.mk || {}; out.mk[m] = v; } });
@@ -121,6 +123,12 @@
     if (s.starPaid) return { n: 0, crumbs: 0 };
     var BP = root.BugPath, n = BP.newStars(save, s), cr = n ? BP.starCr(s.map, n) : 0;
     s.starPaid = 1; save.crumbs += cr; return { n: n, crumbs: cr };
+  }
+  // Review fix 6: a won run's NEW best mark levels pay BugPath.markBest once (call it before noteBest: it reads save.mk).
+  function payMarks(save, s) {
+    if (s.markPaid) return { n: 0, crumbs: 0 };
+    var BP = root.BugPath, n = BP.newMarks(save, s), cr = n ? BP.markBest(s.map, n) : 0;
+    s.markPaid = 1; save.crumbs += cr; return { n: n, crumbs: cr, to: BP.markCount(s.mk) };
   }
   // Map 1 is open; each map after it opens when the one before is won.
   function unlocked(save, m) {
@@ -141,7 +149,7 @@
   }
 
   var BugPath = root.BugPath;
-  BugPath.payCrumbs = payCrumbs; BugPath.payStars = payStars; BugPath.blankSave = blankSave; BugPath.snap = snap; BugPath.restore = restore;
+  BugPath.payCrumbs = payCrumbs; BugPath.payStars = payStars; BugPath.payMarks = payMarks; BugPath.blankSave = blankSave; BugPath.snap = snap; BugPath.restore = restore;
   BugPath.readSave = readSave; BugPath.unlocked = unlocked; BugPath.noteBest = noteBest;
 
 })(typeof window !== 'undefined' ? window : globalThis);

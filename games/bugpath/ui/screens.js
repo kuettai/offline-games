@@ -458,14 +458,14 @@
   }
   function nextNote() {
     if (!UI.s || UI.s.running || UI.s.over || UI.mode !== 'play') return '';
-    var w = UI.s.wave + 1, ks = BP.newKinds(UI.s.map, w), boss = BP.bossOf(UI.s.map, w);
-    var parts = BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); });
+    var w = UI.s.wave + 1, ks = BP.newKinds(UI.s, w), boss = BP.bossOf(UI.s, w);
+    var parts = BP.wavesOf(UI.s)[w - 1].map(function (g) { return g[1] + ' ' + plural(BP.BUGS[g[0]].name, g[1]); });
     var tips = ks.map(function (k) { return TIPS[k]; }).filter(Boolean);
     if (boss && ks.indexOf(boss) < 0) tips.push(TIPS[boss]);
     if (boss && BP.elderOn(UI.s.map) && ELDER_TIP[boss]) tips.push(ELDER_TIP[boss]);   // v1.130.0 an Elder's tip
     var T = BP.MAPS[UI.s.map].tiers; if (T && w === T.from) tips.push(T.per20[1] ? 'Elites and Leaders from this wave.' : 'Elites from this wave: x' + BP.TIER_HP[2] + ' health, x' + BP.TIER_GOLD[2] + ' gold.');   // elites-mid: the stage's first tier wave
     if (w === 1) (BP.COMBOS || []).forEach(function (c, i) { if (c.stage === UI.s.map && !((UI.save.cb || 0) & (1 << i))) tips.push(c.tip); });   // v1.130.0 the teaching stage's combo tip (until it is found)
-    var ht = hitTip(BP.MAPS[UI.s.map].waves[w - 1].map(function (g) { return g[0]; }));
+    var ht = hitTip(BP.wavesOf(UI.s)[w - 1].map(function (g) { return g[0]; }));
     // v1.126.0 hidden tags: '3 hidden Roaches.' (the bugs that come hidden this wave; Shades are hidden anyway)
     var hd = BP.waveList(UI.s).rows.filter(function (r) { return r.hid && !BP.BUGS[r.k].hide; }).map(function (r) { return r.n + ' hidden ' + plural(BP.BUGS[r.k].name, r.n); });
     // v1.139.0 packs: '8 Hoppers and 6 Beetles come together, in one pack.'
@@ -525,12 +525,27 @@
     var cb = $('cap-box'), cap = UI.s && UI.s.ch && UI.s.cap;   // v1.144.1 a Challenge's tower limit: Towers 7/9
     cb.hidden = !cap; if (cap) { $('caphud').textContent = UI.s.towers.length + '/' + cap; cb.classList.toggle('full', BP.atCap(UI.s)); cb.setAttribute('aria-label', 'Towers: ' + UI.s.towers.length + ' of ' + cap); }
   }
-  function refresh() {
-    hud();
-    var can = UI.mode === 'play' && UI.s && !UI.s.running && !UI.s.over;
-    startBtn.disabled = !can;
+  // The Start button. Review fix 12: once a wave's last bug is out it calls the next wave early: 'Wave 8 +7' (the gold
+  // left to get for calling now, after Lean Purse; it counts down each second). UI.egShown: the value on show (frame).
+  function earlyNow() { var s = UI.s; return UI.mode === 'play' && s && BP.canCall(s) ? Math.floor(BP.earlyGold(s) * (1 - (s.mkGold || 0)) + 1e-9) : -1; }
+  function startView() {
+    var can = UI.mode === 'play' && UI.s && !UI.s.running && !UI.s.over, eg = earlyNow();
+    UI.egShown = eg;
+    startBtn.disabled = !can && eg < 0;
+    startBtn.classList.toggle('early', eg >= 0);
+    if (eg >= 0) {
+      startL.innerHTML = 'Wave ' + (UI.s.wave + 1) + ' <b class="eg">+' + eg + '</b>';
+      startBtn.setAttribute('aria-label', 'Call wave ' + (UI.s.wave + 1) + ' early: ' + eg + ' gold more');
+      return;
+    }
+    startBtn.removeAttribute('aria-label');
     startL.textContent = UI.s && UI.s.over ? (UI.s.ch ? (UI.s.won ? 'Challenge held' : 'Challenge lost') : UI.s.won ? 'Stage held' : 'Stage lost') : UI.s && UI.s.running ? 'Wave ' + UI.s.wave + ' of ' + UI.s.waves :   // v1.151.0 (it said 'coming' while the wave was on)
       (UI.compact || NC() > 7 ? 'Wave ' : 'Start wave ') + (UI.s ? Math.min(UI.s.wave + 1, UI.s.waves) : 1);
+  }
+  UI.earlyNow = earlyNow; UI.startView = startView;
+  function refresh() {
+    hud();
+    startView();
     // Bug Path review fix 3: one button cycles 1x, 2x, 3x (pressed: faster than 1x)
     speedBtn.textContent = UI.speed + 'x';
     speedBtn.setAttribute('aria-pressed', UI.speed > 1 ? 'true' : 'false');
@@ -726,7 +741,7 @@
           var on = !!(UI.mkPick & x.bit);
           return '<button class="btn mkb' + (on ? ' on' : '') + '" type="button" data-bit="' + x.bit + '" aria-pressed="' + on + '">' + MK_SVG[x.k] +
             '<span class="mkt"><b>' + x.name + '</b><small>' + markSay(x.k, wid) + '</small></span><span class="mkc">+' + Math.round(BP.MARK_CR * 100) + '%</span><span class="tog" aria-hidden="true"><i></i></span></button>';
-        }).join('') + '</div><p class="mksum" role="status">Crumbs this run x' + UI.num(1 + BP.MARK_CR * n) + ' \u00b7 ' + (n ? n + (n === 1 ? ' mark' : ' marks') + '. ' + (n > best ? 'Win to set a new best here (best: ' + best + ').' : 'Best here: ' + best + '.') : 'No marks: a plain run.') + '</p>');
+        }).join('') + '</div><p class="mksum" role="status">Crumbs this run x' + UI.num(1 + BP.MARK_CR * n) + ' \u00b7 ' + (n ? n + (n === 1 ? ' mark' : ' marks') + '. ' + (n > best ? 'Win to set a new best here (best: ' + best + '): +' + BP.markBest(UI.kitFor, n - best) + ' crumbs, once.' : 'Best here: ' + best + '.') : 'No marks: a plain run.') + '</p>');
       if (n) goBtn.textContent = 'Start \u00b7 ' + n + (n === 1 ? ' mark' : ' marks');
       pnText.textContent += ' ' + (n ? n + (n === 1 ? ' mark' : ' marks') + ' on, Crumbs x' + UI.num(1 + BP.MARK_CR * n) + '.' : 'No marks on.');
       mapsEl.querySelectorAll('.mkb').forEach(function (b) {
@@ -751,20 +766,22 @@
   // ---- v1.123.0 the win panel (design bug-path-2/stars-air section 1): 3 big stars, the new ones tagged NEW; a box
   // Win + n waves held / +k new stars / Crumbs (total). Motion: the new stars pop in turn and 3 crumbs fly from each
   // to the total, which counts up (critical damping, never past). Reduced motion: the end state at once.
-  function winBox(n, cr, st) {
-    var old = n - st.n, tot = cr + st.crumbs;
+  function winBox(n, cr, st, mb) {
+    mb = mb || { n: 0, crumbs: 0 };
+    var old = n - st.n, tot = cr + st.crumbs + mb.crumbs;
     mapsEl.className = 'maps winb';
     mapsEl.innerHTML = '<div class="wstars" aria-hidden="true">' + [0, 1, 2].map(function (i) {
       return '<span class="ws' + (i < n ? ' on' : '') + (i >= old && i < n ? ' new' : '') + '" style="--d:' + (i - old) + '">' + (i < n ? STAR : STAR0) + (i >= old && i < n ? '<i class="newt">NEW</i>' : '') + '</span>';
     }).join('') + '</div><div class="crbox" role="group" aria-label="Crumbs">' +
       '<p><span>Win \u00b7 ' + UI.s.waves + ' waves held</span><b>+' + cr + '</b></p>' +
       (st.n ? '<p class="sl"><span>+' + st.n + ' new ' + (st.n === 1 ? 'star' : 'stars') + '</span><b>+' + st.crumbs + '</b></p>' : '') +
+      (mb.crumbs ? '<p class="ml"><span>New best: ' + mb.to + (mb.to === 1 ? ' mark' : ' marks') + '</span><b>+' + mb.crumbs + '</b></p>' : '') +   // review fix 6
       '<p class="tot"><span>Crumbs</span><b id="cr-tot">+' + tot + '</b></p></div>';
-    mapsEl.dataset.say = n + (n === 1 ? ' star' : ' stars') + (st.n ? ', ' + st.n + ' new' : '') + '. ' + tot + ' crumbs.';
+    mapsEl.dataset.say = n + (n === 1 ? ' star' : ' stars') + (st.n ? ', ' + st.n + ' new' : '') + '. ' + (mb.crumbs ? 'New best: ' + mb.to + (mb.to === 1 ? ' mark' : ' marks') + '. ' : '') + tot + ' crumbs.';
     UI.winFly = 0;
     if (!st.n || reducedMotion()) return;
-    var totEl = $('cr-tot'), shown = cr, t0 = 0, arrive = [];
-    totEl.textContent = '+' + cr;
+    var totEl = $('cr-tot'), shown = cr + mb.crumbs, t0 = 0, arrive = [];
+    totEl.textContent = '+' + shown;
     mapsEl.querySelectorAll('.ws.new').forEach(function (sEl, j) {
       var at = 700 + 450 * j + 250, per = Math.round(st.crumbs / st.n) + (j === st.n - 1 ? st.crumbs - Math.round(st.crumbs / st.n) * st.n : 0);
       arrive.push([at + 600, per]);
@@ -782,7 +799,7 @@
       }, at);
     });
     // the total counts up as each star's crumbs land (critical damping toward the next target, tau 0.16 s)
-    var target = cr;
+    var target = cr + mb.crumbs;
     function tick(now) {
       if (!document.contains(totEl)) return;
       if (!t0) t0 = now;
@@ -871,7 +888,7 @@
       var wm = BP.markCount(UI.s.mk);   // v1.129.0
       pnText.textContent = UI.s.won ? 'All ' + UI.s.waves + ' waves held with ' + UI.s.lives + ' lives left: ' + n + (n === 1 ? ' star.' : ' stars.') + (wm ? ' ' + wm + (wm === 1 ? ' mark' : ' marks') + ' on: Crumbs x' + UI.num(1 + BP.MARK_CR * wm) + '.' : '') + (opts.opened && nx ? ' ' + BP.MAPS[nx].name + ' is open.' : '') + (UI.s.map === BP.worldOf(UI.s.map).stages[4] && wm === 0 ? ' Swarm marks are open in ' + BP.worldOf(UI.s.map).name + ': pick them before a stage.' : '')
         : 'You held ' + Math.max(0, UI.s.wave - 1) + ' of ' + UI.s.waves + ' waves on ' + BP.MAPS[UI.s.map].name + '.' + cr;
-      if (UI.s.won) winBox(n, opts.crumbs || 0, opts.star || { n: 0, crumbs: 0 });
+      if (UI.s.won) winBox(n, opts.crumbs || 0, opts.star || { n: 0, crumbs: 0 }, opts.mark);
       else lossBox();
       againBtn.textContent = 'Home';
       goBtn.hidden = false;

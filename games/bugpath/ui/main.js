@@ -73,17 +73,24 @@
     UI.placeNew();
   }
   function start() {
-    if (UI.mode !== 'play' || !UI.s || UI.s.running || UI.s.over) return;
-    // v1.140.2 Restart wave: the run and the save as Start is pressed (the run save is this point too, for Continue)
-    saveRun();
-    var snap = { s: BP.cloneRun(UI.s), save: JSON.parse(JSON.stringify(UI.save)) };
-    if (!BP.startWave(UI.s)) return;
+    if (UI.mode !== 'play' || !UI.s || UI.s.over) return;
+    var early = null;
+    if (UI.s.running) {   // review fix 12: call the next wave early (the held wave pays now, + the early gold)
+      var heldW = UI.s.wave; early = BP.callEarly(UI.s); if (!early) return;   // (Restart wave still goes back to the last wave started from a break)
+      early.w = heldW;
+    } else {
+      // v1.140.2 Restart wave: the run and the save as Start is pressed (the run save is this point too, for Continue)
+      saveRun();
+      var snap = { s: BP.cloneRun(UI.s), save: JSON.parse(JSON.stringify(UI.save)) };
+      if (!BP.startWave(UI.s)) return;
+      snap.run = UI.s; UI.waveSnap = snap;
+    }
     UI.placeNewClose(false); UI.bugNewClose();   // v1.148.0; review fix 1
-    snap.run = UI.s; UI.waveSnap = snap;
     UI.sel = UI.sel && UI.sel.tower ? UI.sel : null;
-    var boss = BP.bossOf(UI.s.map, UI.s.wave);
-    tell('Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
-    if (boss) toast(BP.BUGS[boss].name + ' is coming!');
+    var boss = BP.bossOf(UI.s, UI.s.wave);
+    var es = early ? 'Wave ' + early.w + ' held: +' + early.pay + ' gold' + (early.gold ? ', ' + early.gold + ' for calling early' : '') + '. ' : '';
+    tell(es + 'Wave ' + UI.s.wave + ' started.' + (boss ? ' ' + BP.BUGS[boss].name + ' is coming.' : ''));
+    if (boss) toast(BP.BUGS[boss].name + ' is coming!'); else if (early) toast('Called early: +' + early.pay + ' gold');
     // elites-mid: the first Elite a player meets (no first-time card for bugs): a short toast, once a save (save.el; not for Roof players, who met them there)
     if (!UI.save.el && !UI.save.best[28] && UI.s.queue.some(function (q) { return q.tier; })) { UI.save.el = 1; write(); var et = 'Elites! Gold ring: x' + BP.TIER_HP[2] + ' health, x' + BP.TIER_GOLD[2] + ' gold.'; if (!boss) toast(et); tell(et); }
     if (UI.s.lean && UI.s.wave === UI.s.lean[0]) { var ln = 'From now on, bugs and waves pay ' + Math.round(UI.s.lean[1] * 100) + '% gold.'; if (!boss) toast(ln); tell(ln); }   // v1.148.1 a challenge's lean waves
@@ -151,10 +158,11 @@
     if (UI.s.won) {
       var nx = nextStage(UI.s.map), had = nx && BP.unlocked(UI.save, nx);
       var st = BP.payStars(UI.save, UI.s);   // v1.123.0: before noteBest (it reads the old best)
+      var mb = BP.payMarks(UI.save, UI.s);   // review fix 6: new best mark levels (before noteBest too)
       BP.noteBest(UI.save, UI.s); record(true);
       var cr = BP.payCrumbs(UI.save, UI.s);
       UI.save.run = null; write();
-      setMode('over', { opened: nx && !had && BP.unlocked(UI.save, nx), crumbs: cr, star: st });
+      setMode('over', { opened: nx && !had && BP.unlocked(UI.save, nx), crumbs: cr, star: st, mark: mb });
       if (window.FX) FX.confetti(70);
     } else if (UI.s.over) {
       BP.noteBest(UI.save, UI.s); record(false);
@@ -196,6 +204,7 @@
       UI.menuGold();
     } else if (UI.s.running) hud();
     if (UI.s.running) UI.nextList();
+    if (UI.s.running && UI.earlyNow() !== UI.egShown) UI.startView();   // review fix 12: the call-early gold counts down
     draw();
   }
 
@@ -344,12 +353,15 @@
   readColors();
   UI.save = readSaved();
   // v1.123.0: an old save's stars pay their star Crumbs once (save.starBack), with a toast on Home
-  var back = BP.starBackPay(UI.save);
-  if (UI.migrated || back) write();
+  var back = BP.starBackPay(UI.save), mback = BP.markBackPay(UI.save);   // review fix 6: and the best marks, once (save.mkBack)
+  if (UI.migrated || back || mback) write();
   // v1.103.0: a saved run opens on Home with its Continue card on top (Q1), not in the paused stage.
   UI.s = UI.save.run ? BP.restore(UI.save.run) : BP.newGame(1);
   setMode('pick', { noFocus: true });
-  if (back && back.crumbs && UI.homeToast) UI.homeToast('Star bonus: +' + back.crumbs + ' crumbs for your ' + back.stars + (back.stars === 1 ? ' star' : ' stars'), 5000);
+  var bsay = [];
+  if (back && back.crumbs) bsay.push('Star bonus: +' + back.crumbs + ' crumbs for your ' + back.stars + (back.stars === 1 ? ' star' : ' stars'));
+  if (mback && mback.crumbs) bsay.push('Mark bonus: +' + mback.crumbs + ' crumbs for your best marks');
+  if (bsay.length && UI.homeToast) UI.homeToast(bsay.join('. '), 5000);
   fit();
   requestAnimationFrame(frame);
   // For tests: the state, the save and a few actions.

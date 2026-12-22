@@ -57,6 +57,8 @@ header.bar .hud { grid-column: 1 / -1; }
 /* .bp's bottom padding is the bar's height (ui/board.js fit) */
 .ctl .pause-btn { flex: 0 0 48px; }
 .ctl #start { flex: 1; font-weight: 600; }
+/* review fix 12: call the next wave early, with the gold it still pays */
+.ctl #start .eg { display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 9px; background: #ffd75e; color: #3d2a10; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ctl .speed { flex: 0 0 64px; font-weight: 700; }
 
 .next { width: 100%; margin: 0; font-size: .85rem; color: var(--muted); min-height: 1.2em; max-height: 5.2em; overflow: hidden; line-height: 1.3; }   /* 4 lines: ui/board.js fit() keeps room for them */
@@ -284,6 +286,7 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .crbox p:first-child { border-top: 0; }
 .crbox p b { color: #7a4a00; font-variant-numeric: tabular-nums; }
 .crbox .sl { background: #fbf1dc; }
+.crbox .ml { background: #eef0fb; }   /* review fix 6: the new best marks line */
 .crbox .tot span { font-weight: 700; }
 .crbox .tot b { font-size: 1.05rem; display: inline-block; }
 .crbox .tot b.pulse { animation: cr-pulse .35s ease-out; }

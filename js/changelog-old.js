@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.148.1', date: '2026-12-21', items: [
+      'Bug Path Challenges: from a set wave on, bugs and waves pay less gold (for example from wave 12, 20%). The winning plans now end with under 300 gold to spare, not up to 1,900.',
+      'Bug Path Challenges: the challenge card shows when the gold drops, and the game tells you when that wave starts.'
+    ] },
     { version: 'v1.148.0', date: '2026-12-21', items: [
       'Bug Path: the first time a stage has a special square (spilled ink, a stove top, a window and the rest), a small card says what it does. Once for each kind.',
       'Bug Path: tap a special road square, such as spilled ink or a stove ring, to see a short tip about it.',

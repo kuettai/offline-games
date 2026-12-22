@@ -90,7 +90,7 @@
   function chOpen(save, m) { var st = chState(save, m); return st === 'open' || st === 'silver' || st === 'gold'; }
   // A challenge run: tree off, the set kit, 180 gold, 20 lives, no marks. s.ch = the stage; s.chBases = the bases it may use.
   function newChallenge(m) {
-    var C = CH[m], s = BP.newGame(m, { tree: {}, kit: C.kit.slice(), gold: CH_GOLD, lives: CH_LIVES, mk: 0 });
+    var C = CH[m], cw = BP.MAPS[m].chWaves, s = BP.newGame(m, { tree: {}, kit: C.kit.slice(), gold: CH_GOLD, lives: CH_LIVES, mk: 0, waves: cw ? cw.length : 0 });   // review fix 10: Switchback's Challenge keeps its 20 waves (MAPS[1].chWaves)
     s.ch = m; s.chBases = C.bases.slice(); s.cap = C.cap; if (C.lean) s.lean = C.lean.slice(); return s;
   }
   // Hints open: 2, and 1 more for each lost try, up to the plan's length.
