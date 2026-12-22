@@ -80,7 +80,7 @@
     if (u.keeper) a.push('towers within ' + u.keeperR + ' pay ' + Math.round(u.keeper * 100) + '% less for upgrades');
     if (u.airX) a.push('x' + u.airX + ' on flyers');
     if (u.bossX) a.push('+' + Math.round(u.bossX * 100) + '% on bosses');
-    if (u.hold) a.push('holds the bug ' + u.hold + ' s');
+    if (u.hold && u.pay == null) a.push('holds the bug ' + u.hold + ' s');   // (a Honey Pot's hold is its gold: the pay line)
     if (u.see) a.push('sees hidden');
     if (u.hp != null) a.push('health ' + u.hp);   // v1.132.2 the level 2 lines that were empty (Sugar Cube, Honey Pot)
     if (u.pay != null) a.push('pays ' + u.pay + ' a wave' + (u.hold != null ? ', ' + u.hold + ' in all' : ''));
@@ -129,7 +129,10 @@
     if (T.kind === 'chomp') { good.push(reason(function (B) { return nb(B) && !B.fly && B.hp >= 5; }, 'eaten whole, no split')); good.push('Elites and Leaders: a bite of ' + num(T.bite)); }
     if (T.kind === 'sugar') good.push(reason(function (B) { return nb(B) && !B.fly && B.sp >= 1.2; }, 'they stop to chew'));
     if (T.kind === 'candle') good.push('Pin, Tack and Ink shots through its flame: the bug burns ' + num(T.burn) + ' a second');
-    if (T.kind === 'honey') good.push('Gold: ' + num(T.pay) + ' a wave held, until it has paid ' + num(T.hold));
+    if (T.kind === 'honey') {   // v1.158.1 (rain-marks) it only pays back its cost: the gain is selling it after
+      good.push('Paid 0/' + num(T.hold) + ' \u00b7 Profit +' + num(T.hold - T.cost) + ' in ' + Math.ceil(T.hold / T.pay) + ' waves (Full Pot: ' + num(T.ups[0].hold) + ' for ' + num(T.cost + T.ups[0].cost) + ')');
+      good.push('Sell it once it has paid out: you keep half its cost (' + BP.sellValue({ k: 'honey', spent: T.cost }) + ')');
+    }
     if (T.kind === 'squad') {   // v1.146.0 the Factory (design bug-path-2/factory section 4)
       good.push(reason(function (B) { return nb(B) && !B.fly && B.sp >= 1.5; }, 'a held bug stops'));
       good.push(reason(function (B) { return B.heal; }, 'a held bug heals no one'));
@@ -509,6 +512,16 @@
       A.ring(4.4, 0.9, r0, '#4a4a47', 1, 0.5); A.ring(4.4, 0.9, Math.round(r0 * BP.WIN_X * 100) / 100, '#d39b18', 0, 0.9);
       A.label(4.4, 0.25, 'window: +' + Math.round((BP.WIN_X - 1) * 100) + '% light', '#8a5a00');
       A.bug('shade', 0.6 + t * 2.4, {});
+    } };
+    // v1.158.1 Roof rain (the board's own rain drawer): dry, a spark does 1; in the rain the Ant is Wet (its drop)
+    // and the same Lamp spark does x2 (the board's blue mark)
+    if (id === 'rain') return { still: 1.5, f: function (A, t) {
+      var x = 1.0 + t * 1.6, wet = x > 2.8, d = BP.TOWERS.lamp.dmg, X2 = BP.COMBO.wetSpark, hx = 1.0 + 1.4 * 1.6;
+      A.zone('rain', 2.8, 0, 5.8, 3.3); A.tower('lamp', 3.6, 0.9);
+      A.fx('chain', 0.5, 0.4, { pts: [[3.6, 0.9], [1.0 + 0.5 * 1.6, R]] });
+      A.fx('chain', 1.4, 0.4, { pts: [[3.6, 0.9], [hx, R]] }); A.fx('mult', 1.4, 0.6, { x: hx, y: R - 0.6, v: X2, wet: 1 });
+      A.bug('ant', x, { wetT: wet ? ST.wet : 0, hp: 4 - (t >= 0.5 ? d : 0) - (t >= 1.4 ? d * X2 : 0), max: 4 });
+      A.label(4.3, 0.3, wet ? 'Wet: spark x' + X2 : 'dry: spark ' + d, wet ? '#24548a' : '#4a4a47');
     } };
     if (id === 'tunnel') return { still: 1.0, f: function (A, t) {
       var x = 1.4 + t * 3.0, under = x > 3.0 && x < 6.0;

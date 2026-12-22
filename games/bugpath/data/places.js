@@ -54,14 +54,22 @@
       fx: function (k, s) { return k === 'fan' ? '+' + r2(E().ventPush * px(s)) + ' push' : ''; } },
     { id: 'wind', name: 'Turning wind', road: 1, on: function (m) { return m.wind; }, tw: ['fan'],
       text: function () { return 'The Roof. Every ' + E().windEvery + ' s the wind turns: every flyer is blown ' + E().windPush + ' back, the next time ' + E().windPush + ' on (bosses half). Not part of the 3-push cap.'; },
-      tip: function () { return 'Every ' + E().windEvery + ' s the wind blows flyers ' + E().windPush + ' back, then on.'; } }
+      tip: function () { return 'Every ' + E().windEvery + ' s the wind blows flyers ' + E().windPush + ' back, then on.'; } },
+    // v1.158.1 (bug-path-2/rain-marks) the Roof's rain: last in the list, so the first-time card bits (save.pt) of
+    // the places before it keep their index
+    { id: 'rain', name: 'Rain', road: 1, on: function (m) { return m.rain; }, tw: ['lamp', 'mirror', 'rod', 'sling', 'barrel'],
+      text: function () { var B = BP(), C = B.COMBO, sr = B.BUGS.strider && B.BUGS.strider.rainSp;
+        return 'The blue squares on the Roof, and the road by the gutter. A bug there is Wet ' + B.STATUS.wet + ' s (a water drop under it). Wet bugs take x' + C.wetSpark + ' from sparks and bolts (Lamp, Mirror, Storm Rod), fire x' + mul(C.wetFire) + '. Every tower sees a Wet hidden bug. A Wet boss\u2019s aura ring is x' + mul(C.rainAura) + '. A Slingshot hit drops a Wet flyer for ' + C.wetDrop + ' s.' +
+          (sr ? ' Striders never get Wet and run x' + sr + ' in the rain.' : '') + ' The gutter (the bottom row) takes only a Sprinkler, Rain Barrel or Storm Rod, or any tower on a Bottle Cap.'; },
+      tip: function () { var C = BP().COMBO; return 'Bugs here get Wet ' + BP().STATUS.wet + ' s: sparks and bolts hit them x' + C.wetSpark + ', fire x' + mul(C.wetFire) + '.'; } }
   ];
+  function mul(v) { return v === 0.5 ? '\u00bd' : String(v); }
   function placeOf(id) { return PLACES.filter(function (p) { return p.id === id; })[0] || null; }
   function has(v) { return Array.isArray(v) ? v.length > 0 : !!v; }
   // the places a stage has, in list order
   function placesOn(mapId) { var m = BP().MAPS[mapId]; return m ? PLACES.filter(function (p) { return has(p.on(m)); }) : []; }
   // the place on square c,r of run s ('' none): a build square (stove top, shelf, vent, window, a water square) or a
-  // road square (ink, stove ring, tall grass, a puddle, a bridge)
+  // road square (ink, stove ring, tall grass, a puddle, a bridge, Roof rain)
   function placeAt(s, c, r) {
     var k = c + ',' + r, B = BP();
     if (s.pathTiles[k]) {
@@ -70,11 +78,13 @@
       if (s.grass && s.grass[k]) return 'grass';
       if (s.water && s.water[k]) return 'water';
       var br = B.MAPS[s.map].bridges || []; for (var i = 0; i < br.length; i++) if (br[i][0] === c && br[i][1] === r) return 'bridge';
+      if (s.wetSq && s.wetSq[k]) return 'rain';   // v1.158.1 Roof rain, and the road by the gutter
       return '';
     }
     var sq = B.sqOf(s, c, r); if (sq) return sq;
     if (s.win && s.win[k]) return 'win';
     if (B.waterSq(s, c, r)) return 'water';
+    if (s.wetSq && s.wetSq[k]) return 'rain';   // v1.158.1 a build square in the rain: the ring says what rain does to bugs
     return '';
   }
   DATA.PLACES = PLACES; DATA.placeOf = placeOf; DATA.placesOn = placesOn; DATA.placeAt = placeAt;

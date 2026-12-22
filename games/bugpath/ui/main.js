@@ -173,7 +173,8 @@
       saveRun();
       toast('Wave ' + w + ' held: +' + Math.floor(BP.waveGold(UI.s, w) * (1 - (UI.s.mkGold || 0))) + ' gold');
       if (window.FX) FX.confetti(24);   // a short shower; js/fx.js has its own off switch and reduced motion
-      tell('Wave ' + w + ' held. ' + UI.s.lives + ' lives, ' + UI.s.gold + ' gold.');
+      var hn = UI.honeyNote ? 'Honey Pot paid out. Sell it?' : ''; UI.honeyNote = 0; if (hn) toast(hn);   // v1.159.0 a pot that paid out this wave
+      tell('Wave ' + w + ' held. ' + UI.s.lives + ' lives, ' + UI.s.gold + ' gold.' + (hn ? ' ' + hn : ''));
       refresh();
     }
   }
@@ -368,7 +369,7 @@
   window.BugPath.ui = {
     get s() { return UI.s; }, get mode() { return UI.mode; }, get sel() { return UI.sel; }, get speed() { return UI.speed; }, get tile() { return UI.tile; }, get zones() { return UI.zonesDrawn || 0; },
     get save() { return UI.save; }, begin: begin, beginChallenge: beginChallenge, pick: pick, start: start, draw: draw, setMode: setMode, waveList: function () { return BugPath.waveList(UI.s); },
-    get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
+    get fx() { return { live: UI.ufx.length, coins: UI.coins, shakes: UI.shakes, bgDraws: UI.bgDraws, darkDraws: UI.darkDraws, glow: UI.glowDrawn, shake: [shk.x, shk.y], marks: UI.ufx.filter(function (f) { return f.type === 'mult'; }).map(function (f) { return UI.markText(f.v); }), dots: UI.dotsDrawn || 0, wetDots: UI.wetDrawn || 0, honeyOut: UI.honeyOut || 0, wetR: UI.wetR || 0, wetMarks: UI.wetMarks || 0, wetLive: UI.ufx.filter(function (f) { return f.type === 'mult' && f.wet; }).map(function (f) { return UI.markText(f.v); }), rain: UI.rainDrawn || 0, arrows: UI.arrows || [], tiers: UI.tierDrawn || 0 }; },
     tick: function (dt) { fxTick(dt); draw(); },
     step: function (n) { for (var i = 0; i < n && UI.s && UI.mode === 'play'; i++) { var was = UI.s.running, w = UI.s.wave, lv0 = UI.s.lives; BP.step(UI.s, DT); harvest(); fxTick(DT); lostSay(lv0, performance.now()); if (was && !UI.s.running) { waveDone(w); break; } } refresh(); }
   };

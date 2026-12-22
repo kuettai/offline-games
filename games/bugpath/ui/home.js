@@ -99,9 +99,35 @@
       '<canvas class="art" data-art="' + w.id + '" aria-hidden="true"></canvas><div class="wb">' + head +
       '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
       (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') +
-      (mo ? '<span class="wmk" aria-label="' + mks + ' of 25 marks">\u25c6 ' + mks + '/25</span>' : '<span class="wmk off">marks: win stage 5</span>') + '</div></div>' +
+      markChip(w, mo, mks) + '</div></div>' +
       '<div class="stages">' + btns + '</div><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + rulesBox(w) + '</div></section>';
   }
+  // v1.158.1 (rain-marks) the marks chip says what it counts, and a tap opens the marks sheet (#mksheet): 5 marks x
+  // 5 stages = 25 (each stage counts its best). Before stage 5 is won it says how to open them, and opens the sheet too.
+  function mkMax(w) { return BP.MARKS.length * w.stages.length; }
+  function markChip(w, mo, n) {
+    return mo ? '<button class="btn wmk" type="button" data-mkw="' + w.id + '" aria-haspopup="dialog" aria-label="Marks: ' + n + ' of ' + mkMax(w) + '. What are marks?"><span class="wmkp">\u25c6 Marks ' + n + '/' + mkMax(w) + '</span></button>'
+      : '<button class="btn wmk off" type="button" data-mkw="' + w.id + '" aria-haspopup="dialog" aria-label="Marks: win stage 5 to open them. What are marks?"><span class="wmkp">Marks: win stage 5</span></button>';
+  }
+  var mkBack = null;
+  function openMarks(wid) {
+    var w = worlds().filter(function (x) { return x.id === wid; })[0]; if (!w) return;
+    var mo = BP.marksOpen(UI.save, wid), bm = function (m) { return (UI.save.mk && UI.save.mk[m]) || 0; }, n = w.stages.reduce(function (a, m) { return a + bm(m); }, 0);
+    var last = w.stages[w.stages.length - 1], one = BP.markBest(w.stages[0], 1), pc = Math.round(BP.MARK_CR * 100);
+    $('mks-h').textContent = 'Swarm marks \u00b7 ' + short(w.name);
+    $('mks-b').innerHTML = '<p class="mks-n">' + (mo ? '<b>\u25c6 ' + n + '/' + mkMax(w) + '</b> is your best here: ' + BP.MARKS.length + ' marks x ' + w.stages.length + ' stages.' : '<b>Not open yet.</b> Win stage ' + w.stages.length + ', ' + esc(BP.MAPS[last].name) + ', to open them.') + '</p>' +
+      '<p>Marks are ' + BP.MARKS.length + ' harder rules. Turn any of them on for one stage:</p><ul class="mks-l">' +
+      BP.MARKS.map(function (x) { return '<li>' + (UI.MK_SVG ? UI.MK_SVG[x.k] : '') + '<span><b>' + esc(x.name) + '</b> ' + esc(UI.markSay ? UI.markSay(x.k, wid) : '') + '.</span></li>'; }).join('') + '</ul>' +
+      '<p><b>How:</b> tap a stage. On Pick your towers, turn marks on under the towers, then Start.</p>' +
+      '<p><b>Pay:</b> Crumbs +' + pc + '% a mark this run. A new best on a stage pays +' + one + ' crumbs a mark, once.</p>' +
+      (mo ? '<p class="mks-s">Best a stage: ' + w.stages.map(function (m, i) { return (i + 1) + ': \u25c6' + bm(m); }).join(' \u00b7 ') + '</p>' : '');
+    mkBack = document.activeElement; $('mksheet').hidden = false; $('mks-close').focus({ preventScroll: true });
+  }
+  function closeMarks() { $('mksheet').hidden = true; if (mkBack && document.contains(mkBack)) mkBack.focus({ preventScroll: true }); }
+  $('mks-close').onclick = closeMarks;
+  $('mksheet').addEventListener('click', function (e) { if (e.target === $('mksheet')) closeMarks(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('mksheet').hidden) { e.preventDefault(); e.stopPropagation(); closeMarks(); } }, true);
+  UI.openMarks = openMarks;
   function contCard() {
     if (!UI.hasRun || !UI.hasRun()) return '';
     var s = UI.s, w = BP.worldOf(s.map), i = w.stages.indexOf(s.map);
@@ -206,6 +232,7 @@
     $('crumbs-n').textContent = UI.save.crumbs;
     body.innerHTML = contCard() + all.map(card).join('') + '<p class="foot">More worlds come as you climb.</p>';
     body.querySelectorAll('.mapb').forEach(function (b) { b.onclick = function () { tapStage(+b.dataset.map); }; });
+    body.querySelectorAll('.wmk[data-mkw]').forEach(function (b) { b.onclick = function () { openMarks(+b.dataset.mkw); }; });
     body.querySelectorAll('.world.locked').forEach(function (c) {
       c.onclick = function () { tapLocked(c); };
       c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapLocked(c); } };

@@ -529,8 +529,19 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .mkd.max { background: #7d1d1d; box-shadow: 0 0 0 2px #e0a800; }
 .mkh { margin-left: 4px; font: 700 .72rem/1 var(--font); color: #2d6f9e; }
 .home .stg .mkd { margin-top: 1px; }
-.home .wmk { margin-left: 8px; font-weight: 700; color: #2d6f9e; }
+/* v1.158.1 (rain-marks) the marks chip is a button: a small pill with a 44 px tap area round it */
+.home .wmk { display: inline-flex; align-items: center; vertical-align: middle; min-height: 44px; min-width: 44px; margin: -12px 0 -12px 4px; padding: 0 4px; border: 0; background: none; box-shadow: none; font: 700 .78rem/1.2 var(--font); color: #2d6f9e; }
+.home .wmk .wmkp { padding: 2px 8px; border: 1.5px solid #2d6f9e; border-radius: 10px; background: #fff; }
 .home .wmk.off { font-weight: 400; color: var(--muted); }
+.home .wmk.off .wmkp { border: 1.5px dashed var(--muted); }
+.mksheet .hsheet-in { max-width: 420px; border-radius: 16px 16px 0 0; }
+.mksheet p { margin: 8px 0; text-align: left; }
+.mks-l { list-style: none; margin: 4px 0; padding: 0; }
+.mks-l li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; text-align: left; }
+.mks-l .mki { width: 22px; height: 22px; flex: none; }
+.mks-s { font-size: .84rem; color: var(--muted); }
+.tm-cap .wetx { font-weight: 700; color: #1f5aa6; }
+.tm-hon { margin: 2px 0 0; font-size: .74rem; line-height: 1.25; color: #6b4a00; }
 /* v1.129.0 Library Places: a place tile's chip */
 /* v1.135.0 the icon wording (design bug-path-2/stat-icons): an icon sits in the text line; the number before a damage, gold or health icon is bold in its colour */
 .si { display: inline-flex; vertical-align: -3px; margin: 0 1px; }

@@ -1482,10 +1482,13 @@ test('bugpath v1.128.0: the Candle: a Pin shot through its flame burns 1.5 a sec
   BP.burnIt(m, w, cs); w.wetT = 9; w.stunT = q.stunT = 999; const w0 = w.hp; stepN(m, 20); assert.ok(Math.abs(w0 - w.hp - 0.75) < 0.05, 'Wet halves the burn: ' + (w0 - w.hp));
   assert.deepEqual([BP.FORKS.candle.a.burn, BP.FORKS.candle.a.range, BP.FORKS.candle.b.wax], [2, 1.4, 0.2]);
 });
-test('bugpath v1.128.0: the Honey Pot: one a map, 20 a wave until it has paid its 80; sells for half', () => {
+test('bugpath v1.128.0 + v1.159.0: the Honey Pot: one a map, 20 a wave until it has paid 120 (it cost 80); sells for half', () => {
   const s = BP.newGame(26, { kit: BP.ORDER }); s.gold = 999; const sq = onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'honey'));
   const pot = BP.build(s, 'honey', sq[0], sq[1]); assert.ok(pot); assert.equal(onSq(s, (c, r) => BP.canBuild(s, c, r, null, 'honey')), null, 'one a map');
-  const paid = []; for (let w = 0; w < 6; w++) paid.push(BP.honeyPay(s)); assert.deepEqual(paid, [20, 20, 20, 20, 0, 0], 'pays back its 80, then nothing');
+  const paid = []; for (let w = 0; w < 6; w++) paid.push(BP.honeyPay(s)); assert.deepEqual(paid, [20, 20, 20, 20, 20, 20], 'pays 120 in 6 waves'); assert.equal(BP.honeyPay(s), 0, 'then nothing');
+  assert.equal(s.fx.filter((f) => f.k === 'honeyOut').length, 1, 'paid out: one honeyOut event'); BP.honeyPay(s); assert.equal(s.fx.filter((f) => f.k === 'honeyOut').length, 1, 'once');
+  // v1.159.0 each level holds more than all it cost: +40 to +60%
+  const H = BP.TOWERS.honey, F = BP.FORKS.honey; [[H.hold, H.cost], [H.ups[0].hold, H.cost + H.ups[0].cost], [F.a.hold, H.cost + H.ups[0].cost + F.a.cost], [F.b.hold, H.cost + H.ups[0].cost + F.b.cost]].forEach(([h, c]) => assert.ok(h / c >= 1.4 && h / c <= 1.6, h + ' for ' + c));
   pot.fresh = false; assert.equal(BP.sellValue(pot), 40, 'sells for half');
   const g = liveGame(26); g.gold = 0; const p2 = BP.build(Object.assign(g, { gold: 999 }), 'honey', sq[0], sq[1]); g.queue = []; g.gold = 0; BP.step(g, 0.05); assert.equal(g.gold, BP.waveGold(g, 1) + 20, 'a wave held pays the pot too'); void p2;
 });
@@ -2160,7 +2163,7 @@ test('bugpath v1.147.1: kit aid chips: Flyers need a hit, Hidden + Pin and Roof 
 test('bugpath v1.148.0: floor tips: every place has a name, a rule and one tip line from the engine; placeAt; save.pt', () => {
   require('../games/bugpath/save.js'); require('../games/bugpath/data/places.js');
   const D = globalThis.BugPathData;
-  assert.deepEqual(D.PLACES.map((p) => p.id), ['ink', 'water', 'grass', 'tunnel', 'ring', 'top', 'shelf', 'swap', 'win', 'bridge', 'vent', 'wind']);
+  assert.deepEqual(D.PLACES.map((p) => p.id), ['ink', 'water', 'grass', 'tunnel', 'ring', 'top', 'shelf', 'swap', 'win', 'bridge', 'vent', 'wind', 'rain']);
   for (const p of D.PLACES) { assert.ok(p.name && p.text().length > 20 && p.tip().length > 10 && p.tip().length <= 80 && !/undefined|NaN/.test(p.tip() + p.text()), p.id + ': ' + p.tip()); assert.ok(BP.MAP_IDS.some((m) => D.placesOn(m).includes(p)), p.id + ' is on a stage'); }
   assert.equal(D.placeOf('top').tip(), 'A Pepper Shaker or Torch here fires 25% more often.');
   assert.deepEqual(['pepper', 'torch', 'pin'].map((k) => D.placeOf('top').fx(k)), ['+25% fire rate', '+25% fire rate', '']);
@@ -2169,6 +2172,32 @@ test('bugpath v1.148.0: floor tips: every place has a name, a rule and one tip l
   assert.equal(D.placeAt(s, ...ring), 'ring'); assert.equal(D.placeAt(s, ...top), 'top');
   assert.deepEqual(D.placesOn(13).map((p) => p.id), ['ring', 'top']); assert.deepEqual(D.placesOn(1), []);
   assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: 48 })).pt, 48, 'save.pt is kept'); assert.equal(BP.readSave(JSON.stringify({ v: 2, best: {}, pt: -3 })).pt, undefined);
+});
+
+// ---- v1.158.1 (bug-path-2/rain-marks): Roof rain is a place; a spark or bolt on a Wet bug marks 'wet'
+test('bugpath v1.158.1: rain: a place on the Roof from the engine numbers; placeAt; the wet mark', () => {
+  require('../games/bugpath/save.js'); require('../games/bugpath/data/places.js');
+  const D = globalThis.BugPathData, p = D.placeOf('rain');
+  assert.equal(D.PLACES[D.PLACES.length - 1], p, 'last: the save.pt bits of the older places keep their index');
+  assert.equal(p.tip(), 'Bugs here get Wet ' + BP.STATUS.wet + ' s: sparks and bolts hit them x' + BP.COMBO.wetSpark + ', fire x\u00bd.');
+  assert.ok(/Wet 3 s/.test(p.text()) && /x2 from sparks/.test(p.text()) && /sees a Wet hidden bug/.test(p.text()) && /aura ring is x\u00bd/.test(p.text()) && /Slingshot/.test(p.text()) && /gutter/.test(p.text()) && /Striders/.test(p.text()));
+  assert.deepEqual(BP.MAP_IDS.filter((m) => D.placesOn(m).includes(p)), BP.WORLDS[5].stages, 'every Roof stage, no other');
+  const s = BP.newGame(26), road = Object.keys(s.wetSq).find((q) => s.pathTiles[q]), sq = Object.keys(s.wetSq).find((q) => !s.pathTiles[q] && !s.gutter[q]);
+  assert.equal(D.placeAt(s, ...road.split(',').map(Number)), 'rain'); assert.equal(D.placeAt(s, ...sq.split(',').map(Number)), 'rain');
+  const wet = (kind, o) => { const b = BP.addBug(s, 'ant', 2, 1, 0); Object.assign(b, { hp: 50, max: 50 }, o); s.fx.length = 0; BP.hit(s, b, 1, kind, 0, false); return s.fx.filter((f) => f.k === 'mult').map((f) => f.v + (f.wet ? 'w' : '')); };
+  assert.deepEqual(wet('spark', { wetT: 2 }), ['2w']); assert.deepEqual(wet('bolt', { wetT: 2 }), ['2w']);
+  assert.deepEqual(wet('spark', {}), []); assert.deepEqual(wet('fire', { wetT: 2 }), ['0.5'], 'Wet + fire: the old grey mark');
+});
+
+// ---- v1.159.0 tree short lines: each says what it does, and its numbers are the box's own (7 Common lines were stale)
+test('bugpath v1.159.0: every tree box has a short line whose numbers are in its long text', () => {
+  const WD = BP.words, norm = (t) => t.replace(/twice/g, 'x2 2').replace(/half/g, '\u00bd 50%').replace(/first|once/gi, '1').replace(/\bone\b/g, '1');
+  for (const k in BP.TREE) BP.TREE[k].rows.forEach((row) => row.forEach((x) => {
+    const sh = WD.TREE[x.id], L = norm(x.text); assert.ok(sh, x.id + ' has a short line');
+    for (const v of sh.replace(/\{[a-z]+\}/g, '').match(/\d+(\.\d+)?/g) || []) assert.ok(new RegExp('(^|[^0-9.])' + v.replace('.', '\\.') + '(?![0-9])').test(L) || (v.startsWith('0.') && L.includes(v.slice(1))), x.id + ': ' + v + ' (' + sh + ' | ' + x.text + ')');
+    assert.ok(sh.replace(/\{[a-z]+\}/g, 'XX').length <= 44, x.id + ' short');
+  }));
+  assert.equal(WD.TREE.cAim, 'Every tower can aim (First, Strong, Elite)'); assert.equal(WD.TREE.startGold, '+' + BP.TREE.common.rows[0][0].v + ' {coin} at start');
 });
 
 // ---- v1.148.1 challenge gold (design bug-path-2/challenge/gold): lean waves cut the leftover before the last wave

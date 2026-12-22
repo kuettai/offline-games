@@ -880,15 +880,18 @@
   function statusDots(b, x, y) {
     var on = DOTS.filter(function (d) { return b[d[0]] > 0; }).slice(0, 2); if (!on.length) return;
     UI.dotsDrawn = (UI.dotsDrawn || 0) + on.length;
-    var r = Math.max(4, UI.tile * 0.1);
+    // v1.158.1 (rain-marks) 5.5 px at least (11 px across: clear on a 320 px board, was 4), the Wet drop fills more of it
+    var r = Math.max(5.5, UI.tile * 0.15);
+    if (b.wetT > 0) { UI.wetDrawn = (UI.wetDrawn || 0) + 1; UI.wetR = r; }
     on.forEach(function (d, i) {
       var cx = x + (i - (on.length - 1) / 2) * r * 2.4;
       UI.ctx.fillStyle = '#fff'; UI.ctx.strokeStyle = C.fg; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(cx, y, r, 0, TAU); UI.ctx.fill(); UI.ctx.stroke();
       UI.ctx.fillStyle = d[1]; UI.ctx.beginPath();
       if (d[2] === 'blot') UI.ctx.arc(cx, y, r * 0.55, 0, TAU);
       else if (d[2] === 'diamond') { UI.ctx.moveTo(cx, y - r * 0.7); UI.ctx.lineTo(cx + r * 0.6, y); UI.ctx.lineTo(cx, y + r * 0.7); UI.ctx.lineTo(cx - r * 0.6, y); UI.ctx.closePath(); }
-      else { UI.ctx.moveTo(cx, y - r * 0.75); UI.ctx.quadraticCurveTo(cx + r * 0.65, y + r * 0.1, cx, y + r * 0.65); UI.ctx.quadraticCurveTo(cx - r * 0.65, y + r * 0.1, cx, y - r * 0.75); }
+      else { UI.ctx.moveTo(cx, y - r * 0.85); UI.ctx.quadraticCurveTo(cx + r * 0.8, y + r * 0.1, cx, y + r * 0.72); UI.ctx.quadraticCurveTo(cx - r * 0.8, y + r * 0.1, cx, y - r * 0.85); }
       UI.ctx.fill();
+      if (d[2] === 'drop') { UI.ctx.fillStyle = '#fff'; UI.ctx.beginPath(); UI.ctx.arc(cx - r * 0.18, y + r * 0.12, r * 0.16, 0, TAU); UI.ctx.fill(); }   // a glint: reads as water
     });
   }
   UI.statusDots = statusDots;
