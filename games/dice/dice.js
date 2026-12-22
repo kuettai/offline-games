@@ -111,7 +111,7 @@
   // v1.30.1 (tools/dice-sim.js, 500 codes): Tower Shield blocks the die -3 (1 at least), Thorns +2; Spiked Shield blocks spikedBlock and gives Thorns the die + spiked;
   // Grudge a foe hit: grudgeHit (blocked), grudgePast (past your block).
   // v1.31.0: Hit Back 2 -> 3 a Grudge (guard and traits made Guardian fights the longest).
-  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, hide: 1, spiked: -1, spikedBlock: 0, spikedLate: 1, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
+  D.GTUNE = { tower: -4, towerThorns: 1, towerThornsAt: 6, hide: 1, spiked: -1, spikedBlock: 0, spikedLate: 1, spikedUse: 4, grudgeHit: 1, grudgePast: 2, bramble: 3, taunt: 1, hold: 3, holdMax: 6, hitback: 3, even: 2, shoveSpend: 0.5, sstrike: 2, maceX: 0.25 };   // v1.37.0 sstrike: Spite Strike's damage a Grudge (Hit Back stays the stronger, 3); maceX: the Grudge Mace deals
   // its Grudge x1.5 (round down), so it stays the best Grudge weapon next to Spite Strike (bot, 200 codes: Mace L0 37 -> 44, Tower 48)
   // Rules versions: 1 = codes with no weapon letter (R-48213), 2 = a weapon letter (v1.21.0),
   // 3 = v1.26.0 (Mute and the Mage). New runs from the page use D.RULES_NOW.
@@ -194,7 +194,7 @@
   // A third class adds { ch, weapons } here and its letter to CODE_RE below.
   D.BOWS = [
     { ch: 'S', id: 'short', cls: 'archer', name: 'Short Bow', open: -1, rule: 'Takes 1\u20134. Deal it \u22122. Twice a turn.' },
-    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself, each more die +1.' },
+    { ch: 'L', id: 'longbow', cls: 'archer', name: 'Long Bow', open: 0, rule: 'Takes 1 to 3 dice, one shot. The first deals itself \u22121, each more die +1.' },
     { ch: 'X', id: 'cross', cls: 'archer', name: 'Crossbow', open: 1, rule: 'Takes 4+. Deal it \u22121, straight through the foe\u2019s Guard.' },
     { ch: 'A', id: 'acid', cls: 'archer', name: 'Acid Bow', open: 2, rule: 'Takes odd. Deal half (round down), and the foe gets Corrode: +1 on every hit it takes. Corrode drops 1 each turn.' }
   ];
@@ -212,7 +212,7 @@
   // Shown names after the name check: 'Shove Shield' was the design's Bash Shield (ids stay).
   D.SHIELDS = [
     { ch: 'T', id: 'tower', cls: 'guardian', name: 'Tower Shield', open: -1, rule: 'Takes 4\u20136. Block the die \u22124 (1 at least); a 6 also gives Thorns +1. Comes with Heavy Plate: your attack cards deal 1 less.' },
-    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die \u22121: the first Spiked Shield die each turn only. Later ones block 1 each.' },   // v1.137.0: later ones block 1 (was 0: they did nothing)
+    { ch: 'S', id: 'spiked', cls: 'guardian', name: 'Spiked Shield', open: 0, rule: 'Takes 1\u20133. Thorns the die \u22121: the first Spiked Shield die each turn only. Later ones block 1 each. Each foe hit your Thorns meet uses up 4 of them.' },   // v1.137.0: later ones block 1 (was 0: they did nothing)
     { ch: 'M', id: 'mace', cls: 'guardian', name: 'Grudge Mace', open: 1, rule: 'Takes 2\u20136. Deal the die, plus all your Grudge and a quarter more (it goes to 0).' },
     { ch: 'B', id: 'bash', cls: 'guardian', name: 'Shove Shield', open: 2, rule: 'Takes 1\u20133. Block the die, then deal your block. Half of the block is used up.' }
   ];
@@ -433,7 +433,7 @@
     short:    { name: 'Short Bow', icon: 'shortbow', kind: 'atk', need: [1, 4], per: 2, text: 'Deal {v}\u22122, twice a turn', dn: { need: [1, 3] },  up: { per: 3, text: 'Deal {v}\u22122, three times a turn' }, up2: { add: 1, text: 'Deal {v}\u22121, three times a turn' } },   // v1.132.0: D.BOW_PLUS.short -1
     // v1.24.0 Long Bow: dice the same turn make one shot (many). See D.LB_MORE. v1.25.0: 3 dice at most (per),
     // and ++ is the same as + (the v1.25.0 first-die +1 was cut: too strong).
-    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 3, many: true, text: 'Deal {v}. Up to 2 more dice: +1 each', dn: { per: 2, text: 'Deal {v}. 1 more die: +1' },  up: { text: 'Deal {v}. Up to 2 more dice: +2 each' }, up2: { text: 'Deal {v}. Up to 2 more dice: +2 each' } },
+    longbow:  { name: 'Long Bow', icon: 'longbow', kind: 'atk', need: [1, 6], per: 3, many: true, text: 'Deal {v}\u22121. Up to 2 more dice: +1 each', dn: { per: 2, text: 'Deal {v}\u22121. 1 more die: +1' },  up: { text: 'Deal {v}\u22121. Up to 2 more dice: +2 each' }, up2: { text: 'Deal {v}\u22121. Up to 2 more dice: +2 each' } },
     cross:    { name: 'Crossbow', icon: 'crossbow', kind: 'atk', need: [4, 6], text: 'Deal {v}\u22121, through Guard', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Deal {v}, through Guard' } },
     acid:     { name: 'Acid Bow', icon: 'acidbow', kind: 'atk', need: 'odd', text: 'Deal half of {v}, round down. Corrode +1', dn: { low: true, text: 'Deal half of {v}, round down, \u22121. Corrode +1' },  up: { need: [1, 6], text: 'Deal half of {v}. Corrode +2 (odd) or +1 (even)' }, up2: { add: 1, text: 'Deal half of {v} +1. Corrode +2 (odd) or +1 (even)' } },
     dodge:    { name: 'Duck', icon: 'dodge', kind: 'def', need: [6, 6], cool: true, text: 'Dodge one hit of the next move', up: { need: [5, 6], text: 'Dodge one hit of the next move, block 1' } },
@@ -611,8 +611,8 @@
     // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
     short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 6 }, text: 'Deal {v}\u22122, twice a turn. Takes a 6 too: it spills, hits of 1 and 3' }, up2: { need: [1, 6], fx: { bounceUp: 0 }, text: 'Deal {v}\u22122, twice a turn. Takes a 5 too. A 6 spills: hits of 1 and 3' } },
              B: { name: 'Fresh Pull', up: { fx: { back12: 1 }, text: 'Deal {v}\u22122, twice a turn. A 1 or 2 shot gives the die back, rolled again (once a turn)' }, up2: { fx: { back12: 1 }, text: 'Deal {v}\u22122, twice a turn. A 1 or 2 shot gives the die back, rolled again (twice a turn)' } } },
-    longbow: { A: { name: 'Weighted Draw', up: { fx: { moreHalf: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself (1 at least)' }, up2: { fx: { moreUp: 1 }, text: 'Deal {v}. Up to 2 more dice: each adds half itself, round up' } },
-               B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
+    longbow: { A: { name: 'Weighted Draw', up: { fx: { moreHalf: 1 }, text: 'Deal {v}\u22121. Up to 2 more dice: each adds half itself (1 at least)' }, up2: { fx: { moreUp: 1 }, text: 'Deal {v}\u22121. Up to 2 more dice: each adds half itself, round up' } },
+               B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}\u22121. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}\u22121. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
     cross: { A: { name: 'Spare Bolt', up: { fx: { reload: 3 }, text: 'Deal {v}\u22121, through Guard. A 6 gives you a 3 back (a new die, once a turn)' }, up2: { fx: { reload: 1 }, text: 'Deal {v}\u22121, through Guard. A 6 gives you a 4 back (a new die, once a turn)' } },
              B: { name: 'Nick Bolt', up: { fx: { bleed: 1, bleedMax: 1 }, text: 'Deal {v}\u22121, through Guard. Bleed 1: the foe takes its Bleed each time it attacks' }, up2: { fx: { bleedMax: 1 }, text: 'Deal {v}\u22121, through Guard. Bleed +1 (2 at most): the foe takes its Bleed each time it attacks' } } },
     acid: { A: { name: 'Etch Drip', up: { need: [1, 6], fx: { drip: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2' }, up2: { fx: { corMax: 2 }, text: 'Odd: deal half of {v}, round down, Corrode +1. Even: Corrode +2. Corrode up to 7' } },
@@ -4315,7 +4315,7 @@
   }
   // The Archer's bows (v1.23.0). Oiled Edge +1 a shot, Wolf Tooth heals 1 on a 6+ shot.
   // Base damage added to every shot of a bow (tools/dice-sim.js tunes it).
-  D.BOW_PLUS = { short: -2, longbow: 0, cross: -1, acid: -1 };   // v1.132.0 short -2 (ruling it_337dc434); acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
+  D.BOW_PLUS = { short: -2, longbow: -1, cross: -1, acid: -1 };   // it_e5eda82b longbow 0 -> -1 (full L3 91 -> 86.5, 200 codes)   // v1.132.0 short -2 (ruling it_337dc434); acid -1: an odd die deals half, round down   // v1.25.0: Short Bow back to 0 (v1.23.1 had +1)
   // v1.24.0 Long Bow: what each die after the first adds to the shot [Long Bow, Long Bow+].
   D.LB_MORE = [1, 2];
   // v1.56.0: what each more die adds to a Long Bow shot, in words ('1', 'half of it', 'half of it +1').
@@ -4981,7 +4981,7 @@
         if (past === 0 && bl > 0) full++;   // a hit blocked in full: Cold Spite
         // v1.28.0 Thorns: each hit that reaches you (blocked or not) costs the foe your Thorns. A kill stops the move.
         // v1.32.0 Sting Back (Spiked Shield tree): the 1st hit of the move meets more Thorns.
-        if (f.thorns > 0) { var th = Math.min(f.hp, (f.thorns + (i === 0 ? W(s, 'thornsX') : 0)) * (1 + P(s, 'thornsX'))); f.hp -= th; thorn += th; if (f.hp <= 0) break; }
+        if (f.thorns > 0) { var th = Math.min(f.hp, (f.thorns + (i === 0 ? W(s, 'thornsX') : 0)) * (1 + P(s, 'thornsX'))); f.hp -= th; thorn += th; if (s.weapon === 'spiked') f.thorns = Math.max(0, f.thorns - D.GTUNE.spikedUse); if (f.hp <= 0) break; }   // it_e5eda82b: a Spiked Shield run's Thorns are used up D.GTUNE.spikedUse a foe hit (Armsmaster: weapon 'arms', untouched; full L3 100 -> 88.5, 200 codes)
       }
       if (mv.chill) f.chill--;   // Chill: 1 used on this attack
       if (mv.chill && W(s, 'frost') && f.hp > 0) { var fb = Math.min(f.hp, W(s, 'frost')); f.hp -= fb; ev.push({ k: 'zap', n: fb, name: 'Rime Bite' }); }   // v1.56.0 Rime Bite

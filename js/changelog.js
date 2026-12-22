@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.161.1', date: '2026-12-22', items: [
+      'Pip Climb balance: the Long Bow\u2019s first die deals 1 less, so a shot of 6, 1, 1 deals 7.',
+      'Pip Climb: Crossbow tree. Second Bolt\u2019s 2nd bolt deals 10 less (was 8). Pinning Bolt leaves the foe Dazed 1 on the 1st bolt each turn, not on every bolt.',
+      'Pip Climb: Spiked Shield. Each foe hit your Thorns meet uses up 4 of them, so Thorns hit back once or twice a move, not on every hit.'
+    ] },
     { version: 'v1.161.0', date: '2026-12-22', items: [
       'Pip Climb balance: weak cards are worth a pick now. Bomb 15, Net 4-6, Buckler +1 block, Whetstone adds 2, Shake Off heals 2, Coal Spill deals 2, and more.',
       'Pip Climb: artifacts. Rabbit Foot lifts your first die every turn, Lantern\'s Torch burns 1 more, Gold Tooth gives 40% more gold, Mana Pearl keeps 7 mana, Pocket Acorn keeps 6 pips.',
@@ -60,12 +65,6 @@
       'Pip Climb: the practice fight shows the 4 main icons, and its end screen is 3 short lines. A first loss says most first runs end at the first boss.',
       'Pip Climb: a Pause by your dice, Resume at the bottom, a \'Floor cleared, saved\' note after each boss. The foe\'s move keeps its name; Dazed everywhere.',
       'Pip Climb fixes: no artifact twice in one pick, the re-roll chip counts all re-rolls, How to play tables fit, a tapped map room stays, focus stays, 44 px taps.'
-    ] },
-    { version: 'v1.152.0', date: '2026-12-21', items: [
-      'Bug Path: Pause now sits in the bottom bar with Start, on every phone. The speed button goes 1x, 2x, 3x.',
-      'Bug Path: on short phones, a card on the board shows what is new before a wave. A lost stage now says which bug bit most and which towers stop it.',
-      'Bug Path: Fill gaps on the tower pick swaps in a tower for a threat nothing answers. Restart stage pays crumbs like leaving does, and ban hints fit their tower.',
-      'Bug Path: easier to read and play: unlit stars are outlines, Oiled and Wet look different, small text is bigger, and screen readers hear the square and lives lost.'
     ] }
 
   ];

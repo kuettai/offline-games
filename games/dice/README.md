@@ -1307,3 +1307,19 @@ small cut. Old codes play the new numbers (the pinned bot runs moved).
   up to 9; the card said 7), the Fire Sword's and the Wyvern's burn, and the Rune Well's Chill. The caps always added
   up; only the text was wrong. Strong Acid II and Hot Scales say what they reach with the ++ path.
 
+
+## Weapon band fix (v1.161.1)
+
+Item it_e5eda82b, `offline-apps-design/pip-weapons-band/PR.md`. Full-tree level 3 bot win %, before -> after (500
+codes; a "before" threats number is 200 codes); the threats row is full level 3 with every threat at its top rank.
+
+- Long Bow: `D.BOW_PLUS.longbow` -1: the first die of a shot deals itself -1 (6, 1, 1 -> 5 +1 +1 = 7). Full L3 90 -> 85.8,
+  threats 2.5 -> 1.4. The Armsmaster's Bow form keeps its own numbers (`D.ARMS_KEEP`).
+- Crossbow tree: Second Bolt's 2nd bolt deals 10 less (was 8); Pinning Bolt leaves the foe Dazed 1 on the 1st bolt
+  each turn only (`{ pin: 1, pinAt: 1 }`, was every bolt). Full L3 90.6 -> 87.8, threats 2 -> 2.2.
+- Spiked Shield: each foe hit your Thorns meet uses up 4 of them (`D.GTUNE.spikedUse`; a Spiked Shield run only, the
+  Armsmaster and Tower Shield keep theirs). Full L3 100 (200 codes) -> 84, threats 26.5 -> 2.8. Guardian mean on the threats row
+  5.55 (Tower 1.6, Spiked 2.8, Mace 14.8, Shove 3): over the 5 floor. Thorn Oath, Long Spikes and Iron Briar unchanged.
+- Acid Bow: not changed (96.5). Its threats row carries the Archer mean (24.2 of 7.25); every lever simmed
+  (shot -2, Twin Vials 5 less, no Corrode on turn 1, and the v1.137.0 list) cut the threats row two times or more
+  as hard as level 3.

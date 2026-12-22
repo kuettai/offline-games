@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.152.0', date: '2026-12-21', items: [
+      'Bug Path: Pause now sits in the bottom bar with Start, on every phone. The speed button goes 1x, 2x, 3x.',
+      'Bug Path: on short phones, a card on the board shows what is new before a wave. A lost stage now says which bug bit most and which towers stop it.',
+      'Bug Path: Fill gaps on the tower pick swaps in a tower for a threat nothing answers. Restart stage pays crumbs like leaving does, and ban hints fit their tower.',
+      'Bug Path: easier to read and play: unlit stars are outlines, Oiled and Wet look different, small text is bigger, and screen readers hear the square and lives lost.'
+    ] },
     { version: 'v1.151.0', date: '2026-12-21', items: [
       'Bug Path: How to play is short now: the goal, building, upgrades, waves, lives and stars. A button opens the Library for every tower, bug and place.',
       'Bug Path: a new icon key says what each icon means, like the fist for damage and the clock for time between shots. It is in How to play and in a new Icons tab in the Library.',
