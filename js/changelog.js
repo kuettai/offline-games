@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.158.0', date: '2026-12-22', items: [
+      'Bug Path: Switchback, the first stage, is gentler: 12 waves (was 20), fewer kinds of bug, no Shades, and one boss at the end. Its Challenge keeps its 20 waves.',
+      'Bug Path: call a wave early. Once the last bug of a wave is out, Start shows the next wave and +gold. The held wave pays at once, plus 1 gold a second you skip (up to 10).',
+      'Bug Path: the first 4 Common tree rows give much more: +80 start gold, +3 lives, 8 more gold a wave, 40 off the first Pin, 2 lives a boss, +10% kill gold, 30 off the first upgrade.',
+      'Bug Path: each new best Swarm mark level on a stage pays 5 crumbs (times the world) once. Your best marks so far pay once too. The win panel shows it.',
+      'Bug Path: bug health changed on many stages from the Garden on, so a full tree stays a fair fight. Challenges keep their health.'
+    ] },
     { version: 'v1.157.0', date: '2026-12-22', items: [
       'Bug Path: Challenges now come to the Garden and the Kitchen: one on each of their 10 stages, each with its own 6 towers and tower limit.',
       'Bug Path: each new challenge has a plan that wins with all 20 lives, and hints that show it step by step. Get 3 stars on the stage first.',
@@ -57,10 +64,6 @@
       'Bug Path: new trouble bugs hit your towers. Stink Bugs cut range, Click Beetles jam a tower, Termites gnaw a level off, Bombardiers spray when they die.',
       'Bug Path: from its world on, 2 of each trouble bug walk with every boss. At most a third of your towers stop at once, and a freed tower is safe for 2 s.',
       'Bug Path: the tower card says what a bug does to it. New kit chips and the Library show what beats each one.'
-    ] },
-    { version: 'v1.148.1', date: '2026-12-21', items: [
-      'Bug Path Challenges: from a set wave on, bugs and waves pay less gold (for example from wave 12, 20%). The winning plans now end with under 300 gold to spare, not up to 1,900.',
-      'Bug Path Challenges: the challenge card shows when the gold drops, and the game tells you when that wave starts.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

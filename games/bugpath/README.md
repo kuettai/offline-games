@@ -2,6 +2,16 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Review balance part 2: gentler Switchback, Common rows, call early, mark bonus (v1.158.0)
+
+Review fixes #10, #11, #12, #6 (`offline-apps-design/reviews/bug-path/README.md`); sims, shots and notes `offline-apps-design/bug-path-2/review-balance/` (PR.md, `sims/`).
+- **Switchback (#10):** `W1S`, 12 waves, 7 bug kinds (Ant, Mite, Beetle, Roach, Moth, Grub, the Queen Ant), one boss on wave 12, no Shades (they start on Spiral). `W1` (20 waves) stays for Staple Run (`W5`) and the Switchback Challenge: `MAPS[1].chWaves`. `wavesOf(s)` is a run's list (a Challenge on a stage with `chWaves` uses it); `bossOf` / `newKinds` take a stage id or a run. `readSave` clamps an old best wave (an old 20-wave win stays a win). Health x2.76 (1.88594) keeps the empty band.
+- **Challenges keep their health:** `chHp` on every stage retuned here (its v1.157.0 health); `queueOf` uses it in a Challenge, so every proven plan holds (all 15 win at gold, `chPlay`).
+- **Common rows 1-4 (#11):** +80 start gold (was 10), +3 lives (1), 8 more a wave (2), first Pin 40 off (25), 2 lives a boss (1), +10% kill gold (5%), first upgrade 30 off (25). `costOf` and `upCost` never go below 0.
+- **Call early (#12):** `canCall(s)`: a wave is on, its last bug is out (`s.outAt`), not the last wave. `callEarly(s)` pays the held wave now (`wavePay`: wave gold, Saver, Honey Pots, Sugar Cube refill; the board clear then pays only the last wave) plus `EARLY_GOLD` 1 a second of the `EARLY_T` 10 s window left, at most `EARLY_MAX` 10 (`earlyGold`; Lean Purse and lean waves cut it), and starts the next wave. Start reads 'Wave 8 +7' (counts down); Restart wave still goes back to the last wave started from a break. Bot sims: `EARLY=1`.
+- **Mark bonus (#6):** each new best mark level on a stage pays `MARK_BEST_CR` 5 x the world once (`payMarks`, before `noteBest`; not in a Challenge). Old saves: `markBackPay` once (`save.mkBack`), with the star back pay toast. The win panel has a 'New best: 3 marks +N' line; the loadout's mark line says what a new best pays. All 150 levels pay 1,220 Crumbs, about half the Roof farm.
+- **Health retunes** (bands with bans on, Desk empty on first play): 1 x2.76, 2 x0.99; 9 x1.35; 13 x0.9, 14 x1.55, 15 x1.08; 16 x1.2, 17 x1.14, 18 x1.05, 19 x1.075, 20 x1.02; 21 x1.09, 22 x1.12, 23 x1.13, 24 x1.15, 25 x0.854; 26 x1.16, 27 x1.06, 28 x1.13, 29 x1.09, 30 x1.04.
+
 ## World challenges, part 1: the Garden and the Kitchen (v1.157.0)
 
 Design, kits, search and proofs: `offline-apps-design/bug-path-2/challenge/worlds/` (`PR.md`). Ten new challenges in `challenge.js` `CHALLENGES` (stages 6-15), same rules as the Desk ones: 6 set towers, tree off, 180 gold, 20 lives, a tower limit (`cap` 5-7), gold and silver flags, hints from the proven plan, open at 3 stars + owning the kit. Bans do not apply (`newChallenge` passes the kit; Hose Line bans the Slingshot, its challenge has one).

@@ -5,6 +5,7 @@
 // SWAP=stamp:glue (v1.139.0): the Stamp's kit slot and builds go to another tower (the no-Stamp and support-kit runs).
 // BAN=1 (v1.143.0): the stage's tower bans, each banned tower's slot and builds to its "Try" tower (SWAP a list: a:b+c:d).
 // HPX=m:x,m:x scales a stage's health (tuning).
+// EARLY=1 (review fix 12): the smart bot calls each wave early, as soon as its last bug is out (off by default: the bands).
 // Each bot follows a build list; tiles are picked from the 3 best by path cover (seeded random).
 // tests/logic-bugpath.test.js requires run() for its bot checks.
 const BP = require('../games/bugpath/bugpath.js');
@@ -76,6 +77,7 @@ const BAN_FILL = { 25: 'sniper' };   // (v1.146.0 Mole Hill's Glue ban has a Try
 const MIX_AUTO = { 1: 'ink', 2: 'water', 3: 'ink', 4: 'water', 5: 'oil', 6: 'water' };
 if (process.env.HPX) process.env.HPX.split(',').forEach((x) => { const [m, k] = x.split(':'); BP.MAPS[m].hp *= +k; });
 if (process.env.MKK) process.env.MKK.split(',').forEach((x) => { const [w, k] = x.split(':'); BP.MARK_K[w] = +k; });
+const EARLY = process.env.EARLY === '1';
 function act(s, plan, rnd) {
   for (let guard = 0; guard < 5 && plan.length; guard++) {
     const it = plan[0];
@@ -185,10 +187,13 @@ function run(bot, seed, map, tree) {
     if (s.keepSugar && !s.towers.some((t) => t.k === 'sugar') && s.gold >= BP.costOf(s, 'sugar') + 40) { const tl = bestTile(s, 'sugar', rnd); if (tl) BP.build(s, 'sugar', tl[1], tl[2]); }
     act(s, plan, rnd);
     if (!s.running) BP.startWave(s);
-    while (s.running && !s.over && s.time <= 5000) { BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd); }
+    while (s.running && !s.over && s.time <= 5000) {
+      BP.step(s, dt); if (++tick % 20 === 0) act(s, plan, rnd);
+      if (EARLY && BP.canCall(s)) { act(s, plan, rnd); BP.callEarly(s); }   // review fix 12, EARLY=1: call each wave as soon as its last bug is out
+    }
     if (s.time > 5000) break;
   }
-  return { won: s.won, wave: s.wave, lives: s.lives, time: s.time, towers: s.towers };
+  return { won: s.won, wave: s.wave, lives: s.lives, time: s.time, towers: s.towers, early: s.early || 0 };
 }
 
 module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_SIDES2, BOT_FORKS, KITS };

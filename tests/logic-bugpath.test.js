@@ -38,10 +38,11 @@ function stepN(s, n) { for (let i = 0; i < n; i++) BP.step(s, 0.05); }
 test('bugpath: maps 1-3 (World 1 stages 1-3), 20 waves each, a boss every 5, paths inside the board', () => {
   assert.deepEqual(BP.MAP_IDS, Array.from({ length: 30 }, (_, i) => i + 1));
   for (const m of [1, 2, 3]) {
-    const M = BP.MAPS[m], s = BP.newGame(m);
-    assert.equal(M.waves.length, 20, m + ': 20 waves');
-    for (let w = 1; w <= 20; w++) assert.equal(!!BP.bossOf(m, w), w % 5 === 0, `map ${m} wave ${w}: boss only every 5`);
-    assert.deepEqual([5, 10, 15, 20].map((w) => BP.bossOf(m, w)), ['queen', 'stag', 'mother', 'hive']);
+    const M = BP.MAPS[m], s = BP.newGame(m), W = m === 1 ? M.chWaves : M.waves;   // review fix 10: Switchback 12 waves (its Challenge keeps the 20)
+    assert.equal(W.length, 20, m + ': 20 waves');
+    const bossW = (w) => (W[w - 1].filter((g) => BP.BUGS[g[0]].boss)[0] || [null])[0];
+    for (let w = 1; w <= 20; w++) assert.equal(!!bossW(w), w % 5 === 0, `map ${m} wave ${w}: boss only every 5`);
+    assert.deepEqual([5, 10, 15, 20].map(bossW), ['queen', 'stag', 'mother', 'hive']);
     for (const g of M.waves.flat()) assert.ok(BP.BUGS[g[0]] && g[1] > 0 && g[2] > 0, m + ': known bug, count, gap');
     for (const k in s.pathTiles) { const [c, r] = k.split(',').map(Number); assert.ok(c >= 0 && c < 7 && r >= 0 && r < 11); }
     assert.ok(Object.keys(s.pathTiles).length > 15, m + ': a long path');
@@ -171,7 +172,7 @@ test('bugpath: save and load (between waves), readSave mends, maps open in order
   for (const bad of [null, '', '{', '[]', 5, { best: 3, run: { map: 9 } }]) assert.deepEqual(BP.readSave(bad), BP.blankSave());
   const mended = BP.readSave({ best: { 1: { won: true, wave: 20, lives: 12 }, 2: { won: true, wave: 7, lives: 20 } },
     run: { map: 2, wave: 3, lives: 20, gold: 50, towers: [['pin', 2, 2, 1, 95, 0], ['nope', 1, 1, 0], ['ink', 2, 1, 0], ['pin', 99, 1, 0]] } });
-  assert.deepEqual(mended.best[1], { won: true, wave: 20, lives: 12 });
+  assert.deepEqual(mended.best[1], { won: true, wave: 12, lives: 12 });   // review fix 10: Switchback has 12 waves
   assert.equal(mended.best[2].won, false, 'a "won" map with 7 waves is not won');
   assert.equal(mended.run.towers.length, 1, 'bad towers dropped (kind, path, off the board)');
   assert.equal(BP.readSave({ best: {}, run: { map: 2, wave: 3, lives: 20, gold: 50, towers: [] } }).run, null, 'a run on a locked map is dropped');
@@ -260,7 +261,7 @@ test('bugpath v1.97.0: save v2 and the v1 migration (best and run kept, crumbs 0
     run: { map: 2, wave: 3, lives: 18, gold: 120, leaked: 2, kills: 40, towers: [['pin', 2, 2, 1, 95, 0], ['ink', 0, 0, 0, 90, 1]] } };
   const m = BP.readSave(JSON.stringify(v1));
   assert.equal(m.v, 2); assert.equal(m.crumbs, 0); assert.deepEqual(m.tree, {});
-  assert.deepEqual(m.best[1], { won: true, wave: 20, lives: 14 });
+  assert.deepEqual(m.best[1], { won: true, wave: 12, lives: 14 });   // (review fix 10: 12 waves)
   assert.deepEqual(m.best[2], { won: false, wave: 9, lives: 0 });
   assert.equal(m.run.map, 2); assert.equal(m.run.wave, 3); assert.equal(m.run.towers.length, 2);
   assert.equal(BP.starsOf(m.best[1]), 2);
@@ -271,9 +272,9 @@ test('bugpath v1.97.0: save v2 and the v1 migration (best and run kept, crumbs 0
   assert.deepEqual(BP.readSave(JSON.stringify(BP.readSave(JSON.stringify(v2)))), v2, 'round trip');
   // a run keeps the tree it began with
   const s = BP.newGame(1, { tree: { 'common:0': 'a' } });
-  assert.equal(s.gold, 190, '+10 start gold');
+  assert.equal(s.gold, 260, '+80 start gold (review fix 11; was +10)');
   const r = BP.restore(JSON.parse(JSON.stringify(BP.snap(s))));
-  assert.deepEqual(r.tree, { 'common:0': 'a' }); assert.equal(r.mods.startGold, 10);
+  assert.deepEqual(r.tree, { 'common:0': 'a' }); assert.equal(r.mods.startGold, 80);
 });
 
 test('bugpath v1.97.0: Crumbs: 1 a wave held + 10 a win, World 1 x1, paid once, also after a lost run', () => {
@@ -307,8 +308,8 @@ test('bugpath v1.97.0: tree: rows open in order, buy, swap free, respec 70%, box
   assert.equal(BP.stats(i).range, BP.TOWERS.ink.range);
   // Cheap Pin, First Pin, First upgrade
   const c = BP.newGame(1, { tree: { 'pin:0': 'b', 'common:0': 'a', 'common:1': 'a', 'common:2': 'a', 'common:3': 'b' } });
-  assert.equal(BP.costOf(c, 'pin'), 50 - 5 - 25); BP.build(c, 'pin', 2, 2); assert.equal(BP.costOf(c, 'pin'), 45, 'the first Pin only');
-  const t = c.towers[0]; assert.equal(BP.upCost(t, c), 45 - 25); assert.ok(BP.upgrade(c, t)); assert.equal(c.upFree, 0);
+  assert.equal(BP.costOf(c, 'pin'), 50 - 5 - 40); BP.build(c, 'pin', 2, 2); assert.equal(BP.costOf(c, 'pin'), 45, 'the first Pin only');   // review fix 11: 40 off (was 25)
+  const t = c.towers[0]; assert.equal(BP.upCost(t, c), 45 - 30);   // review fix 11: 30 off (was 25) assert.ok(BP.upgrade(c, t)); assert.equal(c.upFree, 0);
   // the empty tree is the old game
   assert.deepEqual(BP.treeMods({}), {});
   assert.equal(BP.newGame(1).gold, 180); assert.equal(BP.newGame(1).lives, 20);
@@ -727,8 +728,8 @@ test('bugpath v1.102.3: old saves: a Bright Arc Lamp (side b, or no side) is a W
   assert.equal(BP.treeMods(sv.tree).pinShell, undefined);
 });
 test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags): Desk 1.00051 / 1.33 / 0.735 / 0.907847 / 0.84318', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].hp), [0.683312, 1.09540421, 0.83227496, 0.532541, 0.801423]);   // v1.155.0 (anti-air) 1 x0.83, 4 x0.725, 5 x0.96   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
-  const near = (m, v) => Math.abs(BP.MAPS[m].hp - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
+  assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].chHp || BP.MAPS[m].hp), [0.683312,   /* review-balance: a retuned stage keeps its old health as chHp (tests/logic-bugpath-balance2.test.js checks the new) */ 1.09540421, 0.83227496, 0.532541, 0.801423]);   // v1.155.0 (anti-air) 1 x0.83, 4 x0.725, 5 x0.96   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
+  const near = (m, v) => Math.abs((BP.MAPS[m].chHp || BP.MAPS[m].hp) - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
   assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865 * 0.85) && near(8, 1.25 * 0.995066 * 0.97 * 0.9312 * 0.88) && near(9, 1.25 * 0.778619 * 1.1 * 0.93 * 0.97 * 1.015464) && near(10, 1.25 * 1.179675 * 0.9 * 0.85), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
   assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 1.75 * 0.620095 * 1.03 * 0.94) && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98 * 0.92) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1 * 0.985 * 0.85 * 1.058824) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
@@ -1062,19 +1063,19 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
   assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '')), ['snail5', 'crane3fh', 'crane5f', 'wasp8f', 'bomb1h', 'bomb4', 'wasp3fh'], 'v1.139.0 a pack (Snails + Crane Flies) sits together; v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
 });
 test('bugpath v1.116.0: during a wave the list counts what is still to come, and drops a kind once all have come', () => {
-  const s = BP.newGame(1); s.wave = 4; s.lives = 999;
+  const s = BP.newGame(1); s.wave = 11;   // (review fix 10: Switchback's Queen Ant is wave 12) s.lives = 999;
   const before = BP.waveList(s);
-  assert.deepEqual(before.rows.map((r) => r.k + r.n), ['ant8', 'queen1'], 'wave 5: 8 Ants, the Queen Ant last');
+  assert.deepEqual(before.rows.map((r) => r.k + r.n), ['ant10', 'queen1'], 'wave 12: 10 Ants, the Queen Ant last');
   BP.startWave(s);
-  let L = BP.waveList(s); assert.equal(L.live, true); assert.equal(L.w, 5); assert.equal(L.n, 9);
+  let L = BP.waveList(s); assert.equal(L.live, true); assert.equal(L.w, 12); assert.equal(L.n, 11);
   let seen = [L.n], guard = 0;
   while (s.queue.length && guard++ < 20000) { BP.step(s, 0.05); const n = BP.waveList(s).n; if (n !== seen[seen.length - 1]) seen.push(n); }
-  assert.deepEqual(seen, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'one at a time');
+  assert.deepEqual(seen, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], 'one at a time');
   L = BP.waveList(s); assert.deepEqual(L.rows, []);
-  const t = BP.newGame(1); t.wave = 4; BP.startWave(t);
+  const t = BP.newGame(1); t.wave = 11; BP.startWave(t);
   BP.step(t, 0.05);   // v1.130.0: the Queen Ant goes out first, her Ants behind
   assert.deepEqual(BP.waveList(t).rows.map((r) => r.k), ['ant'], 'the Queen row drops off');
-  const z = BP.newGame(1); z.wave = 20; assert.deepEqual(BP.waveList(z).rows, [], 'no next wave after the last');
+  const z = BP.newGame(1); z.wave = 12; assert.deepEqual(BP.waveList(z).rows, [], 'no next wave after the last');
 });
 
 // v1.120.0 the tower menus (design bug-path-2/tower-menu): ui/place.js. On every square of every stage, at the
@@ -1573,9 +1574,9 @@ test('bugpath v1.129.0: save: best marks on a win only, last marks a world, a ru
 // ---- v1.130.0 (design bug-path-2/boss-combos + ANSWERS): boss escorts, 9 auras, Elders, 7 new combos ----
 const mkB = (s, t, d, o) => { const b = BP.addBug(s, t, d, 1, 0); Object.assign(b, o || {}); return b; };
 test('bugpath v1.130.0: queue: a boss goes out first, its escort (the group before it) 1 s behind on its road; a 2nd boss in the middle', () => {
-  const s = BP.newGame(1); const Q = BP.queueOf(s, 5);
+  const s = BP.newGame(1); const Q = BP.queueOf(s, 12);   // (review fix 10: Switchback's Queen Ant is wave 12, 10 Ants)
   assert.equal(Q[0].t, 'queen'); assert.equal(Q[0].at, 0);
-  assert.equal(Q.length, 9); assert.equal(Q[1].t, 'ant'); assert.equal(Q[1].at, 1, 'the escort 1 s behind'); for (let i = 2; i < 9; i++) assert.ok(Math.abs(Q[i].at - Q[i - 1].at - BP.MAPS[1].waves[4][0][2]) < 1e-9, 'same gaps');
+  assert.equal(Q.length, 11); assert.equal(Q[1].t, 'ant'); assert.equal(Q[1].at, 1, 'the escort 1 s behind'); for (let i = 2; i < 11; i++) assert.ok(Math.abs(Q[i].at - Q[i - 1].at - BP.MAPS[1].waves[11][0][2]) < 1e-9, 'same gaps');
   const r = BP.newGame(22), QR = BP.queueOf(r, 5);   // a 2-gate route map: all on the boss's road
   assert.equal(new Set(QR.map((q) => r.routes[q.path].gate)).size, 1, 'escort on the boss road');
   const bg = BP.newGame(25), QB = BP.queueOf(bg, 12);   // v1.131.1 Big Garage (escortAny): the escort keeps its own gate turns
@@ -1802,7 +1803,7 @@ test('bugpath v1.136.0: kit aid chips (Hidden = a Lamp or the Magnifier only; co
   // Quick Feet (mark 8) makes more bugs Fast; no picks: every chip red (every stage today has all 6 threats, so none is grey)
   { const MK = globalThis.BugPathData.MARK_K, k1 = MK[1]; MK[1] = 3.2; try { assert.ok(by(BP.kitAid(null, 1, [], 8)).fast.n > by(BP.kitAid(null, 1, [], 0)).fast.n, 'Quick Feet counts'); } finally { MK[1] = k1; } }   // (v1.144.0 the Desk's MARK_K is 1.47 now: +7%, no bug crosses 1.5; checked at the old 3.2)
   const off = BP.kitAid(null, ST, [], 0).filter((r) => r.n).map((r) => r.st); assert.ok(off.every((x) => x === 'no'), 'no picks: every threat red');
-  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).slice(0, 7).every((r) => r.n > 0 || (r.k === 'fboss' && [9, 14, 24].includes(m)))), 'every stage has all 7 threats (no flyer boss on 9, 14, 24)');
+  assert.ok(BP.MAP_IDS.every((m) => BP.kitAid(null, m, [], 0).slice(0, 7).every((r) => r.n > 0 || (r.k === 'fboss' && [9, 14, 24].includes(m)) || (m === 1 && ['hide', 'heal', 'fboss'].includes(r.k)))), 'every stage has all 7 threats (no flyer boss on 9, 14, 24; review fix 10: Switchback has no Shades, Nurses or flying boss)');
 });
 
 // ---- v1.139.0 support cost cuts, packs, Glue Mark, the slow Stamp (design bug-path-2/support-clusters, boss-answers)
@@ -1863,7 +1864,7 @@ test('bugpath v1.139.0: packs: from 40% of a stage, not on the Desk, 2 groups st
 });
 test('bugpath v1.139.0: Garden health x1.05 (then the retune: Pond Edge, Hose Line x0.95, Mole Hill x1.05)', () => {
   const was = [0.9595, 1.713, 0.99756, 0.78057, 1.07], re = [1, 0.85, 0.95 * 0.97 * 0.9312 * 0.88, 0.95 * 1.1 * 0.93 * 0.97 * 1.015464, 1.05 * 0.9 * 0.85];   // v1.155.0 anti-air: 7 x0.85, 8 x0.88, 9 x0.985, 10 x0.85   // v1.149.0 trouble bugs: 8 x0.9312, 9 x0.93   // v1.143.0 bans retune: 8 x0.97, 9 x1.1, 10 x0.9
-  [6, 7, 8, 9, 10].forEach((m, i) => assert.ok(Math.abs(BP.MAPS[m].hp / (1.25 * was[i] * re[i]) - 1.05) < 1e-5, BP.MAPS[m].name));
+  [6, 7, 8, 9, 10].forEach((m, i) => assert.ok(Math.abs((BP.MAPS[m].chHp || BP.MAPS[m].hp) / (1.25 * was[i] * re[i]) - 1.05) < 1e-5, BP.MAPS[m].name));
 });
 
 // v1.140.0 Challenge mode (challenge.js; design offline-apps-design/bug-path-2/challenge, proofs/): each Desk stage's
@@ -1882,7 +1883,7 @@ test('bugpath v1.140.0: challenge kits: 6 towers, no Pin, Stamp or Lamp, a Magni
     const C = BP.CHALLENGES[m];
     assert.equal(new Set(C.kit).size, 6); assert.ok(C.kit.every((k) => BP.TOWERS[k] && !['pin', 'stamp', 'lamp'].includes(k)), m + ' kit');
     assert.deepEqual(C.bases, ['mag']); assert.ok(C.kit.every((k) => C.job[k]), m + ' a job a tower');
-    assert.ok(C.plan.every((p) => p[0] >= 1 && p[0] <= BP.MAPS[m].waves.length && 'bums'.includes(p[1])), m + ' plan steps');
+    assert.ok(C.plan.every((p) => p[0] >= 1 && p[0] <= (BP.MAPS[m].chWaves || BP.MAPS[m].waves).length && 'bums'.includes(p[1])), m + ' plan steps');
     const s = BP.newChallenge(m);
     assert.equal(s.gold, 180); assert.equal(s.lives, 20); assert.deepEqual(s.kit, C.kit); assert.deepEqual(s.tree, {}); assert.equal(s.mk, 0); assert.deepEqual(s.chBases, ['mag']);
   }
@@ -2151,7 +2152,7 @@ test('bugpath v1.147.1: kit aid chips: Flyers need a hit, Hidden + Pin and Roof 
   for (let i = 0; i <= ri; i++) sv.tree[BP.treeKey('honey', i)] = i === ri ? side : 'a';
   assert.deepEqual(by(BP.kitAid(sv, 26, ['honey', 'pin'], 0)).fast.who, ['honey'], 'with Sweet Smell it does');
   assert.deepEqual(by(BP.kitAid(null, 6, ['flytrap'], 0)).heal.who, ['flytrap']);
-  const d = by(BP.kitAid(null, 1, ['stamp', 'glue', 'trap'], 0)); assert.deepEqual([d.boss.st, d.fboss.st], ['ok', 'no'], 'the Desk: Stamp and Glue answer the Queen, not the Moth Mother');
+  const d = by(BP.kitAid(null, 2, ['stamp', 'glue', 'trap'], 0));   // (Spiral: Switchback has no Moth Mother since review fix 10) assert.deepEqual([d.boss.st, d.fboss.st], ['ok', 'no'], 'the Desk: Stamp and Glue answer the Queen, not the Moth Mother');
   assert.deepEqual(by(BP.kitAid(null, 1, ['lamp'], 0)).fboss.who, ['lamp'], 'the Lamp answers the Moth Mother');
 });
 

@@ -109,6 +109,19 @@
   var STAR_CR = 5;
   function starCr(m, n) { return Math.round(STAR_CR * n * worldOf(m).mult); }
   function newStars(save, s) { return s.won ? Math.max(0, starsOf({ won: true, lives: s.lives }) - starsOf(save.best[s.map])) : 0; }
+  // Bug Path review fix 6: each NEW best mark level on a stage (marks on in a win, over save.mk) pays MARK_BEST_CR x the
+  // world, once ever, outside crumbsOf like the star Crumbs. markBest(m, n): n new levels on stage m.
+  var MARK_BEST_CR = 5;
+  function markBest(m, n) { return Math.round(MARK_BEST_CR * n * worldOf(m).mult); }
+  function newMarks(save, s) { return s.won && !s.ch ? Math.max(0, markCount(s.mk) - ((save.mk && save.mk[s.map]) || 0)) : 0; }
+  // Old saves (no save.mkBack): the best marks they already have pay once (a stage each, rounded once a stage).
+  function markBackPay(save) {
+    if (save.mkBack) return null;
+    var cr = 0, n = 0;
+    Object.keys(save.mk || {}).forEach(function (m) { var k = save.mk[m] | 0; if (MAPS[m] && k > 0) { n += k; cr += markBest(+m, k); } });
+    save.crumbs += cr; save.mkBack = 1;
+    return { crumbs: cr, marks: n };
+  }
   // The Crumbs a world's stars still have to give (3 a stage, minus the stars it has).
   function worldStarCrLeft(save, w) { var n = 0; w.stages.forEach(function (m) { n += 3 - starsOf(save.best[m]); }); return Math.round(STAR_CR * n * w.mult); }
   // Old saves (no save.starBack): every star already earned pays once, per world (rounded once a world).
@@ -345,7 +358,7 @@
     if (k === 'pin' && s.pinFree) c -= m.freePin;
     c -= (k === 'pin' && m.pinCost) || (k === 'ink' && m.inkCost) || (k === 'stamp' && m.stampCost) || (k === 'sprinkler' && m.sprCost) || (k === 'tack' && m.tackCost) || (k === 'pepper' && m.pepCost) || (k === 'mirror' && m.mirCost) || (k === 'trap' && m.trapCost) || (k === 'torch' && m.torCost) || (k === 'fan' && m.fanCost) || (k === 'rod' && m.rodCost) || (k === 'barrel' && m.barCost) || (k === 'sling' && m.slCost) || (k === 'sniper' && m.snCost) || (k === 'sugar' && m.sugCost) || (k === 'candle' && m.canCost) || (k === 'honey' && m.honCost) || (k === 'flytrap' && m.ftCost) || (k === 'factory' && m.facCost) || 0;
     if (m.cBuild) c = Math.round(c * (1 - m.cBuild));   // v1.144.0 Builder
-    return c;
+    return Math.max(0, c);   // (review fix 11: First Pin 40 off and Cheap Pin)
   }
   // The tower on a square (any quarter of it when q is left out), or on one quarter.
   function towerAt(s, c, r, q) {
@@ -515,7 +528,7 @@
     if (t.mini) return null;   // v1.146.0 a Candy Press mini cube: no upgrade
     var u = upAt(t, t.lvl, side); if (!u) return null;
     var sd = side || t.fork || FORK_TODAY[t.k];
-    return Math.round(u.cost * (1 - keeperAt(s, t)) * (1 - ((s && s.mods && s.mods.cUp) || 0))) - (s && s.upFree ? s.mods.freeUp : 0);   // v1.144.0 Upgrader
+    return Math.max(0, Math.round(u.cost * (1 - keeperAt(s, t)) * (1 - ((s && s.mods && s.mods.cUp) || 0))) - (s && s.upFree ? s.mods.freeUp : 0));   // v1.144.0 Upgrader   // (never below 0)
   }
   // v1.133.0 support forks (side b): a Bee Keeper Honey Pot: towers within keeperR pay `keeper` less for upgrades; a Lens
   // Mirror: towers within lensR (not Mirrors, not itself) get +lens range. The best one counts, never added up; webbed: none.
@@ -576,7 +589,7 @@
   }
   function startWave(s) {
     if (s.running || s.over || s.wave >= s.waves) return false;
-    s.wave++; s.running = true; s.waveTime = 0;
+    s.wave++; s.running = true; s.waveTime = 0; s.outAt = null;
     if (s.lean && s.wave >= s.lean[0] && !s.mkGold) { s.mkGold = 1 - s.lean[1]; s.gAcc = s.gAcc || 0; }   // v1.148.1 a challenge's lean waves: bugs and waves pay lean[1] (earn())
     s.towers.forEach(function (t) { if (t.k === 'factory') facFill(s, t); });   // v1.146.0 every soldier back and healed
     s.towers.forEach(function (t) {
@@ -587,9 +600,31 @@
     if (s.mods && s.mods.torCan) oilCan(s);   // v1.144.0 Oil Can
     return true;
   }
+  // A held wave's pay: its wave gold, the Saver, Honey Pots, Sugar Cube refills. At the wave's end, or when the next
+  // wave is called early (review fix 12: then the board-clear pays only the last wave called).
+  function wavePay(s) {
+    earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
+    if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
+  }
+  // Bug Path review fix 12: call the next wave early. Once a wave's last bug is out (s.outAt), the next wave may start
+  // while bugs are still on the board: the held wave pays now, plus EARLY_GOLD a second of the EARLY_T s window left
+  // (at most EARLY_MAX; Lean Purse and lean waves cut it like other gold). Not on the last wave.
+  var EARLY_T = 10, EARLY_GOLD = 1, EARLY_MAX = 10;
+  function canCall(s) { return !!(s.running && !s.over && !s.queue.length && s.outAt != null && s.wave < s.waves); }
+  function earlyGold(s) { return canCall(s) ? Math.min(EARLY_MAX, Math.max(0, Math.ceil(EARLY_GOLD * (EARLY_T - (s.waveTime - s.outAt)) - 1e-6))) : 0; }
+  function callEarly(s) {
+    if (!canCall(s)) return false;
+    var g = earlyGold(s), t0 = s.waveTime, g0 = s.gold;
+    wavePay(s); if (g) earn(s, g);
+    s.early = (s.early || 0) + g;   // (sims: the early gold a run got)
+    s.earlyN = (s.earlyN || 0) + 1;
+    s.towers.forEach(function (t) { (t.drops || []).forEach(function (x) { if (x.end != null) x.end -= t0; }); });   // the clock starts again for the new wave
+    s.running = false; startWave(s);
+    return { gold: g, pay: s.gold - g0 };
+  }
   // The queue of wave w (kinds, times, roads, Elites and Leaders): startWave's, and the next-wave list's (v1.116.0).
   function queueOf(s, w) {
-    var m = MAPS[s.map], at = 0, groups = m.waves[w - 1] || [], scale = m.hp * (1 + HP_STEP * (w - 1)), np = s.roads || s.paths.length, n = 0, Q = [];
+    var m = MAPS[s.map], at = 0, groups = wavesOf(s)[w - 1] || [], scale = (s.ch && m.chHp || m.hp) * (1 + HP_STEP * (w - 1)), np = s.roads || s.paths.length, n = 0, Q = [];
     var MS = s.mk ? s.mkS : null, acc = 0, last = null;
     if (MS && (s.mk & 1)) scale = Math.round(scale * (1 + MS.hp) * 10000) / 10000;   // Thick Hide (bosses too)
     var pick = s.routes ? turns(s.routes, s.swap ? w - 1 : null) : null;
@@ -1208,6 +1243,7 @@
     }
     // spawn
     while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(), nb = addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); if (q.nog) nb.nog = 1; if (q.plain) nb.plain = 1; if (q.elder) nb.elder = 1; }
+    if (!s.queue.length && s.outAt == null) s.outAt = s.waveTime;   // review fix 12: the wave's last bug is out (call early from now)
     auras(s, dt);   // v1.130.0 boss auras: which bugs are in which ring this step
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
     var leads = s.bugs.filter(function (b) { return b.tier === 3 && b.hp > 0 && !gone(b) && !(s.mods && s.mods.barRinse && b.wetT > 0); });
@@ -1687,8 +1723,7 @@
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
-      s.running = false; s.shots = []; s.stinks = []; s.towers.forEach(function (t) { t.flying = 0; t.webT = 0; t.gnawT = 0; t.graceT = 0; delete t.stopK; delete t.stopBy; delete t.gnawK; });   /* v1.149.0 a wave end frees every tower */ earn(s, waveGold(s, s.wave)); if (s.mods && s.mods.cSave) earn(s, Math.min(SAVER_MAX, Math.floor(s.gold * s.mods.cSave))); s.gold += honeyPay(s); waveEnd2(s);   // v1.144.0 Saver   // (Lean Purse: not the Honey Pot)   // v1.128.0 + Honey Pot gold
-      if (s.mods && s.mods.sugRefill) s.towers.forEach(function (t) { if (t.k === 'sugar') { var mx = stats(t).hp; t.hp = Math.min(mx, t.hp + mx * s.mods.sugRefill); } });
+      s.running = false; s.shots = []; s.stinks = []; s.towers.forEach(function (t) { t.flying = 0; t.webT = 0; t.gnawT = 0; t.graceT = 0; delete t.stopK; delete t.stopBy; delete t.gnawK; });   /* v1.149.0 a wave end frees every tower */ wavePay(s); waveEnd2(s);
       if (s.wave >= s.waves) { s.over = true; s.won = true; }
     }
   }
@@ -1704,14 +1739,16 @@
   }
   function waveGold(s, w) { return waveBonus(w) + ((s.mods && s.mods.waveGold) || 0); }
   // The boss of a wave (1-based), or null.
-  function bossOf(mapId, w) {
-    var g = (MAPS[mapId].waves[w - 1] || []).filter(function (x) { return BUGS[x[0]].boss; })[0];
+  // Bug Path review fix 10: a run's wave list (a Challenge on a stage with chWaves keeps its own list and health).
+  function wavesOf(s) { var m = MAPS[s.map]; return (s.ch && m.chWaves) || m.waves; }
+  function bossOf(mapId, w) {   // mapId: a stage, or a run (its own list)
+    var g = ((typeof mapId === 'object' ? wavesOf(mapId) : MAPS[mapId].waves)[w - 1] || []).filter(function (x) { return BUGS[x[0]].boss; })[0];
     return g ? g[0] : null;
   }
   // Bug kinds that are new in wave w of a map (for the "New" note before a wave).
   function newKinds(mapId, w) {
-    var seenK = {}, ws = MAPS[mapId].waves;
-    for (var i = 0; i < w - 1; i++) ws[i].forEach(function (g) { seenK[g[0]] = 1; });
+    var seenK = {}, ws = typeof mapId === 'object' ? wavesOf(mapId) : MAPS[mapId].waves;
+    for (var i = 0; i < Math.min(w - 1, ws.length); i++) ws[i].forEach(function (g) { seenK[g[0]] = 1; });
     return (ws[w - 1] || []).map(function (g) { return g[0]; }).filter(function (k) { return !seenK[k]; });
   }
 
@@ -1720,8 +1757,8 @@
     SELL: SELL, HP_STEP: HP_STEP,
     WORLDS: WORLDS, TREE: TREE, BRANCHES: BRANCHES, ROW_COST: ROW_COST, ROW_COSTS: DATA.ROW_COSTS, rowCost: rowCost, treeSideOk: treeSideOk, RESPEC: RESPEC, STARS_TO_OPEN: STARS_TO_OPEN,
     TOWER_WORLD: TOWER_WORLD, KIT: KIT, REQUIRED: REQUIRED, required: required,
-    worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
-    STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay,
+    wavesOf: wavesOf, canCall: canCall, earlyGold: earlyGold, callEarly: callEarly, EARLY_T: EARLY_T, EARLY_MAX: EARLY_MAX, worldOf: worldOf, worldOpen: worldOpen, worldStars: worldStars, starsOf: starsOf, crumbsOf: crumbsOf, heldWaves: heldWaves,
+    STAR_CR: STAR_CR, starCr: starCr, newStars: newStars, worldStarCrLeft: worldStarCrLeft, starBackPay: starBackPay, MARK_BEST_CR: MARK_BEST_CR, markBest: markBest, newMarks: newMarks, markBackPay: markBackPay,
     treeMods: treeMods, treeSpent: treeSpent, treeKey: treeKey, canBuyRow: canBuyRow, buyRow: buyRow,
     flagSquares: flagSquares, canFlag: canFlag, moveFlag: moveFlag, setMix: setMix, MIXES: MIXES, FAC_BOSS: FAC_BOSS, FAC_REACH: FAC_REACH, FAC_GAP: FAC_GAP, FAC_MAX: FAC_MAX, RUSH_R: RUSH_R,
     pickSide: pickSide, aimOk: aimOk, canMove: canMove, moveTower: moveTower, lightR: lightR, baseCost: baseCost, placeX: placeX, respec: respec, respecBranch: respecBranch, branchSpent: branchSpent, owned: owned, kitOf: kitOf, bansOf: bansOf, keepBanned: keepBanned, BANS: DATA.BANS, costOf: costOf, inKit: inKit, waveGold: waveGold,
