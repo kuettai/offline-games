@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.151.0', date: '2026-12-21', items: [
+      'Bug Path: How to play is short now: the goal, building, upgrades, waves, lives and stars. A button opens the Library for every tower, bug and place.',
+      'Bug Path: a new icon key says what each icon means, like the fist for damage and the clock for time between shots. It is in How to play and in a new Icons tab in the Library.',
+      'Bug Path: each tower card in the Library has a What it does box.',
+      'Bug Path fixes: the Start button says Wave 6 of 20 while a wave is on. The Library says Ink Well adds +2, as the game does. The moth tip is right again.',
+      'Bug Path: two tree boxes got new names, Cheap Vine (Flytrap) and Last Drop (Honey Pot), so no two boxes share a name.'
+    ] },
     { version: 'v1.150.0', date: '2026-12-21', items: [
       'Bug Path: a few Elites now come before the Roof, on stages 3-5 of a world. The Kitchen has some from wave 8, the Attic more from wave 7.',
       'Bug Path: the Garage brings Elites and Leaders from wave 6 (Paint Shelf from wave 11). Stage lines, world tags, the next-wave tip and the Library say where.',
