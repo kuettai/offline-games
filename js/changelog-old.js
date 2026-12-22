@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.149.0', date: '2026-12-21', items: [
+      'Bug Path: new trouble bugs hit your towers. Stink Bugs cut range, Click Beetles jam a tower, Termites gnaw a level off, Bombardiers spray when they die.',
+      'Bug Path: from its world on, 2 of each trouble bug walk with every boss. At most a third of your towers stop at once, and a freed tower is safe for 2 s.',
+      'Bug Path: the tower card says what a bug does to it. New kit chips and the Library show what beats each one.'
+    ] },
     { version: 'v1.148.1', date: '2026-12-21', items: [
       'Bug Path Challenges: from a set wave on, bugs and waves pay less gold (for example from wave 12, 20%). The winning plans now end with under 300 gold to spare, not up to 1,900.',
       'Bug Path Challenges: the challenge card shows when the gold drops, and the game tells you when that wave starts.'

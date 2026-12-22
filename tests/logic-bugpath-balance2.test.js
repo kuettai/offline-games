@@ -115,7 +115,8 @@ test('review-balance health: the retuned stages, and each keeps its old health f
   for (const m of BP.MAP_IDS) {
     const M = BP.MAPS[m];
     if (!F[m]) { assert.equal(M.chHp, undefined, M.name + ': not retuned'); continue; }
-    assert.ok(Math.abs(M.hp / (M.chHp * F[m]) - 1) < 1e-4, M.name + ' x' + F[m]);
+    const SOFT = { 16: 0.788 / 1.050658, 27: 0.7384 / 0.92295 };   // v1.159.0 world challenges: Trunk Room and Skylight Challenges play softer (x0.75, x0.8)
+    assert.ok(Math.abs(M.hp / (M.chHp / (SOFT[m] || 1) * F[m]) - 1) < 1e-4, M.name + ' x' + F[m]);
     if (BP.CHALLENGES[m]) assert.equal(BP.queueOf(BP.newChallenge(m), 1)[0].scale > 0, true);
   }
   for (const m of Object.keys(BP.CHALLENGES).map(Number)) { const s = BP.chPlay(m); assert.ok(s.won && s.lives === 20, BP.MAPS[m].name + ' challenge at gold'); }

@@ -342,7 +342,7 @@
     // split squares. Routes v2 (design bug-path-2/routes-v2): `tunnels` [{ a, b, len, look }] (bugs walk len out of reach
     // between 2 path points; flyers fly straight), `bridges` [[c, r]] (the first pass is under, out of reach), `swap` (a
     // 2-gate route graph: each wave one gate, in turns) on stages 9, 12, 14, 17, 19.
-    16: graphMap({ name: 'Trunk Room', hp: 1.75 * AH[0], chHp: 1.75 * 0.600376, waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'In at the bottom; two ways up between the trunks. Lamps first.',
+    16: graphMap({ name: 'Trunk Room', hp: 1.75 * AH[0], chHp: 0.788 /* v1.159.0 world challenges: Trunk Room's Challenge at 0.75 of its old 1.050658 (no fair 6-tower kit held its wave-5 Queen Ant at gold) */, waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'In at the bottom; two ways up between the trunks. Lamps first.',
           roads: { nodes: { A: [4, 13], J: [4, 8], X: [3, -1], Y: [5, -1] }, edges: [['A', 'J'], ['J', 'X', [[1, 8], [1, 1], [3, 1]]], ['J', 'Y', [[7, 8], [7, 1], [5, 1]]]] } }),
     17: { name: 'Rafters', hp: 1.75 * AH[1], chHp: 1.75 * 0.772996, waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Under a beam, round, then back over it.',
           paths: [[[-1, 10], [6, 10], [6, 3], [2, 3], [2, 13]]], bridges: [[2, 10]],
@@ -380,7 +380,7 @@
     // from wave 11 (the conductor's pick A): from 6 its hidden Elites at waves 8-10 took the full tree to 0, and no health fixed it.
     26: { name: 'Gutter Run', hp: 2.25 * RH[0], chHp: 2.25 * 0.947179, waves: waves(R12, 1), cols: 9, rows: 13, gutter: 12, about: 'Rain on the slates: sparks hit wet bugs x2.',
           paths: [[[2, -1], [2, 3], [6, 3], [6, 7], [2, 7], [2, 10], [6, 10], [6, 13]]], rain: [[5, 2, 2, 3], [1, 8, 3, 2]] },
-    27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], chHp: 2.25 * 0.4102, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet: build in the middle.',
+    27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], chHp: 0.7384 /* v1.159.0 world challenges: Skylight's Challenge at 0.8 of its old 0.92295 (no fair kit held wave 11 at gold) */, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet: build in the middle.',
           roads: { nodes: { A: [1, -1], B: [7, -1], X: [1, 13], Y: [7, 13] }, edges: [['A', 'X', [[1, 4], [3, 4], [3, 8], [1, 8]]], ['B', 'Y', [[7, 3], [5, 3], [5, 9], [7, 9]]]] },
           rain: [[0, 9, 2, 2], [5, 5, 2, 2]] }),
     28: graphMap({ name: 'Slate Cross', hp: 2.25 * RH[2], chHp: 2.25 * 0.623591, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'A crossroads: every bug walks the middle road. Elites and Leaders.',

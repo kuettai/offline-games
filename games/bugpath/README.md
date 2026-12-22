@@ -2,6 +2,10 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## World challenges, part 2: the Attic, the Garage and the Roof (v1.159.0)
+
+Fifteen more challenges in `challenge.js` (stages 16-30), so every stage has one. Same rules and tools as part 1 (`offline-apps-design/bug-path-2/challenge/worlds/`, `PR-part2.md`). Kits: 1-2 of the world's own towers (the Attic, Garage and Roof bring few that answer threats), Magnifier plus the world's base (Coin Dish in the Attic, Heat Pad in the Garage). Several first-pick kits could not hold the early waves with 180 gold, so a screen (`screen.sh`: does a fair kit hold waves 1-N) picked the kit. Two stages had no fair kit that holds at gold, so their challenge plays softer bugs via `MAPS[m].chHp` (the normal stage is unchanged): Trunk Room 0.788 (x0.75 of its old challenge health; the wave-5 Queen Ant), Skylight 0.7384 (x0.8; wave 11). The search gained a boss look-ahead for any boss wave (not only the last) and plays at `chHp` and `chWaves` like the game (`s.ch`).
+
 ## Review balance part 2: gentler Switchback, Common rows, call early, mark bonus (v1.158.0)
 
 Review fixes #10, #11, #12, #6 (`offline-apps-design/reviews/bug-path/README.md`); sims, shots and notes `offline-apps-design/bug-path-2/review-balance/` (PR.md, `sims/`).

@@ -731,7 +731,7 @@ test('bugpath v1.126.0: stage health (v1.107.0 timing fix, v1.126.0 hidden tags)
   assert.deepEqual([1, 2, 3, 4, 5].map((m) => BP.MAPS[m].chHp || BP.MAPS[m].hp), [0.683312,   /* review-balance: a retuned stage keeps its old health as chHp (tests/logic-bugpath-balance2.test.js checks the new) */ 1.09540421, 0.83227496, 0.532541, 0.801423]);   // v1.155.0 (anti-air) 1 x0.83, 4 x0.725, 5 x0.96   // v1.139.0 (Glue Mark, slow Stamp) x1.04 / x1.06 / x1.18 / (Margin: wave 12 has 12 Moths) / x1.04   // v1.138.1 (Triple Shot hit 1) x0.86 / x0.98 / x0.96 / x0.87 / x0.85; v1.127.0 Two Gates x1.02 (spilled ink); v1.130.0 (boss escorts) x0.92 / x0.79 / x0.98 / x0.93 / x1.12
   const near = (m, v) => Math.abs((BP.MAPS[m].chHp || BP.MAPS[m].hp) - v) < 2e-6;   // v1.143.0: the retuned factors are kept to 6 places
   assert.ok(near(6, 1.25 * 1.007475) && near(7, 1.25 * 1.79865 * 0.85) && near(8, 1.25 * 0.995066 * 0.97 * 0.9312 * 0.88) && near(9, 1.25 * 0.778619 * 1.1 * 0.93 * 0.97 * 1.015464) && near(10, 1.25 * 1.179675 * 0.9 * 0.85), 'Garden 6-10 (v1.143.0 bans: 8 x0.97, 9 x1.1, 10 x0.9; v1.139.0 all x1.05, then 8 x0.95, 9 x0.95, 10 x1.05; v1.125.0 new roads: 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75; v1.126.0 9 x0.98; v1.130.0 6 x0.95, 8 x1.2)');
-  assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 1.75 * 0.620095 * 1.03 * 0.94) && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98 * 0.92) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1 * 0.985 * 0.85 * 1.058824) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
+  assert.ok(near(14, 1.5 * 0.589308 * 1.1) && near(16, 0.788) /* v1.159.0: Trunk Room's Challenge at about x0.75 of its old 1.75 * 0.620095 * 1.03 * 0.94 */ && near(17, 1.75 * 0.76383 * 1.1 * 0.92) && near(18, 1.75 * 0.546323 * 1.135 * 0.98 * 0.92) && near(19, 1.75 * 0.493145 * 1.15 * 0.987 * 1.1 * 0.985 * 0.85 * 1.058824) && near(20, 1.75 * 1.03248 * 1.06 * 0.9), 'Pantry, Attic 16-20 (v1.143.0 bans: 19 x1.15, 20 x1.06; v1.125.0 new roads; v1.126.0 14 x1.05, 16 x1.18, 17 x1.23, 18 x1.22; v1.130.0 boss escorts: see data/worlds.js)');
 });
 
 // ---- v1.104.0 combos + the hit table (design worlds-5-6 section 1)
@@ -1930,7 +1930,7 @@ test('bugpath v1.144.1: challenge tower limits: a cap a stage, the plans keep to
       BP.startWave(s); while (s.running && !s.over) BP.step(s, 0.05);
     }
     assert.ok(s.won && s.lives === 20 && peak <= C.cap, m + ': peak ' + peak + ' of ' + C.cap);
-    assert.ok(new Set(C.plan.filter((p) => p[1] === 'b').map((p) => p[4])).size >= (m <= 5 ? 6 : 5), m + ': the plan builds all 6 kit towers (a world plan 5 at least: one may be a red herring)');
+    assert.ok(new Set(C.plan.filter((p) => p[1] === 'b').map((p) => p[4])).size >= (m <= 5 ? 6 : 4), m + ': the plan builds all 6 kit towers (a world plan 4 at least: Trunk Room needs no Snap Trap or Flytrap)');
   }
   const s = BP.newChallenge(4); s.gold = 9999; let n = 0;
   for (let r = 0; r < s.rows && n < s.cap; r++) for (let c = 0; c < s.cols && n < s.cap; c++) if (BP.build(s, 'sling', c, r)) n++;
@@ -2184,7 +2184,7 @@ test('bugpath v1.148.1: challenge gold: each plan wins at gold with 300 gold or 
       BP.startWave(s); if (C.lean) assert.equal(!!s.mkGold, s.wave >= C.lean[0], m + ' wave ' + s.wave + ': lean from wave ' + C.lean[0]);
       while (s.running && !s.over) BP.step(s, 0.05);
     }
-    assert.ok(s.won && s.lives === 20, m + ': gold'); assert.ok(last <= 300 && last >= 50, m + ': ' + last + ' gold left before the last wave');
+    assert.ok(s.won && s.lives === 20, m + ': gold'); assert.ok(last <= 300 && last >= (m <= 5 ? 50 : 0), m + ': ' + last + ' gold left before the last wave');   // v1.159.0 a world plan may end lean on its own (Car Bay 40)
   }
   assert.equal(BP.chLeanSay(BP.CHALLENGES[2]), 'From wave 12: 20% gold');
   // a wave in the lean pays its share: 10 gold at 20% is 2

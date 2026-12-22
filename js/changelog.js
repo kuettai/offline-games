@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.159.0', date: '2026-12-22', items: [
+      'Bug Path: Challenges now come to the Attic, the Garage and the Roof. Every one of the 30 stages has one now.',
+      'Bug Path: each new challenge has its own 6 towers, a tower limit and a plan that wins with all 20 lives. Hints show it step by step.',
+      'Bug Path: the Trunk Room and Skylight challenges have softer bugs, so a set of 6 towers can hold them.'
+    ] },
     { version: 'v1.158.0', date: '2026-12-22', items: [
       'Bug Path: Switchback, the first stage, is gentler: 12 waves (was 20), fewer kinds of bug, no Shades, and one boss at the end. Its Challenge keeps its 20 waves.',
       'Bug Path: call a wave early. Once the last bug of a wave is out, Start shows the next wave and +gold. The held wave pays at once, plus 1 gold a second you skip (up to 10).',
@@ -59,11 +64,6 @@
       'Bug Path: a few Elites now come before the Roof, on stages 3-5 of a world. The Kitchen has some from wave 8, the Attic more from wave 7.',
       'Bug Path: the Garage brings Elites and Leaders from wave 6 (Paint Shelf from wave 11). Stage lines, world tags, the next-wave tip and the Library say where.',
       'Bug Path: the first Elite you meet gets a short note. Chimney and Car Bay changed their bug health so they stay as hard as before.'
-    ] },
-    { version: 'v1.149.0', date: '2026-12-21', items: [
-      'Bug Path: new trouble bugs hit your towers. Stink Bugs cut range, Click Beetles jam a tower, Termites gnaw a level off, Bombardiers spray when they die.',
-      'Bug Path: from its world on, 2 of each trouble bug walk with every boss. At most a third of your towers stop at once, and a freed tower is safe for 2 s.',
-      'Bug Path: the tower card says what a bug does to it. New kit chips and the Library show what beats each one.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
