@@ -26,7 +26,7 @@ const upperOf = (m) => m.rows[2].concat(m.rows[3], m.rows[4]);
 // v1.91.1 Swift (issue #16: half dice on turn 1, no opening move) moved R3-48213 (was 16 turns) and R5-12345 (was 45 turns).
 // v1.92.0 foe Weak 30% a hit moved R-48213 (was [false, 3, 2200, 37]), R3-48213 (15 turns), RZ-48213 (38 turns).
 // v1.132.0 weapon pass (Sword tree and paths) moved R-12345 (was ['R-12345', true, 3, 1980, 59]).
-const PINNED = [['R-12345', false, 3, 1650, 58], ['R-48213', true, 3, 2590, 41], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 17], ['R5-12345', false, 1, 1640, 39], ['RZ-48213', true, 3, 0, 41]];   // v1.93.0 new bosses and traits (R5 was 47 turns)   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
+const PINNED = [['R-12345', true, 3, 2000, 64], ['R-48213', true, 3, 2560, 42], ['R-261204', true, 3, 2630, 56], ['R3-48213', false, 1, 1260, 17], ['R5-12345', false, 1, 1020, 32], ['RZ-48213', true, 3, 0, 42]];   // v1.161.0 item balance (was [['R-12345', false, 3, 1650, 58], ['R-48213', true, 3, 2590, 41], ['R-261204', true, 3, 2600, 56], ['R3-48213', false, 1, 1260, 17], ['R5-12345', false, 1, 1640, 39], ['RZ-48213', true, 3, 0, 41]])   // v1.93.0 new bosses and traits (R5 was 47 turns)   // v1.89.0 levels 0-3: level 3 has the old 4 and 5 (R3 was [false, 3, 3200, 67]; R5 now plays level 3, the same run)   // v1.86.0: XP steps, no boss door, the bot's XP routes (was [['R-12345', false, 3, 2010, 74], ['R-48213', false, 3, 2380, 43], ['R-261204', true, 3, 2930, 70], ['R3-48213', false, 2, 1840, 33], ['R5-12345', false, 1, 1320, 45], ['RZ-48213', true, 3, 0, 45]])   // v1.78.0: foe dice and new foes at level 2+ (levels 0-1 and Zen as before) (v1.56.0: R3 [false, 3, 3680, 59], R5 [false, 1, 1320, 38])   // v1.56.0: weapon paths (the floor 2 boss's + is a path; pre-alpha) (v1.40.0: [['R-12345', true, 3, 2610, 75], ['R-48213', true, 3, 2340, 44], ['R-261204', false, 3, 2090, 55], ['R3-48213', false, 3, 2960, 46], ['R5-12345', false, 2, 2760, 44], ['RZ-48213', true, 3, 0, 44]])   // v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['R-12345', false, 3, 1790, 50], ['R-48213', true, 3, 2310, 37], ['R-261204', false, 3, 1830, 51], ['R3-48213', false, 1, 736, 12], ['R5-12345', false, 2, 2820, 43], ['RZ-48213', true, 3, 0, 37]].   // v1.39.0: Torch 5-6 burn 3, Spare Die min 3, 5 gold a skip (v1.35.0: [['R-12345', false, 3, 1750, 54], ['R-48213', false, 3, 1970, 39], ['R-261204', false, 3, 1790, 53], ['R3-48213', false, 1, 736, 13], ['R5-12345', false, 2, 1820, 33], ['RZ-48213', true, 3, 0, 40]])
 // What 300 codes make (maps at levels 0 and 4, chest and camp offers, the first reward), hashed.
 // The same number as v1.19.1 (b5552d1): v1.19.2 changed no code.
 // v1.25.0: 2353513931. Only camp offers changed (the locked weapon is skipped in the draw: see the
@@ -440,18 +440,18 @@ test('gear pool: each card in a fight', () => {
   at('spear', 4); assert.equal(f.hp, 80);
   assert.ok(!at('bow', 4).ok, 'Bow takes odd');
   at('bow', 5); assert.equal(f.hp, 73);
-  at('buckler', 5); assert.equal(f.pBlock, 5);
+  at('buckler', 5); assert.equal(f.pBlock, 6);   // v1.161.0: Buckler blocks the die +1
   s.hp = 10; at('herbs', 3); assert.equal(s.hp, 12);   // v1.31.0: half of 3, round up
   s.gear = D.POOL.slice(6).map((id) => ({ id, up: false }));
   const before = f.dice.length;
   at('coin', 2); assert.equal(f.dice.length, before + 2, 'a new die from Lucky Coin');
-  at('stone', 3); assert.equal(f.dice[f.dice.length - 1].v, 4);
+  at('stone', 3); assert.equal(f.dice[f.dice.length - 1].v, 5);   // v1.161.0: Whetstone +2
   f.uses = {};
   assert.match(D.why(s, (f.dice.push({ v: 6, on: -1 }), f.dice.length - 1), gi(s, 'stone')), /takes a 1\u20135/, 'a 6 cannot go higher');
   at('net', 5); assert.ok(f.stun);
-  at('bomb', 6); assert.equal(f.hp, 61);
-  s.hp = 10; at('fang', 4); assert.equal(f.hp, 57); assert.equal(s.hp, 11);   // v1.35.0: Fang heals 1 (was 2)
-  f.pBlock = 0; at('thorns', 2); assert.equal(f.hp, 55); assert.equal(f.pBlock, 2);
+  at('bomb', 6); assert.equal(f.hp, 58);   // v1.161.0: Bomb 15 (was 12)
+  s.hp = 10; at('fang', 4); assert.equal(f.hp, 54); assert.equal(s.hp, 11);   // v1.35.0: Fang heals 1 (was 2)
+  f.pBlock = 0; at('thorns', 2); assert.equal(f.hp, 52); assert.equal(f.pBlock, 2);
   const hp = s.hp, ev = D.endTurn(s);
   assert.equal(ev[0].k, 'stunned'); assert.equal(s.hp, hp, 'the net stops its move');
   // Upgrades.
@@ -771,7 +771,7 @@ test('artifacts: no gear slot, up to 5, each one works', () => {
   const la = f1(['lantern']); la.fight.dice[0].v = 5;
   assert.equal(D.why(la, 0, gi(la, 'torch')), '', 'Lantern: Torch takes a 5');
   const gt = f1(['goldtooth']); gt.fight.hp = 1; D.place(gt, 0, gi(gt, 'sword'));
-  assert.equal(gt.gold, 10, 'Gold Tooth: 8 -> 10');
+  assert.equal(gt.gold, 12, 'Gold Tooth: 8 -> 12 (v1.161.0: 40%, was 25%)');
   const bo = f1(['bone']); bo.hp = 1; bo.fight.pBlock = 0; bo.fight.stun = false; bo.fight.foe = 'rat'; bo.fight.step = 0;
   let ev = D.endTurn(bo);
   assert.ok(ev.some((x) => x.k === 'saved') && bo.hp === 1 && bo.boneUsed, 'Bone Charm once');
@@ -1133,7 +1133,7 @@ test('v1.21.0 restart turn / restart battle: same state back, counted, kept in t
 // v1.30.1: Freeze never picks the locked weapon, so these Warrior runs changed (pins updated).
 // v1.91.1 Swift (half dice on turn 1) moved R3S-48213 (was [false, 1, 1260, 15]).
 // v1.92.0 foe Weak 30% a hit moved RS-48213 (was [false, 3, 2450, 36]) and R3S-48213 (24 turns).
-const PINNED_V122 = [['RS-48213', true, 3, 2890, 37], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 2, 2600, 26]];   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
+const PINNED_V122 = [['RS-48213', true, 3, 2830, 37], ['RL-12345', false, 3, 1680, 135], ['RF-261204', true, 3, 2570, 51], ['R3S-48213', false, 2, 2600, 26]];   // v1.161.0 item balance (was [['RS-48213', true, 3, 2890, 37], ['RL-12345', false, 3, 1680, 118], ['RF-261204', false, 3, 2240, 54], ['R3S-48213', false, 2, 2600, 26]])   // v1.89.0 level 3 = the old 3-5 (R3S was [false, 3, 2496, 43])   // v1.86.0 XP, Long Sword back in 6 (was [['RS-48213', false, 3, 2400, 40], ['RL-12345', false, 3, 1970, 116], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 2, 1472, 25]])   // v1.78.0: foe dice, new foes (R3S was [false, 3, 3344, 50]); v1.65.0: Torch quest 9, Long Sword back 4, Rage Guard 1 (v1.56.0: [['RS-48213', false, 3, 2400, 40], ['RL-12345', true, 3, 2450, 93], ['RF-261204', true, 3, 2900, 77], ['R3S-48213', false, 3, 3312, 55]])   // v1.56.0: weapon paths (v1.42.0: [['RS-48213', true, 3, 2340, 43], ['RL-12345', false, 3, 2190, 99], ['RF-261204', false, 3, 1940, 51], ['R3S-48213', false, 3, 2752, 45]])   // v1.42.0: Lit breaks guard, the Torch quest 12 wins (v1.40.0 was RS 2300/41, RL 109, R3S 44); v1.40.0: branching floor maps (pre-alpha: codes make other maps); v1.39.0 was [['RS-48213', true, 3, 2400, 34], ['RL-12345', false, 3, 1750, 81], ['RF-261204', false, 3, 1830, 52], ['R3S-48213', false, 1, 736, 11]].   // v1.39.0: Torch, Kindle Steel, Ember Fan (Fire Sword), Spare Die, 5 gold a skip (v1.37.0: RS 2300/36, RL 69, RF 1770, R3S 13)
 const archerAt = (code, dice, foe, step) => fightAt(code, dice, foe, step);
 
 test('v1.23.0 codes: Archer = A + bow letter after the level; old and Warrior codes unchanged', () => {
@@ -2174,7 +2174,7 @@ test('v1.30.0 other spells: Ward 4 (+6) Aura cap 12, Siphon 3 heal 2 (+ heal 3),
   x.gear[si].up = true; D.cast(x, si); assert.deepEqual([x.fight.hp, x.hp], [93, 43]);   // +: heal 2 (was 3)
   const h = mageAt('RMO-48213'); const hx = addCard(h, 'hex'); h.fight.mana = 3; D.cast(h, hx); assert.equal(h.fight.fweak, 2);
   const r = mageAt('RMR-48213'); const rx = addCard(r, 'hex'); r.gear[0].up = true; r.fight.mana = 3; D.cast(r, rx); assert.equal(r.fight.fweak, 2, 'v1.56.0: no Rune Well+ Sap +1');
-  const mi = mageAt('RMO-48213', [1], 'bat', 0); const mr = addCard(mi, 'mirror'); mi.fight.mana = 4; D.cast(mi, mr);
+  const mi = mageAt('RMO-48213', [1], 'bat', 0); const mr = addCard(mi, 'mirror'); mi.fight.mana = 5; D.cast(mi, mr);   // v1.161.0: Mirror costs 5 (was 4)
   D.endTurn(mi); assert.equal(mi.fight.hp, 99 - 2, 'the first bite goes back');
   const ov = mageAt('RMO-48213'); const oc = addCard(ov, 'overload');
   assert.match(D.cantCast(ov, oc), /needs mana/);
@@ -2241,7 +2241,7 @@ test('v1.26.0 Brace (rules 3, all classes): each unused die 1 block for the foe 
   assert.equal(seen2, 0); assert.ok(seen3 > 0);
 });
 
-test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell Ink, Still Mind in the draw; Pearl carries 5', () => {
+test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell Ink, Still Mind in the draw; Pearl carries 7 (v1.161.0)', () => {
   let seenPearl = 0, gear = new Set(), arts = new Set();
   for (let i = 0; i < 200; i++) {
     const s = D.newRun('RMR-' + String(i * 13).padStart(5, '0')); s.at = 5;
@@ -2252,16 +2252,16 @@ test('v1.26.0 Mage rewards: Mage pools; Mana Pearl for a Wolf Tooth pick; Spell 
   }
   for (const id of gear) assert.ok(D.MPOOL.includes(id) || D.MRARE.includes(id) || id === 'shake' || id === 'slip', id);   // v1.95.0 + Shake Off, Slip Free (rules 3)
   assert.ok(!arts.has('wolf') && !arts.has('lantern') && !arts.has('edge') && arts.has('ink') && arts.has('calm') && seenPearl > 0, [...arts].join());
-  // Mana Pearl: up to 5 mana left over carries to the next fight.
+  // Mana Pearl: up to 7 mana left over carries to the next fight (v1.161.0; was 5).
   const p = mageAt('RMO-48213'); p.arts.push('gem'); p.fight.mana = 13; p.fight.hp = 1;
   castBy(p, 'spark');
-  assert.equal(p.pearl, 5);
+  assert.equal(p.pearl, 7);
   D.take(p, -1);
   const m = D.mapOf(p), n = D.choices(p).find((x) => m.types[x] === 'fight' || m.types[x] === 'elite');
-  if (n != null) { D.enter(p, n); assert.equal(p.fight.mana, 5); }
+  if (n != null) { D.enter(p, n); assert.equal(p.fight.mana, 7); }
   // Offer text for a spell and its +.
   assert.deepEqual(D.offerText({ t: 'gear', id: 'lance' }).text, '6 mana: Deal 5, Chill +1.');   // v1.132.0: Frost Lance 5
-  assert.equal(D.offerText({ t: 'up', id: 'mirror' }).text, 'Costs 3 mana now, not 4.');
+  assert.equal(D.offerText({ t: 'up', id: 'mirror' }).text, 'Costs 4 mana now, not 5.');
   // A save with mana and Aura restores.
   const sv = mageAt('RMO-48213'); sv.fight.mana = 7; sv.fight.aura = 3;
   const back = D.restore(clone(sv));
@@ -3660,7 +3660,7 @@ test('v1.33.0 two-dice cards: the bot plays them', () => {
 });
 test('v1.33.0 split cards: the die picks the line', () => {
   const one = (code, id, v) => { const t = v133(code, [v]); t.gear.push({ id, up: false }); D.place(t, 0, gi(t, id)); return t; };
-  let t = one('RSN-48213', 'forkaxe', 3); assert.equal(t.fight.hp, 99 - 6);
+  let t = one('RSN-48213', 'forkaxe', 3); assert.equal(t.fight.hp, 99 - 5);   // v1.161.0: odd deals the die +2 (was +3)
   t = one('RSN-48213', 'forkaxe', 2); assert.equal(t.fight.pBlock, 4);
   t = one('RSN-48213', 'horn', 4); assert.equal(t.fight.fury, 2);
   t = one('RSN-48213', 'horn', 2); assert.equal(t.fight.pBlock, 3);
@@ -5223,26 +5223,27 @@ test('v1.62.0 plain notches: Deep, Wide, Twice, Padded, Spark, Ember, Lift, Agai
   // Ember: burn 1 a use (the cap holds).
   s = notchAt('RSN-48213', [3], 'ember'); D.place(s, 0, 0); assert.equal(s.fight.burn, 1);
   s = notchAt('RSN-48213', [3], 'ember'); s.fight.burn = D.FIRE_MAX; D.place(s, 0, 0); assert.equal(s.fight.burn, D.FIRE_MAX);
-  // Lift: a 1 or 2 counts as 3 (a 3 stays); the Dull trait does not cut a lifted 1.
-  for (const [v, b] of [[1, 3], [2, 3], [3, 3]]) { s = notchAt('RSN-48213', [v], 'lift', 1); D.place(s, 0, 1); assert.equal(s.fight.pBlock, b, String(v)); }
-  s = notchAt('RSN-48213', [1], 'lift', 1); s.fight.traits = ['dull']; D.place(s, 0, 1); assert.equal(s.fight.pBlock, 3);
-  // Again: once a fight the die comes back (its rolled number), not a 2nd time.
+  // Lift (v1.161.0): a 1, 2 or 3 counts as 4 (was 1 or 2 as 3); the Dull trait does not cut a lifted 1.
+  for (const [v, b] of [[1, 4], [2, 4], [3, 4]]) { s = notchAt('RSN-48213', [v], 'lift', 1); D.place(s, 0, 1); assert.equal(s.fight.pBlock, b, String(v)); }
+  s = notchAt('RSN-48213', [1], 'lift', 1); s.fight.traits = ['dull']; D.place(s, 0, 1); assert.equal(s.fight.pBlock, 4);
+  // Again (v1.161.0): twice a fight the die comes back (its rolled number), not a 3rd time.
   s = notchAt('RSN-48213', [1, 1], 'again', 1);
   let ev = D.place(s, 0, 1).ev; assert.deepEqual(ev.filter((e) => e.k === 'again'), [{ k: 'again', n: 1 }]);
   assert.equal(s.fight.dice.length, 3); assert.equal(s.fight.dice[2].v, 1); assert.equal(s.fight.dice[2].on, -1);
-  s.fight.uses = {}; ev = D.place(s, 2, 1).ev; assert.ok(!ev.some((e) => e.k === 'again')); assert.equal(s.fight.dice.length, 3);
+  s.fight.uses = {}; ev = D.place(s, 2, 1).ev; assert.ok(ev.some((e) => e.k === 'again'), 'the 2nd time'); assert.equal(s.fight.dice.length, 4);
+  s.fight.uses = {}; ev = D.place(s, 3, 1).ev; assert.ok(!ev.some((e) => e.k === 'again')); assert.equal(s.fight.dice.length, 4);
   // Previews say it.
   assert.match(D.preview(notchAt('RSN-48213', [2], 'again', 1), 0, 1), /the 2 comes back/);
 });
 test('v1.62.0 twisted notches: Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Blood Sip (upsides and the downside)', () => {
   // Fever Edge: +2 on the first hit, one more number, 1 health a use (never the last; at 1 health it is refused).
   let s = notchAt('RSN-48213', [3], 'hot');
-  let ev = D.place(s, 0, 0).ev; assert.equal(dmgOf(ev), 5); assert.equal(s.hp, 49); assert.deepEqual(ev.find((e) => e.k === 'nhurt'), { k: 'nhurt', n: 1, name: 'Fever Edge' });
-  s = notchAt('RDN-48213', [5], 'hot'); assert.deepEqual(D.needOf(s, 0), [1, 5]); assert.equal(dmgOf(D.place(s, 0, 0).ev), 12);
+  let ev = D.place(s, 0, 0).ev; assert.equal(dmgOf(ev), 6); assert.equal(s.hp, 49); assert.deepEqual(ev.find((e) => e.k === 'nhurt'), { k: 'nhurt', n: 1, name: 'Fever Edge' });
+  s = notchAt('RDN-48213', [5], 'hot'); assert.deepEqual(D.needOf(s, 0), [1, 5]); assert.equal(dmgOf(D.place(s, 0, 0).ev), 13);
   s = notchAt('RSN-48213', [3], 'hot'); s.hp = 1; assert.equal(D.why(s, 0, 0), 'Fever Edge: a use would take your last health.');
-  assert.match(D.preview(notchAt('RSN-48213', [3], 'hot'), 0, 0), /^Deal 5, \u22121 health$/);
+  assert.match(D.preview(notchAt('RSN-48213', [3], 'hot'), 0, 0), /^Deal 6, \u22121 health$/);
   // Fever Edge on the Fire Sword (burn, no hit): the +2 lands as a hit.
-  s = notchAt('RFN-48213', [4], 'hot'); ev = D.place(s, 0, 0).ev; assert.equal(s.fight.burn, 2); assert.equal(dmgOf(ev), 2);
+  s = notchAt('RFN-48213', [4], 'hot'); ev = D.place(s, 0, 0).ev; assert.equal(s.fight.burn, 2); assert.equal(dmgOf(ev), 3);
   // Glass Bite: double, through guard (the block stays); 3 uses a fight, then broken (next fight whole again).
   s = notchAt('RSN-48213', [4, 4, 4, 4], 'glass'); s.fight.block = 5;
   assert.equal(dmgOf(D.place(s, 0, 0).ev), 8); assert.equal(s.fight.block, 5);
@@ -5257,16 +5258,16 @@ test('v1.62.0 twisted notches: Fever Edge, Glass Bite, Odd Twin, Lead Hilt, Bloo
   assert.equal(dmgOf(D.place(s, 0, 0).ev), 4); assert.equal(dmgOf(D.place(s, 1, 0).ev), 6); assert.equal(D.why(s, 1, 0), 'That die is used.');
   const sb = D.newRun('RASN-48213'); sb.gear[0].up = true; sb.gear[0].n = 'echo'; delete sb.gear[0].dn; assert.equal(D.card(sb.gear[0], sb).per, 3, 'Short Bow+ (3 a turn) stays 3');
   // Lead Hilt: +3, block 2, the next turn 1 fewer die.
-  s = notchAt('RSN-48213', [3], 'grip'); ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.fight.pBlock], [6, 2]);
+  s = notchAt('RSN-48213', [3], 'grip'); ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.fight.pBlock], [5, 2]);   // v1.161.0: +2 (was +3)
   const n0 = s.dice; s.fight.foe = 'rat'; s.fight.step = 0; D.endTurn(s); assert.equal(s.fight.dice.length, n0 - 1);
   D.endTurn(s); assert.equal(s.fight.dice.length, n0, 'one turn only');
   assert.match(D.preview(notchAt('RSN-48213', [3], 'grip'), 0, 0), /1 fewer die next turn/);
   // Blood Sip: not on odd turns; on even turns heal 1, +1.
   s = notchAt('RSN-48213', [3], 'thirsty'); s.hp = 40; assert.equal(s.fight.turn, 1); assert.equal(D.why(s, 0, 0), 'Sword (Blood Sip) works on even turns only.');
-  s.fight.turn = 2; ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.hp], [4, 41]);
+  s.fight.turn = 2; ev = D.place(s, 0, 0).ev; assert.deepEqual([dmgOf(ev), s.hp], [5, 41]);   // v1.161.0: +2
   // Spells: Fever Edge on Frost Lance (+2, 1 health a cast), Blood Sip stops a cast on odd turns.
   const m = notchAt('RMO-48213', [3]); m.fight.mana = 15; const ln = gi(m, 'lance'); m.gear[ln].n = 'hot';
-  ev = D.cast(m, ln).ev; assert.equal(dmgOf(ev), 7, 'v1.132.0: Frost Lance 5 +2'); assert.equal(m.hp, 49);
+  ev = D.cast(m, ln).ev; assert.equal(dmgOf(ev), 8, 'v1.132.0: Frost Lance 5, v1.161.0 Fever Edge +3'); assert.equal(m.hp, 49);
   m.gear[ln].n = 'thirsty'; m.fight.uses = {}; assert.equal(D.cantCast(m, ln), 'Frost Lance (Blood Sip) works on even turns only.');
 });
 test('v1.62.0 notch picks: elites (levels 0-2, rules 3), camps with the Notch Knife, 3 a run, Back, gold, save and load', () => {
@@ -5531,14 +5532,14 @@ test('v1.71.0 Fire Sword cards: what each does, the burn cap, Bellows Mastery, M
     const f = t.fight, h0 = f.hp, b0 = f.burn, k0 = f.pBlock, r = D.place(t, 0, gi(t, id));
     return [h0 - f.hp, f.burn - b0, f.pBlock - k0, r];
   };
-  assert.deepEqual(use('coalspill', 1).slice(0, 3), [0, 2, 0], 'Coal Spill: burn 2');
-  assert.deepEqual(use('coalspill', 2, true).slice(0, 3), [0, 3, 0], 'Coal Spill+: burn 3');
+  assert.deepEqual(use('coalspill', 1).slice(0, 3), [2, 2, 0], 'Coal Spill: burn 2, deal 2 (v1.161.0)');
+  assert.deepEqual(use('coalspill', 2, true).slice(0, 3), [2, 3, 0], 'Coal Spill+: burn 3, deal 2');
   assert.ok(!D.fits(D.card({ id: 'coalspill' }).need, 3), 'Coal Spill takes 1-2');
   assert.deepEqual(use('flarecut', 5).slice(0, 3), [5, 1, 0], 'Flare Cut: deal the die, burn 1');
   assert.deepEqual(use('flarecut', 6, true).slice(0, 3), [7, 1, 0], 'Flare Cut+: the die +1');
   assert.ok(!D.fits(D.card({ id: 'flarecut' }).need, 4));
-  assert.deepEqual(use('hotguard', 3).slice(0, 3), [0, 1, 1], 'Hot Guard: burn 1, block 1');
-  assert.deepEqual(use('hotguard', 1, true).slice(0, 3), [0, 1, 2], 'Hot Guard+: block 2');
+  assert.deepEqual(use('hotguard', 3).slice(0, 3), [0, 1, 3], 'Hot Guard: burn 1, block the die (v1.161.0; was 1)');
+  assert.deepEqual(use('hotguard', 1, true).slice(0, 3), [0, 1, 2], 'Hot Guard+: block the die +1');
   assert.ok(!D.fits(D.card({ id: 'hotguard' }).need, 2), 'odd dice only');
   // The burn cap (5, as the Fire Sword's); the Torch's burn goes on top.
   assert.equal(use('coalspill', 1, false, (t) => { t.fight.burn = 4; })[1], 1, 'burn 4: up to 5 only');
@@ -5547,14 +5548,14 @@ test('v1.71.0 Fire Sword cards: what each does, the burn cap, Bellows Mastery, M
   assert.equal(use('coalspill', 1, false, (t) => { t.fight.fireCap = 6; t.fight.burn = 5; })[1], 1, 'a tree cap (6) lets it go to 6');
   // Bellows Mastery: each counts as a burn-adding attack (+1 a hit; no hit: one hit), at the cap too.
   const ma = (t) => { t.arts = t.arts.concat(['mastery']); };
-  assert.equal(use('coalspill', 1, false, ma)[0], 1, 'Coal Spill + Mastery: hits 1');
-  assert.equal(use('coalspill', 1, false, (t) => { ma(t); t.fight.burn = 5; })[0], 1, 'at the cap too');
+  assert.equal(use('coalspill', 1, false, ma)[0], 3, 'Coal Spill + Mastery: hits 2 + 1');
+  assert.equal(use('coalspill', 1, false, (t) => { ma(t); t.fight.burn = 5; })[0], 3, 'at the cap too');
   assert.equal(use('flarecut', 5, false, ma)[0], 6, 'Flare Cut + Mastery: 5 + 1');
   assert.equal(use('hotguard', 3, false, ma)[0], 1, 'Hot Guard + Mastery: hits 1');
   // Fury: an attack card spends it (Coal Spill has no hit: it lands as one hit); Mute: none spent.
   const fu = (t) => { t.fight.fury = 2; };
-  assert.equal(use('coalspill', 1, false, fu)[0], 2, 'Fury 2 lands as a hit');
-  assert.equal(use('coalspill', 1, false, (t) => { fu(t); t.fight.mute = 1; })[0], 0, 'Mute: no Fury');
+  assert.equal(use('coalspill', 1, false, fu)[0], 4, 'Fury 2 on its hit of 2');
+  assert.equal(use('coalspill', 1, false, (t) => { fu(t); t.fight.mute = 1; })[0], 2, 'Mute: no Fury');
   assert.equal(use('flarecut', 5, false, (t) => { fu(t); t.fight.mute = 1; })[0], 5);
   // Previews say the burn.
   const t = fightAt('RFN-48213', [1]); t.gear.push({ id: 'coalspill', up: false });
@@ -5563,7 +5564,7 @@ test('v1.71.0 Fire Sword cards: what each does, the burn cap, Bellows Mastery, M
 test('v1.71.0 Fire Sword cards: notches, the Fire Sword paths untouched, icons, the bot uses them', () => {
   const s = fightAt('RFN-48213', [1]); FIRE3.forEach((id) => s.gear.push({ id, up: false }));
   const at = (id) => gi(s, id);
-  assert.match(D.notchWhy(s, at('coalspill'), 'deep'), /does nothing/, 'Deep: Coal Spill has no hit or block');
+  assert.equal(D.notchWhy(s, at('coalspill'), 'deep'), '', 'v1.161.0 Deep: Coal Spill hits 2 now');
   assert.equal(D.notchWhy(s, at('hotguard'), 'deep'), '');
   assert.equal(D.notchWhy(s, at('flarecut'), 'deep'), '');
   assert.equal(D.notchWhy(s, at('coalspill'), 'ember'), '');
@@ -5574,7 +5575,7 @@ test('v1.71.0 Fire Sword cards: notches, the Fire Sword paths untouched, icons, 
   // Wide Flame (fireUp) and Singe Cut (hit) are the Fire Sword's own: the cards burn the same with them.
   const w = fightAt('RFN-48213', [1]); w.gear.push({ id: 'coalspill', up: false }); w.wt = { fireUp: 1, hit: 1 };
   const b0 = w.fight.burn, h0 = w.fight.hp; D.place(w, 0, gi(w, 'coalspill'));
-  assert.deepEqual([w.fight.burn - b0, h0 - w.fight.hp], [2, 0]);
+  assert.deepEqual([w.fight.burn - b0, h0 - w.fight.hp], [2, 2]);   // v1.161.0: its own hit of 2
   // Icons in the page.
   const html = require('fs').readFileSync(require('path').join(__dirname, '../games/dice/index.html'), 'utf8');
   FIRE3.forEach((id) => assert.ok(html.includes('<symbol id="i-' + D.CARDS[id].icon + '"'), id + ' icon'));

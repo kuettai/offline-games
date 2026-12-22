@@ -46,17 +46,17 @@ test('Shake Off: any die clears Weak, Clumsy, Frozen (a frozen card thaws now) a
   f.weak = 3; f.clumsy = 2; f.freeze = 1; f.mute = 1; f.frozen = 0;
   f.dice = [6, 1].map((v) => ({ v, on: -1 }));
   assert.match(D.why(s, 0, 0), /is frozen this turn/);
-  assert.match(D.preview(s, 0, c), /Clear your statuses, heal 1/);
+  assert.match(D.preview(s, 0, c), /Clear your statuses, heal 2/);
   const r = D.place(s, 0, c);
   assert.ok(r.ok);
   assert.deepEqual([f.weak, f.clumsy, f.freeze, f.mute, f.frozen], [0, 0, 0, 0, -1]);
-  assert.equal(s.hp, 21);
+  assert.equal(s.hp, 22);   // v1.161.0: heal 2 (was 1)
   assert.equal(D.why(s, 1, 0), '', 'the frozen card works again');
   assert.equal(D.why(s, 1, c), 'Shake Off is used this turn.');
   const u = fight(), uc = add(u, 'shake', true);
   u.fight.dice = [{ v: 2, on: -1 }];
   D.place(u, 0, uc);
-  assert.equal(u.hp, 22, 'Shake Off+ heals 2');
+  assert.equal(u.hp, 23, 'Shake Off+ heals 3');
 });
 
 test('Slip Free: block, then frees the highest die a trait holds; none: the die rolls again', () => {

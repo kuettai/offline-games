@@ -2526,7 +2526,7 @@ async function worker() {
     // A split card: two lines, the one the lifted die picks is lit.
     const fc = await p.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'forkaxe'));
     const lines = await p.$$eval(`#gear .eq[data-c="${fc}"] .mq.split li`, (l) => l.map((e) => e.textContent));
-    check(lines.length === 2 && /^Odd: deal X\+3/.test(lines[0]) && /^Even: block X\+2/.test(lines[1]), W + ' px Fork Axe shows two lines: ' + JSON.stringify(lines));
+    check(lines.length === 2 && /^Odd: deal X\+2/.test(lines[0]) && /^Even: block X\+2/.test(lines[1]), W + ' px Fork Axe shows two lines: ' + JSON.stringify(lines));
     await tapc('#tray .die[data-d="3"]');
     check(await p.locator(`#gear .eq[data-c="${fc}"] .mq.split li.on`).count() === 1 && /Even/.test(await p.textContent(`#gear .eq[data-c="${fc}"] .mq.split li.on`)), W + ' px a lifted 2 lights the Even line');
     await shot('v133-split', `#gear .eq[data-c="${fc}"]`);
@@ -3784,13 +3784,13 @@ async function worker() {
     await p.waitForTimeout(500);
     check(await p.evaluate(() => !!document.querySelector('#foe-fx .fweak.pf-new')), W + ' px fx: a new Weak mark gets the pencil ring');
     await shot('fx-6-status');
-    // A big hit: a big stamp and a banner (Bomb 12, +3 mark, doubled = 30).
+    // A big hit: a big stamp and a banner (v1.161.0: Bomb 15, +3 mark, doubled = 36).
     await p.waitForTimeout(1200);
     await set(rat + ` s.gear.push({ id: 'bomb', up: false }); f.dice[0].v = 6; f.mark = 3; f.markX = true;`);
     await p.click('#tray .die[data-d="0"]'); await p.click(`#gear .eq[data-c="${await p.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
     await p.waitForTimeout(350);
     const bg = await p.evaluate(() => ({ big: [...document.querySelectorAll('.dd-float.big')].map((e) => e.textContent), ban: !!document.querySelector('.pf-banner') }));
-    check(bg.big.includes('\u221230') && bg.ban, W + ' px fx: a hit of 30 gets a big stamp and the banner: ' + JSON.stringify(bg));
+    check(bg.big.includes('\u221236') && bg.ban, W + ' px fx: a hit of 36 gets a big stamp and the banner: ' + JSON.stringify(bg));
     await shot('fx-7-big');
     // Heal: a green +3 and a green ghost.
     await p.waitForTimeout(1200);
@@ -4446,15 +4446,15 @@ async function worker() {
       f.weak = 2; f.mute = 1; f.dice = [{ v: 1, on: -1 }, { v: 6, on: -1, stuck: 'thief' }, { v: 2, on: -1 }, { v: 4, on: -1 }];`);
     let st = await GS();
     const so = st.gear.findIndex((g) => g.id === 'shake'), sp = st.gear.findIndex((g) => g.id === 'slip');
-    check(/Shake Off/.test(await txt('#gear .eq[data-c="' + so + '"]')) && /Clear your statuses, heal 1/.test(await txt('#gear .eq[data-c="' + so + '"]')), tag + ': the Shake Off card');
+    check(/Shake Off/.test(await txt('#gear .eq[data-c="' + so + '"]')) && /Clear your statuses, heal 2/.test(await txt('#gear .eq[data-c="' + so + '"]')), tag + ': the Shake Off card');
     check(/Slip Free/.test(await txt('#gear .eq[data-c="' + sp + '"]')) && /Block 3/.test(await txt('#gear .eq[data-c="' + sp + '"]')), tag + ': the Slip Free card');
     check(await p.isVisible('#gear .eq[data-c="' + so + '"] svg use[href="#i-shake"]') && await p.isVisible('#gear .eq[data-c="' + sp + '"] svg use[href="#i-slip"]'), tag + ': both icons');
     check(await sw() <= W, tag + ': the fight fits');
     await shot('free-cards');
     await tapc('#tray .die[data-d="2"]'); await tapc('#gear .eq[data-c="' + so + '"]');
     st = await GS();
-    check(st.fight.weak === 0 && st.fight.mute === 0 && st.hp === 31, tag + ': Shake Off: no Weak, no Mute, heal 1');
-    check(/Your statuses are gone/.test(await txt('#msg')) && /You heal 1/.test(await txt('#msg')), tag + ': its line: ' + (await txt('#msg')).slice(0, 80));
+    check(st.fight.weak === 0 && st.fight.mute === 0 && st.hp === 32, tag + ': Shake Off: no Weak, no Mute, heal 2 (v1.161.0)');
+    check(/Your statuses are gone/.test(await txt('#msg')) && /You heal 2/.test(await txt('#msg')), tag + ': its line: ' + (await txt('#msg')).slice(0, 80));
     await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq[data-c="' + sp + '"]');
     st = await GS();
     check(st.fight.pBlock === 3 && !st.fight.dice[1].stuck, tag + ': Slip Free: block 3, the 6 is free');

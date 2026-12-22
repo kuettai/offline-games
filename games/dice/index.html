@@ -654,19 +654,19 @@
             <tr><th>Padded</th><td>attack cards</td><td>Each use also blocks 1 (the Mage: Aura 1).</td></tr>
             <tr><th>Spark</th><td>defense and utility cards</td><td>Each use also hits for 1.</td></tr>
             <tr><th>Ember</th><td>any card (not the well)</td><td>Each use also burns the foe 1.</td></tr>
-            <tr><th>Lift</th><td>a range from 1</td><td>A 1 or 2 on it counts as 3.</td></tr>
-            <tr><th>Again</th><td>not the weapon, not once-a-fight</td><td>Once a fight, the die comes back after use.</td></tr>
+            <tr><th>Lift</th><td>a range from 1</td><td>A 1, 2 or 3 on it counts as 4.</td></tr>
+            <tr><th>Again</th><td>not the weapon, not once-a-fight</td><td>Twice a fight, the die comes back after use.</td></tr>
           </tbody>
         </table>
         <p class="muted"><b>Twisted notches</b> (only in an elite&rsquo;s pick, one of the 3): two upsides and one downside, for attack cards. Build around the downside.</p>
         <table class="utable wrap2" aria-label="Twisted notches">
           <thead><tr><th>Twisted notch</th><th>Upsides</th><th>Downside</th></tr></thead>
           <tbody>
-            <tr><th>Fever Edge</th><td>+2 damage; takes one more number</td><td>Each use costs 1 health (never your last).</td></tr>
+            <tr><th>Fever Edge</th><td>+3 damage; takes one more number</td><td>Each use costs 1 health (never your last).</td></tr>
             <tr><th>Glass Bite</th><td>Deals double; through guard</td><td>Breaks after 3 uses a fight.</td></tr>
             <tr><th>Odd Twin</th><td>Twice a turn; +1 damage</td><td>Only odd dice.</td></tr>
-            <tr><th>Lead Hilt</th><td>+3 damage; also blocks 2</td><td>Next turn you roll 1 fewer die.</td></tr>
-            <tr><th>Blood Sip</th><td>Heals 1 a use; +1 damage</td><td>Not on odd turns (turn 1, 3, 5&hellip;).</td></tr>
+            <tr><th>Lead Hilt</th><td>+2 damage; also blocks 2</td><td>Next turn you roll 1 fewer die.</td></tr>
+            <tr><th>Blood Sip</th><td>Heals 1 a use; +2 damage</td><td>Not on odd turns (turn 1, 3, 5&hellip;).</td></tr>
           </tbody>
         </table>
         <p class="muted" id="howto-map"><b>The map</b>. Each floor has its own map, made by the code. The start fight is at the bottom, the boss at the top, and 4 rows of 2 or 3 rooms are in between. The lines show where you can go: up one row, to the room ahead or one to the side. Ways split and meet again, and every way up is 6 rooms. Pick a way, not just a room: a camp before the boss, a chest when you have a key, an elite when you are strong.</p>
@@ -737,9 +737,9 @@
         <table class="utable" aria-label="Fire Sword reward cards">
           <thead><tr><th>Card</th><th>Takes</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="coalspill">Coal Spill</th><td>1&ndash;2</td><td>The foe burns 2 more. +: burn 3.</td></tr>
+            <tr><th data-card="coalspill">Coal Spill</th><td>1&ndash;2</td><td>The foe burns 2 more, and deal 2. +: burn 3.</td></tr>
             <tr><th data-card="flarecut">Flare Cut</th><td>5&ndash;6</td><td>Deal the die, then burn 1. +: deal the die +1.</td></tr>
-            <tr><th data-card="hotguard">Hot Guard</th><td>odd</td><td>Burn 1 and block 1. +: block 2.</td></tr>
+            <tr><th data-card="hotguard">Hot Guard</th><td>odd</td><td>Burn 1 and block the die. +: block the die +1.</td></tr>
           </tbody>
         </table>
         </section>
@@ -832,12 +832,12 @@
         <table class="utable" aria-label="Mage rare cards">
           <thead><tr><th>Card</th><th>Costs</th><th>Does (and its +)</th></tr></thead>
           <tbody>
-            <tr><th data-card="mirror">Mirror</th><td>4 mana</td><td>The foe’s next hit goes back at it instead of you. After that it rests a turn: you cannot cast it on your next turn. +: costs 3.</td></tr>
+            <tr><th data-card="mirror">Mirror</th><td>5 mana</td><td>The foe’s next hit goes back at it instead of you. After that it rests a turn: you cannot cast it on your next turn. +: costs 4.</td></tr>
             <tr><th data-card="overload">Overload</th><td>all mana</td><td>Spend all your mana: deal 1.5 times it (round down). +: 3 more. Fireball or Overload: one of the two a turn.</td></tr>
             <tr><th data-card="echo">Recast</th><td>half</td><td>Cast your last spell again for half the mana it cost (round down). Once a turn, and it counts as a cast of that spell (Jolt twice, then no Recast of Jolt). +: 1 less.</td></tr>
           </tbody>
         </table>
-        <p class="muted" id="howto-pearl"><b>Mana Pearl</b> (the Mage’s own artifact, rare): up to 5 mana you did not use carries on to the next fight. It shows in place of a Wolf Tooth or an artifact you already have (those picks were +5 health). <b>Spell Ink</b>: your first spell each fight costs 1 less. <b>Still Mind</b>: your Aura goes up to 18. Only Mage runs find these.</p>
+        <p class="muted" id="howto-pearl"><b>Mana Pearl</b> (the Mage’s own artifact, rare): up to 7 mana you did not use carries on to the next fight. It shows in place of a Wolf Tooth or an artifact you already have (those picks were +5 health). <b>Spell Ink</b>: your first spell each fight costs 1 less. <b>Still Mind</b>: your Aura goes up to 18. Only Mage runs find these.</p>
         </section>
         <section class="howto-cls" data-class="guardian" aria-labelledby="howto-guardian" hidden>
         <h3 class="howto-h" id="howto-guardian">The Guardian</h3>
@@ -871,7 +871,7 @@
             <tr><th data-card="hide">Hide Coat</th><td>odd</td><td>Block the die +1, Grudge +1. +: block the die +2.</td></tr>
             <tr><th data-card="hold">Hold Fast</th><td>4&ndash;6</td><td>Split. 4&ndash;5: block 3, and up to 6 block you do not lose stays for your next turn. A 6: block 5, up to 3 stays. +: takes 3&ndash;6.</td></tr>
             <tr><th data-card="spite">Get Even</th><td>1&ndash;4</td><td>Split. 1&ndash;2: deal the die plus half your Grudge (round down); you keep the Grudge. 3&ndash;4: deal the die +2, Grudge +2. +: 1 more damage.</td></tr>
-            <tr><th data-card="buckler">Buckler</th><td>4&ndash;6</td><td>Block the die. +: takes 3&ndash;6.</td></tr>
+            <tr><th data-card="buckler">Buckler</th><td>4&ndash;6</td><td>Block the die +1. +: takes 3&ndash;6.</td></tr>
           </tbody>
         </table>
         <p class="muted">A keyed chest gives rare cards; an elite gives them with their + already on:</p>
@@ -880,7 +880,7 @@
           <tbody>
             <tr><th data-card="retaliate">Hit Back</th><td>1&ndash;3</td><td>Spend all your Grudge: deal 3 for each. +: takes any die.</td></tr>
             <tr><th data-card="bramble">Bramble Wall</th><td>3&ndash;6</td><td>Split. 3&ndash;4: block the die, Thorns +3. 5&ndash;6: block the die, and your Thorns stop fading this fight. +: Thorns +4 or block +1.</td></tr>
-            <tr><th data-card="unbreak">Unbreakable</th><td>5&ndash;6</td><td>Once a fight: each hit of the foe&rsquo;s next move deals 1 at most (it still gives Grudge). +: takes 4&ndash;6.</td></tr>
+            <tr><th data-card="unbreak">Unbreakable</th><td>4&ndash;6</td><td>Once a fight: each hit of the foe&rsquo;s next move deals 1 at most (it still gives Grudge). +: takes 3&ndash;6.</td></tr>
           </tbody>
         </table>
         <p class="muted" id="howto-scar"><b>Old Scar</b> (the Guardian&rsquo;s own artifact, rare): your Grudge goes up to 15, and half of it (round down) carries on to the next fight. It shows in place of a Wolf Tooth, an Oiled Edge or an artifact you already have. <b>Bark Plate</b>: Thorns +1 at the start of each of your turns. Only Guardian runs find these.</p>
@@ -917,9 +917,9 @@
             <tr><th data-card="stagram">Stag Ram</th><td>5&ndash;6</td><td>Deal the die +2. Grove resting: 2 more. +: the die +3.</td></tr>
             <tr><th data-card="fernwrap">Fern Wrap</th><td>odd</td><td>Block the die +1. Grove resting: 2 more. +: the die +2.</td></tr>
             <tr><th data-card="denrest">Den Rest</th><td>1&ndash;3</td><td>Block the die +2. Grove resting: it opens 1 turn sooner. +: the die +3.</td></tr>
-            <tr><th data-card="seedpod">Seed Pod</th><td>2 dice</td><td>Grove open: add both dice to it (past its 2 a turn). +: both +2.</td></tr>
-            <tr><th data-card="nettle">Nettle Lash</th><td>even</td><td>Deal the die +1, burn 1. Grove resting: burn 2. +: the die +2.</td></tr>
-            <tr><th data-card="greenmend">Green Mend</th><td>1&ndash;4</td><td>Grove open, 3 pips in it: take 3 pips, heal 2. +: heal 3.</td></tr>
+            <tr><th data-card="seedpod">Seed Pod</th><td>2 dice</td><td>Grove open: add both dice +1 to it (past its 2 a turn). +: both +3.</td></tr>
+            <tr><th data-card="nettle">Nettle Lash</th><td>even</td><td>Deal the die, burn 1. Grove resting: burn 2. +: the die +1.</td></tr>
+            <tr><th data-card="greenmend">Green Mend</th><td>1&ndash;4</td><td>Grove open, 3 pips in it: take 3 pips, heal 3. +: heal 4.</td></tr>
             <tr><th data-card="thistle">Thistle Dust</th><td>1&ndash;2</td><td>The foe is Weak 2. +: Weak 3.</td></tr>
             <tr><th data-card="shiftstep">Shift Step</th><td>belt</td><td>A belt item: no card slot, no die. Tap it once a fight. Grove resting: end the rest now (it opens). Grove open: add 4 to it. A 2nd pick makes it Shift Step+: add 6.</td></tr>
             <tr><th data-card="suddengrove">Sudden Grove</th><td>belt</td><td>Rare belt item: no card slot, no die. Tap it once a fight, Grove open: it fills now and you transform. A 2nd pick (+): and block 4.</td></tr>
@@ -928,7 +928,7 @@
             <tr><th data-card="burlguard">Burl Guard</th><td>5&ndash;6</td><td>Rare. Block the die +1. Grove resting: up to 4 block you keep stays for next turn. +: the die +2.</td></tr>
           </tbody>
         </table>
-        <p class="muted"><b>Druid artifacts.</b> Pocket Acorn (the Druid&rsquo;s own): up to 4 Grove pips carry on to the next fight. Moult Charm: while the Grove rests, block 1 at the start of each turn. Rain Bowl: when the Grove opens again, heal 2. Pact: <b>Feral Oath</b>, each transform heals 3, but the Grove needs 16.</p>
+        <p class="muted"><b>Druid artifacts.</b> Pocket Acorn (the Druid&rsquo;s own): up to 6 Grove pips carry on to the next fight. Moult Charm: while the Grove rests, block 1 at the start of each turn. Rain Bowl: when the Grove opens again, heal 2. Pact: <b>Feral Oath</b>, each transform heals 3, but the Grove needs 16.</p>
         </section>
         <section class="howto-cls" data-class="magician" aria-labelledby="howto-magician" hidden>
         <h3 class="howto-h" id="howto-magician">The Magician</h3>
@@ -952,7 +952,7 @@
         <p class="muted"><b>One value a box a turn.</b> Put each value on a form in a different box. A used form stays used (greyed, with a tick; the dots count them). When all 4 forms of a box are used, the box resets and all 4 come back (a thrown Long Sword too). A value a form does not take still plays: a <b>misfire</b>, deal 1, and the form counts as used.</p>
         <p class="muted"><b>Finale.</b> The form that ends a box&rsquo;s cycle hits and blocks 3 more. <b>Tower Guard</b>, always on: every turn block 2 and Thorns +1 (Thorns hit back each foe hit, 5 at most, and drop 1 a turn).</p>
         <p class="muted"><b>Temper.</b> A gear pick or a Big or Small Die is <b>Temper a form</b>: you pick the form. Each step: + then ++, and that form&rsquo;s hits and blocks +3 a step (Sap, Cold Hand: Weak or Chill +1 a step; the Fire Sword: burn +1). An elite&rsquo;s rare pick tempers twice. Camps temper a form for gold. Every form at ++: +5 health.</p>
-        <p class="muted"><b>Dice traps.</b> &ldquo;A die fewer&rdquo; (Hex, Cobweb, Dice Thief, Swift) takes the top value, the 4. Hoarfrost makes the 4 a 3. Rabbit Foot makes turn 1&rsquo;s 1 a 2; Spare Throw adds a 2nd 4 on turn 1. Picks of a re-roll, a Pebble Pouch or an Early Die are +5 health. Its own tree: Strikes (Sharp Hands: every hit +1, Opening Act, Grand Finale, Encore Hit) and Cover (Guard Up, Snare Net, Trapdoor, Smoke Puff, Keen Eye).</p>
+        <p class="muted"><b>Dice traps.</b> &ldquo;A die fewer&rdquo; (Hex, Cobweb, Dice Thief, Swift) takes the top value, the 4. Hoarfrost makes the 4 a 3. Rabbit Foot makes each turn&rsquo;s first 1 a 2; Spare Throw adds a 2nd 4 on turn 1. Picks of a re-roll, a Pebble Pouch or an Early Die are +5 health. Its own tree: Strikes (Sharp Hands: every hit +1, Opening Act, Grand Finale, Encore Hit) and Cover (Guard Up, Snare Net, Trapdoor, Smoke Puff, Keen Eye).</p>
         </div>
         </section>
         <p><button class="linkbtn" id="howto-other" type="button" aria-expanded="false">Show the Archer too</button></p>
@@ -967,7 +967,7 @@
         <p class="muted" id="howto-brace"><b>Brace</b> (an artifact for every class, new runs from v1.26.0): when you end your turn, each die you did not use gives 1 block for the foe’s move. The Mage gets 1 Aura for every 2 dice left.</p>
         <p class="muted" id="howto-a41"><b>More artifacts</b> (v1.41.0, every class, new runs). <b>Steady Charm</b>: you cannot get Weak or Clumsy (Hex Touch&rsquo;s Weak too). <b>Warm Coal</b>: your cards cannot be Frozen. <b>Clang Bell</b>: no Mute, and the Witch&rsquo;s Hex (one die less) does nothing. <b>Catch Knot</b>: the first status put on you each fight does nothing. A &ldquo;blocked&rdquo; chip by your health shows what a charm stopped. <b>Oak Wedge</b>: each foe&rsquo;s guard is 1 less. <b>Trait Breaker</b>: each foe&rsquo;s first trait does nothing (it shows struck through). <b>Sly Die</b>: once a fight, lift a die and tap the Sly Die by your bag: it turns to 6 (a d4: 4). <b>Snail Shell</b>: up to 3 block you did not use carries on to your next turn (&ldquo;Shell +3&rdquo;); not for the Mage, whose Aura stays anyway.</p>
         <p class="muted" id="howto-speed"><b>Fight speed</b> (v1.68.0). Pause has Fight speed: <b>Normal</b>, <b>Fast</b> (half the time) or <b>Off</b> (no motion: numbers sit still, then fade). Your own dice never wait. The foe’s turn plays one hit at a time (about a second); a tap, Space, Enter or Esc skips to the end, and that tap does nothing else. Reduced motion on your phone works as Off.</p>
-        <p class="muted" id="howto-free"><b>Freeing dice</b> (v1.95.0, every class but the Magician for the cards). <b>Shake Off</b> (a card, any die): clear your statuses (Weak, Clumsy, Frozen, Mute; a card Frozen this turn works again), then heal 1 (+: 2). <b>Slip Free</b> (a rare card, any die): block 3 (+: 4; the Mage: half as Aura), and free 1 die a foe took or held this turn: a die the Dice Thief took, a Sticky or Doubles die, or a die Hex, Cobweb, Bone Splinter or Swift took (it rolls now). Nothing to free: the die you put on it rolls again. <b>Loose Knot</b> (an artifact): once a fight, the first die a foe takes or holds is yours again at the start of your turn. The Magician: it unlocks a locked die (it can re-roll). The Armsmaster: a Hex takes your 4; the Loose Knot gives the 4 back.</p>
+        <p class="muted" id="howto-free"><b>Freeing dice</b> (v1.95.0, every class but the Magician for the cards). <b>Shake Off</b> (a card, any die): clear your statuses (Weak, Clumsy, Frozen, Mute; a card Frozen this turn works again), then heal 2 (+: 3). <b>Slip Free</b> (a rare card, any die): block 3 (+: 4; the Mage: half as Aura), and free 1 die a foe took or held this turn: a die the Dice Thief took, a Sticky or Doubles die, or a die Hex, Cobweb, Bone Splinter or Swift took (it rolls now). Nothing to free: the die you put on it rolls again. <b>Loose Knot</b> (an artifact): once a fight, the first die a foe takes or holds is yours again at the start of your turn. The Magician: it unlocks a locked die (it can re-roll). The Armsmaster: a Hex takes your 4; the Loose Knot gives the 4 back.</p>
         <p class="muted" id="howto-screen"><b>The fight screen</b> (v1.75.0). By <b>You</b>: your statuses (Weak, Fury, Mana, Grudge...). Your block (the Mage: Aura) is the striped part on your health bar, with a shield and its number; the foe&rsquo;s guard shows the same way on its bar (the shield by its name is how much guard it gets back each turn). Under that: the <b>bag</b> (every artifact and gift, with a count: tap it to read them), the items you tap in a fight (the Sly Die, the Flip Coin; lift a die and they light up), and your <b>belt</b> with your Herbs (the Druid: also Shift Step and Sudden Grove, belt items you tap once a fight, no card slot, no die). A fight won: the foe is crossed out, &ldquo;Beaten!&rdquo; (a boss: &ldquo;Boss down!&rdquo;), a line with turns, damage dealt and health left, then your rewards. A tap skips it; Fast is half as long; Off and reduced motion skip it.</p>
         <p class="muted"><b>Restart.</b> In a fight, Pause has Restart turn (back to the start of this turn) and Restart battle (back to the start of this fight). You get the same dice. Not once you are out of health. Restarts are counted and shown on your result.</p>
         <p class="muted" id="howto-rec"><b>Record stats</b> (the switch under the game; on for a new player since v1.154.0, off on a phone that played before): each new run keeps what you were offered and what you took, and how the run went. It changes nothing in the game. <b>Stats</b> shows win % by class, weapon and level, and how often each card and artifact is picked. Save a file or Copy to send it; Import adds runs from another player. It stays on this phone: nothing is sent.</p>

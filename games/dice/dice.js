@@ -89,7 +89,7 @@
   // opens empty. SEED_ADD: the Seed's pips (not on turn 1). ACORN_KEEP: Pocket Acorn's pips carried to the next fight.
   // D.BOOST: the boost a transform puts on each attack / block card [ '-', base ]: atk / blk add, x2: its hits twice,
   // burn, miss: the next foe hit misses (Dodge). The Owl: die (more a turn), rr (free re-rolls a turn), per (dice a card).
-  D.GROVE_NEED = 12; D.GROVE_DICE = 2; D.GROVE_REST = 3; D.SEED_ADD = 4; D.ACORN_KEEP = 4; D.MOULT_BLK = 1; D.RAIN_HEAL = 2;
+  D.GROVE_NEED = 12; D.GROVE_DICE = 2; D.GROVE_REST = 3; D.SEED_ADD = 4; D.ACORN_KEEP = 6; D.MOULT_BLK = 1; D.RAIN_HEAL = 2;
   D.FERAL_HEAL = 3; D.MEND_PIPS = 3; D.BURL_KEEP = 4; D.OT_DIE_MAX = 8;
   D.BOOST = {
     bear: [{ atk: 2, blk: 2 }, { atk: 5, blk: 4 }],   // tune (200 codes): +4/+4 full L5 4.5%; +5/+5 empty L3 5.0%
@@ -100,7 +100,7 @@
   D.KNOT_WEAK = 1;          // Knotted Arrow (Trap quest): your first bow shot each turn also gives the foe Weak 1
   D.KEPT_AURA = 4;          // Kept Ward (Ward quest): each fight starts with Aura 4 (under the cap)
   D.PRIDE_GRUDGE = 3;       // Sore Pride (Taunt quest): each fight starts with Grudge 3 (under the cap)
-  D.PEARL_KEEP = 5;         // Mana Pearl: mana kept for the next fight
+  D.PEARL_KEEP = 7;         // Mana Pearl: mana kept for the next fight
   // v1.28.0 Guardian: Grudge (v1.30.1: +1 for each foe hit you take, +2 when it gets past your block; spent by Grudge Mace and
   // Hit Back) and Thorns (each foe hit takes them; they drop at the end of each turn). The numbers that a
   // later meta tree may change live on the class (D.CLASSES: grudgeStart, grudgeMax, thornsFade, thornsMax, hp).
@@ -396,7 +396,7 @@
   // need: [min, max] or 'odd' / 'even'; up: the upgraded card's changes.
   // per: uses a turn; once: once a fight. kind: atk, def or util (the card's main type);
   // types (v1.24.0): every type a card is, when it is more than one (Thorn Shield: def + atk). up.types: the +'s.
-  D.FREE = { heal: 1, blk: 3 };   // v1.95.0 Shake Off's heal, Slip Free's block (+: 1 more each; tools/dice-sim.js tunes them)
+  D.FREE = { heal: 2, blk: 3 };   // v1.95.0 Shake Off's heal, Slip Free's block (+: 1 more each; tools/dice-sim.js tunes them)
   var CARDS = {
     sword:    { name: 'Sword', icon: 'sword', kind: 'atk', need: [1, 6], text: 'Deal {v} damage', dn: { add: -1, text: 'Deal {v}\u22121 damage' },  up: { add: 1, text: 'Deal {v}+1 damage' }, up2: { add: 2, text: 'Deal {v}+2 damage' } },
     shield:   { name: 'Shield', icon: 'shield', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
@@ -411,13 +411,13 @@
     hammer:   { name: 'Hammer', icon: 'hammer', kind: 'atk', need: [5, 6], sx: [1, 5], lines: ['A 5: deal {v}+3', 'A 6: deal 6, foe Dazed 2'], up: { need: [4, 6], lines: ['4\u20135: deal {v}+3', 'A 6: deal 6, foe Dazed 2'] } },
     spear:    { name: 'Spear', icon: 'spear', kind: 'atk', types: ['atk', 'def'], need: 'even', sx: [4, 6], lines: ['4 or 6: deal {v}+2', 'A 2: block 2'], up: { add: 2, lines: ['4 or 6: deal {v}+4', 'A 2: block 4'] } },
     bow:      { name: 'Bow', icon: 'bow', kind: 'atk', types: ['atk', 'def'], need: 'odd', sx: [3, 6], lines: ['3 or 5: deal {v}+2', 'A 1: foe Dazed 1'], up: { add: 2, lines: ['3 or 5: deal {v}+4', 'A 1: foe Dazed 2'] } },
-    buckler:  { name: 'Buckler', icon: 'buckler', kind: 'def', need: [4, 6], text: 'Block that much', up: { need: [3, 6] } },
+    buckler:  { name: 'Buckler', icon: 'buckler', kind: 'def', need: [4, 6], text: 'Block {v}+1', up: { need: [3, 6] } },
     // v1.31.0: the 1st die a turn (any) heals half of it, round up (Herbs+: +1); a 2nd die heals 1. Every code.
     herbs:    { name: 'Herbs', icon: 'leaf', kind: 'def', need: [1, 6], per: 2, text: 'Heal half of {v}, round up. A 2nd die: heal 1', up: { add: 1, text: 'Heal half of {v}, round up, +1. A 2nd die: heal 1' } },
-    coin:     { name: 'Lucky Coin', icon: 'coin', kind: 'util', need: [1, 3], text: 'Roll a low die again', up: { need: [1, 4] } },
-    stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 1 to the die', up: { add: 1, text: 'Add 2 to the die' } },
-    net:      { name: 'Net', icon: 'net', kind: 'def', need: [5, 6], once: true, text: 'Foe skips its next move', up: { need: [4, 6] } },
-    bomb:     { name: 'Bomb', icon: 'bomb', kind: 'atk', need: [6, 6], once: true, text: 'Deal 12 damage', up: { need: [5, 6] } },
+    coin:     { name: 'Lucky Coin', icon: 'coin', kind: 'util', need: [1, 4], text: 'Roll a low die again', up: { need: [1, 5] } },
+    stone:    { name: 'Whetstone', icon: 'stone', kind: 'util', need: [1, 5], text: 'Add 2 to the die', up: { add: 1, text: 'Add 3 to the die' } },
+    net:      { name: 'Net', icon: 'net', kind: 'def', need: [4, 6], once: true, text: 'Foe skips its next move', up: { need: [3, 6] } },
+    bomb:     { name: 'Bomb', icon: 'bomb', kind: 'atk', need: [6, 6], once: true, text: 'Deal 15 damage', up: { need: [5, 6] } },
     fang:     { name: 'Fang', icon: 'fang', kind: 'atk', types: ['atk', 'def'], need: [4, 6], text: 'Deal {v}, heal 1', up: { add: 1, text: 'Deal {v}, heal 2' } },   // v1.35.0: heal 2 / 4 -> 1 / 2
     thorns:   { name: 'Thorn Shield', icon: 'thorns', kind: 'def', types: ['def', 'atk'], need: [1, 2], text: 'Block {v} and deal {v}', up: { need: [1, 3] } },
     // Starting weapons (v1.21.0), never in the reward pool. A need of 3+ numbers is a list.
@@ -477,7 +477,7 @@
     lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 6, text: 'Deal {a}, Chill +1' },   // v1.30.0 tuning: 6 (design 5)
     shatter:  { name: 'Cold Crack', icon: 'shatter', kind: 'atk', spell: true, cost: 6, per: 1, text: 'Deal {a} per Chill, then clear Chill' },
     siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
-    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 4, text: 'The foe\u2019s next hit is sent back at it. Then it rests a turn', up: { cost: 3 } },
+    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 5, text: 'The foe\u2019s next hit is sent back at it. Then it rests a turn', up: { cost: 4 } },
     overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, per: 1, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----
@@ -504,7 +504,7 @@
     burr:     { name: 'Burr Arrow', icon: 'burr', kind: 'atk', types: ['atk', 'def'], need: [1, 2], text: 'Deal {v}+1, foe Dazed +1, its next attack hits once fewer', up: { need: [1, 3] } },
     retaliate: { name: 'Hit Back', icon: 'retaliate', kind: 'atk', need: [1, 3], text: 'Spend all Grudge: deal 3 for each', up: { need: [1, 6] } },
     bramble:  { name: 'Bramble Wall', icon: 'bramble', kind: 'def', types: ['def', 'atk'], need: [3, 6], sx: [1, 4], lines: ['3\u20134: block {v}, Thorns +3', '5\u20136: block {v}, Thorns stop fading'], up: { add: 1, lines: ['3\u20134: block {v}, Thorns +4', '5\u20136: block {v}+1, Thorns stop fading'] } },   // v1.36.0 (#4): 5-6 was block it, Thorns +1 (Tower's twin)
-    unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [5, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [4, 6] } },
+    unbreak:  { name: 'Unbreakable', icon: 'unbreak', kind: 'def', need: [4, 6], once: true, text: 'Each hit of the next move deals 1 at most', up: { need: [3, 6] } },
     // ---- v1.33.0 two-dice cards (duo): the 1st die waits on the card, the 2nd must make the pair with it; then the card
     // works with both (a: the 1st, b: the 2nd; {t}: their total). duo k: 'sum' (lo..hi total), 'pair' (same number),
     // 'run' (two in a row). One pair a turn. Shared ones (D.SHARED) are in every class's pool.
@@ -539,9 +539,9 @@
     stagram:  { name: 'Stag Ram', icon: 'stagram', kind: 'atk', need: [5, 6], text: 'Deal {v}+2. Grove resting: 2 more', up: { add: 1, text: 'Deal {v}+3. Grove resting: 2 more' } },
     fernwrap: { name: 'Fern Wrap', icon: 'fernwrap', kind: 'def', need: 'odd', text: 'Block {v}+1. Grove resting: 2 more', up: { add: 1, text: 'Block {v}+2. Grove resting: 2 more' } },
     denrest:  { name: 'Den Rest', icon: 'denrest', kind: 'def', need: [1, 3], text: 'Block {v}+2. Grove resting: it opens 1 turn sooner', up: { add: 1, text: 'Block {v}+3. Grove resting: it opens 1 turn sooner' } },
-    seedpod:  { name: 'Seed Pod', icon: 'seedpod', kind: 'util', need: [1, 6], duo: { k: 'sum', lo: 2, hi: 12 }, groveOpen: true, text: 'Add both dice to the Grove', up: { add: 2, text: 'Add both dice +2 to the Grove' } },
-    nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}+1, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+2, burn 1. Grove resting: burn 2' } },
-    greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 2', up: { add: 1, text: 'Take 3 pips from the Grove: heal 3' } },
+    seedpod:  { name: 'Seed Pod', icon: 'seedpod', kind: 'util', need: [1, 6], duo: { k: 'sum', lo: 2, hi: 12 }, groveOpen: true, text: 'Add both dice +1 to the Grove', up: { add: 2, text: 'Add both dice +3 to the Grove' } },
+    nettle:   { name: 'Nettle Lash', icon: 'nettle', kind: 'atk', need: 'even', text: 'Deal {v}, burn 1. Grove resting: burn 2', up: { add: 1, text: 'Deal {v}+1, burn 1. Grove resting: burn 2' } },
+    greenmend: { name: 'Green Mend', icon: 'greenmend', kind: 'def', need: [1, 4], groveOpen: true, text: 'Take 3 pips from the Grove: heal 3', up: { add: 1, text: 'Take 3 pips from the Grove: heal 4' } },
     thistle:  { name: 'Thistle Dust', icon: 'thistle', kind: 'def', need: [1, 2], text: 'Foe Dazed 2', up: { add: 1, text: 'Foe Dazed 3' } },
     // v1.77.0 belt items (D.BELT): no gear slot, no die; tap once a fight (D.useItem). The rest is the old card's text.
     shiftstep: { name: 'Shift Step', icon: 'shiftstep', kind: 'util', need: [1, 6], once: true, item: true, text: 'Grove resting: end the rest now. Grove open: add 4 to it', up: { add: 2, text: 'Grove resting: end the rest now. Grove open: add 6 to it' } },
@@ -550,14 +550,14 @@
     shapestrike: { name: 'Shape Strike', icon: 'shapestrike', kind: 'atk', need: [1, 6], text: 'Grove open: add {v} to it. Resting: deal {v}+2', up: { add: 1, text: 'Grove open: add {v}+1 to it. Resting: deal {v}+3' } },
     burlguard: { name: 'Burl Guard', icon: 'burlguard', kind: 'def', need: [5, 6], text: 'Block {v}+1. Grove resting: up to 4 block you keep stays', up: { add: 1, text: 'Block {v}+2. Grove resting: up to 4 block you keep stays' } },
     // ---- v1.33.0 split cards: one die, two effects by its value (lines: the two short lines the card shows) ----
-    forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+4', 'Even: block {v}+3'] } },
+    forkaxe:  { name: 'Fork Axe', icon: 'forkaxe', kind: 'atk', types: ['atk', 'def'], need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+2', 'Even: block {v}+2'], up: { add: 1, lines: ['Odd: deal {v}+3', 'Even: block {v}+3'] } },
     horn:     { name: 'Rally Horn', icon: 'horn', kind: 'util', types: ['util', 'def'], need: [1, 4], sx: [4, 4], lines: ['A 4: Fury +2', '1\u20133: block 3'], up: { add: 1, lines: ['A 4: Fury +3', '1\u20133: block 4'] } },
     // v1.71.0 Fire Sword burn cards (D.FPOOL: only Fire Sword runs, rules 3, draw them). Design names Hot Coals, Ember
     // Strike, Kindling: taken (Hot Coals: a Fire Well tree box; Ember Strike: a Steam game; Kindling: dropped twice).
     // Burn goes through arrowBurn (the fight's cap, the Torch on top); attack cards, so Fury, Mute and Bellows Mastery apply.
-    coalspill: { name: 'Coal Spill', icon: 'coals', kind: 'atk', need: [1, 2], text: 'Burn 2', up: { add: 1, text: 'Burn 3' } },
+    coalspill: { name: 'Coal Spill', icon: 'coals', kind: 'atk', need: [1, 2], text: 'Burn 2, deal 2', up: { add: 1, text: 'Burn 3, deal 2' } },
     flarecut:  { name: 'Flare Cut', icon: 'flarecut', kind: 'atk', need: [5, 6], text: 'Deal {v}, burn 1', up: { add: 1, text: 'Deal {v}+1, burn 1' } },
-    hotguard:  { name: 'Hot Guard', icon: 'hotguard', kind: 'atk', types: ['atk', 'def'], need: 'odd', text: 'Burn 1, block 1', up: { add: 1, text: 'Burn 1, block 2' } },
+    hotguard:  { name: 'Hot Guard', icon: 'hotguard', kind: 'atk', types: ['atk', 'def'], need: 'odd', text: 'Burn 1, block {v}', up: { add: 1, text: 'Burn 1, block {v}+1' } },
     forked:   { name: 'Forked Arrow', icon: 'forked', kind: 'atk', need: [1, 4], sx: 'odd', lines: ['Odd: deal {v}+3, through Guard', 'Even: deal {v}, foe Dazed 1'], up: { add: 1, lines: ['Odd: deal {v}+4, through Guard', 'Even: deal {v}+1, foe Dazed 1'] } },   // v1.36.0 (#4): odd was +2, Corrode +1 (the Acid Bow's twin)
     // v1.36.0 (#4): was Focus's twin (odd: mana +2) and Ward's (even: Aura +2). Now one line: deal the die, Shock +1 (bot check: 'make it a 4' was only mana, ~0; Aura or Chill each turn, +20 or more).
     moon:     { name: 'Moon Charm', icon: 'moon', kind: 'atk', need: [1, 4], text: 'Deal {v}, Shock +1', up: { add: 1, text: 'Deal {v}+1, Shock +1' } },
@@ -679,7 +679,7 @@
   // v1.71.0 Fire Sword runs (rules 3) draw from the Warrior pool plus its three burn cards (APPEND ONLY). Other
   // Warrior weapons and older codes keep D.POOL. D.FTUNE: Coal Spill's burn, Flare Cut's burn, Hot Guard's burn and block.
   D.FPOOL = D.POOL.concat(['coalspill', 'flarecut', 'hotguard']);
-  D.FTUNE = { coal: 2, flare: 1, gburn: 1, gblk: 1 };
+  D.FTUNE = { coal: 2, coalHit: 2, flare: 1, gburn: 1, gblk: 0 };
   D.warPool = function (s) { return s.weapon === 'fire' && (s.rules || 1) >= 3 ? D.FPOOL : D.POOL; };
   // Rare gear: what an elite drops, already upgraded (+).
   D.RARE = ['daggers', 'hammer', 'bomb', 'fang', 'net', 'thorns', 'eight'];
@@ -764,6 +764,7 @@
     var lines = u.lines || c.lines, text = u.text || c.text || (lines ? lines.join('. ') : '');
     if (lines && g.id === 'trap' && T(s, 'trap')) lines = lines.map(function (l) { return treeText('trap', lv, s, l); });   // v1.137.1 Long Trap: the fight card's line said Dazed 2
     if (g.id === 'long' && wOn(s) && g.id === s.weapon) text = longText(s, text, u.add || 0);
+    if (wOn(s) && g.id === s.weapon) text = capText(s, text, pth ? (lv === 2 ? pth.fx2 : pth.fx1) : null);   // v1.161.0 (#94): the real caps (tree + this card's path add up)
     if (pth) text = pth.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);   // v1.56.0: the path's name leads the text
     return { id: g.id, up: !!g.up && !dn && !c.quest, dn: dn, low: !!u.low, lv: lv, path: pk, pathName: pth ? pth.name : '', name: c.name + (dn ? '-' : lv === 2 ? '++' : lv ? '+' : ''), duo: u.duo || c.duo || null, lines: lines || null, icon: c.icon, kind: c.kind, types: (u.types || c.types || [c.kind]).slice(),
       need: need, per: per, once: !!c.once, add: u.add || 0, tot: u.tot || c.tot || 0, two: !!c.two, many: !!c.many, cool: c.cool ? D.COOL[g.id] - coolCut(s, g.id) : 0,
@@ -782,12 +783,23 @@
       .replace(/block (\d+)\u2212\{v\}/, function (m, n) { return 'block ' + (+n + b) + '\u2212{v}'; })
       .replace(/throw it for (\d+)/, function (m, n) { return 'throw it for ' + (+n + th); });
   }
+  // v1.161.0 issue #94: the weapon card said its path's cap ('Corrode up to 7') while the tree's boxes add to it (Strong
+  // Acid I + II and Etch Drip++: 9). The run's weapon shows the cap it really has: Corrode, burn (Fire Sword 'past N',
+  // the Wyvern's 'burn up to N') and Chill. The same sums as startFight (corCap, fireCap) and D.chillMax.
+  // pf: the path perks of the card shown (a ++ preview at + shows the ++ cap), not the run's weapon now.
+  function capText(s, t, pf) {
+    var wt = s.wt || {}, pv = function (k) { return (wt[k] || 0) + ((pf && pf[k]) || 0); };
+    var cor = D.CORRODE_MAX + pv('corMax'), fire = D.FIRE_MAX + pv('fireMax'), chill = D.chillMax(s) - W(s, 'chillMax') + pv('chillMax');
+    if (s.weapon === 'wyvern') fire = Math.max(1, fire - D.WYV_BURN_CUT);
+    return t.replace(/Corrode up to \d+/, 'Corrode up to ' + cor).replace(/burn up to \d+/, 'burn up to ' + fire)
+      .replace(/past \d+, hits/, 'past ' + fire + ', hits').replace(/Chill up to \d+/, 'Chill up to ' + chill);
+  }
   // v1.32.0 class trees: Quick Duck, Quick Trap, Quick Taunt rest 1 turn less.
   function coolCut(s, id) { return id === 'dodge' ? T(s, 'duckCool') : id === 'trap' ? T(s, 'trapCool') : id === 'taunt' ? T(s, 'tauntCool') : 0; }
   // v1.29.0: card text with the run's hero tree perks in it (Hot Torch, Long Trap, Low Duck).
   function treeText(id, lv, s, t) {
-    if (!s || !s.tree) return t;
-    if (id === 'torch' && T(s, 'torch')) return 'Burn ' + (D.TORCH_BURN + T(s, 'torch'));
+    if (!s || (!s.tree && !(id === 'torch' && has(s, 'lantern')))) return t;
+    if (id === 'torch' && (T(s, 'torch') || has(s, 'lantern'))) return 'Burn ' + (D.TORCH_BURN + T(s, 'torch') + (has(s, 'lantern') ? 1 : 0));   // v1.161.0 Lantern +1
     if (id === 'trap' && T(s, 'trap')) return t.replace('Dazed 2', 'Dazed ' + (2 + T(s, 'trap')));
     if (id === 'dodge' && T(s, 'duck')) return 'Dodge one hit of the next move, block ' + ((lv ? 1 : 0) + T(s, 'duck'));
     return t;
@@ -896,15 +908,15 @@
 
   // ---- artifacts: passive, no gear slot, up to 5. From elites, bosses and keyed chests. ----
   var ARTS = {
-    rabbit:   { name: 'Rabbit Foot', text: 'Your first die in each fight is 1 higher.' },
+    rabbit:   { name: 'Rabbit Foot', text: 'Your first die each turn is 1 higher.' },
     boots:    { name: 'Thick Boots', text: 'Block 1 at the start of each turn.' },
     spare:    { name: 'Spare Die', text: 'A re-rolled die is never below ' + D.SPARE_MIN + ' (works at level 3 too).' },   // v1.39.0 (#8): was one more re-roll
     // v1.32.0: 'your weapon' (was: sword or bow): the Fire Sword's burn + hits, the Grudge Mace and the Shove Shield count too.
     wolf:     { name: 'Wolf Tooth', text: 'Heal 1 when your weapon deals 6 or more, once a turn.' },
-    goldtooth: { name: 'Gold Tooth', text: '25% more gold from battles.' },
+    goldtooth: { name: 'Gold Tooth', text: '40% more gold from battles.' },
     spyglass: { name: 'Spyglass', text: 'See the foe\u2019s move after next.' },
     edge:     { name: 'Oiled Edge', text: 'Your sword or bow deals 1 more (a Fire Sword burns 1 more).' },
-    lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (4\u20136).' },
+    lantern:  { name: 'Lantern', text: 'Torch takes a die one lower (4\u20136) and burns 1 more.' },
     iron:     { name: 'Iron Skin', text: 'Block 3 on the first turn of each fight.' },
     keyring:  { name: 'Key Ring', text: 'Gives 2 keys when you take it.' },
     campkit:  { name: 'Camp Kit', text: 'Sleeping at a camp heals 6 more.' },
@@ -918,7 +930,7 @@
     // (a Borderlands 3 skill).
     lens:     { name: 'Scout\u2019s Lens', archer: true, text: 'Archer: your bow and Archer attack cards deal 1 more on each hit to a Dazed foe.' },
     // v1.26.0 Mage: its class artifact (D.CLASS_ART) and two artifacts only Mage runs draw (D.MART_IDS).
-    gem:      { name: 'Mana Pearl', cls: 'mage', text: 'Up to 5 mana you did not use carries on to the next fight.' },
+    gem:      { name: 'Mana Pearl', cls: 'mage', text: 'Up to 7 mana you did not use carries on to the next fight.' },
     ink:      { name: 'Spell Ink', mage: true, text: 'Your first spell in each fight costs 1 less.' },
     calm:     { name: 'Still Mind', mage: true, text: 'Your Aura can go up to 18, not 12.' },
     // v1.26.0 rules 3 only (D.ART_IDS3): a shared artifact for every class.
@@ -926,7 +938,7 @@
     // v1.28.0 Guardian: its class artifact (D.CLASS_ART; design name Iron Heart, renamed: Marvel's Ironheart),
     // Bark Plate (only Guardian runs draw it, D.GART_IDS) and the Tower Shield's curse.
     // v1.58.0 Druid: the class artifact and the two draws (the Oiled Edge's and the Lantern's places).
-    acorn:    { name: 'Pocket Acorn', cls: 'druid', text: 'Up to 4 Grove pips you did not use carry on to the next fight.' },
+    acorn:    { name: 'Pocket Acorn', cls: 'druid', text: 'Up to 6 Grove pips you did not use carry on to the next fight.' },
     moult:    { name: 'Moult Charm', druid: true, text: 'Grove resting: block 1 at the start of each of your turns.' },
     rainbowl: { name: 'Rain Bowl', druid: true, text: 'When the Grove opens again after its rest, heal 2.' },
     // v1.70.0 Magician: its class artifact and the two artifacts only Magician runs draw (D.KART_IDS3).
@@ -2368,7 +2380,7 @@
       s.hp -= oh; f.chainHurt = oh; ouch(s, oh);
     }
     if (f.turn === 1 && arms(s) && G(s, 'steady') && L(s) >= 3 && !f.fixed && f.dice[0] && f.dice[0].v === 1) f.dice[0].v = 4;   // v1.132.2 Spare Throw, the Armsmaster (design 5): turn 1, the 1 is a 4 (was a 5th die)
-    if (f.turn === 1 && has(s, 'rabbit')) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
+    if (has(s, 'rabbit') && f.dice[0]) f.dice[0].v = Math.min(dieSides(s, f.dice[0]), f.dice[0].v + 1);
     if (f.fd && f.fd.length) fdFrost(s, f);   // foe dice: Hoarfrost (after the Rabbit Foot)
     if (f.traits && f.traits.length) stuckDice(s, f);   // v1.31.0 Dice Thief, Sticky, Doubles
     // v1.95.0 Loose Knot: once a fight, the first turn a foe takes or locks a die, it is yours again.
@@ -3775,14 +3787,14 @@
       if (fw > bn) ev.push({ k: 'dmg', n: hitFoe(f, sp), spill: sp });
       wolfDeal = bn + (fw > bn ? sp : 0) + W(s, 'hit');   // v1.32.0 Wolf Tooth: the burn it adds + the hits count as its deal
     }
-    else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
+    else if (id === 'shield' || id === 'buckler') { var bk = addBlock(s, f, v + (id === 'buckler' ? 1 : 0)); ev.push({ k: 'block', n: bk, total: f.pBlock }); }
     else if (id === 'cleaver') {
       var a = Math.floor(v / 2), b = v - a;
       if (T(s, 'cleave')) { a = Math.min(6, a + T(s, 'cleave')); b = Math.min(6, b + T(s, 'cleave')); }   // v1.32.0 Sharp Cleaver
       f.dice.push(mkDie(a, dieSides(s, die), s, { from: d }), mkDie(b, dieSides(s, die), s, { from: d }));
       ev.push({ k: 'split', a: a, b: b });
     } else if (id === 'fan') ev.push({ k: 'dmg', n: pierceFoe(f, D.FAN_HIT) });   // v1.39.0 Ember Fan: through block and guard
-    else if (id === 'torch') { var tb2 = D.TORCH_BURN + T(s, 'torch'); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
+    else if (id === 'torch') { var tb2 = D.TORCH_BURN + T(s, 'torch') + (has(s, 'lantern') ? 1 : 0); f.burn += tb2; f.torchB = (f.torchB || 0) + tb2; ev.push({ k: 'burn', n: tb2, total: f.burn }); }
     else if (id === 'daggers') {
       ev.push({ k: 'dmg', n: hitFoe(f, v + D.TUNE.dagger) });
       if (f.furyOk) { var df = f.fury || 0; f.fury = Math.min(D.furyMax(s), df + 1); if (f.fury > df) ev.push({ k: 'furyup', n: f.fury - df, total: D.furyDmg(s) }); }
@@ -3813,10 +3825,10 @@
       f.dice.push(mkDie(f.fixed ? ((v % 6) + 1) : restless(s, cu, cs, v, 1 + Math.floor(cu / 4294967296 * cs), 1), cs, s, { from: d }));
       ev.push({ k: 'reroll', n: f.dice[f.dice.length - 1].v });
     } else if (id === 'stone') {
-      f.dice.push(mkDie(Math.min(6, v + 1 + cd.add), dieSides(s, die), s, { from: d }));
+      f.dice.push(mkDie(Math.min(6, v + 2 + cd.add), dieSides(s, die), s, { from: d }));
       ev.push({ k: 'grow', n: f.dice[f.dice.length - 1].v });
     } else if (id === 'net') { f.stun = true; ev.push({ k: 'stun' }); }
-    else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 12) });
+    else if (id === 'bomb') ev.push({ k: 'dmg', n: hitFoe(f, 15) });
     else if (id === 'fang') { ev.push({ k: 'dmg', n: hitFoe(f, v) }); ev.push({ k: 'heal', n: heal(s, 1 + cd.add) }); }
     else if (id === 'quick') { var q1 = hitFoe(f, v + D.TUNE.quick), q2 = hitFoe(f, v + D.TUNE.quick); ev.push({ k: 'dmg', n: q1 + q2, hits: 2, parts: [q1, q2] }); }
     else if (id === 'cloak') { var ck = addBlock(s, f, v + D.TUNE.cloak); ev.push({ k: 'block', n: ck, total: f.pBlock }); weakFoe(f, 1, ev); }
@@ -3858,11 +3870,11 @@
     }
     else if (id === 'lowwall') { ev.push({ k: 'block', n: addBlock(s, f, D.DUO.lowwall + bond), total: f.pBlock }); thornsEv(f, 2, ev); }
     // ---- v1.33.0 split cards: odd / even, or a 4 / 1-3 ----
-    else if (id === 'forkaxe') { if (odd) ev.push({ k: 'dmg', n: hitFoe(f, v + 3 + cd.add) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock }); }
+    else if (id === 'forkaxe') { if (odd) ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add) }); else ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock }); }
     // v1.71.0 Fire Sword burn cards (D.FTUNE): + adds 1 burn (Coal Spill), 1 damage (Flare Cut), 1 block (Hot Guard).
-    else if (id === 'coalspill') arrowBurn(f, D.FTUNE.coal + cd.add, ev);
+    else if (id === 'coalspill') { arrowBurn(f, D.FTUNE.coal + cd.add, ev); ev.push({ k: 'dmg', n: hitFoe(f, D.FTUNE.coalHit) }); }
     else if (id === 'flarecut') { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); if (f.hp > 0) arrowBurn(f, D.FTUNE.flare, ev); }
-    else if (id === 'hotguard') { arrowBurn(f, D.FTUNE.gburn, ev); ev.push({ k: 'block', n: addBlock(s, f, D.FTUNE.gblk + cd.add), total: f.pBlock }); }
+    else if (id === 'hotguard') { arrowBurn(f, D.FTUNE.gburn, ev); ev.push({ k: 'block', n: addBlock(s, f, v + D.FTUNE.gblk + cd.add), total: f.pBlock }); }
     else if (id === 'horn') {
       if (v === 4) { if (f.furyOk) { var hf = f.fury || 0; f.fury = Math.min(D.furyMax(s), hf + 2 + cd.add); ev.push({ k: 'furyup', n: f.fury - hf, total: D.furyDmg(s) }); } }
       else ev.push({ k: 'block', n: addBlock(s, f, 3 + cd.add), total: f.pBlock });
@@ -3959,9 +3971,9 @@
     else if (id === 'stagram') ev.push({ k: 'dmg', n: hitFoe(f, v + 2 + cd.add + (rst ? 2 : 0)) });
     else if (id === 'fernwrap') ev.push({ k: 'block', n: addBlock(s, f, v + 1 + cd.add + (rst ? 2 : 0)), total: f.pBlock });
     else if (id === 'denrest') { ev.push({ k: 'block', n: addBlock(s, f, v + 2 + cd.add), total: f.pBlock }); if (rst) { f.restTo--; ev.push({ k: 'groverest', left: D.restLeft(f) }); if (!D.resting(f)) groveOpened(s, f, ev); } }
-    else if (id === 'seedpod') addGrove(s, f, duoA + v + cd.add, ev);
-    else if (id === 'nettle') { ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + cd.add) }); arrowBurn(f, rst ? 2 : 1, ev); }
-    else if (id === 'greenmend') { f.grove -= D.MEND_PIPS; ev.push({ k: 'grove', n: -D.MEND_PIPS, total: f.grove, need: D.groveNeed(s) }); ev.push({ k: 'heal', n: heal(s, 2 + cd.add) }); }
+    else if (id === 'seedpod') addGrove(s, f, duoA + v + 1 + cd.add, ev);
+    else if (id === 'nettle') { ev.push({ k: 'dmg', n: hitFoe(f, v + cd.add) }); arrowBurn(f, rst ? 2 : 1, ev); }
+    else if (id === 'greenmend') { f.grove -= D.MEND_PIPS; ev.push({ k: 'grove', n: -D.MEND_PIPS, total: f.grove, need: D.groveNeed(s) }); ev.push({ k: 'heal', n: heal(s, 3 + cd.add) }); }
     else if (id === 'thistle') weakFoe(f, 2 + cd.add, ev);
     // A card from a save before v1.77.0, held through its fight (D.beltFix): the item's effect.
     else if (CARDS[id].item) { var bf = f.bu; f.bu = {}; var sv = s.belt; s.belt = [{ id: id, up: !!cd.up }]; var ir = D.useItem(s, id); s.belt = sv; f.bu = bf; if (ir.ok) ev.push.apply(ev, ir.ev); }
@@ -4515,7 +4527,7 @@
     var fast = f.turn <= 3;
     if (fast) s.fast++;
     ev.push({ k: 'won', boss: boss, elite: f.elite });
-    var gold = f.fixed ? 0 : Math.ceil(D.GOLD[kind] * (has(s, 'goldtooth') ? 1.25 : 1)), key = !f.fixed && f.key;
+    var gold = f.fixed ? 0 : Math.ceil(D.GOLD[kind] * (has(s, 'goldtooth') ? 1.4 : 1)), key = !f.fixed && f.key;
     if (X(s, 'gold')) gold = Math.floor(gold * (1 - X(s, 'gold')));   // v1.29.0 Thin Purse
     if (P(s, 'gold')) gold = Math.floor(gold * (1 + P(s, 'gold')));   // v1.33.0 Coin Hunger
     if (!f.fixed && G(s, 'blood')) gold *= 2;   // v1.63.0 Grim Purse
@@ -4627,19 +4639,19 @@
     padded:  { name: 'Padded', blk: 1, text: 'Each use also blocks 1 (the Mage: Aura 1)' },
     spark:   { name: 'Spark', hit: 1, text: 'Each use also hits for 1' },
     ember:   { name: 'Ember', burn: 1, text: 'Each use also burns the foe 1' },
-    lift:    { name: 'Lift', lift: 3, text: 'A 1 or 2 on it counts as 3' },
-    again:   { name: 'Again', again: 1, text: 'Once a fight, the die comes back after use' },
-    hot:     { name: 'Fever Edge', tw: true, dmg: 2, wide: 1, hurt: 1, text: '+2 damage and takes one more number. Costs 1 health a use' },
+    lift:    { name: 'Lift', lift: 4, text: 'A 1, 2 or 3 on it counts as 4' },
+    again:   { name: 'Again', again: 2, text: 'Twice a fight, the die comes back after use' },
+    hot:     { name: 'Fever Edge', tw: true, dmg: 3, wide: 1, hurt: 1, text: '+3 damage and takes one more number. Costs 1 health a use' },
     glass:   { name: 'Glass Bite', tw: true, x2: true, breaks: 3, text: 'Deals double, through guard. Breaks after 3 uses a fight' },
     echo:    { name: 'Odd Twin', tw: true, per: 1, dmg: 1, odd: true, text: 'Twice a turn, +1 damage. Only odd dice' },
-    grip:    { name: 'Lead Hilt', tw: true, dmg: 3, blk: 2, grip: true, text: '+3 damage, also blocks 2. Next turn you roll 1 fewer die' },
-    thirsty: { name: 'Blood Sip', tw: true, heal: 1, dmg: 1, evenT: true, text: 'Heals 1 a use, +1 damage. Not on odd turns' }
+    grip:    { name: 'Lead Hilt', tw: true, dmg: 2, blk: 2, grip: true, text: '+2 damage, also blocks 2. Next turn you roll 1 fewer die' },
+    thirsty: { name: 'Blood Sip', tw: true, heal: 1, dmg: 2, evenT: true, text: 'Heals 1 a use, +2 damage. Not on odd turns' }
   };
   D.NOTCH_IDS = ['deep', 'wide', 'twice', 'padded', 'spark', 'ember', 'lift', 'again'];   // APPEND ONLY (the seeded draws)
   D.TWIST_IDS = ['hot', 'glass', 'echo', 'grip', 'thirsty'];                              // APPEND ONLY
   // Cards with no hit, block, mana or heal number of their own that Deep can reach (Deep does nothing on them).
   D.NUMLESS = ['cleaver', 'coin', 'stone', 'net', 'mark', 'smoke', 'dodge', 'trap', 'taunt', 'quiver', 'nock', 'unbreak', 'split', 'torch',
-    'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil', 'coalspill'];   // v1.71.0 Coal Spill (burn only)
+    'hex', 'mirror', 'chill', 'echo', 'ward', 'flame', 'fan', 'focus', 'sigil'];   // v1.161.0: Coal Spill hits 2 now (v1.71.0: it was burn only)
   D.notchOn = function (s) { return (s.rules || 1) >= 3 && !s.tut && s.cls !== 'magician'; };   // v1.70.0: the Magician has no cards
   D.notchLine = function (id) { var n = D.NOTCHES[id]; return (n.tw ? 'Twisted notch ' : 'Notch ') + n.name + ': ' + n.text.charAt(0).toLowerCase() + n.text.slice(1); };
   // '' if notch id fits card c, else why not.
@@ -4704,8 +4716,8 @@
     if (nt.hurt) { var hh = Math.max(0, Math.min(nt.hurt, s.hp - 1)); s.hp -= hh; ouch(s, hh); ev.push({ k: 'nhurt', n: hh, name: nt.name }); }
     if (nt.grip) { f.grip = true; ev.push({ k: 'grip' }); }
     if (nt.breaks) { f.nGlass = f.nGlass || {}; f.nGlass[c] = (f.nGlass[c] || 0) + 1; if (f.nGlass[c] >= nt.breaks) ev.push({ k: 'broke', name: nt.name }); }
-    if (nt.again && die && !(f.again && f.again[c])) {
-      f.again = f.again || {}; f.again[c] = true;
+    if (nt.again && die && !(f.again && (f.again[c] || 0) >= nt.again)) {   // v1.161.0: Again twice a fight (nt.again uses)
+      f.again = f.again || {}; f.again[c] = (f.again[c] || 0) + 1;
       f.dice.push(mkDie(v0, dieSides(s, die), s, { from: d }));
       ev.push({ k: 'again', n: v0 });
     }

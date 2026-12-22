@@ -1283,3 +1283,27 @@ level 3, every threat: Wyvern 53% -> 31.5% (full level 3 97.5 -> 94, empty 0). T
 threat (Tower Shield, Short Bow, Crossbow, Shove Shield, Long Bow) are not changed: every lever simmed lifted their
 full level 3 win % (84-88.5 now) more than their max-threat one, out of the 70-90 band. Rank 13 (3 reward picks on
 level 3) was simmed and dropped: Oak Well's empty-tree level 3 went to 6.5%.
+
+## Item balance pass (v1.161.0)
+
+Every gear card, artifact and notch was valued (`offline-apps-design/pip-items/README.md`): damage, block and heal
+for each die face, and the bot holding each item from the start (200 codes, level 1, empty tree, the same codes with
+and without it). Items that rarely helped got a small number change; a few that won far more than the rest got a
+small cut. Old codes play the new numbers (the pinned bot runs moved).
+
+- Cards: Bomb deals 15 (was 12); Net takes 4-6 (+: 3-6); Buckler blocks the die +1; Lucky Coin takes 1-4 (+: 1-5);
+  Whetstone adds 2 (+: 3); Shake Off heals 2 (`D.FREE.heal`, +: 3); Unbreakable takes 4-6 (+: 3-6); Coal Spill also
+  deals 2 (`D.FTUNE.coalHit`; Deep fits it now); Hot Guard blocks the die (+: the die +1); Seed Pod adds both dice +1 (+: +3); Green Mend heals 3
+  (+: 4). Cuts: Fork Axe odd deals the die +2 (+: +3); Nettle Lash deals the die (+: +1); Mirror costs 5 mana (+: 4).
+- Artifacts: Rabbit Foot lifts your first die every turn (was each fight); Lantern's Torch also burns 1 more; Gold
+  Tooth 40% (was 25%); Mana Pearl keeps 7 (`D.PEARL_KEEP`); Pocket Acorn keeps 6 (`D.ACORN_KEEP`).
+- Notches: Lift makes a 1, 2 or 3 count as 4; Again works twice a fight; Fever Edge +3 damage; Blood Sip +2 damage;
+  Lead Hilt +2 damage (was +3).
+- Not changed: the Magician's hands and artifacts (the user's design), the two-dice cards (Heave, Stair Cut, Ladder
+  Shot, Hoof Storm, Twin Luck test as fair or strong), Quick Shot, Ladder Shot, Snag Shot, Burr Arrow and Sling Stone (the bows' full-tree level 3 sits at 89-91
+  with 500 codes; a Snag / Burr / Sling buff lifted them), and cards the bot cannot judge (Mark, Split Arrow, Big Quiver, Smoke Bomb, Hit Back, Spyglass, Spare Die,
+  Restless Die, Camp Kit).
+- Issue #94: the run's weapon card shows its real caps (`capText`): Corrode (Strong Acid I + II add to Etch Drip++,
+  up to 9; the card said 7), the Fire Sword's and the Wyvern's burn, and the Rune Well's Chill. The caps always added
+  up; only the text was wrong. Strong Acid II and Hot Scales say what they reach with the ++ path.
+
