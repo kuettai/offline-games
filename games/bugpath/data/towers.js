@@ -96,9 +96,11 @@
   // it hits burning `burn` a second for `burnT` s (bosses half; Wet halves; oil does not double it).
   TOWERS.candle = { name: 'Candle', cost: 50, range: 1.0, rate: 0, dmg: 0, kind: 'candle', burn: 1.5, burnT: 2,
                     ups: [{ name: 'Tall Candle', cost: 45, range: 1.25 }, null] };
-  // Honey Pot (World 6): no attack. Pays `pay` at each wave held until it has paid `hold` (= what it cost). One a map.
-  TOWERS.honey = { name: 'Honey Pot', cost: 80, range: 0, rate: 0, dmg: 0, kind: 'honey', pay: 20, hold: 80, one: 1,
-                   ups: [{ name: 'Full Pot', cost: 60, pay: 30, hold: 140 }, null] };
+  // Honey Pot (World 6): no attack. Pays `pay` at each wave held until it has paid `hold`, then stops. One a map.
+  // v1.159.0 (bug-path-2/rain-marks, the user: a plain gold maker): each level pays back more than its whole cost (was
+  // hold = cost): 80 -> 120, Full Pot 140 -> 220, Bee Hive 230 -> 330, Bee Keeper 220 -> 310 (+40% to +57%). It sells for half.
+  TOWERS.honey = { name: 'Honey Pot', cost: 80, range: 0, rate: 0, dmg: 0, kind: 'honey', pay: 20, hold: 120, one: 1,
+                   ups: [{ name: 'Full Pot', cost: 60, pay: 30, hold: 220 }, null] };
   // Flytrap (World 2): eats one non-boss ground bug whole (no split), then digests `rate` s (fixed). An Elite or a
   // Leader is too tough: a bite of `bite`. Starts on Strongest.
   TOWERS.flytrap = { name: 'Flytrap', cost: 80, range: 1.4, rate: 4, dmg: 0, kind: 'chomp', eat: 1, bite: 20, aim0: 's',
@@ -130,7 +132,7 @@
     barrel: { a: { name: 'Downpour', cost: 70, rate: 1.4, splash: 1.4 }, b: { name: 'Cold Water', cost: 70, cold: 0.35 } },
     sugar: { a: { name: 'Rock Candy', cost: 55, hp: 70 }, b: { name: 'Sour Cube', cost: 55, hp: 30, sour: 1 } },
     candle: { a: { name: 'Big Flame', cost: 70, range: 1.4, burn: 2 }, b: { name: 'Wax Drip', cost: 70, range: 1.25, wax: 0.2 } },
-    honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 230 }, b: { name: 'Bee Keeper', cost: 80, pay: 30, hold: 220, keeper: 0.15, keeperR: 2 } },
+    honey: { a: { name: 'Bee Hive', cost: 90, pay: 40, hold: 330 }, b: { name: 'Bee Keeper', cost: 80, pay: 30, hold: 310, keeper: 0.15, keeperR: 2 } },
     flytrap: { a: { name: 'Twin Head', cost: 90, eat: 2 }, b: { name: 'Iron Jaw', cost: 90, bite: 40, big: 1 } },
     sniper: { a: { name: 'Pierce Shot', cost: 130, dmg: 12, line: 0.35 }, b: { name: 'Marker', cost: 130, dmg: 20, markS: 3, markX: 0.25 } },
     sling: { a: { name: 'Pebble Burst', cost: 90, splash: 1.7, dmg: 5, rate: 1.1 }, b: { name: 'Net Shot', cost: 90, dmg: 5, rate: 1.6, splash: 0, net: 1.5 } }
@@ -178,7 +180,7 @@
     sniper: 'The whole map: one bug at a time, flyers too; shells do not stop it. No hidden bugs. One a map, and only on Garage and Roof stages. It starts on Strongest.',
     rod: 'A bolt on one bug that jumps to wet bugs near it. x2 on wet bugs. Hits flyers.',
     barrel: 'No damage: splashes bugs round the first one, flyers too, and makes them wet.',
-    honey: 'One a map. Pays gold at each wave held, until it has paid back what it cost. It sells for half.'
+    honey: 'One a map. Pays gold at each wave held, more than it cost in all, then stops. It sells for half.'
   };
   // Target modes (v1.106.0, elites-routes section 3): towers that pick one bug have 'Shoot first': First | Strongest | Leader.
   DATA.AIMED = { pin: 1, tack: 1, stamp: 1, lamp: 1, torch: 1, rod: 1, sniper: 1, flytrap: 1 };

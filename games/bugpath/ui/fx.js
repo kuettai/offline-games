@@ -45,7 +45,7 @@
     var q = Math.min(1, age / rise), lv = q * q * (3 - 2 * q) * Math.exp(Math.min(0, rise - age) / fall);
     return age > rise && lv < 1e-3 ? 0 : lv;
   }
-  var MARK_UP = '#8a3a00', MARK_DOWN = '#3a3a3a';   // 7.9 / 11.4 : 1 on white
+  var MARK_UP = '#8a3a00', MARK_DOWN = '#3a3a3a', MARK_WET = '#1f5aa6';   // 7.9 / 11.4 / 6.8 : 1 on white
   var STILL = UI.STILL = {}; var DRAW = UI.DRAW = {};
   function def(type, still, fn) { STILL[type] = still; DRAW[type] = fn; }
   UI.markText = markText;
@@ -144,11 +144,14 @@
   // Pin: a needle flies, then a 4-ray star and the damage floats up.
   // a hit mark (v1.104.0): dark orange when it helps, grey when it halves; a white edge so it reads on any ground.
   // Reduced motion: no rise (the still), shown for its life.
+  // v1.158.1 (rain-marks) a spark or bolt on a Wet bug: blue, and it pops (x1.35 to x1 in its first fifth; none
+  // under reduced motion, where it stays still like every mark). Never announced.
   def('mult', 0, function (f, p) {
     var t = markText(f.v), up = typeof f.v === 'string' || f.v > 1, y = f.y - (reduced() ? 0 : p * 12);
-    UI.ctx.globalAlpha = reduced() ? 1 : Math.min(1, 2.2 * (1 - p)); UI.ctx.font = '800 ' + Math.max(11, Math.round(UI.tile * 0.32)) + 'px ' + C.font;
+    var fs = Math.max(11, Math.round(UI.tile * 0.32)) * (f.wet && !reduced() && p < 0.2 ? 1 + 0.35 * (1 - p / 0.2) : 1);
+    UI.ctx.globalAlpha = reduced() ? 1 : Math.min(1, 2.2 * (1 - p)); UI.ctx.font = '800 ' + Math.round(fs) + 'px ' + C.font;
     UI.ctx.textAlign = 'center'; UI.ctx.textBaseline = 'middle'; UI.ctx.lineWidth = 3; UI.ctx.strokeStyle = '#fff'; UI.ctx.lineJoin = 'round';
-    UI.ctx.strokeText(t, f.x, y); UI.ctx.fillStyle = up ? MARK_UP : MARK_DOWN; UI.ctx.fillText(t, f.x, y); UI.ctx.globalAlpha = 1;
+    UI.ctx.strokeText(t, f.x, y); UI.ctx.fillStyle = f.wet ? MARK_WET : up ? MARK_UP : MARK_DOWN; UI.ctx.fillText(t, f.x, y); UI.ctx.globalAlpha = 1;
   });
   def('hit', 0.3, function (f, p) { star(f.x, f.y, 4 + 6 * eo(p), f.col || C.pencil, 1 - p, f.n); if (f.text) floatText(f.text, f.x, f.y - 12, p, f.col || C.pencil); });
   def('shot', 0.7, function (f, p) {
@@ -513,7 +516,7 @@
     else if (f.k === 'dash') addFx('dash', 0.25, { x: x, y: y });
     else if (f.k === 'curl') addFx('curl', 0.3, { x: x, y: y });
     else if (f.k === 'charge') { addFx('charge', 0.4, { x: x, y: y }); shake(1.2, 0.1); }
-    else if (f.k === 'mult') addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v });
+    else if (f.k === 'mult') { addFx('mult', 0.6, { x: x, y: y - UI.tile * 0.45, v: f.v, wet: f.wet }); if (f.wet) UI.wetMarks = (UI.wetMarks || 0) + 1; }
     else if (f.k === 'shield') addFx('hit', 0.35, { x: x, y: y - UI.tile * 0.2, col: '#24548a', n: 6, text: 'blocked' });   // v1.130.0 Shield Wall
     else if (f.k === 'coinPlus') { if (!reduced()) addFx('hit', 0.6, { x: x, y: y - UI.tile * 0.35, col: '#b8860b', n: 5, text: '+' + f.v }); UI.coinPlus = (UI.coinPlus || 0) + 1; }   // v1.132.2 a Coin Dish kill: a gold +1 (none in reduced motion)
     else if (f.k === 'feast') addFx('hit', 0.5, { x: x, y: y - UI.tile * 0.3, col: '#7a1414', n: 6, text: '+' });          // Feast
@@ -546,6 +549,7 @@
     else if (f.k === 'gust') { UI.gustsSeen = (UI.gustsSeen || 0) + 1; addFx('gust', 0.9, { dir: f.dir }); UI.tell && UI.tell(f.dir > 0 ? 'Wind: flyers blown back.' : 'Wind: flyers blown on.'); }   // v1.127.0 the Roof's turning wind
     else if (f.k === 'chomp') { UI.eats = (UI.eats || 0) + 1; addFx('hit', 0.35, { x: x, y: y, col: '#3f7a2c', n: 7, text: f.bite ? 'BITE' : 'GULP' }); }   // v1.128.0 a Flytrap
     else if (f.k === 'crumble') addFx('hit', 0.5, { x: x, y: y, col: '#c9c9bc', n: 9 });   // a Sugar Cube eaten
+    else if (f.k === 'honeyOut') { UI.honeyOut = (UI.honeyOut || 0) + 1; UI.honeyNote = 1; }   // v1.159.0 once a level (the engine's t.outAt): the wave-held toast says it (ui/main.js)
     else if (f.k === 'honey') { addFx('hit', 0.8, { x: x, y: y - UI.tile * 0.2, col: '#b8780c', n: 6, text: '+' + f.v }); UI.honeyPaid = (UI.honeyPaid || 0) + f.v; }   // the Honey Pot pays
     else if (f.k === 'catch') addFx('hit', 0.3, { x: x, y: y, col: '#d6341b', n: 5 });
     else if (f.k === 'snipe') addFx('snipeShot', 0.35, { x: x, y: y, fx: P(f.fx), fy: P(f.fy), pts: f.pts.map(function (q) { return [P(q[0]), P(q[1])]; }), line: f.line });

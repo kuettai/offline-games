@@ -82,7 +82,7 @@
     rod: 'A bolt that jumps to wet bugs. Hits flyers.', barrel: 'No damage: splashes bugs and makes them wet.', sprinkler: 'No damage: pushes ground bugs back.',
     sling: 'Anti-air: hits flyers first, and every flyer near them. Weak on the ground.',
     sugar: 'On the road: ground bugs stop to chew it (health 20). No damage.', candle: 'No shot: Pin, Tack and Ink shots through its flame set bugs burning.',
-    honey: 'Gold: 20 at each wave held, until it has paid back its cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
+    honey: 'Gold: 20 at each wave held, 120 in all: 40 more than it cost. One a map.', flytrap: 'Eats one ground bug whole (not bosses), then digests 4 s.',
     factory: 'Toy soldiers on the road: each holds a ground bug and hits it. Bugs hit back.',   // v1.146.0
     sniper: 'The whole map: one bug every 6 s, hit 10, flyers too. One a map, Garage and Roof only.'
   };
@@ -141,10 +141,17 @@
     });
   }
   UI.rangeBox = rangeBox; UI.drawRange = drawRange;
+  // v1.159.0 (rain-marks) a Honey Pot's card: paid so far of what this level holds, the profit over all it cost (when
+  // it has paid out), waves left; then what selling gives (the engine's sell value once it is not fresh)
+  function honeySay(t, st) {
+    var paid = Math.min(st.hold, t.paid || 0), wl = Math.ceil((st.hold - paid) / st.pay), pr = st.hold - t.spent;
+    return st.pay + ' {reward} a wave \u00b7 Paid ' + paid + '/' + st.hold + ' \u00b7 Profit ' + (pr >= 0 ? '+' : '') + pr + ' \u00b7 ' + (wl ? wl + (wl === 1 ? ' wave' : ' waves') + ' left' : 'paid out');
+  }
+  function honeySell(t) { return '<p class="tm-hon">Sell it once it has paid out: you keep half its cost (' + BP.sellValue({ k: 'honey', spent: t.spent }) + ').</p>'; }
   function shortStat(t) {   // the tower card's now-line: its numbers in this run, with icons
     var st = UI.shown(BP.runStats(UI.s, t)), a = [st.range >= 50 ? 'whole map' : st.range + ' {ring}'];
     if (t.k === 'sugar') return UI.num(Math.max(0, t.hp)) + ' / ' + st.hp + ' {heart} \u00b7 {crown} chew x' + st.bossChew;   // v1.128.0
-    if (t.k === 'honey') return st.pay + ' {reward} a wave \u00b7 ' + Math.max(0, st.hold - (t.paid || 0)) + ' {coin} left';
+    if (t.k === 'honey') return honeySay(t, st);
     if (t.k === 'candle') return st.range + ' {ring} \u00b7 ' + st.burn + '/s {flame}, ' + st.burnT + ' s';
     if (t.k === 'factory') { var up = (t.men || []).filter(function (u) { return u.hp > 0; }).length; return up + ' / ' + st.men + ' soldiers \u00b7 ' + st.manHp + ' {heart} \u00b7 ' + st.dmg + ' {fist} a second \u00b7 back in ' + st.respawn + ' s'; }   // v1.146.0
     if (t.k === 'flytrap') return st.range + ' {ring} \u00b7 eats ' + st.eat + ' {bug} \u00b7 digests ' + st.rate + ' s';
@@ -243,7 +250,7 @@
       }).join('') + '</div>' + trouble(t) + flagRow(t) + moveRow(t) + '<div class="tm-two tm-foot"><span class="tm-gap"></span>' + sell + '</div>';
     } else {
       var up = t.lvl < 2 ? T.ups[t.lvl] : null, uc = BP.upCost(t, UI.s);
-      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + trouble(t) + (sm ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + aimRow(t) + mixRow(t) + flagRow(t) + moveRow(t) +
+      h += '<h3><span>' + nm + '<small>' + lvS + '</small></span>' + lib + '</h3>' + trouble(t) + (sm && t.k !== 'honey' ? '' : '<p class="tm-stat">' + ic(shortStat(t)) + '</p>') + (t.k === 'honey' ? honeySell(t) : '') + aimRow(t) + mixRow(t) + flagRow(t) + moveRow(t) +
         ('<div class="tm-two tm-foot">' + (up ? '<button class="btn primary" id="up" type="button" data-f="up"' + (UI.s.gold < uc ? ' disabled' : '') + ' aria-label="Upgrade to ' + up.name + ', ' + uc + ' gold: ' + esc(say(W.upLine(t.k, t.lvl + 1))) + '">' + up.name + '<small>' + ic(uc + ' {coin} \u00b7 ' + W.upLine(t.k, t.lvl + 1)) + '</small></button>'
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
@@ -321,7 +328,7 @@
     });
     var pk = sel.pick && kit.indexOf(sel.pick) >= 0 ? sel.pick : null, T0 = pk && BP.TOWERS[pk], c0 = pk && costHere(pk), pb = sel.pick && sel.pick.indexOf('base:') === 0 && bases.indexOf(sel.pick.slice(5)) >= 0 ? sel.pick.slice(5) : null;
     // v1.135.0 the caption: the name, then one line of numbers (cost here first); the tower's note is kept for screen readers
-    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : BP.atCap(UI.s) ? '<br>Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to build.</small>')
+    var line = pk ? '<b>' + T0.name + '</b><br><span class="icl">' + ic(W.towerLine(pk).replace(/^\d+ \{coin\}/, c0 + ' {coin}')) + '</span><span class="sr-only"> ' + NOTE[pk] + '</span>' + wetLine(pk) + (whole && notHere(pk) ? '<br>' + notHere(pk) + '.' : BP.atCap(UI.s) ? '<br>Tower limit ' + UI.s.cap + '/' + UI.s.cap + '. Sell one first.' : UI.s.gold < c0 ? '<br>Needs ' + ic((c0 - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to build.</small>')
       : pb ? '<b>' + BP.BASES[pb].name + '</b> \u00b7 a base<br><span class="icl">' + ic(BP.BASES[pb].cost + ' {coin} \u00b7 ' + W.BASES[pb]) + '</span><span class="sr-only"> ' + BP.BASES[pb].text + '</span>' + (UI.s.gold < BP.BASES[pb].cost ? '<br>Needs ' + ic((BP.BASES[pb].cost - UI.s.gold) + ' {coin}') + ' more.' : '<br><small>Tap it again to place it.</small>')
       : sel.baseRing && landB ? '<b>Bases</b><br>A base goes under a tower and stays when you sell it. Tap one to read it, again to place it.' : '<b>' + (road ? 'A road square' : sel.q != null ? 'A free quarter' : base ? 'On a ' + BP.BASES[base.k].name : sel.water ? 'A water square' : 'Build a tower') + '</b><br>' + (road ? 'Only a Snap Trap goes here. ' : sel.q != null ? 'Small towers only. ' : sel.water && !base ? 'Water towers only, or a Bottle Cap first. ' : '') + 'Tap one to read it, again to build.';
     // v1.127.0 a special square says its rule first; v1.148.0 (floor tips) from data/places.js, and with a tower
@@ -393,6 +400,8 @@
     tell('New on this stage. ' + nw.map(function (p) { return p.name + ': ' + p.tip(); }).join(' '));
   };
   UI.placeNewClose = function () { if (pnEl) pnEl.hidden = true; };
+  // v1.158.1 (rain-marks) a spark or bolt tower in the ring, once bugs can get Wet (the Garden on): what Wet does to its hits
+  function wetLine(k) { var kd = BP.TOWERS[k].kind; return (kd === 'spark' || kd === 'bolt' || kd === 'mirror') && UI.s && BP.worldOf(UI.s.map).id >= 2 ? '<br><span class="wetx">' + ic('{wet}') + ' Wet bugs: x' + BP.COMBO.wetSpark + '</span>' : ''; }
   // v1.148.0 the place on a square of this run (data/places.js), or null
   function placeAt(c, r) { var D = window.BugPathData; return D.placeAt ? D.placeOf(D.placeAt(UI.s, c, r)) : null; }
   UI.placeAt = placeAt;

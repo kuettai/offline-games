@@ -911,11 +911,12 @@
   function slowBy(b, f, t) { if (b.slowT > 0 && b.slowF > f) return; b.slowF = f; b.slowT = Math.max(b.slowT, t); }
   // A hit mark ('x2', 'x1.5', 'x\u00bd', '+1') over a bug: once a bug every 0.5 s, 8 on the board at most.
   var MARK_GAP = 0.5, MARK_MAX = 8;
-  function mark(s, bug, v) {
+  // v1.158.1 wet: the factor is a spark or bolt on a Wet bug (the board draws it blue, a small pop)
+  function mark(s, bug, v, wet) {
     if (bug.markT > 0 || !s.fx) return;   // (no fx list: a Library scene)
     var n = 0; for (var i = 0; i < s.fx.length; i++) if (s.fx[i].k === 'mult') n++;
     if (n >= MARK_MAX) return;
-    bug.markT = MARK_GAP; s.fx.push({ k: 'mult', x: bug.pos[0], y: bug.pos[1], v: v, t: 0.6 });
+    bug.markT = MARK_GAP; var f = { k: 'mult', x: bug.pos[0], y: bug.pos[1], v: v, t: 0.6 }; if (wet) f.wet = 1; s.fx.push(f);
   }
   function flies(b) { var B = BUGS[b.t]; return !!B.fly && !(B.landWet && b.wetT > 0) && !(b.netT > 0) && !(b.landT > 0); }   // v1.106.0: a Wet Crane Fly walks; v1.123.0: so does a netted flyer
   // v1.124.0 a Sprinkler spray slot not used on a ground bug wets a flyer: a Wet small flyer drops and walks LAND_T s,
@@ -980,7 +981,8 @@
     // v1.104.0 the hit table + combos (data/effects.js): one factor, one mark
     var x = 1;
     if (B.big) x *= kind === 'spark' ? (flies(bug) ? 1 : LAMP_BIG) : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too); v1.147.1 full on big flyers
-    if ((kind === 'spark' || kind === 'bolt') && bug.wetT > 0) x *= COMBO.wetSpark;
+    var wx = (kind === 'spark' || kind === 'bolt') && bug.wetT > 0;   // v1.158.1 the mark says it was the rain
+    if (wx) x *= COMBO.wetSpark;
     if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
     if (kind === 'fire' && s.ring && s.ring[Math.floor(bug.pos[0]) + ',' + Math.floor(bug.pos[1])]) x *= ENVX.ringFire;   // v1.127.0 fire on a stove ring
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
@@ -988,7 +990,7 @@
     if (bug.snMarkT > 0) x *= 1 + bug.snMarkX;   // v1.124.0 a Sniper Marker: +25% from every tower
     if (B.boss && bug.glueT > 0) x *= 1 + GLUE_MARK;   // v1.139.0 Glue Mark: a glued boss takes +GLUE_MARK from every hit (v1.155.0 +55%, was +75%)
     if (kind === 'point' && m.pinLast && by && by.k === 'pin' && s.paths[bug.path] && s.paths[bug.path].len - bug.d <= m.pinLast) x *= 2;   // v1.144.0 Last Guard
-    if (x !== 1) { dmg *= x; mark(s, bug, x); }
+    if (x !== 1) { dmg *= x; mark(s, bug, x, wx && x >= COMBO.wetSpark); }
     if (bug.wellT > 0) { var wl = Math.min(WELL_MAX, dmg * WELL); dmg += wl; mark(s, bug, '+' + Math.round(wl * 100) / 100); }   // v1.133.0 Ink Well (anti-air build: +100% of the hit, at most +4; was +2): an Inked bug takes more from each hit (ticks skip hit(), so no burn grows)
     dmg = silk(s, bug, dmg);   // v1.130.0 Silk Link
     bug.hp -= dmg;
@@ -1033,7 +1035,7 @@
   // The Honey Pot (one a map) pays `pay` at each wave held until it has paid `hold`.
   function honeyPay(s) {
     var n = 0;
-    s.towers.forEach(function (t) { if (t.k !== 'honey') return; var st = stats(t), v = Math.max(0, Math.min(st.pay, st.hold - (t.paid || 0))); t.paid = (t.paid || 0) + v; n += v; if (s.mods && s.mods.honJelly && v > 0 && t.paid >= st.hold) { t.jelly = 1; s.lives += s.mods.honJelly; s.fx.push({ k: 'jelly', x: t.c + 0.5, y: t.r + 0.5, t: 0.8 }); } /* v1.144.0 Royal Jelly */ if (v) s.fx.push({ k: 'honey', x: t.c + 0.5, y: t.r + 0.5, v: v, t: 0.8 }); });
+    s.towers.forEach(function (t) { if (t.k !== 'honey') return; var st = stats(t), v = Math.max(0, Math.min(st.pay, st.hold - (t.paid || 0))); t.paid = (t.paid || 0) + v; n += v; if (s.mods && s.mods.honJelly && v > 0 && t.paid >= st.hold) { t.jelly = 1; s.lives += s.mods.honJelly; s.fx.push({ k: 'jelly', x: t.c + 0.5, y: t.r + 0.5, t: 0.8 }); } /* v1.144.0 Royal Jelly */ if (v) s.fx.push({ k: 'honey', x: t.c + 0.5, y: t.r + 0.5, v: v, t: 0.8 }); if (v && t.paid >= st.hold && t.outAt !== st.hold) { t.outAt = st.hold; s.fx.push({ k: 'honeyOut', x: t.c + 0.5, y: t.r + 0.5, t: 0.8 }); } });   // v1.159.0 paid out: the board asks once a level
     return n;
   }
   // ---- v1.144.0 trees v2 (design bug-path-2/trees-v2): helpers for the new rows' rules.
