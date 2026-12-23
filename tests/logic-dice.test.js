@@ -1271,17 +1271,16 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   assert.ok(D.why(s, 1, gi(s, 'step')));
   s.gear[gi(s, 'step')].up = true; s.fight.uses = {};
   assert.equal(D.why(s, 1, gi(s, 'step')), '');
-  // Nock: any die; the next bow shot (this turn or next) +1, then it is used; + gives 2.
-  s = archerAt('RAS-48213', [1, 2, 3]);
-  assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
+  // it_84c2660a Nock: any die; the next bow shot this turn deals the die more, then it is used; + the die +1.
+  s = archerAt('RAS-48213', [5, 2, 3]);
+  assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot this turn +5');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 1: 2 \u22122 +1 Nock');   // v1.132.0: the Short Bow shot -2; v1.166.0 (F8): the parts are named
-  assert.equal(D.place(s, 1, 0).ev[1].n, 1, 'Short Bow 2, Nock +1 (v1.132.0: the shot -2)');
+  assert.equal(D.preview(s, 1, 0), 'Deal 5: 2 \u22122 +5 Nock');   // v1.132.0: the Short Bow shot -2; v1.166.0 (F8): the parts are named
+  assert.equal(D.place(s, 1, 0).ev[1].n, 5, 'Short Bow 2 -2, Nock +5');
   assert.equal(D.place(s, 2, 0).ev[0].n, 1, 'the second shot has no Nock: 3 -2');
-  s = archerAt('RAS-48213', [3, 4]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);   // v1.33.0: an odd die (an even one is this turn only)
-  assert.ok(s.fight.nock, 'kept for next turn');
+  s = archerAt('RAS-48213', [6, 4]); s.gear[gi(s, 'nock')].up = true; D.place(s, 0, gi(s, 'nock')); assert.equal(s.fight.nock.n, 7, 'Nock+: the die +1');
   s.hp = 50; D.endTurn(s);
-  assert.equal(s.fight.nock, null, 'gone after next turn');
+  assert.equal(s.fight.nock, null, 'unused, it is gone at the end of the turn');
 });
 
 test('v1.23.0 bows: Short, Long (1 or 2 dice), Crossbow (through Guard), Acid (Corrode)', () => {
@@ -3755,10 +3754,9 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   const tc = gi(t, 'trap'); assert.equal(D.coolLeft(t.fight, tc), D.COOL.trap);
   t = one('RASN-48213', 'trap', 2); assert.equal(t.fight.fweak, 1); assert.equal(t.fight.corrode, 1); assert.equal(D.coolLeft(t.fight, gi(t, 'trap')), D.COOL.trap + 1);
   t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'v1.132.0: Corrode fades 1 a turn, the Trap\u2019s share first'); assert.ok(!t.fight.tcor || t.fight.tcor.n === 0); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone');
-  // Nock: odd +1 this turn or next; even +2 this turn only.
-  t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn + 1 });
-  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn + 1, drop: 1 });
-  t.hp = 50; D.endTurn(t); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn }, 'even, unused: +1 next turn');
+  // it_84c2660a Nock is one line now (not a split card): the die, this turn.
+  t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 3, until: t.fight.turn });
+  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 4, until: t.fight.turn });
   // v1.36.0 Mark: 4+, the next hit deals double (only the next one).
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: false }); assert.ok(D.why(t, 0, gi(t, 'mark')), 'Mark takes 4+');
   t = one('RASN-48213', 'mark', 4); assert.ok(t.fight.markX);
@@ -4912,7 +4910,7 @@ test('v1.56.0 paths: Warrior paths (numbers)', () => {
 });
 test('v1.56.0 paths: Archer paths (new ways to use dice)', () => {
   let s = p144('short', 'A', true, [6, 5]); const r = D.place(s, 0, 0);
-  assert.equal(s.fight.hp, 99 - 4); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 1 and 3 (v1.132.0: the shot -2)');
+  assert.equal(s.fight.hp, 99 - 3); assert.equal(r.ev.find((e) => e.k === 'dmg').hits, 2, 'Spill Shot: hits of 1 and 2 (it_84c2660a; was 1 and 3)');
   assert.ok(D.why(s, 1, 0), 'Spill Shot+: no 5'); assert.equal(D.needText(D.needOf(s, 0)), '1\u20134,6');
   s = p144('short', 'A', 2, [5]); const r5 = D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 3, 'Spill Shot++: takes a 5; v1.132.0 only a 6 spills'); assert.ok(!r5.ev.find((e) => e.k === 'dmg').bounce);
   s = p144('short', 'A', true, [4]); D.place(s, 0, 0); assert.equal(s.fight.hp, 99 - 2);

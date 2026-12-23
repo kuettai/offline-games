@@ -54,7 +54,7 @@ function value(s) {
   // A dodge (Long Sword+ thrown) is worth the whole hit it stops.
   // v1.32.1 Quick Return leap: worth the part of each hit it stops; block does not help that turn.
   const dodged = f.dodge && it.k === 'hit' && !it.stun ? it.n * it.x * 1.1 : f.leap && it.k === 'hit' && !it.stun ? (it.n - D.leapHit(it.n)) * it.x * 1.1 : 0;
-  return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it) +
+  return -f.hp * 1 + (f.leap ? 0 : Math.min(f.pBlock, inc)) * 1.1 + dodged + s.hp * 0.8 + burnV(f) + (f.stun ? D.intent(f).n * D.intent(f).x : 0) + archer(f, it, s) +
     (f.furyOk && f.fury > 0 ? D.furyDmg(s) * 0.7 : 0) +   // v1.33.0: Fury banked (Rally Horn)
     (f.aura == null && D.has(s, 'shell') && !f.leap ? Math.min(D.SHELL, Math.max(0, f.pBlock - inc)) * 0.7 : 0) +   // v1.41.0 Snail Shell: block kept
     (f.grudge != null ? guardian(s, f, it) : 0) +
@@ -154,9 +154,16 @@ function temperPick(s) { const can = D.temperCan(s); let best = can[0]; can.forE
 const LAST = { bash: 1 };
 // v1.23.0 Archer states (all 0 for the Warrior, so Warrior runs are unchanged):
 // a Dodge is worth one hit it stops, a Trap 1 a hit on two moves, Corrode the hits still to come.
-function archer(f, it) {
+// it_84c2660a: a Nock lasts this turn only, so it counts while a bow can still start a shot with a die left (a Long Bow
+// mid-shot cannot: the Nock waits for its next shot).
+function nockLive(s, f) {
+  if (!f.nock) return false;
+  if (f.nock.until > f.turn) return true;
+  return f.dice.some((d, i) => !(d.on >= 0) && s.gear.some((g, c) => D.isBow(g.id) && !(g.id === 'longbow' && f.lb[c] != null) && !D.why(s, i, c)));
+}
+function archer(f, it, s) {
   const hit = it.k === 'hit' && !it.stun;
-  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? weakV(f.fweak, f) * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (f.nock ? f.nock.n * 0.9 : 0) +
+  return (f.evade ? (hit ? (it.n + 1) * 1.1 : D.DODGE_KEEP ? 2 : 0) : 0) + (f.fweak > 0 ? weakV(f.fweak, f) * (hit ? it.x : 1) * 0.9 : 0) + Math.min((f.corrode || 0) * Math.min(4, f.hp / 6), f.hp * 0.9) + (nockLive(s, f) ? f.nock.n * 0.9 : 0) +
     // Archer rewards: a Sling die next turn, a Mark on the next hit, a Big Quiver die kept.
     (f.pin && hit && it.x >= 2 ? it.n * 0.9 : 0) +   // v1.37.0 Burr Arrow: a hit it stops
     (f.bleed ? Math.min(f.bleed * Math.min(3, f.hp / 6), f.hp * 0.9) : 0) +   // v1.56.0 Nick Bolt: the attacks still to come
@@ -235,6 +242,19 @@ function best(s, depth, skip) {
 
 // v1.39.0 the bot's gear swaps: what each card it holds did for it (the gain of its moves, the fights it was there for),
 // keyed by the gear object. A card that did little (D_SWAP a fight) goes for a new gear pick when the gear is full.
+// it_84c2660a: damage the bot's own run deals with D.place, by floor (1-3): the starting weapon's (gear 0 at its id) and all
+// cards'. Only the real run is counted (look-ahead clones are not in DMG). Burn, Corrode, Thorns and other end-of-turn
+// damage are not placed, so they are in neither.
+const DMG = new WeakMap();
+const place0 = D.place;
+D.place = function (s, d, c) {
+  const k = DMG.get(s), g = s.gear && s.gear[c], r = place0(s, d, c);
+  if (k && g && r && r.ev && s.floor >= 1 && s.floor <= 3) {
+    const n = r.ev.reduce((a, e) => a + (e.k === 'dmg' ? e.n || 0 : 0), 0);
+    k.a[s.floor - 1] += n; if (g.id === s.weapon) k.w[s.floor - 1] += n;
+  }
+  return r;
+};
 const TALLY = new WeakMap();
 const tally = (g) => { let t = TALLY.get(g); if (!t) { t = { gain: 0, fights: 0 }; TALLY.set(g, t); } return t; };
 const D_SWAP = 1.5;
@@ -776,6 +796,10 @@ function pickPath(s) {
 function drive(s, out, upTo) {
   let camps = 0, rests = 0;
   for (let step = 0; step < 2000 && s.phase !== 'over' && !(upTo && s.floor > upTo); step++) {
+    // it_84c2660a: floor 1 fight length (turns of each won floor-1 fight; the first fight on its own) and the first gear reward
+    if (s.phase === 'fight' && s.floor === 1 && s.fight) out.f1 = s.fight;
+    else if (out.f1) { const t = out.f1.turn; out.f1 = null; if (s.phase !== 'over' || (s.over && s.over.won)) { out.f1T = (out.f1T || 0) + t; out.f1N = (out.f1N || 0) + 1; if (out.fight1 == null) out.fight1 = t; } }
+    if (out.atk1 == null && s.phase === 'reward' && s.offer) out.atk1 = s.offer.some((o) => o.t === 'gear' && D.CARDS[o.id] && D.CARDS[o.id].kind === 'atk') ? 1 : 0;
     if (s.phase === 'map') { const n = pickRoom(s); if (n === D.mapOf(s).boss) useHerbs(s, true); D.enter(s, n); if (s.phase === 'fight') s.gear.forEach((g) => { tally(g).fights++; }); }
     // v1.86.0: a fight past STALL turns is a deck that cannot hurt this foe (all block vs a Hungry foe): resign, as a
     // player would (before, the run sat at the step cap; it was lost either way, now its turns stay counted right).
@@ -823,15 +847,18 @@ function bot(code, meta) {
   if (meta && meta.path) s.botPath = meta.path;   // v1.56.0: always this weapon path
   if (meta && meta.arts) s.arts = s.arts.concat(meta.arts.filter((a) => s.arts.indexOf(a) < 0));   // v1.59.0: artifacts held from the start (sims)
   if (meta && meta.gift) s.botGift = meta.gift;   // v1.63.0: prefer this Trail Gift
+  const dm = { w: [0, 0, 0], a: [0, 0, 0] }; DMG.set(s, dm);
   const out = drive(s, { drops: {} });   // v1.39.0 drops: the cards the bot swapped out (id: times)
-  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null, s };
+  return { won: !!(s.over && s.over.won), floor: s.floor, score: D.score(s).total, turns: s.turns, pips: M.pips(s), camps: out.camps, rests: out.rests, drops: out.drops, path: out.path || null,
+    f1T: out.f1T || 0, f1N: out.f1N || 0, fight1: out.fight1, atk1: out.atk1, dmgW: dm.w, dmgA: dm.a, s };
 }
 
 // level: 0-3 (6 = Zen; 4 and 5 read as 3); codes R<level>-00000 .. on. w: a weapon letter (S, D, L, F: rules 2) or none (old codes).
 // simSum: the raw counts for codes from .. from + n - 1 (whole numbers, so parts add up to the same totals in any
 // split: tools/dice-par.js runs parts on worker threads and adds them with simAdd); simDone: the averages.
 function simSum(n, from, level, w, meta) {
-  const out = { runs: n, won: 0, reach: [0, 0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0, deepIn: 0, deepWon: 0 };
+  const out = { runs: n, won: 0, reach: [0, 0, 0, 0, 0], clear: [0, 0, 0], score: 0, turns: 0, pips: 0, camps: 0, rests: 0, pathA: 0, pathN: 0, deepIn: 0, deepWon: 0,
+    f1T: 0, f1N: 0, fight1T: 0, fight1N: 0, atk1: 0, atk1N: 0, nockDrop: 0, nockHas: 0, dmgW: [0, 0, 0], dmgA: [0, 0, 0] };
   for (let i = 0; i < n; i++) {
     const r = bot('R' + D.lvl(level || 0).ch + (w || '') + '-' + String((from || 0) + i).padStart(5, '0'), meta);
     out.pips += r.pips;
@@ -843,6 +870,12 @@ function simSum(n, from, level, w, meta) {
     for (let f = 1; f <= 3; f++) if (r.floor > f || r.won) out.clear[f - 1]++;
     out.score += r.score;
     out.turns += r.turns;
+    out.f1T += r.f1T; out.f1N += r.f1N;   // it_84c2660a
+    if (r.fight1 != null) { out.fight1T += r.fight1; out.fight1N++; }
+    if (r.atk1 != null) { out.atk1 += r.atk1; out.atk1N++; }
+    if (r.s.gear.some((g) => g.id === 'nock')) out.nockHas++;   // kit Nock still held at the run's end
+    if (r.drops.nock) out.nockDrop++;
+    for (let f = 0; f < 3; f++) { out.dmgW[f] += r.dmgW[f]; out.dmgA[f] += r.dmgA[f]; }   // runs where the bot swapped Nock out
   }
   return out;
 }
@@ -857,6 +890,12 @@ function simDone(out) {
   out.clearPct = out.clear.map((c) => Math.round(c / n * 1000) / 10);
   out.avgScore = Math.round(out.score / n);
   out.avgTurns = Math.round(out.turns / n);
+  // it_84c2660a: turns a won floor-1 fight takes, the first fight, the first reward with an attack card %, Nock swapped out %
+  out.f1Len = out.f1N ? Math.round(out.f1T / out.f1N * 100) / 100 : 0;
+  out.fight1Len = out.fight1N ? Math.round(out.fight1T / out.fight1N * 100) / 100 : 0;
+  out.atk1Pct = out.atk1N ? Math.round(out.atk1 / out.atk1N * 1000) / 10 : 0;
+  out.nockDropPct = Math.round(out.nockDrop / n * 1000) / 10;
+  out.wShare = out.dmgW.map((w, i) => out.dmgA[i] ? Math.round(w / out.dmgA[i] * 1000) / 10 : 0);   // the starting weapon's share of placed damage, floors 1-3
   out.avgPips = Math.round(out.pips / n * 10) / 10;
   out.deepPct = out.deepIn ? Math.round(out.deepWon / out.deepIn * 1000) / 10 : 0;   // floor 4 won, of the runs that went down
   out.restPct = out.camps ? Math.round(out.rests / out.camps * 1000) / 10 : 0;   // camps where the bot slept

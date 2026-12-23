@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.169.2', date: '2026-12-24', items: [
+      'Pip Climb Archer: Nock is the big shot now. Your next bow shot this turn deals the die more (a 6: +6). Nock+ adds 1.',
+      'Pip Climb: a first fight with the Short Bow takes about 5 turns, not 12.',
+      'Short Bow tree: Sidestep. A 4 shot has a 30% chance to Duck one hit of the next move. Barbs: a 1 or 2 shot has a 50% chance to add Corrode 1, and it stacks.',
+      'Short Bow Spill Shot: a 6 spills into hits of 1 and 2 (was 1 and 3).'
+    ] },
     { version: 'v1.169.1', date: '2026-12-23', items: [
       'Back is at the top now: on a game\u2019s Library, How to play, tree or stats page, the top-left button says Back and takes you to the game\u2019s start.',
       'Esc and your phone\u2019s back button do the same. On a game\u2019s start page the button is still Exit.',
@@ -52,12 +58,6 @@
       'Pip Parade: small things move: dust in the lamp light, steam, bubbles, a swaying bulb. They stand still when your phone asks for less motion.',
       'Pip Parade: each wave stands in a new spot of the room, and the walk scrolls there. A hit shakes the room less than the fighters.',
       'Pip Parade: when the Dust King\u2019s wave comes, the Attic goes dark, the moon hides and dust rolls in. His hits shake the room harder.'
-    ] },
-    { version: 'v1.163.0', date: '2026-12-23', items: [
-      'Pip Parade: gear. Each hero has a Tool and a Trinket slot. 22 items: Common (a circle), Rare (a diamond) and Epic (a star).',
-      'Pip Parade: each stage\u2019s first win of the day always drops gear; 3 stars and the Attic drop better. Later wins that day give +1 XP.',
-      'Pip Parade: Epic Tools change one hero\u2019s skill, like Bash stunning on a 2-chain. A party wears 1 Epic.',
-      'Pip Parade: a double melts into dust; dust makes an item +1 and +2. Tap a slot on Home to wear, compare and see your bag. The Library has a Gear tab.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

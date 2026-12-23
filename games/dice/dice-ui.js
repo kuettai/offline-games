@@ -1023,7 +1023,7 @@
     });
     if (f.imm5) h += '<span' + lb('s:imm') + ' class="st-chip good imm" aria-label="' + esc(f.imm5 === 'next' ? 'Showman: the next status that would land on you is blocked, and that status cannot land on you for the rest of this fight' : 'Showman: immune to ' + (f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + ' for the rest of this fight') + '">' + ic('shield') + 'Immune: ' + (f.imm5 === 'next' ? 'next' : f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + '</span>';   // v1.82.0
     if (f.shell > 0) h += '<span' + lb('s:shell') + ' class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
-    if (f.nock) h += '<span' + lb('s:nock') + ' class="st-chip good" aria-label="Nock: your next bow shot deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
+    if (f.nock) h += '<span' + lb('s:nock') + ' class="st-chip good" aria-label="Nock: your next bow shot this turn deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
     if (f.markX) h += '<span' + lb('s:mark') + ' class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
     if (f.evade) h += '<span' + lb('s:duck') + ' class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
     // v1.26.0 Mute (one turn) and the Mage's Mirror.
@@ -2048,9 +2048,9 @@
         hits.push(e.n);
         if (bpp && !(e.lb > 1)) { words[words.length - 1] = words[words.length - 1].replace(' hits for ' + e.n, ' hits for ' + e.n + ' (' + D.bowSum(bpp) + ')'); bpp = null; }
       }
-      else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
+      else if (e.k === 'nock') words.push('Nocked: your next bow shot this turn deals ' + e.n + ' more.');
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
-      else if (e.k === 'evade') words.push(e.beast ? (e.half ? 'Wyvern: the foe\u2019s next hit deals half.' : 'Wyvern: the foe\u2019s next hit misses.') : 'Duck ready: one hit of the foe\u2019s next move misses.');
+      else if (e.k === 'evade') words.push((e.side ? 'Sidestep! ' : '') + (e.beast ? (e.half ? 'Wyvern: the foe\u2019s next hit deals half.' : 'Wyvern: the foe\u2019s next hit misses.') : 'Duck ready: one hit of the foe\u2019s next move misses.'));
       // v1.58.0 Druid
       else if (e.k === 'grove') words.push(e.n < 0 ? 'The Grove gives ' + (-e.n) + ' pips: ' + e.total + ' left.' : 'Grove +' + e.n + ': ' + e.total + ' of ' + e.need + (e.rest ? ' (it opens soon).' : '.'));
       else if (e.k === 'transform') words.push(formWords(s, e));
@@ -2061,7 +2061,7 @@
       else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
       else if (e.k === 'trap') words.push(e.n <= 0 ? 'The foe is not Dazed now.' : (pg.id === 'trap' ? 'Trap! ' : e.knotted ? 'Knotted Arrow! ' : '') + 'The foe is Dazed for ' + e.n + (e.n === 1 ? ' move' : ' moves') + ': its hits deal ' + D.FOE_WEAK + '% less.');   // v1.37.0: e.n is the stack (6 at most)
       else if (e.k === 'pin') words.push('Burr Arrow: its next attack hits once fewer.');   // v1.32.0: weapon trees make foes Weak too
-      else if (e.k === 'corrode') words.push('Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
+      else if (e.k === 'corrode') words.push((e.barbs ? 'Barbs: ' : '') + 'Corrode ' + e.total + ': every hit it takes deals ' + e.total + ' more.');
       else if (e.k === 'block') words.push('Block ' + e.total + '.');
       else if (e.k === 'nhurt') words.push(e.name + ': \u2212' + e.n + ' health.');   // v1.62.0 notches
       else if (e.k === 'again') words.push('Again: the ' + e.n + ' comes back.');

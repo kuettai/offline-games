@@ -224,7 +224,7 @@
       ['ward', 'shield', 'Blocked', 'Weak blocked, Mute blocked and the like: a charm stopped that status on the foe\u2019s last move.', Object.keys(wardBy).map(function (a) { return a + ' (' + wardBy[a].join(', ') + ')'; }).join(', ') + ', ' + an('knot') + ' (the first status a fight), Showman, some beasts.'],
       ['imm', 'shield', 'Immune', 'Immune: next, or a status: that status cannot land on you for the rest of the fight.', 'Showman (the Magician\u2019s Full Deck quest).'],
       ['shell', 'art-shell', 'Shell +N', D.ARTS.shell.text, an('shell') + '.'],
-      ['nock', 'nock', 'Nock +N', 'Your next bow shot deals N more.', cn('nock') + ': ' + D.cardText({ id: 'nock' }) + '.'],
+      ['nock', 'nock', 'Nock +N', 'Your next bow shot this turn deals N more.', cn('nock') + ': ' + D.cardText({ id: 'nock' }) + '.'],
       ['mark', 'mark', 'Mark \u00d72', D.cardText({ id: 'mark' }) + '.', cn('mark') + '.'],
       ['duck', 'dodge', 'Duck ready', 'One hit of the foe\u2019s next move misses.', cn('dodge') + '.'],
       ['mirror', 'mirror', 'Mirror', 'The foe\u2019s next hit goes back at it.', cn('mirror') + '.'],

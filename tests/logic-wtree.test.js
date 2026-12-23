@@ -318,9 +318,41 @@ test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit an
   s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), Math.max(1, 2 + D.BOW_PLUS.short) + Math.max(1, 5 + D.BOW_PLUS.short - fx('short-ax', 'five') + (5 >= fx('short-a3', 'at') ? fx('short-a3', 'atAdd') : 0)));   // v1.132.0: each shot -1, Light Draw's 5 deals 0
   s = at('short', [n('short', 'b1')], [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, fx('short-b1', 'blk1'));
   s = at('short', [n('short', 'b1')], [3, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 0, 'v1.67.0 Hit and Run: a 1st shot of 3 blocks nothing');
-  s = at('short', [n('short', 'b1'), n('short', 'bx')], [2, 1]); put(s, 0); assert.ok(!s.fight.corrode); put(s, 1); assert.equal(s.fight.corrode, 1);
-  s = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]); put(s, 0); assert.equal(s.fight.evade, true);
+  s = at('short', [n('short', 'b1'), n('short', 'bx')], [3]); put(s, 0); assert.ok(!s.fight.corrode, 'Barbs: a 3 shot never rolls');
+  s = at('short', [n('short', 'b1'), n('short', 'by')], [3]); put(s, 0); assert.ok(!s.fight.evade, 'Sidestep: a 3 shot never rolls');
   s = at('short', path('short', 'b', 'x'), []); s.fight.dice = [{ v: 3, on: -1, aim: true }]; put(s, 0); assert.equal(dealt(s), 3 + D.BOW_PLUS.short + fx('short-b3', 'aim'));
+});
+
+// it_84c2660a (the user's numbers): each roll is its own, seeded by the run (D._wRoll on a copy says what the next one is).
+const nextRoll = (s) => { const c = JSON.parse(JSON.stringify(s)); return D._wRoll(c, c.fight); };
+test('it_84c2660a Sidestep: a 4 shot, 30% to Duck; Barbs: a 1-2 shot, 50% to Corrode +1, stacks to the cap', () => {
+  assert.equal(M.node('short-by').fx.duck4, 30); assert.equal(M.node('short-bx').fx.barbs, 50);
+  let ducks = 0, cors = 0;
+  for (let k = 0; k < 200; k++) {
+    let s = at('short', [n('short', 'b1'), n('short', 'by')], [4]); s.seed += k;
+    const r = nextRoll(s), ev = put(s, 0).ev;
+    assert.equal(!!s.fight.evade, r < 0.3, 'Sidestep follows the seeded roll');
+    if (s.fight.evade) { ducks++; assert.ok(ev.some((e) => e.k === 'evade' && e.side)); }
+    s = at('short', [n('short', 'b1'), n('short', 'bx')], [k % 2 ? 1 : 2]); s.seed += k; s.fight.corrode = 1;
+    const r2 = nextRoll(s); put(s, 0);
+    assert.equal(s.fight.corrode, r2 < 0.5 ? 2 : 1, 'Barbs stacks on Corrode 1');
+    if (r2 < 0.5) cors++;
+  }
+  assert.ok(ducks > 40 && ducks < 80, 'about 30%: ' + ducks); assert.ok(cors > 75 && cors < 125, 'about 50%: ' + cors);
+  // same code, same rolls
+  const a = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]), b = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]);
+  put(a, 0); put(a, 1); put(b, 0); put(b, 1); assert.equal(a.fight.evade, b.fight.evade); assert.equal(a.fight.wr, 2, 'two 4 shots: two rolls');
+  // the cap
+  for (let k = 0; k < 20; k++) { const c = at('short', [n('short', 'b1'), n('short', 'bx')], [1]); c.seed += k; c.fight.corrode = D.CORRODE_MAX; put(c, 0); assert.equal(c.fight.corrode, D.CORRODE_MAX); }
+});
+
+test('it_84c2660a Spill Shot: a 6 spills, hits of 1 and 2 (+ and ++); a Nock lands on the 1st hit', () => {
+  for (const up of [true, 2]) {
+    const s = at('short', [], [6]); s.gear[0].up = up; s.gear[0].path = 'A';
+    const ev = put(s, 0).ev.find((e) => e.k === 'dmg'); assert.equal(ev.n, 3); assert.equal(ev.hits, 2); assert.equal(dealt(s), 3, 'up ' + up);
+  }
+  const s = at('short', [], [6]); s.gear[0].up = true; s.gear[0].path = 'A'; s.fight.nock = { n: 4, until: s.fight.turn };
+  put(s, 0); assert.equal(dealt(s), 4 + 2, 'each hit is 2; the 1st -2 +4 Nock = 4 (alone: 0, so 1), the 2nd 2');
 });
 
 test('v1.32.0 Long Bow: Heavy String, Full Draw, Quick Draw, Through Shot; Ready Nock, Bleeding Arrow, Pinning Arrow, Quiver of Four', () => {
