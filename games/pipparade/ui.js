@@ -26,7 +26,7 @@
   var S = null, U = { view: 'home', stage: 0, paused: true, acc: 0, last: 0, saveT: 0, recorded: false, raf: 0 };
   function feelReset() { // the show clock and everything on it (v1.162.0)
     U.vt = 0; U.shows = []; U.fl = []; U.cfx = []; U.orbs = []; U.shk = []; U.free = {}; U.seq = { n: 0 }; U.until = 0; U.flash = null; U.orbsFrom = null; U.endT = 0; U.ended = 0; U.cardSig = '';
-    U.stat = { hits: 0, planned: 0, played: 0, nums: 0, shakes: 0, stops: [] }; for (var k in VS) delete VS[k];
+    U.stat = { hits: 0, planned: 0, played: 0, nums: 0, shakes: 0, stops: [], amps: [] }; for (var k in VS) delete VS[k];
   }
   PQArt.defs();
   PQArt.fill(document);
@@ -187,7 +187,7 @@
     $('room').textContent = ST[S.stage].name;
     $('scene').className = 'scene r' + (S.stage + 1);
     $('cpic').innerHTML = PQArt.svg(S.charm);
-    feelReset(); $('units').innerHTML = ''; $('floats').innerHTML = ''; $('orbs').innerHTML = ''; $('scene').style.transform = ''; $('scene')._tf = '';
+    feelReset(); U.bg = null; bgPaint(); $('units').innerHTML = ''; $('floats').innerHTML = ''; $('orbs').innerHTML = ''; $('scene').style.transform = ''; $('scene')._tf = '';
     $('skill').textContent = 'Each block fires its hero\'s skill. 2 in a row: x2.2. 3 in a row: x3.6 and a bonus.';
     render(); resume();
     say(ST[S.stage].name + '. ' + PQ.STAGES[S.stage].waves.length + ' waves.');
@@ -251,11 +251,59 @@
     if (!el) { el = document.createElement('div'); el.setAttribute('data-k', key); el.className = 'u ' + cls; el.innerHTML = '<div class="hpb"><s></s><u></u><i></i><b></b></div><span class="tag"></span><div class="pic"></div>'; el.style.setProperty('--bd', (-(U.nb = ((U.nb || 0) + 0.73) % 2.1)).toFixed(2) + 's'); $('units').appendChild(el); el._art = ''; }
     return el;
   }
+  // ---- the room behind the fight (v1.164.0, bg.js; design block-quest/backgrounds) ---------------------------
+  // far (the wall strip, a spot per wave), mid (edge props) and floor: built once per stage, theme, size or boss swap.
+  // The walk moves them left at 30 / 60 / 100%; a shake moves far and mid less than the units; hit-stop holds the ambient.
+  function bgBoss() { var w = ST[S.stage].waves[S.wave]; return !!w && w.some(function (k) { return FO[k].boss; }); }
+  function bgPaint(fade) {
+    var sc = $('scene'), w = sc.clientWidth, h = sc.clientHeight; if (!S || !w || !h) return;
+    var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', boss = bgBoss();
+    var key = [S.stage, theme, w, h, boss].join(); if (U.bg && U.bg.key === key) return;
+    var B = PQBack.build(S.stage, { theme: theme, w: w, h: h, n: ST[S.stage].waves.length, boss: boss, id: U.bgn = (U.bgn || 0) + 1 }), p = B.pal, wv = U.bg ? U.bg.wv : -1;
+    var am = B.amb.map(function (a) { return '<i class="am a-' + a.t + (a.m ? ' m' : '') + '" style="left:' + Math.round(a.x) + 'px;top:' + Math.round(a.y) + 'px' + (a.s ? ';--s:' + Math.round(a.s) + 'px' : '') + (a.dl ? ';animation-delay:-' + a.dl + 's' : '') + '"></i>'; }).join('');
+    var bd = document.createElement('div'); bd.className = 'bd'; bd.setAttribute('aria-hidden', 'true');
+    bd.style.cssText = 'height:' + B.fy + 'px;--bgg:' + p.g + ';--bghi:' + p.hi + ';--bgk:' + p.k + ';--bga:' + p.a;
+    bd.innerHTML = '<div class="bdf"><div class="bds" style="width:' + B.fw + 'px">' + B.far + am + '</div></div><div class="bdm"><div class="bds">' + B.mid + '</div></div>';
+    var fl = sc.querySelector('.floor'), old = sc.querySelector('.bd');
+    sc.insertBefore(bd, fl); fl.innerHTML = '<div class="bds">' + B.floor + '</div>';
+    if (old) { if (fade && !calm()) { old.classList.add('out'); setTimeout(function () { old.remove(); }, 650); } else old.remove(); }
+    sc.classList.add('bdon'); sc.classList.toggle('bdboss', boss);
+    U.bg = { key: key, B: B, boss: boss, far: bd.querySelector('.bdf'), mid: bd.querySelector('.bdm'), fs: bd.querySelector('.bdf .bds'), ms: bd.querySelector('.bdm .bds'), ls: fl.querySelector('.bds'), haze: bd.querySelector('.a-haze'), wv: wv, anims: [], tf: '' };
+    bgRest();
+  }
+  function bgX(k) { return 'translateX(' + (-k * U.bg.B.step).toFixed(1) + 'px)'; } // the far strip at spot k
+  function bgRest() { // the far strip's spot: the wave's own in a fight, the one before it until its walk starts
+    var g = U.bg; if (!g) return; g.anims.forEach(function (a) { a.cancel(); }); g.anims = [];
+    g.fs.style.transform = bgX(S.phase === 'walk' && g.wv !== S.wave ? S.wave : S.wave + 1);
+  }
+  function bgWalk() { // called on each render: a new walk starts the scroll once; leaving the walk lands it
+    var g = U.bg; if (!g) return;
+    if (S.phase !== 'walk') { if (g.anims.length || g.wv !== S.wave) { g.wv = S.wave; bgRest(); } return; }
+    if (busy() || g.wv === S.wave) return;
+    if (g.boss !== bgBoss()) { bgPaint(true); g = U.bg; } // the Dust King's wave: the room turns as the party walks in
+    g.wv = S.wave; if (calm()) { bgRest(); return; }
+    var B = g.B, ms = Math.max(400, S.walk * 1000), D = B.step / PQBack.WALK[0], o = { duration: ms, easing: 'linear' };
+    g.fs.style.transform = bgX(S.wave + 1);
+    g.anims = [g.fs.animate([{ transform: bgX(S.wave) }, { transform: bgX(S.wave + 1) }], o),
+      g.ms.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-D * PQBack.WALK[1]).toFixed(1) + 'px)' }], o),
+      g.ls.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-' + B.tile + 'px)' }], { duration: ms * B.tile / D, iterations: D / B.tile, easing: 'linear' })];
+  }
+  function bgShake(sx, sy, hold, vig) { // far and mid take back part of the scene's shake
+    var g = U.bg; if (!g) return;
+    var k = g.boss ? PQBack.BOSS_SHAKE : PQBack.SHAKE, f = function (q) { return 'translate(' + (-(1 - q) * sx).toFixed(1) + 'px,' + (-(1 - q) * sy).toFixed(1) + 'px)'; }, t = sx || sy ? f(k[0]) : '';
+    if (g.tf !== t) { g.tf = t; g.far.style.transform = t; g.mid.style.transform = t ? f(k[1]) : ''; }
+    var sc = $('scene'); if (sc._hold !== hold) { sc._hold = hold; sc.classList.toggle('hold', hold); }
+    if (g.haze) bo(g.haze, .22 + vig);
+  }
+  function bgAmp(s) { var a = s.shake; return U.bg && U.bg.boss && s.by && s.by.charAt(0) === 'f' ? Math.min(PQBack.AMP_CAP, a * PQBack.BOSS_AMP) : a; }
+  new MutationObserver(function () { if (S && U.view === 'game') bgPaint(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('resize', function () { if (S && U.view === 'game' && !U.bgr) U.bgr = requestAnimationFrame(function () { U.bgr = 0; bgPaint(); }); });
   function setArt(el, id) { if (el._art !== id) { el._art = id; el.querySelector('.pic').innerHTML = PQArt.svg(id); } }
   function render() {
     if (!S) return;
     var sc = $('scene');
     if (S.phase !== 'walk') sc.classList.remove('walk'); else if (!busy()) sc.classList.add('walk'); // the walk waits for the last swing
+    bgWalk();
     // waves
     var w = ST[S.stage].waves;
     $('waves').innerHTML = w.map(function (x, i) { return '<i class="' + (i < S.wave || S.phase === 'won' ? 'done' : i === S.wave ? 'on' : '') + (x[0] === 'king' ? ' boss' : '') + '"></i>'; }).join('');
@@ -469,7 +517,7 @@
       if (!c && s.m === 'bolt' && s.by) { var b = uEl(s.by); if (b) U.cfx.push({ k: 'bolt', t0: vt, d: 160, x0: ux(b) + 12, y0: uy(b) + 30, x1: x, y1: y }); }
     } else if (!c) ring(x, y, '141,164,255', 400);
     if (s.stop && !c) hitStop(s.stop);
-    if (s.shake && !c) { U.shk.push({ t0: vt + s.stop, amp: s.shake, d: s.shake >= 4 ? 300 : 200 }); U.stat.shakes++; }
+    if (s.shake && !c) { var amp = bgAmp(s); U.shk.push({ t0: vt + s.stop, amp: amp, d: amp >= 4 ? 300 : 200 }); U.stat.shakes++; U.stat.amps.push(amp); }
     act(vt + (s.stop || 0) + 1000);
   }
   // the spoken lines and banners that do not wait for a swing (same words as before v1.162.0)
@@ -721,20 +769,21 @@
     var sc = $('scene'), sx = 0, sy = 0;
     U.shk = U.shk.filter(function (k) { var a = vt - k.t0; if (a > k.d) return false; if (a >= 0) { var z = k.amp * (1 - a / k.d); sx += z * Math.sin(a * .12); sy += z * Math.cos(a * .09) * .5; } return true; });
     var tf = c || (!sx && !sy) ? '' : 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)'; if (sc._tf !== tf) { sc._tf = tf; sc.style.transform = tf; }
+    var hold = !c && performance.now() < (U.stopUntil || 0);
     Object.keys(VS).forEach(function (key) {
       var v = VS[key], el = uEl(key); if (!el) { if (!v.q && key.charAt(0) === 'f') delete VS[key]; return; }
       apply(el, pose(key, v, el));
       if (v.die && vt - v.die > (c ? 0 : 340)) { el.remove(); delete VS[key]; }
     });
     var vig = 0; PQ.live(S).forEach(function (f) { if (f.wind > 0 && !f.blk && FO[f.kind].big) vig = Math.max(vig, (FO[f.kind].big.all ? .32 : .18) * eio(vs('f-' + f.uid).wp)); });
-    bo($('vign'), c ? 0 : vig);
+    bo($('vign'), c ? 0 : vig); bgShake(tf ? sx : 0, tf ? sy : 0, hold, c ? 0 : vig);
     var fo = 0; if (U.flash) { if (vt >= U.flash.t0) fo = 1 - seg(vt, U.flash.t0, U.flash.d); if (vt > U.flash.t0 + U.flash.d) U.flash = null; }
     if (U.flash) $('flash').style.background = U.flash.col; bo($('flash'), fo);
     var cvs = drawCanvas(); drawFloats(); drawOrbs(); drawBars();
-    if (S.phase === 'walk' && !busy()) sc.classList.add('walk');
+    if (S.phase === 'walk' && !busy()) { sc.classList.add('walk'); bgWalk(); }
     if (U.endT && !U.ended && (!busy() || performance.now() - U.endT > 1400)) { U.ended = 1; finish(); return; }
     var winding = PQ.live(S).some(function (f) { return f.wind > 0; });
-    if (U.shows.length || vt < U.until || winding || cvs || U.fl.length || U.orbs.length || busy() || performance.now() < (U.stopUntil || 0)) U.vraf = requestAnimationFrame(vloop); else U.vlast = 0;
+    if (U.shows.length || vt < U.until || winding || cvs || U.fl.length || U.orbs.length || busy() || performance.now() < (U.stopUntil || 0) || sc._hold || sc._tf) U.vraf = requestAnimationFrame(vloop); else U.vlast = 0;
   }
   function bo(el, o) { var s = o > .001 ? o.toFixed(3) : '0'; if (el._o !== s) { el._o = s; el.style.opacity = s; } }
   function kickV() { if (!U.vraf && S) U.vraf = requestAnimationFrame(vloop); }
@@ -829,6 +878,8 @@
       var bz = []; for (var k in VS) if (VS[k].mv || VS[k].q) bz.push(k + ':' + VS[k].q + (VS[k].mv ? VS[k].mv.m : ''));
       return { bz: bz, shows: U.shows ? U.shows.length : 0, busy: S ? busy() : false, vt: U.vt, stat: U.stat, bars: b }; }, advance: function (sec) { advance(sec); }, save: function () { return read(KEY); }, pause: pause,
     // tests: time moves only by advance(); start(stage, charm, seed) opens a fight with that seed.
+    // tests (v1.164.0): the backdrop's key, spot step, walk anims running, boss flag
+    bg: function () { var g = U.bg; return g ? { key: g.key, boss: g.boss, step: g.B.step, fw: g.B.fw, tile: g.B.tile, band: g.B.band, amb: g.B.amb.length, anims: g.anims.length, wv: g.wv } : null; },
     manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { var p = party || save.party, k = sk || skills(); start(gearRun(PQ.newRun(st, ch, seed, p, levels(), k, cap === undefined ? captain() : cap, PQGear.stats(save.gear, p, k)))); if (U.manual) pause(); } };
   show('home');
 })();
