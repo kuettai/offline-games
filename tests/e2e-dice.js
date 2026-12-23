@@ -5118,7 +5118,9 @@ async function worker() {
     const tree = async () => { await p.goto(GAME); await p.waitForSelector('#cover.on, #map.on', { state: 'attached' }); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover'); await p.waitForSelector('#cover.on'); await p.click('#treebtn'); await p.waitForSelector('#tree.on'); await p.click('#tr-tabs [data-tab="pact"]'); };
     const node = (id) => p.evaluate((id) => { const b = document.querySelector('#tr-grid .tnode[data-node="' + id + '"]'); return { cls: b.className, say: b.getAttribute('aria-label'), dot: b.querySelector('.tnd').textContent, h: document.getElementById('tr-pon').textContent }; }, id);
     const sheet = () => p.evaluate(() => { const b = document.getElementById('tsh-sw'), r = document.getElementById('tsheet').getBoundingClientRect(), br = b.getBoundingClientRect();
-      return { hid: b.hidden, buyHid: document.getElementById('tsh-buy').hidden, pr: b.getAttribute('aria-pressed'), dis: b.disabled, t: b.textContent, st: document.getElementById('tsh-state').textContent, why: document.getElementById('tsh-why').textContent,
+      return { hid: b.hidden, buyHid: document.getElementById('tsh-buy').hidden, pr: b.getAttribute('aria-pressed'), dis: b.disabled,
+        // v1.169.1 the switch shows On | Off; t = its label + the part filled in (white text on a fill)
+        t: b.firstElementChild.textContent + [...b.querySelectorAll('.psw-seg > span')].filter((s) => getComputedStyle(s).color === 'rgb(255, 255, 255)' && getComputedStyle(s).backgroundColor !== 'rgba(0, 0, 0, 0)').map((s) => s.textContent).join(''), st: document.getElementById('tsh-state').textContent, why: document.getElementById('tsh-why').textContent,
         fit: r.left >= 0 && r.right <= innerWidth + 1 && br.right <= r.right + 1 && br.height >= 44 && document.documentElement.scrollWidth <= innerWidth }; });
     await tree();
     let n = await node('p-glass');
@@ -5205,7 +5207,20 @@ async function worker() {
     await tapc('#perks-btn'); await p.waitForSelector('#psheet:not([hidden])');
     let v = await ps();
     check(v.b.join() === 'common:true,warrior:true,sword:true' && !v.off.length && /Max health\+4/.test(v.sum) && v.note && v.fit, W + ' px Your perks: an old save, 3 tree switches, all on: ' + JSON.stringify(v));
+    // v1.169.1 (user: "it looks like a text"): each switch is a framed On | Off control, the part in use filled, 44 px, a focus ring
+    const look = (tree) => p.evaluate((tree) => { const b = document.querySelector('#psh-list [data-tsw="' + tree + '"]'), cs = getComputedStyle(b), r = b.getBoundingClientRect();
+      const fill = [...b.querySelectorAll('.psw-seg > span')].filter((s) => getComputedStyle(s).backgroundColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(s).color === 'rgb(255, 255, 255)').map((s) => s.textContent);
+      return { pr: b.getAttribute('aria-pressed'), fill: fill.join(), words: b.querySelector('.psw-seg').textContent, border: parseFloat(cs.borderTopWidth), h: r.height, w: r.width }; }, tree);
+    let lk = await look('warrior');
+    check(lk.pr === 'true' && lk.fill === 'On' && lk.words === 'OnOff' && lk.border >= 2 && lk.h >= 44 && lk.w >= 80, W + ' px the tree switch reads as a control: framed, On | Off, On filled: ' + JSON.stringify(lk));
+    if (W === 390) {
+      await p.focus('#psh-list [data-tsw="common"]'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
+      const ring = await p.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { tsw: a.dataset.tsw, o: cs.outlineStyle, ow: parseFloat(cs.outlineWidth) }; });
+      check(ring.tsw === 'common' && ring.o === 'solid' && ring.ow >= 2, W + ' px the tree switch has a focus ring from the keyboard: ' + JSON.stringify(ring));
+    }
     await tapc('#psh-list [data-tsw="warrior"]');
+    lk = await look('warrior');
+    check(lk.pr === 'false' && lk.fill === 'Off', W + ' px switched off: Off is the filled part: ' + JSON.stringify(lk));
     v = await ps(); let mt = await meta();
     check(v.b.join() === 'common:true,warrior:false,sword:true' && v.off.join() === 'warrior:3 \u00b7 off' && v.grey === 1 && /Max health\+2/.test(v.sum) && v.fit &&
       mt.toff && mt.toff.warrior === 1 && mt.pips === 40 && mt.own.length === OWN.length && await p.evaluate(() => document.activeElement && document.activeElement.dataset.tsw === 'warrior') && /Warrior tree off/.test(await p.textContent('#psh-live')),

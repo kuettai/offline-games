@@ -135,7 +135,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
       const hw = await page.evaluate(() => document.getElementById('v-how').innerText.split(/\s+/).filter(Boolean).length);
       check(await page.isVisible('#v-how') && await page.locator('#how-body .hl2').count() === 6 && await page.isVisible('#how-body [data-lib]') && hw <= 90, `${tag}: How to play is 6 short lines and a Library button (${hw} words)`);
       check(!(await overflow(page)), `${tag}: How to play has no sideways scroll`);
-      await page.click('#v-how [data-back]');
+      await page.click('header.bar a[data-exit]');
       check(await page.isVisible('#v-game') && await page.isVisible('#ov-go'), `${tag}: Back returns to the paused fight`);
       await page.click('#ov-go');
     }
@@ -317,7 +317,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await locks(page) === 3, `${tag}: new save: 3 heroes are '?' (${await locks(page)})`);
     await page.click('[data-tab="foes"]'); check(await locks(page) === 4, `${tag}: new save: 4 foes are '?'`);
     await page.click('[data-tab="big"]'); check(await locks(page) === 2 && await page.locator('#v-lib .lcard').count() === 0, `${tag}: new save: both big hits are '?'`);
-    await page.click('#lib-back'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
+    check(!(await page.isVisible('#lib-back')), `${tag}: upright, the Library's own Back is hidden (the header has Back)`); await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
     // 6 stars, Stairs open
     await withSave(page, SAVE6, theme);
     check(await libN(page) === '15/40', `${tag}: Home count 15/40 (${await libN(page)})`);
@@ -355,9 +355,9 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     // How to play -> Library -> Back -> How to play
     await page.click('#b-how'); await page.click('#how-body [data-lib]');
     check(await page.isVisible('#v-lib'), `${tag}: How to play opens the Library`);
-    await page.click('#lib-back'); check(await page.isVisible('#v-how'), `${tag}: Back returns to How to play`);
+    await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-how'), `${tag}: Back returns to How to play`);
     // pause -> Library -> Back: the same fight, paused, then it runs on
-    await page.click('#v-how [data-back]');
+    await page.click('header.bar a[data-exit]');
     await page.click('#b-start');
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(1, 'light', 3); window.PQUI.advance(6); });
     const a = await st(page);
@@ -365,7 +365,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await page.isVisible('#v-lib'), `${tag}: the pause panel opens the Library`);
     await page.click('[data-tab="foes"]');
     await page.waitForTimeout(300);
-    await page.click('#lib-back');
+    await page.click('header.bar a[data-exit]');
     const b = await st(page);
     check(await page.isVisible('#v-game') && await page.isVisible('#ov-go') && b.t === a.t && b.seed === a.seed && JSON.stringify(b.lane) === JSON.stringify(a.lane), `${tag}: Back returns to the same paused fight (t ${a.t} -> ${b.t})`);
     await page.click('#ov-go'); await page.evaluate(() => window.PQUI.advance(1));

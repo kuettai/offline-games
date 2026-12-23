@@ -40,6 +40,7 @@
     }
     a.className = 'btn back exit';
     a.setAttribute('data-exit', '');
+    headExit = a; exitHTML = a.innerHTML;
     // Every Exit on the page (Sea Battle's cover has one too) works the same way.
     Array.prototype.forEach.call(document.querySelectorAll('a[data-exit]'), function (x) {
       x.setAttribute('aria-label', 'Exit to menu');
@@ -47,12 +48,64 @@
       x.addEventListener('click', function (e) {
         if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
+        if (x === headExit && back.fn) { back.fn(); return; }   // v1.169.1 on a sub-screen the header button is Back
         try { document.dispatchEvent(new Event('og:exit')); } catch (err) { /* still go */ }
         markRecent();
         location.href = x.href;
       });
     });
   }
+
+  // v1.169.1 Back (user report: the way back was at the foot of long pages). A game's sub-screen (Library, How to
+  // play, a tree, stats: not its home, not a play screen) calls OGBack.set(fn): the header's Exit reads '<- Back' and
+  // runs fn (one level back, to the game's home), and so do Esc and the phone's or browser's back (one history entry).
+  // OGBack.clear() on the home: Exit again. opts.esc === false: the game keeps its own Esc on that screen.
+  // opts.header === false: the game has its own top Back (Bug Path's home shell), only Esc and history here.
+  // While the Back entry is in history, scroll restoration is manual: stepping off it (Back, Esc, the phone's back) must not
+  // scroll the page to where the home was (a game board would move under the finger). The page's own value comes back after.
+  var headExit = null, exitHTML = '', back = { fn: null, esc: true, pushed: false, skip: false, sr: null };
+  function srManual(on) {
+    try {
+      if (on && back.sr === null) { back.sr = history.scrollRestoration || 'auto'; history.scrollRestoration = 'manual'; }
+      else if (!on && back.sr !== null && !back.pushed && !back.skip) { history.scrollRestoration = back.sr; back.sr = null; }
+    } catch (e) { /* old browsers: no scrollRestoration */ }
+  }
+  var BACK_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  function headSet(on) {
+    if (!headExit) return;
+    headExit.classList.toggle('is-back', on);
+    headExit.innerHTML = on ? BACK_ICON + ' Back' : exitHTML;
+    headExit.setAttribute('aria-label', on ? 'Back' : 'Exit to menu');
+  }
+  window.OGBack = {
+    set: function (fn, opts) {
+      opts = opts || {};
+      back.fn = fn; back.esc = opts.esc !== false;
+      headSet(opts.header !== false);
+      if (!back.pushed) push();
+    },
+    clear: function () {
+      if (!back.fn && !back.pushed) return;
+      back.fn = null; headSet(false);
+      if (back.pushed) { back.pushed = false; back.skip = true; try { history.back(); } catch (e) { back.skip = false; } }
+    },
+    get on() { return !!back.fn; }
+  };
+  function push() {
+    srManual(true);   // on the entry we leave: coming back to it keeps the scroll (the mode is per entry, copied to the new one)
+    try { history.pushState({ ogBack: 1 }, ''); back.pushed = true; } catch (e) { /* no history: the button and Esc still work */ }
+  }
+  window.addEventListener('popstate', function () {
+    if (back.skip) { back.skip = false; if (back.fn && !back.pushed) push(); srManual(false); return; }
+    if (!back.pushed) return;
+    back.pushed = false;
+    var fn = back.fn; if (fn) fn();
+    srManual(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || !back.fn || !back.esc || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); back.fn();
+  });
 
   if (gameId) {
     markRecent();

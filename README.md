@@ -230,6 +230,13 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    same spot in every game and returns to the menu with the game saved. Bug Path draws its own top rows
    (its Home page and a compact stage header), so there both Exits are checked for every rule but the shared spot.
    A narrow-screen rule like `.bar .btn` must skip the Exit (`.bar .btn:not(.exit)`), or the Exit shrinks.
+   **Back on sub-screens** (v1.169.1): a game with pages besides its home (a Library, How to play, a tree, stats;
+   not a play screen) calls `OGBack.set(fn)` when one opens and `OGBack.clear()` on every other screen
+   (`if (window.OGBack)`: `js/app.js` loads last). The header's Exit then reads "Back" (`.is-back`, aria-label Back)
+   and runs `fn`, one level back; Esc and the phone's or browser's back run it too (one history entry, scroll kept).
+   `{ esc: false }` keeps the game's own Esc; `{ header: false }` for a game with its own top Back (Bug Path's home
+   shell). A game Esc handler that closes a sheet calls `e.preventDefault()`, so the Back's Esc waits. Used by Pip
+   Climb, Pip Parade, Pip Defenders and Bug Path; `tests/e2e-exit.js` checks each page with all three ways back.
 2. Put its CSS/JS in the same folder. No CDN links or external fonts.
 3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
@@ -316,7 +323,8 @@ row stays hidden. Play the game again and the save changes, so the row comes
 back. Undo (4 s) removes the entry.
 
 Exit (top left in every game) fires `og:exit`, the game saves and pauses, and
-the menu opens. See step 1 of Add a new game.
+the menu opens. On a game's sub-screen (Library, How to play, tree, stats) the same
+button is Back, to the game's home (v1.169.1, `OGBack`). See step 1 of Add a new game.
 
 ## Stats
 

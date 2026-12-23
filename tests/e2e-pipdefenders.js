@@ -168,7 +168,7 @@ async function pickPort() {
     await page.keyboard.press('Escape');
     await page.click('[data-tab="3"]');
     check(await page.locator('#tiles .t-vil').count() === 3, 'library: villain stages');
-    await page.click('#v-lib [data-back]');
+    await page.click('header.bar a[data-exit]');
     check(await page.isVisible('#v-game'), 'library: back to the game');
     await context.close();
 

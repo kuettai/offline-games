@@ -353,6 +353,8 @@
     if (m !== 'pick') { clearTimeout(toastT); $('home-toast').textContent = ''; }
     $('home').classList.toggle('sub', sub);
     document.querySelector('#home .hexit').hidden = sub; $('home-back').hidden = !sub; $('hr2').hidden = sub;
+    // v1.169.1 the tree and the loadout: Esc and the phone's back go Home too (js/app.js OGBack; #home-back is the button)
+    if (window.OGBack) { if (sub) OGBack.set($('home-back').onclick, { header: false }); else if (OGBack.on) OGBack.clear(); }
     $('home-h').textContent = m === 'tree' ? 'Tower tree' : m === 'kit' ? 'Pick your towers' : 'Bug Path';
     if (sub) { if (panel.parentNode !== $('home-body')) { $('home-body').innerHTML = ''; $('home-body').appendChild(panel); } panel.classList.add('page'); window.scrollTo(0, 0); }
     else if (panel.parentNode !== wrap) { wrap.insertBefore(panel, $('toast')); panel.classList.remove('page'); }
