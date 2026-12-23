@@ -48,7 +48,8 @@ test('foe dice: none at levels 0-1; old codes play exactly as before (bot result
   // v1.132.0 the weapon pass moved R-00001 (was 2630:47), RSN-00002 (2260:39), R1ASN-00003 (504:37), RMO-00004 (2650:52); the Guardian, Druid and Magician pins stay.
   // v1.132.0 Short Bow -2 moved R1ASN-00003 (was false:1:120:31).
   // v1.161.0 the item balance pass moved R-00001 (was 2620:49), RSN-00002 (2380:38), R1GT-00005 (31 turns).
-  const pin = ['R-00001:true:3:2600:48', 'RSN-00002:true:3:2260:39', 'R1ASN-00003:false:1:0:29', 'RMO-00004:true:3:2710:51', 'R1GT-00005:false:1:336:34', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1572:33', 'R1HO-00008:false:1:408:20'];
+  // it_84c2660a Nock (the die, this turn) and Spill Shot moved R1ASN-00003 (was false:1:0:29).
+  const pin = ['R-00001:true:3:2600:48', 'RSN-00002:true:3:2260:39', 'R1ASN-00003:false:1:360:32', 'RMO-00004:true:3:2710:51', 'R1GT-00005:false:1:336:34', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1572:33', 'R1HO-00008:false:1:408:20'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {

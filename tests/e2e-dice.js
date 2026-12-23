@@ -3141,7 +3141,7 @@ async function worker() {
   const PS = [{ code: 'RSN-48213', a: 'Swing Again', b: 'Six Smash', br: ['Flurry', 'Heavy'], w: 'Sword', pp: ['A 2nd die a turn: deal it \u22121.', 'A 6 deals 2 more.'] },   // v1.132.0 (was: deal it too, 4 more)
     { code: 'RGT-48213', a: 'Wall Back', b: 'Root Thorns', br: ['Wall', 'Counter'], w: 'Tower Shield', pp: ['Block left after the foe\u2019s move hits it: 1 for each 3.', 'A foe move that gives you Grudge also gives Thorns +2.'] }];
   // v1.72.0: each path card also shows its ++ (a small line under the +): a few more weapons, beasts and hands.
-  const PP = [{ id: 'short', pp: ['A 6 spills: hits of 1 and 3', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.132.0
+  const PP = [{ id: 'short', pp: ['A 6 spills: hits of 1 and 2', 'twice a turn)'] }, { id: 'oak', pp: ['+1 as mana again', 'Chill +1 (3 times'] },   // v1.132.0
     { id: 'bear', pp: ['block 2 for each die', 'Corrode 4'] }, { id: 'hands', pp: ['never roll a 1 or 2', 'Twice a turn'] }, { id: 'acid', pp: ['Corrode up to 7', 'A 3 or 5'] }];
   // The ++ line of each path card: its label, its text, and whether any of the card's text is cut.
   const ppOf = (p) => p.$$eval('#picks .pick.path', (a) => a.map((b) => { const t = b.querySelector('.pp'), r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(':scope > span > span')];

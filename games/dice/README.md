@@ -134,7 +134,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   is lost. **Duck** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
   Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
-  **Step Back** (1-3 block; +: 1-4). **Nock** (any; next bow shot this turn or next +1; +: +2; `f.nock`).
+  **Step Back** (1-3 block; +: 1-4). **Nock** (any; the next bow shot this turn deals the die more; +: the die +1; `f.nock`, it_84c2660a).
   Bows (`D.BOWS`): Short Bow (1-4, deal it (`D.BOW_PLUS` 0 from v1.25.0; v1.23.1 had +1), twice; +: three times), Long Bow (v1.24.0, `many`: 1 to `per` (3, v1.25.0) dice a
   turn make one shot, `f.lb[c]` = { k dice, shot, raw }; the first die deals itself (+ Oiled Edge, Nock), each more die adds `D.LB_MORE`
   [1, 2] (+: 2) straight to the foe; Weak, Corrode, Mark and Nock count once a shot, on the first die; Wolf Tooth once, when the raw shot
@@ -1400,3 +1400,22 @@ Item it_0aaac5a5, `offline-apps-design/back-button/` (PR.md, before / after shot
 - **The On | Off switch** (Your perks tree switches, the pact switches, the tree sheet's "Use in runs"): a framed button
   with both words, the part in use filled (On blue, Off dark grey), 44 px, a 3 px focus ring (`.psw`, `.psw-seg`).
   aria-pressed carries the state; the words are aria-hidden as before. Light mode only.
+
+## Short Bow new-player pass: Nock is the big shot (v1.169.2)
+
+Item it_84c2660a, `offline-apps-design/pip-shortbow-2/PR.md` (sim tables). User: a fresh Archer took forever on the
+first monster, the Short Bow went dead once better gear came, Nock was the first card swapped out, Sidestep was too
+strong next to Barbs.
+
+- **Nock** (`nock`, no longer a split card, out of `D.SPLIT_OLD`): any die; your next bow shot **this turn** deals the
+  die more (`f.nock = { n: v + cd.add, until: f.turn }`); +: the die +1. Unused, it is gone at the end of the turn.
+  Ready Nock (Long Bow tree, `nock` 1) still adds 1. The Short Bow card is unchanged (1-4, the die -2, at least 1,
+  twice a turn), so its 1, 2 and 4 rules (Barbs, Fresh Pull, Hit and Run, Sidestep) keep their dice.
+- **Spill Shot** (path A): a 6 spills into hits of 1 and 2 (`bounceAdd` -1; the 1st hit 1 at least, like a shot).
+- **Sidestep** (the user's numbers, `duck4` 30): each 4 shot has a 30% chance to Duck one hit of the next move (no
+  cap a fight). **Barbs** (`barbs` 50): each 1-2 shot has a 50% chance to give Corrode +1, stacking to the cap. Rolls:
+  `wRoll` (stream 27 on the run seed, the floor, the room and the fight's roll count): the same code rolls the same.
+  The hit line says "Sidestep!" / "Barbs: Corrode N".
+- Bot (`tools/dice-sim.js`): a Nock counts while a bow can still start a shot this turn (`nockLive`). New sim fields:
+  `f1Len` (turns a won floor-1 fight takes), `fight1Len`, `atk1Pct` (first reward with an attack card), `nockDropPct`
+  (runs that swapped Nock out, `meta.swap`), `wShare` (the starting weapon's share of placed damage, floors 1-3).

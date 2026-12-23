@@ -440,7 +440,8 @@
     // v1.43.0: Trap, Ward and Taunt are quest items (D.QUESTS Knotted Arrow, Kept Ward, Sore Pride): no + any more.
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Dazed 2 (its hits deal 30% less)', 'A 2: foe Dazed 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
-    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], sx: 'odd', lines: ['Odd: next bow shot +1 (this turn or next)', 'Even: next bow shot +2 now, or +1 next turn'], up: { add: 1, lines: ['Odd: next bow shot +2 (this turn or next)', 'Even: next bow shot +3 now, or +2 next turn'] } },
+    // it_84c2660a: Nock is the big one-shot hit (was a split card: odd +1 this turn or next, even +2 now or +1 next turn).
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Your next bow shot this turn deals {v} more', up: { add: 1, text: 'Your next bow shot this turn deals {v}+1 more' } },
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
     cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Dazed 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
@@ -609,7 +610,7 @@
     fire: { A: { name: 'Wide Flame', up: { need: [1, 6], text: 'Any die, burn half of {v}; past 5, hits instead' }, up2: { fx: { fireUp: 1 }, text: 'Any die, burn half of {v}, round up; past 5, hits instead' } },
             B: { name: 'Singe Cut', up: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 1; past 5, hits instead' }, up2: { fx: { hit: 1 }, text: 'Burn half of {v} and hit 2; past 5, hits instead' } } },
     // Archer, Mage, Guardian: each path is a new way to use dice or a new effect.
-    short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 6 }, text: 'Deal {v}\u22122, at least 1, twice a turn. Takes a 6 too: it spills, hits of 1 and 3' }, up2: { need: [1, 6], fx: { bounceUp: 0 }, text: 'Deal {v}\u22122, at least 1, twice a turn. Takes a 5 too. A 6 spills: hits of 1 and 3' } },
+    short: { A: { name: 'Spill Shot', up: { need: [1, 2, 3, 4, 6], fx: { bounce: 6, bounceAdd: -1 }, text: 'Deal {v}\u22122, at least 1, twice a turn. Takes a 6 too: it spills, hits of 1 and 2' }, up2: { need: [1, 6], fx: { bounceUp: 0 }, text: 'Deal {v}\u22122, at least 1, twice a turn. Takes a 5 too. A 6 spills: hits of 1 and 2' } },   // it_84c2660a: hits of 1 and 3 -> 1 and 2 (bounceAdd -1)
              B: { name: 'Fresh Pull', up: { fx: { back12: 1 }, text: 'Deal {v}\u22122, at least 1, twice a turn. A 1 or 2 shot gives the die back, rolled again (once a turn)' }, up2: { fx: { back12: 1 }, text: 'Deal {v}\u22122, at least 1, twice a turn. A 1 or 2 shot gives the die back, rolled again (twice a turn)' } } },
     longbow: { A: { name: 'Weighted Draw', up: { fx: { moreHalf: 1 }, text: 'Deal {v}\u22121. Up to 2 more dice: each adds half itself (1 at least)' }, up2: { fx: { moreUp: 1 }, text: 'Deal {v}\u22121. Up to 2 more dice: each adds half itself, round up' } },
                B: { name: 'Stall Shot', up: { fx: { snare: 8 }, text: 'Deal {v}\u22121. Up to 2 more dice: +1 each. Once a fight, a shot of 8+ holds the foe\u2019s next move a turn' }, up2: { fx: { snare: -1 }, text: 'Deal {v}\u22121. Up to 2 more dice: +1 each. Once a fight, a shot of 7+ holds the foe\u2019s next move a turn' } } },
@@ -3733,8 +3734,8 @@
     else if (id === 'trap') weakFoe(f, 2 + T(s, 'trap'), ev);
     else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
     else if (id === 'nock') {
-      var nb = 1 + cd.add;
-      if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn + 1 };
+      var nb = v + cd.add;   // it_84c2660a: the die (+: +1), this turn only
+      if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn };
       ev.push({ k: 'nock', n: f.nock.n });
     }
     else if (id === 'ujolt') ev.push({ k: 'dmg', n: hitFoe(f, v + 1 + edge) });
@@ -4007,7 +4008,7 @@
   };
   // ---- v1.33.0: existing cards turned into split cards (SPLIT-REVIEW.md top 10). The die picks the line (D.splitLine). ----
   // Numbers: D.SPLIT (tools/dice-sim.js tunes them). A card with no lines plays the old way (the bot's old-card check).
-  D.SPLIT_OLD = ['hammer', 'spear', 'bow', 'trap', 'nock', 'focus', 'taunt', 'hold', 'spite', 'bramble'];   // v1.36.0: Mark is one line again
+  D.SPLIT_OLD = ['hammer', 'spear', 'bow', 'trap', 'focus', 'taunt', 'hold', 'spite', 'bramble'];   // v1.36.0: Mark is one line again
   D.SPLIT = { trapWeak: 1, trapCor: 1, trapTo: 0, trapRest: 1, trapTurns: 2, hammerWeak: 2, spearBlock: 2, bowWeak: 1, focusAura: 1, holdHi: 5, holdKeepHi: 3, spiteHi: 2, spiteGrudge: 2 };
   function splitFx(s, f, c, cd, v, ev) {
     var id = cd.id, one = D.splitLine(id, v) === 0, X = D.SPLIT;
@@ -4027,12 +4028,6 @@
         if (X.trapTurns && f.corrode > tc) f.tcor = { n: (f.tcor ? f.tcor.n : 0) + f.corrode - tc, until: f.turn + X.trapTurns };
         f.cd[c] = (f.cd[c] || f.turn) + X.trapRest;
       }
-    }
-    else if (id === 'nock') {
-      // The even line: +1 more this turn; unused, it drops by 1 for next turn (bot check: 'this turn only' was -6 for the Archer).
-      var nb = (one ? 1 : 2) + cd.add;
-      if (!f.nock || f.nock.n <= nb) f.nock = one ? { n: nb, until: f.turn + 1 } : { n: nb, until: f.turn + 1, drop: 1 };
-      ev.push({ k: 'nock', n: f.nock.n, now: !one });
     }
     else if (id === 'focus') {
       var fg = v + (one ? cd.sp : cd.sp - 1);
@@ -4088,9 +4083,12 @@
       (u - 1) * W(s, 'ramp') + (die.aim ? W(s, 'aim') : 0) - (u === 2 ? W(s, 'swing2') : 0);   // v1.56.0 Swing Again: the 2nd die a turn
   }
   // After the weapon's own effect: block (blk; blk1 on the 1st use a turn), foe Weak (weak, Pin Shot, Weakening Acid),
-  // Corrode (cor; Barbs on a 1 or 2), Fury (Blood Up), Thorns, Sidestep (a 4 Ducks, once a turn), Fortress / Held Wall
+  // Corrode (cor; Barbs on a 1 or 2), Fury (Blood Up), Thorns, Sidestep (a 4: a chance to Duck), Fortress / Held Wall
   // (the block left stays, like Hold Fast), an extra hit (Flame Lick, Shield Edge; Grudge Wall / Grudge Shove: half the Grudge).
   // The block cards (Long Sword, Tower, Spiked, Shove) add blk to their own block; the Acid Bow its own Corrode.
+  // it_84c2660a: a chance roll in a fight (0 to 1), seeded by the run code, the floor, the room and the fight's own count.
+  function wRoll(s, f) { f.wr = (f.wr || 0) + 1; return stream(mix(s.seed, 27, s.floor, s.at, f.wr))(); }
+  D._wRoll = wRoll;   // tests
   function wtAfter(s, f, c, id, v, ev) {
     var first = (f.uses[c] || 0) === 1, more = id === 'longbow' && f.lb[c] && f.lb[c].k > 1, b = 0;
     if (id !== 'long' && id !== 'tower' && id !== 'spiked' && id !== 'bash') b += W(s, 'blk');
@@ -4103,7 +4101,10 @@
     if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
     if (W(s, 'fury') && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + W(s, 'fury')); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     if (W(s, 'thorns') && f.thorns != null && !(id === 'spiked' && f.spkLate)) thornsEv(f, W(s, 'thorns'), ev);   // v1.132.0: not on a later Spiked die
-    if (W(s, 'evade4') && v === 4 && (f.ev4 || 0) < W(s, 'evade4') && !f.evade) { f.ev4 = (f.ev4 || 0) + 1; f.evade = true; ev.push({ k: 'evade' }); }   // evade4 times a fight
+    // it_84c2660a (the user's numbers) Sidestep: each 4 shot has duck4 % to Duck one hit of the next move. Barbs: each 1-2
+    // shot has barbs % to give the foe Corrode +1 (stacks, up to its cap). Each roll is its own, on the run's seed (wRoll).
+    if (W(s, 'duck4') && v === 4 && wRoll(s, f) < W(s, 'duck4') / 100 && !f.evade) { f.evade = true; ev.push({ k: 'evade', side: true }); }
+    if (W(s, 'barbs') && v <= 2 && wRoll(s, f) < W(s, 'barbs') / 100) { var bw0 = f.corrode || 0; f.corrode = Math.min(corCap(f), bw0 + 1); if (f.corrode > bw0) ev.push({ k: 'corrode', n: 1, total: f.corrode, barbs: true }); }
     if (W(s, 'keep') && f.thorns != null) { f.hold = true; ev.push({ k: 'hold' }); }
     // ghalf: quarters of your Grudge (2: half, 1: a quarter), round down.
     var xh = W(s, 'hit') + (W(s, 'ghalf') ? Math.floor(grudgeUse(f) * W(s, 'ghalf') / 4) : 0);
@@ -4370,7 +4371,7 @@
     edge += (f.nockOn || 0) + ((arms(s) ? D.ARMS_KEEP[id] : D.BOW_PLUS[id]) || 0) + cd.add;   // cd.add: a bow's ++ (v1.25.0)
     if (id === 'short' && wo && W(s, 'bounce') && v >= W(s, 'bounce')) {
       // v1.56.0 Spill Shot: a high die bounces, two hits of half (round up); the 1st takes the shot's extras.
-      var bh = (W(s, 'bounceUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + W(s, 'bounceAdd'), b1 = hitFoe(f, bh + edge), b2 = hitFoe(f, bh);
+      var bh = (W(s, 'bounceUp') ? Math.ceil(v / 2) : Math.floor(v / 2)) + W(s, 'bounceAdd'), b1 = hitFoe(f, Math.max(1, bh + edge)), b2 = hitFoe(f, bh);   // it_84c2660a: the 1st hit 1 at least, as a shot
       n = bh * 2 + edge; ev.push({ k: 'dmg', n: b1 + b2, hits: 2, bounce: true });
     }
     else if (id === 'short') { n = Math.max(1, v + edge - (v === 5 ? W(s, 'five') : 0)); ev.push({ k: 'dmg', n: hitFoe(f, n) }); }   // v1.32.0 Light Draw: a 5 deals `five` less; it_f091cdc6: the bow's own number is 1 at least (Weak, guard and the foe cut after)
@@ -4502,7 +4503,7 @@
     if (r.ev.some(function (e) { return e.k === 'trait' && e.id === 'scorn'; })) out.push('Scorn +1: its hits +1');
     if ((f.shrOff || 0) > (s.fight.shrOff || 0)) out.push('Shrugged: ' + ((f.shrOff || 0) - (s.fight.shrOff || 0) > 1 ? 'those hits do 0' : 'that hit does 0'));
     if ((s.fight.slick || 0) > (f.slick || 0)) out.push('Slick Hide: 1 a hit');
-    if (id === 'nock') out.push('next shot +' + (f.nock ? f.nock.n : 1) + (f.nock && f.nock.drop ? ' now, +' + (f.nock.n - f.nock.drop) + ' next turn' : ''));
+    if (id === 'nock') out.push('next shot this turn +' + (f.nock ? f.nock.n : 1));
     if (id === 'sling') out.push('+1 die next turn');
     if (id === 'slip') r.ev.forEach(function (e) { if (e.k === 'freed') out.push(e.how.k === 'lock' ? 'unlock a ' + e.how.v : e.how.k === 'stuck' ? 'free your ' + e.how.v : 'get a die back'); else if (e.k === 'reroll') out.push('this die rolls again'); });
     // v1.36.0: Hide Coat's Grudge, Cloak's Weak, Twin Daggers' Fury, Bramble Wall's no fading.
