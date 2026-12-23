@@ -519,6 +519,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   player, runs }`. **Import**: paste or pick a file; runs are merged by id (no duplicates), each checked field by field.
   **Clear stats** asks first. `node tools/dice-stats.js a.json b.json [--player NAME] [--all]` prints the same tables offline.
 
+- **Pip Farm gifts** (v1.167.0, `js/mail.js`): at start dice-ui takes `OGMail.take(localStorage, 'dice')` from `og.mail.v1` and adds it to `st.pips` and `st.earned` (one `metaWrite`), toast "Pip Farm sent you N Pips.". At most 5 a day (Pip Farm's Trade); bots buy no Pips, so no KR sim moves. Design: `offline-apps-design/pip-farm-exchange/`.
 - **Pips, Hero tree, threats** (v1.29.0, `games/dice/dice-meta.js` = `window.DiceMeta`, saved in `og.dice.meta.v1`
   = { pips, earned, own, played, threats }). Pips a run (win or lose): `M.EARN` fight 1, elite 2, boss 6 (v1.154.0; was 5), run won 10, times
   `M.MULT10` / 10 (L0 0.5, 0.7, 0.9, L3 1.5; v1.89.0), on L3 x(1 + `M.THREAT_PCT` 6% a threat point), round down; Zen 0. The tree opens with a run won

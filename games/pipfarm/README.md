@@ -28,6 +28,13 @@ Time away pays pips and can finish pip or shop goals, never a roll goal like thi
 **Replant**: once this field has earned 1M pips, start again with one die and no upgrades for
 `floor(sqrt(field pips / 1M))` seeds; each seed adds +10%, for good. Goals and seeds are kept. It asks first.
 
+**Trade** (v1.167.0, `js/mail.js`; design `offline-apps-design/pip-farm-exchange/`): `PipFarm.TRADE_PRICE` 100M pips
+from the wallet (not the field total) buys a gift in another game, once a game a local day (`OGMail.today`):
+5 Pips in Pip Climb, 5 crumbs in Bug Path, 2 dust in Pip Parade (`PipFarm.TRADES`). Pip Farm saves the trade first,
+then posts the gift to the shared mailbox `og.mail.v1` = `{ v: 1, box: { dice, bugpath, pipparade } }`; it never writes
+another game's save. Each game takes its own number when it opens, adds it with its own save code and shows a toast;
+a game never opened keeps the gift waiting. The row says Sent for the rest of the day and what still waits.
+
 **Time away.** Nothing runs while the app is closed or hidden. The save keeps `at`, the time of the last
 auto roll. Coming back, `PipFarm.away(s, now)` pays `floor(rolls x expected(s))` for the auto-roller's
 rolls since then, at most 8 hours. `expected(s)` is the exact average roll (sums over each face with the
@@ -43,7 +50,7 @@ reopens resting. Exit and hiding the page only save, so time away counts. No not
 **Reduced motion**: the dice do not tumble and the auto-roller bar is not drawn (its text stays).
 
 Saved in `og.pipfarm.v1`:
-`{ v: 1, pips, field, life, best, rolls, faces, lv: { dice, auto, soil, weed, pair, lucky }, seeds, replants, goals, at, paused }`
+`{ v: 1, pips, field, life, best, rolls, faces, lv: { dice, auto, soil, weed, pair, lucky }, seeds, replants, goals, at, paused, tr: { day, done: [game ids] } }`
 (`PipFarm.readSave` mends bad values). Stats: one record per replant: replants, best field, seeds earned.
 
 ## Files
@@ -60,4 +67,7 @@ Run from the repo root.
 node --test tests/logic-pipfarm.test.js  # number format, pay, weeding, exact average vs real rolls, shop, time away + 8 h cap, goals, replant, pacing, save/load, menu + precache, size
 # Categories card, roll, shop, auto-roller, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, dark, offline, 0 outside requests:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8600-8624 node tests/e2e-pipfarm.js <outDir>
+node --test tests/logic-pipfarm-trade.test.js   # Trade: price, 1 a game a day, save field, mailbox send/take/bad boxes, precache
+# Trade rows, the cap over a reload, a gift landing in Pip Climb (never opened), Bug Path and Pip Parade (old saves kept), claimed once, no mail no change:
+NODE_PATH=/path/to/node_modules E2E_PORTS=8640-8649 node tests/e2e-pipfarm-trade.js <outDir>
 ```

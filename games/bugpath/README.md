@@ -761,6 +761,8 @@ Bot, 200 runs a stage, win % (stages 1-5 of each world):
 
 `og.bugpath.v2` = `{ v: 2, best: { map: { won, wave, lives } }, crumbs, tree, kit, run }` (v1.97.0; `og.bugpath.v1`, `{ v: 1, best, run }`, is read once and written on as v2, and left as it was). The run (map, wave, lives, gold, towers with fresh marks) is saved between waves only: leaving in a wave starts it again from before it. `BugPath.readSave` mends any stored value. Speed: `og.bugpath.settings`. Stats `bugpath`: runs, maps held, most lives kept per map, waves held, bugs stopped.
 
+**Pip Farm gifts** (v1.167.0, `js/mail.js`): on open the game takes `OGMail.take(localStorage, 'bugpath')` from the shared mailbox `og.mail.v1`, adds it to save.crumbs with its own save code and shows a toast "Pip Farm sent you N crumbs.". No mail: nothing changes. Design: `offline-apps-design/pip-farm-exchange/`.
+
 ## Tests
 
 `tests/logic-bugpath.test.js`, `tests/e2e-bugpath.js`.

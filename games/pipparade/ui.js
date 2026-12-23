@@ -22,6 +22,8 @@
   if (save.captain === undefined || (save.captain !== null && !H[save.captain])) save.captain = null; // v1.147.0: the crowned hero (old saves: none)
   save.gear = PQGear.fix(save.gear); // v1.163.0: the bag, worn gear, dust, pity and today's wins (old saves: an empty bag)
   PQGear.newDay(save.gear, PQGear.today());
+  var farm = window.OGMail ? OGMail.take(localStorage, 'pipparade') : 0;   // v1.167.0 Pip Farm Trade (js/mail.js): dust once
+  if (farm) save.gear.dust += farm;
   write(KEY, save);
   var S = null, U = { view: 'home', stage: 0, paused: true, acc: 0, last: 0, saveT: 0, recorded: false, raf: 0 };
   function feelReset() { // the show clock and everything on it (v1.162.0)
@@ -882,4 +884,5 @@
     bg: function () { var g = U.bg; return g ? { key: g.key, boss: g.boss, step: g.B.step, fw: g.B.fw, tile: g.B.tile, band: g.B.band, amb: g.B.amb.length, anims: g.anims.length, wv: g.wv } : null; },
     manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { var p = party || save.party, k = sk || skills(); start(gearRun(PQ.newRun(st, ch, seed, p, levels(), k, cap === undefined ? captain() : cap, PQGear.stats(save.gear, p, k)))); if (U.manual) pause(); } };
   show('home');
+  if (farm) { var tt = $('pq-toast'), m = 'Pip Farm sent you ' + farm + ' dust.'; tt.textContent = m; say(m); setTimeout(function () { tt.textContent = ''; }, 3200); }   // v1.167.0
 })();

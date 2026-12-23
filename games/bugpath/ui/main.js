@@ -355,13 +355,16 @@
   UI.save = readSaved();
   // v1.123.0: an old save's stars pay their star Crumbs once (save.starBack), with a toast on Home
   var back = BP.starBackPay(UI.save), mback = BP.markBackPay(UI.save);   // review fix 6: and the best marks, once (save.mkBack)
-  if (UI.migrated || back || mback) write();
+  var farm = window.OGMail ? OGMail.take(localStorage, 'bugpath') : 0;   // v1.167.0 Pip Farm Trade (js/mail.js)
+  if (farm) UI.save.crumbs = Math.min(1e7, (UI.save.crumbs || 0) + farm);
+  if (UI.migrated || back || mback || farm) write();
   // v1.103.0: a saved run opens on Home with its Continue card on top (Q1), not in the paused stage.
   UI.s = UI.save.run ? BP.restore(UI.save.run) : BP.newGame(1);
   setMode('pick', { noFocus: true });
   var bsay = [];
   if (back && back.crumbs) bsay.push('Star bonus: +' + back.crumbs + ' crumbs for your ' + back.stars + (back.stars === 1 ? ' star' : ' stars'));
   if (mback && mback.crumbs) bsay.push('Mark bonus: +' + mback.crumbs + ' crumbs for your best marks');
+  if (farm) bsay.push('Pip Farm sent you ' + farm + ' crumbs');
   if (bsay.length && UI.homeToast) UI.homeToast(bsay.join('. '), 5000);
   fit();
   requestAnimationFrame(frame);

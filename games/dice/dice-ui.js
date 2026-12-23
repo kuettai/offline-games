@@ -3751,7 +3751,10 @@
   // v1.85.0: and a save from before the split trees: the new parts of its boxes came free (Mt.clean); say so once. One read
   // and one write for both (a write makes the save current, so Mt.clean would not see either again).
   (function () {
-    var st = metaRead(), n = st.wupBack, sp = st.split; if (!n && !sp) return;
+    var st = metaRead(), n = st.wupBack, sp = st.split, fm = window.OGMail ? OGMail.take(localStorage, 'dice') : 0;
+    // v1.167.0 Pip Farm Trade (js/mail.js): Pips waiting in the mailbox go in the wallet once.
+    if (fm) { st.pips += fm; st.earned += fm; metaWrite(st); setTimeout(function () { toast('Pip Farm sent you ' + fm + ' Pips.'); }, n || sp ? 6000 : 300); }
+    if (!n && !sp) return;
     delete st.wupBack; delete st.split; metaWrite(st);
     if (n) setTimeout(function () { toast('Honed is a Common box now. ' + n + ' Pips back.'); }, 400);
     if (sp) setTimeout(function () { toast('The hero trees have smaller steps now. You keep all your power: the new steps of your boxes are free.'); }, n ? 3200 : 300);
