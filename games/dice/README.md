@@ -1359,3 +1359,11 @@ Design and shots: `offline-apps-design/pip-tree-off/` (README, star picks).
   run end `#ov-toff` and the line `#ov-toffl`.
 - Sims: `node tools/dice-sim.js 200 3 S full-class` (`full-common`, `full-sub`, `full-all`, joined with `+`).
   `full-all` = no tree. Tests: `tests/logic-dicetreeoff.test.js`, e2e `treeoff` (390, 320).
+
+## Short Bow 1 at least (v1.168.1)
+
+Item it_f091cdc6, `offline-apps-design/pip-shortbow/PR.md`. The Short Bow's own number is 1 at least:
+`bowShot` deals `max(1, die - 2 + bow extras)`, and Weak, the foe's guard and Shrug cut after, so only they take a shot
+to 0 (a 1 with Weak 1 deals 0). `D.bowParts` uses the same floor (`floor: true` when it lifts the shot) and
+`D.bowSum` adds ", at least 1". Card: "Deal {v}-2, at least 1, twice a turn". 200 codes, Short Bow: full L3 89 -> 90,
+empty L3 / L5 0 / 0, full L5 max threats 1 -> 1; Fresh Pull path 72 -> 77, Spill Shot 91.5 -> 92.5. No tree perk changed.

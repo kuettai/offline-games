@@ -312,10 +312,10 @@ test('v1.32.0 Wolf Tooth: "your weapon"; the Fire Sword counts burn + hits; the 
 test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit and Run, Barbs, Sidestep, Calm Shot', () => {
   let s = at('short', [n('short', 'a1'), n('short', 'ax')], [5, 5]); put(s, 0); assert.equal(s.fight.fweak, 1); s.fight.fweak = 0; put(s, 1); assert.equal(s.fight.fweak, 0);   // the 1st shot only
   s = at('short', [n('short', 'a1')], [4]); put(s, 0); assert.ok(!s.fight.fweak);   // v1.132.0: a 5 or more only (was 4)
-  s = at('short', [n('short', 'a1'), n('short', 'ax')], [5]); put(s, 0); assert.equal(dealt(s), Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five')));   // v1.132.0: 5 -1 -4 = 0
+  s = at('short', [n('short', 'a1'), n('short', 'ax')], [5]); put(s, 0); assert.equal(dealt(s), Math.max(1, 5 + D.BOW_PLUS.short - fx('short-ax', 'five')));   // it_f091cdc6: 1 at least
   s = at('short', [n('short', 'a1'), n('short', 'ay')], [3, 3, 3]); [0, 1, 2].forEach((d) => put(s, d, 0));
   assert.equal(dealt(s), 3 * (3 + D.BOW_PLUS.short) - (fx('short-ay', 'less') || 0));   // a 3rd shot (Short Bow+: a 4th), 1 less
-  s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + D.BOW_PLUS.short + Math.max(0, 5 + D.BOW_PLUS.short - fx('short-ax', 'five') + (5 >= fx('short-a3', 'at') ? fx('short-a3', 'atAdd') : 0)));   // v1.132.0: each shot -1, Light Draw's 5 deals 0
+  s = at('short', path('short', 'a', 'x'), [2, 5]); put(s, 0); put(s, 1); assert.equal(dealt(s), Math.max(1, 2 + D.BOW_PLUS.short) + Math.max(1, 5 + D.BOW_PLUS.short - fx('short-ax', 'five') + (5 >= fx('short-a3', 'at') ? fx('short-a3', 'atAdd') : 0)));   // v1.132.0: each shot -1, Light Draw's 5 deals 0
   s = at('short', [n('short', 'b1')], [2, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, fx('short-b1', 'blk1'));
   s = at('short', [n('short', 'b1')], [3, 2]); put(s, 0); put(s, 1); assert.equal(s.fight.pBlock, 0, 'v1.67.0 Hit and Run: a 1st shot of 3 blocks nothing');
   s = at('short', [n('short', 'b1'), n('short', 'bx')], [2, 1]); put(s, 0); assert.ok(!s.fight.corrode); put(s, 1); assert.equal(s.fight.corrode, 1);
@@ -488,7 +488,7 @@ test('v1.32.0 class trees: Archer (Sure Aim, Twin Aim, Opening Shot, Light Boots
   s = at('short', ['a-aim', 'a-two'], [4, 3, 2, 1]); D.aim(s, 0); D.aim(s, 1); s.fight.foe = 'slime'; s.fight.step = 1; D.endTurn(s);
   s.fight.dice.push({ v: 6, on: -1 }, { v: 6, on: -1 }); const k = s.fight.dice.length;
   assert.ok(D.aim(s, k - 1)); assert.ok(D.aim(s, k - 2));   // a 2nd Aim again this turn
-  s = at('short', ['a-aim', 'a-up', 'a-cap', 'a-cap2'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 2 + 2 + 2 * D.BOW_PLUS.short);   // v1.132.0: each shot -1; v1.66.0: first 2 (v1.85.0: I + II)
+  s = at('short', ['a-aim', 'a-up', 'a-cap', 'a-cap2'], [2, 2]); put(s, 0); put(s, 1); assert.equal(dealt(s), 2 + 2 + D.BOW_PLUS.short + Math.max(1, 2 + D.BOW_PLUS.short));   // it_f091cdc6: the 2nd shot 1 at least   // v1.132.0: each shot -1; v1.66.0: first 2 (v1.85.0: I + II)
   s = at('short', ['a-duck', 'a-hp', 'a-qd'], [6]); assert.equal(s.fight.fweak, 1, 'v1.37.0 First Snare (was Deep Duck): the foe starts Weak 1'); put(s, 0, 'dodge'); assert.equal(s.fight.pBlock, 1);   // Low Duck 1
   s = at('short', ['a-hp', 'a-qt', 'a-snare'], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 2);
   s = at('short', [], [1]); put(s, 0, 'trap'); assert.equal(D.coolLeft(s.fight, gi(s, 'trap')), 3);
