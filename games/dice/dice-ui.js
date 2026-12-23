@@ -362,6 +362,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
+    document.body.classList.toggle('pc-fight', id === 'fight' && !T);   // v1.168.2 no page header in a fight: Exit is in Pause
+    if (id !== 'fight') fitSet(0);
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
     var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree' && id !== 'shop' && id !== 'lib');   // v1.35.0: the Hero tree from the cover with a paused run
@@ -376,6 +378,7 @@
       $('pz-rask').hidden = true;
       renderPauseExtras();
     }
+    if (id === 'fight') fitFight();
   }
 
   // v1.87.0 a signature box task done in this run (dice.js s.sigNew): one pop at the top, then gone. The box opens when the run ends.
@@ -426,7 +429,6 @@
   function renderStatus(s) {
     var lbl = $('st-lbl');
     $('pause').hidden = !!T;
-    $('tpause').hidden = !!T;
     $('skip').hidden = !T;
     $('st-short').hidden = !!T;   // v1.69.0: the Short text switch by Pause
     $('st-short').setAttribute('aria-pressed', String(shortOn()));
@@ -1241,7 +1243,22 @@
     if (row && !row.clientWidth) { requestAnimationFrame(function () { if (row.clientWidth && cur() && cur().fight) fightBg(cur(), D.FOES[cur().fight.foe]); }); return; }   // drawn before the screen shows
     PCBack.paint(document.querySelector('#fight .foe'), T ? 1 : Math.max(1, Math.min(4, s.floor || 1)), { boss: !T && !!foe.boss, seed: s.floor || 1 });
   }
-  window.addEventListener('resize', function () { var s = cur(); if (s && s.fight && $('fight').classList.contains('on')) fightBg(s, D.FOES[s.fight.foe]); });
+  // v1.168.2 fight fit (offline-apps-design/pip-layout): the fight never scrolls the page. Too tall: 1 tighter cards,
+  // 2 card rows (the slot left, the name and words right; CSS only, the same card), 3 a tighter head (You and your bar on one line, smaller hint). Only steps up within a fight; a resize or leaving the fight starts at 0.
+  var fitLv = 0;
+  function fitSet(n) {
+    if (n === fitLv) return;
+    fitLv = n;
+    for (var k = 1; k <= 3; k++) dd.classList.toggle('fit' + k, n >= k);
+  }
+  function fitTall() { return document.documentElement.scrollHeight > window.innerHeight + 1; }
+  function fitFight() {
+    if (dd.dataset.screen !== 'fight' || dd.classList.contains('paused')) return;
+    while (fitLv < 3 && fitTall()) fitSet(fitLv + 1);
+  }
+  // A hint or a card line that grows after a render (a long tip, a quest line) is caught here too.
+  if (window.ResizeObserver) { var fitRO = new ResizeObserver(function () { fitFight(); }); fitRO.observe($('fight')); fitRO.observe($('trayrow')); }
+  window.addEventListener('resize', function () { var s = cur(); if (s && s.fight && $('fight').classList.contains('on')) { fightBg(s, D.FOES[s.fight.foe]); fitSet(0); fitFight(); } });
   function renderFight() {
     var s = cur(), f = s.fight, foe = D.FOES[f.foe];
     var art = $('foe-art');
@@ -1296,10 +1313,11 @@
     $('gear').hidden = kh; $('trayrow').hidden = kh; $('hand').hidden = !kh;
     // v1.153.0 the hint sits in the sticky dice row; the Magician has no dice row, so it goes above the hand.
     var mg = $('msg'), mh = kh ? $('hand') : $('trayrow');
-    if (kh ? mg.nextElementSibling !== mh : mg.parentNode !== mh) { if (kh) mh.parentNode.insertBefore(mg, mh); else mh.insertBefore(mg, $('tpause')); }
+    if (kh ? mg.nextElementSibling !== mh : mg.parentNode !== mh) { if (kh) mh.parentNode.insertBefore(mg, mh); else mh.insertBefore(mg, $('tray')); }
     if (kh) renderHand(); else { renderGear(); renderTray(); }
     renderFd();
     renderStatus(s);
+    fitFight();
   }
   // The re-roll button and, in re-roll mode, End turn as "Roll N".
   function renderReroll() {
@@ -3699,7 +3717,6 @@
   $('skip').addEventListener('click', endTutorial);
   $('tut-go').addEventListener('click', endTutorial);
   $('pause').addEventListener('click', pause);
-  $('tpause').addEventListener('click', pause);   // v1.153.0 the thumb-reach Pause
   $('resume').addEventListener('click', resume);
   $('pz-cover').addEventListener('click', toCover);
   $('pz-turn').addEventListener('click', function () { restart('turn'); });

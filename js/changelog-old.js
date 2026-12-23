@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.161.0', date: '2026-12-22', items: [
+      'Pip Climb balance: weak cards are worth a pick now. Bomb 15, Net 4-6, Buckler +1 block, Whetstone adds 2, Shake Off heals 2, Coal Spill deals 2, and more.',
+      'Pip Climb: artifacts. Rabbit Foot lifts your first die every turn, Lantern\'s Torch burns 1 more, Gold Tooth gives 40% more gold, Mana Pearl keeps 7 mana, Pocket Acorn keeps 6 pips.',
+      'Pip Climb: notches. Lift makes a 1, 2 or 3 count as 4, Again works twice a fight, Fever Edge and Blood Sip hit 1 more. Lead Hilt hits 1 less (+2).',
+      'Pip Climb: a few picks that won too often are a bit weaker: Fork Axe deals the die +2 on odd, Nettle Lash deals the die, Mirror costs 5 mana.',
+      'Pip Climb fix (issue #94): the Acid Bow card now shows its real Corrode cap. Strong Acid I and II always added to Etch Drip++ (up to 9); the card said 7. The same for Chill and burn caps.'
+    ] },
     { version: 'v1.160.0', date: '2026-12-22', items: [
       'Bug Path: the Roof\u2019s rain now explains itself: a Rain card in the Library, a card on your first Roof stage, and a tip when you tap a rain square.',
       'Bug Path: a Wet bug shows a water drop, and a spark or bolt on it pops a blue x2. The Lamp, Mirror and Storm Rod say \u201cWet bugs: x2\u201d when you build.',
