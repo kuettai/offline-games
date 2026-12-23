@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.167.0', date: '2026-12-23', items: [
+      'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
+      'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
+    ] },
     { version: 'v1.166.0', date: '2026-12-23', items: [
       'Pip Climb: each fight stands in its floor\u2019s place: grass on floor 1, dunes on floor 2, a volcano on floor 3, a gold cave on the secret floor.',
       'Pip Climb: boss fights get a darker sky and a flag.',
@@ -63,13 +67,6 @@
       'Bug Path: each new challenge has its own 6 towers, a tower limit and a plan that wins with all 20 lives. Hints show it step by step.',
       'Bug Path: the Trunk Room and Skylight challenges have softer bugs, so a set of 6 towers can hold them.'
     ] },
-    { version: 'v1.158.0', date: '2026-12-22', items: [
-      'Bug Path: Switchback, the first stage, is gentler: 12 waves (was 20), fewer kinds of bug, no Shades, and one boss at the end. Its Challenge keeps its 20 waves.',
-      'Bug Path: call a wave early. Once the last bug of a wave is out, Start shows the next wave and +gold. The held wave pays at once, plus 1 gold a second you skip (up to 10).',
-      'Bug Path: the first 4 Common tree rows give much more: +80 start gold, +3 lives, 8 more gold a wave, 40 off the first Pin, 2 lives a boss, +10% kill gold, 30 off the first upgrade.',
-      'Bug Path: each new best Swarm mark level on a stage pays 5 crumbs (times the world) once. Your best marks so far pay once too. The win panel shows it.',
-      'Bug Path: bug health changed on many stages from the Garden on, so a full tree stays a fair fight. Challenges keep their health.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

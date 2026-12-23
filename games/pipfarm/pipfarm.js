@@ -12,6 +12,15 @@
   var GOAL_PCT = 5;                    // each goal done: +5% pips, kept for good
   var REPLANT_AT = 1e6;                // pips earned in this field for the first seed
 
+  // ---- Trade (v1.167.0, offline-apps-design/pip-farm-exchange): 100M pips for a small gift in another game,
+  // once a game a local day. The gift goes by js/mail.js (OGMail); the game adds it when it opens.
+  var TRADE_PRICE = 1e8;
+  var TRADES = [
+    { id: 'dice', name: 'Pip Climb', n: 5, unit: 'Pips', href: '../dice/' },
+    { id: 'bugpath', name: 'Bug Path', n: 5, unit: 'crumbs', href: '../bugpath/' },
+    { id: 'pipparade', name: 'Pip Parade', n: 2, unit: 'dust', href: '../pipparade/' }
+  ];
+
   // ---- upgrades ----
   // cost(l): the price of level l + 1 when you have level l. max: the top level.
   var AUTO_SECS = [0, 10, 8, 6, 5, 4, 3, 2.5, 2];   // auto-roller level -> seconds a roll (0: none)
@@ -89,7 +98,7 @@
   function fresh() {
     return { v: 1, pips: 0, field: 0, life: 0, best: 0, rolls: 0, faces: [1],
       lv: { dice: 0, auto: 0, soil: 0, weed: 0, pair: 0, lucky: 0 },
-      seeds: 0, replants: 0, goals: [], at: 0, paused: false };
+      seeds: 0, replants: 0, goals: [], at: 0, paused: false, tr: { day: '', done: [] } };
   }
   function nDice(s) { return s.lv.dice + 1; }
   function bonus(s) { return s.seeds * SEED_PCT + s.goals.length * GOAL_PCT; }   // whole percent
@@ -209,8 +218,22 @@
     n.seeds = s.seeds + k; n.replants = s.replants + 1;
     n.life = s.life; n.best = s.best; n.rolls = s.rolls; n.goals = s.goals.slice();
     n.at = now || 0;
+    n.tr = { day: s.tr.day, done: s.tr.done.slice() };   // a replant is not a new day for trades
     checkGoals(n, null);
     return { s: n, seeds: k, field: s.field };
+  }
+
+  // ---- trade: day = the local date (OGMail.today) ----
+  function tradeOf(id) { return TRADES.filter(function (t) { return t.id === id; })[0] || null; }
+  function tradedToday(s, id, day) { return s.tr.day === day && s.tr.done.indexOf(id) >= 0; }
+  function canTrade(s, id, day) { return !!tradeOf(id) && !tradedToday(s, id, day) && s.pips >= TRADE_PRICE; }
+  // Pays the price and marks the game done today. Returns the trade ({ id, n, unit ... }) or null.
+  function trade(s, id, day) {
+    if (!canTrade(s, id, day)) return null;
+    if (s.tr.day !== day) s.tr = { day: day, done: [] };
+    s.pips -= TRADE_PRICE;
+    s.tr.done.push(id);
+    return tradeOf(id);
   }
 
   // ---- save / load ----
@@ -234,11 +257,15 @@
     while (f.length < nDice(s)) f.push(1 + (f.length % 6));
     s.faces = f.slice(0, nDice(s));
     s.paused = o.paused === true;
+    if (o.tr && typeof o.tr === 'object' && typeof o.tr.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.tr.day) && Array.isArray(o.tr.done)) {
+      s.tr.day = o.tr.day;
+      o.tr.done.forEach(function (id) { if (tradeOf(id) && s.tr.done.indexOf(id) < 0) s.tr.done.push(id); });
+    }
     return s;
   }
   function toSave(s) {
     return JSON.stringify({ v: 1, pips: s.pips, field: s.field, life: s.life, best: s.best, rolls: s.rolls, faces: s.faces,
-      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused });
+      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused, tr: s.tr });
   }
 
   // Stats: one record per replant (a finished field): result 'end', score = the field's pips.
@@ -256,7 +283,8 @@
     rollDie: rollDie, score: score, roll: roll, earn: earn, checkGoals: checkGoals, faceOdds: faceOdds, expected: expected,
     away: away, level: level, price: price, canBuy: canBuy, buy: buy,
     seedsFor: seedsFor, canReplant: canReplant, nextSeedAt: nextSeedAt, replant: replant,
-    readSave: readSave, toSave: toSave
+    readSave: readSave, toSave: toSave,
+    TRADE_PRICE: TRADE_PRICE, TRADES: TRADES, tradeOf: tradeOf, tradedToday: tradedToday, canTrade: canTrade, trade: trade
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = PipFarm;
   else root.PipFarm = PipFarm;

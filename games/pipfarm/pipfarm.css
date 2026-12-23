@@ -83,6 +83,10 @@
 .replant p { margin: 4px 0 8px; font-size: .9rem; color: var(--muted); line-height: 1.4; }
 .replant .btn { width: 100%; min-height: 48px; justify-content: center; }
 
+/* v1.167.0 Trade: rows like the shop's. */
+.tr-note { margin: 4px 0 0; font-size: .82rem; color: var(--muted); line-height: 1.35; }
+.up .what em { display: block; font-style: normal; font-size: .8rem; color: var(--fg); }
+.up.sent .btn { border-style: dashed; }
 .goals, .howto { padding: 2px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .goals summary, .howto summary {
   min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer;
