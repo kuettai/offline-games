@@ -20,6 +20,8 @@
   if (!Array.isArray(save.party) || save.party.length !== 3) save.party = PQ.ORDER.slice();
   if (!save.skills) save.skills = {}; // v2 proto: the skill each hero brings (0-2)
   if (save.captain === undefined || (save.captain !== null && !H[save.captain])) save.captain = null; // v1.147.0: the crowned hero (old saves: none)
+  save.gear = PQGear.fix(save.gear); // v1.163.0: the bag, worn gear, dust, pity and today's wins (old saves: an empty bag)
+  PQGear.newDay(save.gear, PQGear.today());
   write(KEY, save);
   var S = null, U = { view: 'home', stage: 0, paused: true, acc: 0, last: 0, saveT: 0, recorded: false, raf: 0 };
   function feelReset() { // the show clock and everything on it (v1.162.0)
@@ -52,7 +54,9 @@
   function skills() { var o = {}; PQ.ALL.forEach(function (id) { o[id] = skOf(id); }); return o; }
   function capOpen(id) { return !!H[id] && lvOf(id) >= PQ.CAP.lv; }
   function captain() { return save.captain && save.party.indexOf(save.captain) >= 0 && capOpen(save.captain) ? save.captain : null; }
-  function newRun(st, seed) { return PQ.newRun(st, save.charm, seed, save.party, levels(), skills(), captain()); }
+  // The run gets the party's gear stats (1 Epic counts) and the rarity marks its cards show (S.gm).
+  function gearRun(S) { S.gm = PQGearUI.marks(S.party); return S; }
+  function newRun(st, seed) { return gearRun(PQ.newRun(st, save.charm, seed, save.party, levels(), skills(), captain(), PQGear.stats(save.gear, save.party, skills()))); }
   function crown(cls) { return '<span class="' + (cls || 'crown') + '" aria-hidden="true">' + PQArt.svg('crown') + '</span>'; }
   function pips(n) { var s = ''; for (var i = 0; i < PQ.CAP.bar; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="pips" aria-hidden="true">' + s + '</span>'; }
   function ultSays(id) { var u = PQ.ultText(id); return u.name + ': ' + u.says + '.'; }
@@ -62,12 +66,17 @@
   function starsHtml(n, cls) { var s = ''; for (var i = 0; i < 3; i++) s += '<i>' + PQArt.svg(i < n ? 'star' : 'starOff') + '</i>'; return '<span class="' + (cls || 'stars') + '" aria-hidden="true">' + s + '</span>'; }
   function renderHome() {
     if (!unlocked(U.stage)) U.stage = 0;
+    PQGear.newDay(save.gear, PQGear.today()); // a new local date: every stage has loot again
     $('stages').innerHTML = ST.map(function (s, i) {
       var on = unlocked(i), n = save.stars[i] || 0;
       return '<button class="pc st" type="button" data-st="' + i + '" aria-pressed="' + (i === U.stage) + '"' + (on ? '' : ' disabled') +
-        ' aria-label="Stage ' + (i + 1) + ', ' + s.name + (on ? (n ? ', ' + n + ' of 3 stars' : ', not won yet') : ', locked') + '">' +
-        '<b>' + (i + 1) + '</b><small>' + esc(s.name) + '</small>' + (on ? starsHtml(n) : '<span class="lock">Locked</span>') + '</button>';
+        ' aria-label="Stage ' + (i + 1) + ', ' + s.name + (on ? (n ? ', ' + n + ' of 3 stars' : ', not won yet') + PQGearUI.stageSays(i) : ', locked') + '">' +
+        '<b>' + (i + 1) + '</b><small>' + esc(s.name) + '</small>' + (on ? starsHtml(n) + PQGearUI.stageTag(i) : '<span class="lock">Locked</span>') + '</button>';
     }).join('');
+    $('daynote').innerHTML = PQGearUI.dayNote();
+    $('gears').innerHTML = PQGearUI.gearRow();
+    $('bag-n').textContent = PQGear.found(save.gear) + '/' + PQGear.IDS.length;
+    $('b-bag').setAttribute('aria-label', 'Bag, ' + PQGear.found(save.gear) + ' of ' + PQGear.IDS.length + ' gear found, ' + save.gear.dust + ' dust');
     $('charms').innerHTML = Object.keys(PQ.CHARMS).map(function (k) {
       var c = PQ.CHARMS[k];
       return '<button class="pc ch" type="button" data-ch="' + k + '" aria-pressed="' + (save.charm === k) + '"><span class="face">' + PQArt.svg(k) + '</span><div><h3>' + esc(c.name) + '</h3><p>' + esc(c.says) + '</p></div></button>';
@@ -139,6 +148,11 @@
     start(newRun(U.stage, (Date.now() ^ (Math.random() * 1e9)) >>> 0));
   });
   $('b-cont').addEventListener('click', function () { if (save.run) start(save.run); });
+  // Gear (v1.163.0, gearui.js): a slot on the gear row opens the sheet; the Bag button opens it on the bag.
+  PQGearUI.init({ g: function () { return save.gear; }, party: function () { return save.party; }, lv: lvOf, sk: skOf, open: unlocked,
+    write: function () { write(KEY, save); }, refresh: function () { if (U.view === 'home') renderHome(); }, say: function (t) { say(t); } });
+  $('gears').addEventListener('click', function (e) { var b = e.target.closest('[data-gslot]'); if (!b) return; var p = b.getAttribute('data-gslot').split(':'); PQGearUI.open(p[0], +p[1]); });
+  $('b-bag').addEventListener('click', function () { PQGearUI.openBag(); });
   $('b-how').addEventListener('click', function () { backTo = 'home'; show('how'); });
   var backTo = 'home';
   document.querySelectorAll('[data-back]').forEach(function (b) { b.addEventListener('click', function () { back(backTo); }); });
@@ -147,7 +161,7 @@
   // libFrom: the view that opened the Library (home, how or game); Back goes there, and a fight comes back paused with its panel.
   $('how-body').innerHTML = PQLib.how();
   var lib = { tab: 'heroes', card: null }, libFrom = 'home';
-  function libCtx() { return { stars: starTotal(), stageOpen: unlocked, level: lvOf, xp: function (id) { return save.heroes[id].xp; } }; }
+  function libCtx() { return { stars: starTotal(), stageOpen: unlocked, level: lvOf, xp: function (id) { return save.heroes[id].xp; }, gear: save.gear }; }
   function renderLib() { $('v-lib').innerHTML = PQLib.page(libCtx(), lib, land()); }
   function openLib(tab) { if (U.view !== 'lib') libFrom = U.view; lib.tab = tab || 'heroes'; lib.card = null; show('lib'); }
   function back(to) { show(to); if (to === 'game') { if (S && S.phase !== 'won' && S.phase !== 'lost') pausePanel(); else show('home'); } }
@@ -255,6 +269,7 @@
       el.style.left = X(POS[S.heroes.indexOf(h)]) + '%';
       var v = vs('h-' + h.id); v.max = h.max; if (!v.hp || (!v.q && v.hp.b !== h.hp)) barTo(v, h.hp, 'sync');
       el.classList.toggle('down', !!h.down && !v.q);
+      el.classList.toggle('ep', !!(S.gm && S.gm[h.id] === 'e')); // gear (v1.163.0): an Epic glows under the hero
       el.querySelector('.hpb b').style.width = Math.min(100, 100 * h.sh / h.max) + '%';
       el.querySelector('.tag').textContent = h.down ? 'Down' : h.sh ? 'Shield ' + h.sh : '';
     });
@@ -293,7 +308,7 @@
       $('heroes').innerHTML = S.heroes.map(function (h) {
         var c = h.id === S.cap, dn = h.down && !vs('h-' + h.id).q;
         return '<div class="pc hc c-' + h.id + (dn ? ' down' : '') + (c ? ' capt' + (S.star >= PQ.CAP.bar ? ' full' : '') : '') + '" data-hc="' + h.id + '"' + (c ? ' aria-label="Captain ' + H[h.id].name + ', ' + PQ.ULT[h.id].name + ' ' + S.star + ' of ' + PQ.CAP.bar + '"' : '') + '><span class="face">' + PQArt.svg(h.id) + '</span><h3>' + (c ? crown() : '') + H[h.id].name + ' <small>' + PQ.skillOf(S, h.id).name + '</small></h3><span class="hp"></span>' +
-          '<span class="hpbar"><s></s><i></i></span>' + (c ? pips(S.star) : '') + '</div>';
+          '<span class="hpbar"><s></s><i></i></span>' + (c ? pips(S.star) : '') + PQGearUI.fightMark(S, h.id) + '</div>';
       }).join('');
     }
     drawBars();
@@ -481,6 +496,8 @@
     else if (e.k === 'wave') { say('Wave ' + (e.w + 1) + '. ' + PQ.live(S).map(function (f) { return FO[f.kind].name; }).join(', ') + '.'); }
     else if (e.k === 'clear') say('Wave cleared. Walking on.');
     else if (e.k === 'call') say('The Dust King calls a Dust Bunny.');
+    else if (e.k === 'globe') { float('f-' + e.u, 'Snow Globe!', 'big blockf'); say('The Snow Globe guards the big attack.'); } // gear (v1.163.0)
+    else if (e.k === 'feather') { float('h-' + e.h, 'Feather: 1 HP', 'big'); say(H[e.h].name + '\u2019s Feather leaves 1 HP.'); }
   }
   function say(t) { $('live').textContent = t; }
   function byUid(u) { for (var i = 0; i < S.foes.length; i++) if (S.foes[i].uid === u) return S.foes[i]; return null; }
@@ -728,27 +745,31 @@
     var won = S.phase === 'won';
     if (!U.recorded) {
       U.recorded = true;
-      var before = starTotal(), gain = PQ.xpGain(S);
+      var before = starTotal();
+      // v1.163.0: the day rule and loot (gear.js): full XP on a stage's first play / first win today, else +1; a first win drops gear.
+      U.loot = PQGear.award(save.gear, S.stage, won, S.stars, PQ.xpGain(S), S.stage === ST.length - 1, Math.random, PQGear.today());
+      var gain = U.loot.xp;
       if (won) save.stars[S.stage] = Math.max(save.stars[S.stage] || 0, S.stars);
       U.gain = S.party.map(function (id) { var l0 = lvOf(id); save.heroes[id].xp += gain; return { id: id, xp: gain, up: lvOf(id) > l0 ? lvOf(id) : 0 }; });
       U.opened = PQ.ALL.filter(function (id) { return PQ.UNLOCK[id] > before && PQ.UNLOCK[id] <= starTotal(); });
       save.run = null; write(KEY, save);
-      var ex = won ? { stars: S.stars } : {}; if (won && S.stage === ST.length - 1) ex.boss = 1;
+      var ex = won ? { stars: S.stars } : {}; if (won && S.stage === ST.length - 1) ex.boss = 1; if (U.loot.got) ex.loot = 1;
       if (window.Stats) Stats.record('pipparade', { result: won ? 'win' : 'loss', level: 's' + (S.stage + 1), extra: ex });
       if (won && window.FX && FX.confetti) FX.confetti(40);
     }
     var next = won && S.stage + 1 < ST.length;
     $('ov-panel').innerHTML = '<h2 id="ov-h">' + (won ? ST[S.stage].name + ' cleared!' : 'The party fell') + '</h2>' +
-      (won ? starsHtml(S.stars, 'bigstars') + '<p>' + ['', 'Won.', 'Won with all three standing.', 'All three standing and 60% HP or more.'][S.stars] + '</p>'
-        : '<span class="face">' + PQArt.svg(S.stage === ST.length - 1 && S.wave === ST[S.stage].waves.length - 1 ? 'king' : 'bunny') + '</span><p>Wave ' + (S.wave + 1) + ' of ' + ST[S.stage].waves.length + '. Try a different charm, or wait for more 3-chains.</p>') +
+      (won ? starsHtml(S.stars, 'bigstars') + PQGearUI.loot(U.loot, won, S.stage, S.stars) + '<p>' + ['', 'Won.', 'Won with all three standing.', 'All three standing and 60% HP or more.'][S.stars] + '</p>'
+        : '<span class="face">' + PQArt.svg(S.stage === ST.length - 1 && S.wave === ST[S.stage].waves.length - 1 ? 'king' : 'bunny') + '</span><p>Wave ' + (S.wave + 1) + ' of ' + ST[S.stage].waves.length + '. Try a different charm, or wait for more 3-chains.</p>' + PQGearUI.loot(U.loot, won, S.stage, S.stars)) +
       '<div class="xpl">' + (U.gain || []).map(function (x) { return '<span class="c-' + x.id + '"><i class="face">' + PQArt.svg(x.id) + '</i>' + H[x.id].name + ' +' + x.xp + ' XP' + (x.up ? ' <b>Level ' + x.up + '!</b>' : '') + '</span>'; }).join('') + '</div>' +
       ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
-      '<div class="row2">' + (next ? '<button class="gb go" type="button" id="ov-next">Next stage</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-again">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button></div>';
+      '<div class="row2">' + (next ? '<button class="gb go" type="button" id="ov-next">Next stage</button>' : '') + (U.loot && U.loot.got && U.loot.got.fresh ? '<button class="gb wear" type="button" id="ov-wear">Wear it</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-again">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button></div>';
     openOv();
     var st = S.stage;
     if (next) $('ov-next').onclick = function () { closeOv(); U.stage = st + 1; start(newRun(st + 1, (Date.now() >>> 0))); };
     $('ov-again').onclick = function () { closeOv(); start(newRun(st, (Date.now() >>> 0) ^ 7)); };
     $('ov-home').onclick = function () { closeOv(); U.stage = next ? st + 1 : st; S = null; show('home'); };
+    if ($('ov-wear')) { var wid = U.loot.got.id; $('ov-wear').onclick = function () { closeOv(); U.stage = next ? st + 1 : st; S = null; show('home'); PQGearUI.openFor(wid); }; }
   }
   function pausePanel() {
     if (!S || U.view !== 'game' || S.phase === 'won' || S.phase === 'lost') return;
@@ -787,12 +808,13 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
+      if (PQGearUI.isOpen()) { PQGearUI.close(); return; }
       if (U.view === 'lib' && $('sheet').hidden) { back(libFrom); return; }
       if (!$('sheet').hidden) { $('sheet').hidden = true; if (U.view === 'game' && S) resume(); return; }
       if (!$('ov').hidden) { if ($('ov-go')) $('ov-go').click(); return; }
       if (U.view === 'game') pausePanel(); return;
     }
-    if (U.view !== 'game' || !S || !$('ov').hidden || !$('sheet').hidden) return;
+    if (U.view !== 'game' || !S || !$('ov').hidden || !$('sheet').hidden || PQGearUI.isOpen()) return;
     var k = e.key.toLowerCase();
     if (/^[1-8]$/.test(k)) { tapAt(+k - 1); e.preventDefault(); }
     else if (k === 'c') $('b-charm').click();
@@ -807,6 +829,6 @@
       var bz = []; for (var k in VS) if (VS[k].mv || VS[k].q) bz.push(k + ':' + VS[k].q + (VS[k].mv ? VS[k].mv.m : ''));
       return { bz: bz, shows: U.shows ? U.shows.length : 0, busy: S ? busy() : false, vt: U.vt, stat: U.stat, bars: b }; }, advance: function (sec) { advance(sec); }, save: function () { return read(KEY); }, pause: pause,
     // tests: time moves only by advance(); start(stage, charm, seed) opens a fight with that seed.
-    manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { start(PQ.newRun(st, ch, seed, party, levels(), sk || skills(), cap === undefined ? captain() : cap)); if (U.manual) pause(); } };
+    manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { var p = party || save.party, k = sk || skills(); start(gearRun(PQ.newRun(st, ch, seed, p, levels(), k, cap === undefined ? captain() : cap, PQGear.stats(save.gear, p, k)))); if (U.manual) pause(); } };
   show('home');
 })();

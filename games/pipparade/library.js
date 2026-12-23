@@ -1,9 +1,9 @@
 // Pip Parade Library and the short How to play (v1.145.0; design offline-apps-design/block-quest/library).
 // Only builds HTML: ui.js owns the views, the save and the clicks. Every number comes from the PQ tables (HEROES, FOES,
 // CHARMS, STAGES, MUL, SK_LV, BLOCKED, GAIN, METER, LANE, TUNE, RAGE, STAR_HP, CAP, ULT), so a tune never leaves old text.
-// Tabs: Heroes, Foes (the boss with a gold tag), Big hits (each wind-up and its answer), Blocks, Charms.
+// Tabs: Heroes, Foes (the boss with a gold tag), Big hits (each wind-up and its answer), Blocks, Charms, Gear (v1.163.0: ctx.gear, PQGear).
 // Shut entries are '?' tiles: a hero until its stars, a foe (and its big hit) until a stage with it is open. No new save field.
-// ctx = { stars, stageOpen(i), level(id), xp(id) }.
+// ctx = { stars, stageOpen(i), level(id), xp(id), gear (save.gear; none: no Gear tab count) }.
 (function (root) {
   'use strict';
   var G = typeof window !== 'undefined' ? window : globalThis; // the page, or a test that sets globalThis.PQ / PQArt
@@ -44,10 +44,10 @@
     return { heroes: [PQ.ALL.filter(function (id) { return heroOpen(ctx, id); }).length, PQ.ALL.length],
       foes: [FOE_KEYS.filter(function (k) { return foeOpen(ctx, k); }).length, FOE_KEYS.length],
       big: [BIGS.filter(function (k) { return foeOpen(ctx, k); }).length, BIGS.length],
-      blocks: [3, 3], charms: [Object.keys(CH).length, Object.keys(CH).length] };
+      blocks: [3, 3], charms: [Object.keys(CH).length, Object.keys(CH).length], gear: ctx.gear && G.PQGear ? [G.PQGear.found(ctx.gear), G.PQGear.IDS.length] : [0, 0] };
   }
   function seen(ctx) { var c = counts(ctx), a = 0, b = 0; for (var k in c) { a += c[k][0]; b += c[k][1]; } return [a, b]; }
-  var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['big', 'Big hits'], ['blocks', 'Blocks'], ['charms', 'Charms']];
+  var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['big', 'Big hits'], ['blocks', 'Blocks'], ['charms', 'Charms'], ['gear', 'Gear']];
 
   function lock(need) { return '<div class="pc tile lock" aria-label="Not open yet: ' + esc(need) + '"><span class="q" aria-hidden="true">?</span><b aria-hidden="true">?</b><small>' + esc(need) + '</small></div>'; }
   function tile(kind, k, name, sub, on, tag) {
@@ -140,6 +140,24 @@
       '<p class="lnote">Pick 1 before a stage. Blocks you use fill it: ' + PQ.GAIN.slice(1).join(', ') + '.</p>';
   }
 
+  // ---- Gear (v1.163.0): 22 tiles, '?' until found; a card with the +0 / +1 / +2 words, who can use it, where it drops.
+  function gearList(ctx, sel) {
+    var GR = G.PQGear, U = G.PQGearUI, g = ctx.gear;
+    return '<div class="gtiles">' + GR.IDS.map(function (id) {
+      var it = GR.ITEMS[id];
+      return g.own[id] == null ? '<div class="pc tile lock" aria-label="Not found yet"><span class="q" aria-hidden="true">?</span><b aria-hidden="true">?</b><small>' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></div>'
+        : '<button class="pc tile gtl' + (id === sel ? ' on' : '') + '" type="button" data-card="' + id + '" aria-pressed="' + (id === sel) + '">' + U.tile(id, { g: g, sm: 1, aria: false }) + '<b>' + esc(it.name) + '</b><small>' + GR.RAR[it.r].name + ' ' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></button>';
+    }).join('') + '</div><p class="lnote">Each stage\u2019s <b>first win today</b> drops gear (3 stars: better; the ' + esc(ST[ST.length - 1].name) + ': Rare or better). Later wins that day: +' + GR.REPEAT_XP + ' XP. ' +
+      'A double melts into dust; dust makes gear +1 and +2. A party wears <b>1 Epic</b>. Change gear on Home: tap a slot.</p>';
+  }
+  function gearCard(ctx, id) {
+    var GR = G.PQGear, U = G.PQGearUI, it = GR.ITEMS[id], g = ctx.gear;
+    return '<section class="pc lcard" aria-label="' + esc(it.name) + '"><div class="lhead"><span class="face gface">' + U.tile(id, { g: g, aria: false }) + '</span><h3>' + esc(it.name) + ' <small>' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></h3>' +
+      '<div class="chips">' + U.rtag(id) + (it.for ? '<span class="chip">' + esc(H[it.for].name) + ' only</span>' : '<span class="chip">any hero</span>') + (g.own[id] ? '<span class="chip blue">+' + g.own[id] + '</span>' : '') + '</div></div>' +
+      [0, 1, 2].map(function (k) { return '<div class="skrow' + (k === (g.own[id] | 0) ? '' : ' shut') + '"><div class="top"><b>+' + k + '</b>' + (k ? '<span class="chip">' + GR.UP_COST[k - 1] + ' dust</span>' : '') + '</div><p>' + esc(cap(GR.says(id, k))) + '.</p></div>'; }).join('') +
+      (it.for ? '<p class="lfoot">Works when ' + esc(H[it.for].name) + ' brings ' + esc(H[it.for].sk[it.skill].name) + '.</p>' : '') + '</section>';
+  }
+
   // The page. st = { tab, card }: card is a hero or foe id (Heroes / Foes); wide = list and card side by side.
   function page(ctx, st, wide) {
     var c = counts(ctx), s = seen(ctx), tab = st.tab, card = st.card, body;
@@ -150,9 +168,15 @@
       var list = isH ? heroList(ctx, card) : foeList(ctx, card), cd = card ? (isH ? heroCard(ctx, card) : foeCard(ctx, card)) : '';
       body = wide ? '<div class="lib2"><div class="lcol">' + list + '</div><div class="lcol">' + cd + '</div></div>'
         : card ? '<button class="gb cback" type="button" data-list="1">‹ All ' + (isH ? 'heroes' : 'foes') + '</button>' + cd : list;
+    } else if (tab === 'gear' && ctx.gear) {
+      var gc = card && ctx.gear.own[card] != null ? card : null;
+      if (wide && !gc) gc = G.PQGear.IDS.filter(function (id) { return ctx.gear.own[id] != null; })[0] || null;
+      card = gc;
+      var gl = gearList(ctx, gc), gcd = gc ? gearCard(ctx, gc) : '';
+      body = wide ? '<div class="lib2"><div class="lcol">' + gl + '</div><div class="lcol">' + gcd + '</div></div>' : gc ? '<button class="gb cback" type="button" data-list="1">\u2039 All gear</button>' + gcd : gl;
     } else body = tab === 'big' ? bigs(ctx) : tab === 'blocks' ? blocks() : charms();
     return '<div class="ltop"><div class="lbar"><button class="gb" type="button" id="lib-back">Back</button><h2 id="h-lib">Library</h2><span class="seen">' + s[0] + ' of ' + s[1] + ' seen</span></div>' +
-      '<div class="ltabs" role="group" aria-label="Library tabs">' + TABS.map(function (t) {
+      '<div class="ltabs" role="group" aria-label="Library tabs">' + TABS.filter(function (t) { return t[0] !== 'gear' || ctx.gear; }).map(function (t) {
         return '<button class="lt" type="button" data-tab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '" aria-label="' + t[1] + ', ' + c[t[0]][0] + ' of ' + c[t[0]][1] + ' seen">' + t[1] + '<small>' + c[t[0]][0] + '/' + c[t[0]][1] + '</small></button>'; }).join('') +
       '</div></div><div class="lbody" data-card-shown="' + (card || '') + '">' + body + '</div>';
   }

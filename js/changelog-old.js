@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.154.0', date: '2026-12-22', items: [
+      'Pip Climb: a Your progress button on the start screen: Hero tree boxes of 341, Pips spent, weapons won of 22, signature tasks and each class\'s best level.',
+      'Pip Climb: Your progress also lists the Daily of the last 7 days, with your best try each day.',
+      'Pip Climb: Record stats is now on for a new player. It stays on this phone; nothing is sent. Phones that played before keep their setting.',
+      'Pip Climb: a boss now gives 6 Pips (was 5), so the middle of the climb pays a bit more.'
+    ] },
     { version: 'v1.153.0', date: '2026-12-22', items: [
       'Pip Climb: the fight hint now sits just above your dice, so you always see it. On short phones the fight is compact: a full row of cards shows.',
       'Pip Climb: after a first win on a level, the next level is picked for you, with a Play level button. \'Level 1 is open\' shows only once.',

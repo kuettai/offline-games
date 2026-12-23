@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.163.0', date: '2026-12-23', items: [
+      'Pip Parade: gear. Each hero has a Tool and a Trinket slot. 22 items: Common (a circle), Rare (a diamond) and Epic (a star).',
+      'Pip Parade: each stage\u2019s first win of the day always drops gear; 3 stars and the Attic drop better. Later wins that day give +1 XP.',
+      'Pip Parade: Epic Tools change one hero\u2019s skill, like Bash stunning on a 2-chain. A party wears 1 Epic.',
+      'Pip Parade: a double melts into dust; dust makes an item +1 and +2. Tap a slot on Home to wear, compare and see your bag. The Library has a Gear tab.'
+    ] },
     { version: 'v1.162.0', date: '2026-12-23', items: [
       'Pip Parade: the fight feels like a fight. A hero winds up and runs in, and the number shows when the hit lands.',
       'Pip Parade: each hero moves in their own way. Pip dashes, Tuff leaps, Nip blinks behind the foe, Peg shoots an arrow, Zap throws a bolt, Brew hops and sends a bubble.',
@@ -59,14 +65,7 @@
       'Bug Path: Glue Mark is +55% (was +75%).',
       'Bug Path: tree boxes that added a flat 0.5 now add a share of the hit: Sky Pin +25% on flyers; Pinned, Static and Lone Pin +50%; Steel Tack +25%. Ink Well adds 100% of each hit, at most 4 (was +2).',
       'Bug Path: Mole Hill bans the Ink Pot (try the Flytrap) instead of the Slingshot. Some stages have less bug health so they stay fair.'
-    ] },
-    { version: 'v1.154.0', date: '2026-12-22', items: [
-      'Pip Climb: a Your progress button on the start screen: Hero tree boxes of 341, Pips spent, weapons won of 22, signature tasks and each class\'s best level.',
-      'Pip Climb: Your progress also lists the Daily of the last 7 days, with your best try each day.',
-      'Pip Climb: Record stats is now on for a new player. It stays on this phone; nothing is sent. Phones that played before keep their setting.',
-      'Pip Climb: a boss now gives 6 Pips (was 5), so the middle of the climb pays a bit more.'
     ] }
-
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {
