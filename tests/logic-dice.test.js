@@ -1275,7 +1275,7 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   s = archerAt('RAS-48213', [1, 2, 3]);
   assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot +1');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 1, Nock +1');   // v1.132.0: the Short Bow shot -2
+  assert.equal(D.preview(s, 1, 0), 'Deal 1: 2 \u22122 +1 Nock');   // v1.132.0: the Short Bow shot -2; v1.166.0 (F8): the parts are named
   assert.equal(D.place(s, 1, 0).ev[1].n, 1, 'Short Bow 2, Nock +1 (v1.132.0: the shot -2)');
   assert.equal(D.place(s, 2, 0).ev[0].n, 1, 'the second shot has no Nock: 3 -2');
   s = archerAt('RAS-48213', [3, 4]); D.place(s, 0, gi(s, 'nock')); s.hp = 50; D.endTurn(s);   // v1.33.0: an odd die (an even one is this turn only)

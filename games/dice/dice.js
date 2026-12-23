@@ -4323,6 +4323,41 @@
     var add = W(s, 'more');
     return W(s, 'moreHalf') && D.locked(s, c) ? 'half of it' + (add ? ' +' + add : '') : String(D.LB_MORE[0] + (D.locked(s, c) ? add : 0));
   };
+  // v1.166.0 (UI only, F8 in offline-apps-design/pip-ux): the extras the next shot of bow card c gets, by name, read from
+  // the same rules D.place / bowShot use (it changes nothing). v: the die (omit: the parts that do not depend on it).
+  // Returns null for a card that is not a bow, a Long Bow's 2nd+ die (one shot), the Armsmaster, or a Spill Shot bounce.
+  // { die, plus, parts: [[name, n, once]], add, n }: n = die + plus + add (before the foe's Guard, Weak, Corrode, Mark).
+  // tests/logic-dicebowpv.test.js checks n against the damage D.place deals.
+  D.bowParts = function (s, c, v) {
+    var f = s.fight, g = s.gear && s.gear[c]; if (!f || !g) return null;
+    var cd = cardOf(g), id = cd.id; if (!isBow(id) || arms(s) || (id === 'longbow' && f.lb[c] != null)) return null;
+    var nt = cd.notch ? D.NOTCHES[cd.notch] : null, die = v;
+    if (v != null && nt && nt.lift && v < nt.lift) v = nt.lift;
+    var wo = !!(wOn(s) && D.locked(s, c)), parts = [], put = function (name, n, once) { if (n) parts.push([name, n, !!once]); };
+    if (v != null && id === 'short' && wo && W(s, 'bounce') && v >= W(s, 'bounce')) return null;
+    put('Oiled Edge', has(s, 'edge') ? 1 : 0);
+    if (wo) {   // wtAdd with this card's next use counted (D.place adds the use first); die-only parts when v is known
+      var u0 = f.uses[c]; f.uses[c] = (u0 || 0) + 1;
+      var wa = W(s, 'add') + (f.hp * 2 <= f.max ? W(s, 'low') : 0) - ((f.uses[c] || 1) > cd.per ? W(s, 'less') : 0) + (f.uses[c] - 1) * W(s, 'ramp') - (f.uses[c] === 2 ? W(s, 'swing2') : 0);
+      if (v != null) wa += (v === 6 ? W(s, 'six') : 0) + (W(s, 'at') && v >= W(s, 'at') ? W(s, 'atAdd') : 0);
+      if (u0 == null) delete f.uses[c]; else f.uses[c] = u0;
+      put('Tree', wa);
+    }
+    put('Fury', f.fury > 0 && !(f.mute > 0) && cd.types.indexOf('atk') >= 0 ? D.furyDmg(s) : 0, true);
+    put('Opening Shot', T(s, 'first') && !f.shot1 ? T(s, 'first') : 0, true);
+    put('Nock', f.nock && f.nock.until >= f.turn ? f.nock.n + (wo && id === 'longbow' ? W(s, 'nock') : 0) : 0, true);
+    if (nt && nt.deep) put('Deep', nt.deep);
+    if (v != null && id === 'short' && v === 5) put('Light Draw', -W(s, 'five'));
+    if (v != null && id === 'longbow' && wo) put('Quick Draw', W(s, 'single'));
+    var plus = (D.BOW_PLUS[id] || 0) + cd.add, add = parts.reduce(function (a, p) { return a + p[1]; }, 0);
+    var base = v == null ? null : id === 'acid' ? (cd.low ? Math.floor(v / 2) : Math.ceil(v / 2)) : v;   // the Acid Bow: half the die
+    return { die: die, v: base, acid: id === 'acid', plus: plus, parts: parts, add: add, n: base == null ? null : Math.max(0, base + plus + add) };
+  };
+  // '3 \u22122 +2 Opening Shot +2 Nock' (no die: '\u22122 +2 Opening Shot +2 Nock'; the Acid Bow: 'half 3 ...').
+  D.bowSum = function (bp, names) {
+    var sg = function (n) { return (n < 0 ? '\u2212' : '+') + Math.abs(n); };
+    return [bp.v == null ? '' : (bp.acid ? 'half ' : '') + bp.v].concat(bp.plus ? [sg(bp.plus)] : [], bp.parts.map(function (p) { return sg(p[1]) + (names === false ? '' : ' ' + p[0]); })).filter(Boolean).join(' ');
+  };
   function bowShot(s, f, c, cd, v, edge, ev, wo, d) {
     var id = cd.id, n, pin = wo && W(s, 'pierce');   // v1.32.0 Through Shot, Eat Through: through the foe's guard
     // v1.32.0 Opening Shot (Archer tree): the first bow shot of a fight (a Long Bow's first die) deals more.
@@ -4477,6 +4512,13 @@
       else if (e.k === 'furyup' && id === 'daggers') out.push('Fury +' + e.n);
       else if (e.k === 'tkeep') out.push('Thorns stop fading');
     });
+    // v1.166.0 (F8): a bow shot says where its number comes from ('Deal 5: 3 \u22122 +2 Opening Shot +2 Nock'), when the
+    // parts add up to what the shot deals (Weak and Corrode are said as before); Nock and Fury are then in the sum.
+    var bp = D.bowParts(s, c, v);
+    if (bp && bp.parts.length && out.length && /^Deal \d+/.test(out[0]) && Math.max(0, bp.n - weak) + c0 === dmg) {
+      out[0] = out[0].replace(/^Deal (\d+)/, 'Deal $1: ' + D.bowSum(bp)); fy = 0;
+      if (bp.parts.some(function (p) { return p[0] === 'Nock'; })) out = out.filter(function (o) { return !/^Nock \+/.test(o); });
+    }
     if (fy && out.length) out[0] += ' (Fury +' + fy + ')';
     // v1.75.0 a Grove die: what it adds (Ripe Grove, Early Owl: the die x2) and, when it fills, the beast.
     if (pc.grove) {

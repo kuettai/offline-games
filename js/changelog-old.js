@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.157.0', date: '2026-12-22', items: [
+      'Bug Path: Challenges now come to the Garden and the Kitchen: one on each of their 10 stages, each with its own 6 towers and tower limit.',
+      'Bug Path: each new challenge has a plan that wins with all 20 lives, and hints that show it step by step. Get 3 stars on the stage first.',
+      'Bug Path: bans are for normal stages. A challenge may hand you a tower that its stage bans.'
+    ] },
     { version: 'v1.156.0', date: '2026-12-22', items: [
       'Pip Climb balance: the Wyvern\'s burn now goes up to 3 (Hot Scales 4, Breath++ 5), 2 lower than before. It won too many level 3 runs with every threat on.',
       'Pip Climb: the Wyvern\'s rule, its tree boxes, How to play and the Library say the new burn cap.'

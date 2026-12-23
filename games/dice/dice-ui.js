@@ -252,8 +252,14 @@
     floatText($('foe-art'), '\u2212' + n, 'hurt' + (big ? ' big' : small ? ' small' : ''), delay);
     if (n >= PF.BANNER) PF.banner('Big hit!', delay);
     PF.step('foe', -n, delay);
-    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateX(' + -a + 'px) rotate(-3deg)', offset: 0.2 }, { transform: 'translateX(' + (a - 1) + 'px) rotate(2deg)', offset: 0.5 },
-      { transform: 'translateX(-2px)', offset: 0.8 }, { transform: 'none' }], big ? 340 : 280, delay);
+    // v1.166.0 hit-stop (design pip-ux): the foe holds its knocked pose 40 / 70 / 120 ms by hit size, the backdrop bits hold too.
+    var hs = window.PCBack && !small ? PCBack.stopMs(n) : 0, dur = (big ? 340 : 280) + hs, h0 = hs / dur, k = 1 - h0;
+    var pose = 'translateX(' + -a + 'px) rotate(-3deg)';
+    if (move($('foe-art'), [{ transform: 'none' }, { transform: pose, offset: 0.2 * k * 0.4 }, { transform: pose, offset: 0.2 * k * 0.4 + h0 }, { transform: 'translateX(' + (a - 1) + 'px) rotate(2deg)', offset: h0 + 0.5 * k },
+      { transform: 'translateX(-2px)', offset: h0 + 0.8 * k }, { transform: 'none' }], dur, delay) && hs) {
+      var box = document.querySelector('#fight .foe');
+      if (delay && PF.k()) setTimeout(function () { PCBack.hold(box, hs); }, delay * PF.k()); else PCBack.hold(box, hs);
+    }
     play($('foe-hpbox'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--spot)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360, delay);
   }
   function foeLean() {
@@ -267,7 +273,7 @@
       { backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }], 380, delay);
   }
   function blockMe(n, delay) {
-    floatText($('me-block'), n + ' blocked', 'block', delay);
+    floatText($('me-hpbar'), n + ' blocked', 'block', delay);   // v1.166.0 over the bar, so it never sits on the hurt number by the health
     move($('me-block'), [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], 260, delay);
     play($('me-block'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--pencil)', offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], 320, delay);
   }
@@ -1197,11 +1203,21 @@
   }
 
 
+  // v1.166.0 the fight backdrop (fight-bg.js): the floor's place behind the foe row; built again only when the floor,
+  // the boss look or the row's size changes (PCBack.paint keeps a key).
+  function fightBg(s, foe) {
+    if (!window.PCBack) return;
+    var row = document.querySelector('#fight .foe');
+    if (row && !row.clientWidth) { requestAnimationFrame(function () { if (row.clientWidth && cur() && cur().fight) fightBg(cur(), D.FOES[cur().fight.foe]); }); return; }   // drawn before the screen shows
+    PCBack.paint(document.querySelector('#fight .foe'), T ? 1 : Math.max(1, Math.min(4, s.floor || 1)), { boss: !T && !!foe.boss, seed: s.floor || 1 });
+  }
+  window.addEventListener('resize', function () { var s = cur(); if (s && s.fight && $('fight').classList.contains('on')) fightBg(s, D.FOES[s.fight.foe]); });
   function renderFight() {
     var s = cur(), f = s.fight, foe = D.FOES[f.foe];
     var art = $('foe-art');
     PF.apply();
     if (art.dataset.foe !== f.foe) { art.dataset.foe = f.foe; art.setAttribute('aria-label', foe.name); if (window.DiceArt) DiceArt.foe(art, f.foe); }
+    fightBg(s, foe);
     $('foe-name').textContent = foe.name;
     $('foe-marks').innerHTML = foeMarks(f);
     $('foe-where').innerHTML = T ? 'Practice' : foe.boss ? 'Boss' : f.elite ? '<span class="tag">Elite</span> Floor ' + s.floor : 'Floor ' + s.floor;
@@ -1410,6 +1426,10 @@
       // v1.75.0 Ripe Grove / Early Owl: a small tag on the Grove card, the die x2 ready or used this fight.
       var x2 = grv && D.groveX2(s);
       if (x2) { var x2u = !!f.ripeUsed || (x2 === 'first' && f.gdAll > 0); body += '<span class="qline x2' + (x2u ? ' used' : '') + '" aria-label="' + (x2 === 'ripe' ? 'Ripe Grove' : 'First Grove die') + ' counts double: ' + (x2u ? 'used this fight' : 'ready') + '">\u00d72 ' + (x2u ? 'used' : 'ready') + '</span>'; }
+      // v1.166.0 (F8) a bow's hidden extras for its next shot ('+4 this shot': Opening Shot +2, Nock +2), while no die is lifted.
+      var bx = sel < 0 && !T && !spent ? D.bowParts(s, c) : null;
+      if (bx && bx.add) { var bxw = bx.parts.map(function (p) { return p[0] + ' ' + (p[1] < 0 ? '\u2212' : '+') + Math.abs(p[1]); }).join(', '), bxo = bx.parts.some(function (p) { return p[2]; });
+        body += '<span class="qline bowx" title="' + esc(bxw) + '" aria-label="Next shot ' + (bx.add < 0 ? '\u2212' : '+') + Math.abs(bx.add) + ': ' + esc(bxw) + '">' + (bx.add < 0 ? '\u2212' : '+') + Math.abs(bx.add) + (shortOn() ? '' : bxo ? ' this shot' : ' each shot') + '</span>'; }
       if (bo) body += '<span class="bline">' + ic(D.CARDS[s.weapon].icon, 'druid') + esc(D.weapon(s.weapon).name + ' boost' + (f.boost[c] > 1 ? ' \u00d7' + f.boost[c] : '')) + '</span>';
       var noFire = g.id === 'fan' && !(f.burn > 0);   // v1.39.0 Ember Fan: only while the foe burns
       if (noFire) cls += ' nofire';
@@ -1946,6 +1966,8 @@
     // v1.69.0: the card as it was. A win that finishes a quest uses its item up (questReward splices s.gear), so
     // s.gear[c] can be another card or gone after D.place; reading it threw and the reward never showed.
     var pg = s.gear[c], pname = pg && D.card(pg).name;
+    var bpp = s.fight && dv != null && !T ? D.bowParts(s, c, dv) : null;   // v1.166.0 (F8) the shot's parts, read before it is made
+    if (bpp && !bpp.parts.length) bpp = null;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     // v1.75.0: a die that fills the Grove: its count reads full (12/12, Ripe Grove's double too) for a moment, then the rest.
@@ -1970,6 +1992,7 @@
         if (e.spill) words.push('Burn is full: ' + nm + ' hits for ' + e.n + '.'); else
         words.push(e.lb > 1 ? nm + ': +' + e.plus + ', a shot of ' + e.shot + ' (' + e.lb + ' dice).' : nm + (e.hits === 2 ? ' hits twice: ' : e.hits === 3 ? ' hits three times: ' : ' hits for ') + e.n + (e.pierce ? ', through Guard.' : e.lb === 1 ? '. Each more die adds ' + D.lbMoreText(s, c) + '.' : '.'));
         hits.push(e.n);
+        if (bpp && !(e.lb > 1)) { words[words.length - 1] = words[words.length - 1].replace(' hits for ' + e.n, ' hits for ' + e.n + ' (' + D.bowSum(bpp) + ')'); bpp = null; }
       }
       else if (e.k === 'nock') words.push('Nocked: your next bow shot deals ' + e.n + ' more' + (e.now ? ' this turn, or ' + (e.n - 1) + ' more next turn.' : ' (this turn or next).'));
       else if (e.k === 'nocked') words.push('Nock +' + e.n + '.');
@@ -2154,6 +2177,8 @@
         // v1.68.0: block first, then only the rest hits, 300 ms later.
         var hs = function () {
           foeLean();
+          // v1.166.0 the tell: its next-move chip flashes red as it winds up, before the hit lands (170 ms).
+          move($('intent'), [{ boxShadow: '0 0 0 0 transparent', transform: 'none' }, { boxShadow: '0 0 0 3px var(--spot)', transform: 'scale(1.06)', offset: 0.5 }, { boxShadow: '0 0 0 0 transparent', transform: 'none' }], 240);
           if (e.dodged) dodgeMe();
           if (soak) blockMe(e.blocked + (e.aura || 0), 170);
           if (e.n) { hitMe(e.n, soak ? 470 : 170); if (window.FX) FX.vibrate(15); }
