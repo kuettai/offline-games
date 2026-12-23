@@ -1,0 +1,130 @@
+/* Pip Parade gear and loot (v1.163.0; design offline-apps-design/block-quest/gear, option C). Light and dark. */
+.pq { --gtile: #fff; --gc-bg: #e7f7ea; --gr-bg: #e6ecff; --ge-bg: #f3e8ff; --gc: #2f8f46; --gr: #3e63dd; --ge: #8e4ec6; --gtxt-c: #23703a; --gtxt-e: #6b4aa0;
+  --gup: #e7f7ea; --guptxt: #23703a; --gdn: #ffe8e8; --gdntxt: #c62f35; --geq: rgba(40, 36, 90, .08); --gsheet: #faf9ff; }
+[data-theme="dark"] .pq { --gtile: #e6e2f8; --gc-bg: #cbe9d2; --gr-bg: #cfd8fb; --ge-bg: #e2d1fa; --gc: #5fcf7a; --gr: #8da4ff; --ge: #c89bff;
+  --gtxt-c: #8fe0a0; --gtxt-e: #d9bcff; --gup: rgba(47, 143, 70, .25); --guptxt: #8fe0a0; --gdn: rgba(229, 72, 77, .22); --gdntxt: #ff9a9a; --geq: rgba(255, 255, 255, .1); --gsheet: #24213e; }
+
+/* a tile: icon, rarity mark (shape and colour), +N pips, a small face for who wears it */
+.pq .gt { position: relative; display: inline-grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 12px; vertical-align: top; color: var(--ink);
+  border: 2px solid var(--rc, var(--line2)); background: linear-gradient(180deg, var(--gtile), var(--rb, var(--gtile))); box-shadow: 0 3px 8px rgba(40, 36, 90, .12); font: inherit; }
+button.gt { cursor: pointer; }
+.pq .gt .gi { width: 64%; height: 64%; }
+.pq .gt .rm { position: absolute; top: -6px; right: -6px; width: 17px; height: 17px; filter: drop-shadow(0 1px 1px rgba(28, 26, 58, .3)); }
+.pq .gt.r-c { --rc: var(--gc); --rb: var(--gc-bg); }
+.pq .gt.r-r { --rc: var(--gr); --rb: var(--gr-bg); }
+.pq .gt.r-e { --rc: var(--ge); --rb: var(--ge-bg); box-shadow: 0 0 0 2px var(--gtile), 0 0 10px 2px rgba(142, 78, 198, .35); }
+.pq .gt .ups { position: absolute; bottom: 3px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+.pq .gt .ups i { width: 7px; height: 4px; border-radius: 2px; background: var(--track); }
+.pq .gt .ups i.on { background: var(--rc); }
+.pq .gt .onh { position: absolute; left: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--gtile); box-shadow: 0 0 0 1.5px var(--rc); overflow: hidden; }
+.pq .gt.q { --rc: var(--line2); background: transparent; border-style: dashed; color: var(--faint); font-weight: 800; font-size: 1.1rem; box-shadow: none; }
+.pq .gt.empty { --rc: var(--line2); border-style: dashed; background: transparent; color: var(--muted); font-weight: 800; box-shadow: none; }
+.pq .gt.sm { width: 28px; height: 28px; border-radius: 8px; border-width: 1.5px; }
+.pq .gt.sm .rm { width: 11px; height: 11px; top: -4px; right: -4px; }
+.pq .gt.sm .ups, .pq .gt.sm .onh { display: none; }
+.pq .gt.sel { box-shadow: 0 0 0 3px var(--gtile), 0 0 0 5px var(--rc); }
+.pq .rtag { display: inline-flex; align-items: center; gap: 3px; font-size: .6rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; vertical-align: 1px; }
+.pq .rtag .rm { width: 11px; height: 11px; }
+.pq .rtag.r-c { color: var(--gtxt-c); } .pq .rtag.r-r { color: var(--gr); } .pq .rtag.r-e { color: var(--gtxt-e); }
+.pq .gch { display: inline-block; font-size: .6rem; font-weight: 800; border-radius: 7px; padding: 1px 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pq .gch.up { background: var(--gup); color: var(--guptxt); } .pq .gch.dn { background: var(--gdn); color: var(--gdntxt); } .pq .gch.eq { background: var(--geq); color: var(--muted); }
+.pq .gch.on { background: var(--violet); color: #fff; }
+.pq .dust { display: inline-flex; align-items: center; gap: 3px; font-size: .74rem; font-weight: 800; color: var(--gtxt-e); }
+.pq .dust i { width: 15px; height: 15px; display: inline-block; }
+
+/* Home: stage tags, the day line, the gear row */
+.pq .st .today { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 3px 0; padding: 1px 2px; border-radius: 6px; font-size: .5rem; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+.pq .st .today svg { width: 10px; height: 10px; flex: none; }
+.pq .st .today.ready { background: var(--gup); color: var(--guptxt); }
+.pq .st .today.done { background: var(--geq); color: var(--muted); }
+.pq .daynote { margin: -2px 2px 0; font-size: .64rem; color: var(--muted); line-height: 1.3; }
+.pq .daynote b { color: var(--guptxt); }
+.pq .gears { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pq .gr { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 4px; align-items: center; padding: 5px; }
+.pq .gr .face { width: 26px; height: 26px; }
+.pq .gs { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 4px 0 2px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
+.pq .gs:hover, .pq .gs:focus-visible { background: var(--geq); }
+.pq .gs small { font-size: .5rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.pq .gwarn { grid-column: 1 / -1; margin: 0 2px; font-size: .64rem; font-weight: 700; color: var(--gdntxt); }
+.pq #b-bag small { display: inline; margin-left: 5px; font-weight: 700; color: var(--muted); }
+
+/* the sheet */
+.pq .gdim { position: fixed; inset: 0; z-index: 65; background: rgba(28, 26, 58, .3); }
+.pq .gsheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(460px, 100%); max-height: 86vh; max-height: 86dvh; overflow: auto; z-index: 70; padding: 8px 12px 14px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--gsheet); color: var(--ink); box-shadow: 0 -10px 30px rgba(40, 36, 90, .25); }
+.pq .gsheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line2); margin: 0 auto 8px; }
+.pq .gsheet .gh { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.pq .gsheet .gh h2 { margin: 0; font-size: .95rem; font-weight: 800; flex: 1; min-width: 0; }
+.pq .gsheet .gh .face { width: 26px; height: 26px; flex: none; }
+.pq .gsheet .gh .gb.sm { min-width: 36px; min-height: 36px; padding: 0 8px; }
+.pq .gsheet .sl { display: flex; gap: 6px; margin-bottom: 10px; }
+.pq .gsheet .sl button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 12px; padding: 5px 7px; background: var(--glass); font-size: .64rem; text-align: left; cursor: pointer; color: var(--ink); }
+.pq .gsheet .sl button[aria-pressed="true"] { background: var(--glass-2); box-shadow: 0 0 0 2px var(--violet); }
+.pq .gsheet .sl .gt { width: 30px; height: 30px; border-radius: 8px; flex: none; } .pq .gsheet .sl .gt .ups, .pq .gsheet .sl .gt .onh { display: none; }
+.pq .gsheet .sl .gt .rm { width: 12px; height: 12px; top: -4px; right: -4px; }
+.pq .gsheet .sl span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pq .gsheet .sl b { display: block; font-size: .72rem; }
+.pq .ggrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; justify-items: center; }
+.pq .ggrid .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.pq .gsay { margin: 10px 2px 8px; font-size: .72rem; color: var(--muted); line-height: 1.35; }
+.pq .gsay b { color: var(--ink); } .pq .gsay em { font-style: normal; color: var(--gdntxt); font-weight: 700; }
+.pq .gsheet .row2 { display: flex; gap: 6px; flex-wrap: wrap; }
+.pq .gsheet .row2 .gb { flex: 1 1 28%; }
+.pq .gsheet .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.pq .gsheet .tabs button { flex: 1; border: 0; border-radius: 9px; padding: 7px 4px; font-size: .7rem; font-weight: 800; background: var(--glass); color: var(--muted); cursor: pointer; }
+.pq .gsheet .tabs button[aria-pressed="true"] { background: var(--glass-2); color: var(--ink); box-shadow: var(--shadow); }
+.pq .gsheet .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px 7px; justify-items: center; }
+.pq .det { display: grid; grid-template-columns: 60px 1fr; gap: 3px 10px; align-items: center; padding: 10px; margin-bottom: 10px; border-radius: 14px; background: var(--glass); }
+.pq .det .gt { width: 58px; height: 58px; grid-row: span 3; }
+.pq .det h3 { margin: 0; font-size: .9rem; }
+.pq .det p { margin: 0; font-size: .7rem; color: var(--muted); line-height: 1.3; }
+.pq .det .lv b { color: var(--ink); }
+.pq .det .uprow { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; } .pq .det .uprow .gb { flex: 1; }
+.pq .cmp .vs { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: start; gap: 6px; text-align: center; margin: 2px 0 10px; }
+.pq .cmp .vs > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .66rem; color: var(--muted); }
+.pq .cmp .vs b { font-size: .78rem; color: var(--ink); }
+.pq .cmp .arrow { align-self: center; font-size: 1.2rem; color: var(--muted); font-weight: 900; }
+.pq .cmp table { width: 100%; border-collapse: collapse; font-size: .74rem; }
+.pq .cmp td { padding: 6px 4px; border-top: 1px solid var(--line2); }
+.pq .cmp td:nth-child(2), .pq .cmp td:nth-child(3) { text-align: right; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pq .cmp td:nth-child(3) { width: 76px; }
+.pq .cmp .note2 { font-size: .66rem; color: var(--muted); margin: 8px 2px; }
+
+/* the win panel: the loot card */
+.pq .loot { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: center; margin: 4px 0 10px; padding: 10px; border-radius: 14px; text-align: left;
+  background: var(--glass-2); box-shadow: 0 0 0 1.5px var(--rc, var(--line2)) inset, 0 4px 14px rgba(40, 36, 90, .12); }
+.pq .loot.r-c { --rc: var(--gc); } .pq .loot.r-r { --rc: var(--gr); } .pq .loot.r-e { --rc: var(--ge); }
+.pq .loot .gt { width: 58px; height: 58px; grid-row: span 3; }
+.pq .loot .ribbon { grid-column: 1 / -1; justify-self: start; margin-left: 14px; font-size: .58rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--guptxt); background: var(--gup); padding: 2px 7px; border-radius: 6px; }
+.pq .loot h3 { margin: 0; font-size: .95rem; }
+.pq .panel .loot p { margin: 0; font-size: .74rem; color: var(--ink); }
+.pq .loot .new { color: var(--redtxt); font-size: .6rem; font-weight: 900; margin-left: 5px; vertical-align: 2px; }
+.pq .loot.small { display: block; background: var(--glass); box-shadow: 0 0 0 1.5px var(--line2) inset; }
+.pq .panel .loot.small p { color: var(--muted); } .pq .panel .loot.small b { color: var(--ink); }
+.pq .loot .giftb { position: absolute; width: 28px; height: 28px; top: -11px; left: -9px; transform: rotate(-12deg); }
+.pq .panel .gb.wear { box-shadow: 0 0 0 2px var(--ge), var(--shadow); }
+
+/* the fight: one rarity mark on the hero card; an Epic glows under the hero */
+.pq .hc .gmk { position: absolute; right: 5px; top: 5px; width: 12px; height: 12px; }
+.pq .hc .gmk .rm { width: 100%; height: 100%; display: block; }
+.pq .u.h.ep::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: -3px; height: 9px; border-radius: 50%; background: radial-gradient(ellipse, rgba(142, 78, 198, .55), rgba(142, 78, 198, 0) 70%); }
+
+/* the Library's Gear tab */
+.pq .gtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pq .tile.gtl { grid-template-columns: 30px 1fr; }
+.pq .tile.gtl .gt { grid-row: span 2; }
+.pq .lcard .gface { width: 52px; height: 52px; }
+.pq .ltabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+@media (max-width: 340px) {
+  .pq .gr { grid-template-columns: 18px 1fr 1fr; gap: 2px; padding: 4px 3px; } .pq .gr .face { width: 18px; height: 18px; }
+  .pq .ggrid { gap: 8px 4px; }
+  .pq .gt.sm { width: 26px; height: 26px; }
+  .pq .lt { font-size: .66rem; }
+  .pq .st .today { font-size: .46rem; margin: 3px 1px 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pq .gsheet { width: min(620px, 100%); max-height: 92vh; }
+  .pq .ggrid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .pq .gt.r-e { box-shadow: none; } .pq .u.h.ep::before { display: none; } }

@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="pipparade.css">
+  <link rel="stylesheet" href="gear.css">
 </head>
 <body class="pqbody">
   <header class="bar">
@@ -34,11 +35,14 @@
       <div class="hcols"><div class="hcol">
       <div class="lab" id="l-stage">Stage</div>
       <div class="stages" id="stages" role="group" aria-labelledby="l-stage"></div>
+      <p class="daynote" id="daynote"></p>
       <div class="lab" id="l-party">Party</div>
       <div class="picks" id="party" role="group" aria-labelledby="l-party"></div>
       <div class="lab" id="l-cap">Captain: tap 1 hero for the crown (Lv 3+)</div>
       <div class="caps" id="caps" role="group" aria-labelledby="l-cap"></div>
       <p class="ultd" id="ultd"></p>
+      <div class="lab" id="l-gear">Gear: tap a slot</div>
+      <div class="gears" id="gears" role="group" aria-labelledby="l-gear"></div>
       </div><div class="hcol">
       <div class="lab" id="l-skills">Skills: each hero brings 1</div>
       <div class="skills" id="skills" role="group" aria-labelledby="l-skills"></div>
@@ -46,7 +50,7 @@
       <div class="lab" id="l-charm">Charm</div>
       <div class="charms" id="charms" role="group" aria-labelledby="l-charm"></div>
       <button class="gb go" id="b-start" type="button">Start</button>
-      <div class="row2 hl"><button class="gb" id="b-how" type="button">How to play</button><button class="gb libb" id="b-lib" type="button" data-lib="heroes"><span class="bk" data-art="star"></span>Library <small id="lib-n"></small></button></div>
+      <div class="row2 hl"><button class="gb" id="b-how" type="button">How to play</button><button class="gb libb" id="b-lib" type="button" data-lib="heroes"><span class="bk" data-art="star"></span>Library <small id="lib-n"></small></button><button class="gb" id="b-bag" type="button">Bag <small id="bag-n"></small></button></div>
       </div></div>
     </section>
 
@@ -83,8 +87,10 @@
   <script src="../../js/fx.js"></script>
   <script src="pipparade.js"></script>
   <script src="feel.js"></script>
+  <script src="gear.js"></script>
   <script src="art.js"></script>
   <script src="library.js"></script>
+  <script src="gearui.js"></script>
   <script src="ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>
