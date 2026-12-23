@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.159.0', date: '2026-12-22', items: [
+      'Bug Path: Challenges now come to the Attic, the Garage and the Roof. Every one of the 30 stages has one now.',
+      'Bug Path: each new challenge has its own 6 towers, a tower limit and a plan that wins with all 20 lives. Hints show it step by step.',
+      'Bug Path: the Trunk Room and Skylight challenges have softer bugs, so a set of 6 towers can hold them.'
+    ] },
     { version: 'v1.158.0', date: '2026-12-22', items: [
       'Bug Path: Switchback, the first stage, is gentler: 12 waves (was 20), fewer kinds of bug, no Shades, and one boss at the end. Its Challenge keeps its 20 waves.',
       'Bug Path: call a wave early. Once the last bug of a wave is out, Start shows the next wave and +gold. The held wave pays at once, plus 1 gold a second you skip (up to 10).',

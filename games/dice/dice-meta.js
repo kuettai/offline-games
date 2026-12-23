@@ -552,6 +552,30 @@
   M.pactsOn = function (st) { return M.pactsHeld(st).filter(function (id) { return !(st.off && st.off[id]); }); };
   // What a new run gets: st.own without the pacts switched off.
   M.activeOwn = function (st) { return st.own.filter(function (id) { return !(st.off && st.off[id]); }); };
+  // v1.168.0 a hero tree switched off (user: 'disable common or class or subclass tree, instead of refund, to simulate
+  // a run'): st.toff = { tree id: 1 } ('common', a class id, a weapon id). Off: its boxes stay bought (no refund) and
+  // a new run starts without them, the class's signature box too (it sits in that tree). Free, any time, kept for the
+  // next runs. Pips, XP, quests and records are the same as a run with the tree on (never more).
+  M.treeKind = function (tree) { return tree === 'common' ? 'common' : M.WT[tree] ? 'sub' : M.CLASS_IDS.indexOf(tree) >= 0 ? 'class' : null; };
+  M.treeOn = function (st, tree) { return !(st && st.toff && st.toff[tree]); };
+  M.treeSwitch = function (st, tree, on) {
+    if (!M.treeKind(tree)) return false;
+    st.toff = st.toff || {};
+    if (on) delete st.toff[tree]; else st.toff[tree] = 1;
+    return true;
+  };
+  // own without the boxes of the trees off (off: { tree id: 1 }) or of the kinds off (kinds: ['common', 'class', 'sub']).
+  M.dropTrees = function (own, off, kinds) {
+    return (own || []).filter(function (id) { var n = M.node(id), k = n && M.treeKind(n.tree); return !n || !k || !((off && off[n.tree]) || (kinds && kinds.indexOf(k) >= 0)); });
+  };
+  // What a new run gets: st.own without the pacts and the trees switched off.
+  M.runOwn = function (st) { return M.dropTrees(M.activeOwn(st), st.toff); };
+  // The kinds a run of class cls with weapon w loses boxes from, in order: [] when none.
+  M.offKinds = function (st, cls, w) {
+    var a = M.activeOwn(st), out = [];
+    [['common', 'common'], [cls, 'class'], [w, 'sub']].forEach(function (x) { if (!M.treeOn(st, x[0]) && a.some(function (id) { return M.node(id).tree === x[0]; })) out.push(x[1]); });
+    return out;
+  };
   // '' or why held pact id cannot be switched on (on: true) or off now.
   M.cantSwitch = function (st, id, on) {
     var n = M.node(id);
@@ -643,7 +667,7 @@
   // { pips: wallet, earned: all time, own: [node ids], played: { cls: true }, used: { weapon id: true } (v1.32.0), threats: { id: rank } }
   // v1.85.0: tv (tree version M.TV), paid: { node id: Pips paid } (a respec gives back M.REFUND of it), fw: { weapon id: 1 }
   // (the first win with it paid its bonus, M.FIRST_WIN), kit: { shop item id: units } (carried into the next run, M.kitAdd).
-  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {}, tv: M.TV, paid: {}, fw: {}, kit: {}, off: {} }; };   // v1.38.0 ach: pact challenges
+  M.blank = function () { return { pips: 0, earned: 0, own: [], played: {}, used: {}, threats: {}, ach: {}, tv: M.TV, paid: {}, fw: {}, kit: {}, off: {}, toff: {} }; };   // v1.38.0 ach: pact challenges
   // v1.74.0: the old class 'starts plain' boxes (now the Common box Honed): a save that owns one gets its Pips back.
   // Once: M.clean drops ids that are no longer nodes, so the next save no longer has them.
   M.OLD_WUP = { 'w-wup': 10, 'a-wup': 10, 'm-wup': 10, 'g-wup': 10, 'd-wup': 10, 'k-wup': 10 };
@@ -671,6 +695,8 @@
     var off = o.off && typeof o.off === 'object' ? o.off : {};
     M.pactsHeld(st).forEach(function (id) { if (off[id]) st.off[id] = 1; });
     M.pactsOn(st).slice(M.PACT_MAX).forEach(function (id) { st.off[id] = 1; });
+    if (o.toff && typeof o.toff === 'object') Object.keys(o.toff).forEach(function (t) { if (o.toff[t] && M.treeKind(t)) st.toff[t] = 1; });   // v1.168.0; an old save: every tree on
+    if (o.toffWins > 0) st.toffWins = o.toffWins | 0;
     if (o.fw && typeof o.fw === 'object') M.WEAPON_IDS.forEach(function (w) { if (o.fw[w]) st.fw[w] = 1; });
     st.kit = M.cleanKit(o.kit, st);
     if (o.won) st.won = M.cleanWon(o.won);   // v1.88.0 won before (M.winAdd)
@@ -821,6 +847,7 @@
   M.winAdd = function (st, s) {
     if (!s || s.tut || !(s.over && s.over.won)) return false;
     var ok = M.winPut(st, s.cls || 'warrior', s.weapon, s.level || 0, M.threatPts(s.thrPick));
+    if (ok && s.toff && s.toff.length) st.toffWins = (st.toffWins || 0) + 1;   // v1.168.0 Your progress: wins with a tree off
     M.armsCheck(st);   // v1.94.0
     return ok;
   };

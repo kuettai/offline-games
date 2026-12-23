@@ -122,12 +122,19 @@
   // A new run gets the tree (once it is open, always on) and, on level 3, the threats (once open).
   function applyMeta(s) {
     var st = metaRead(), lv = lvRead();
-    var own = Mt.treeOpen(lv) ? Mt.activeOwn(st) : [];   // v1.88.2 pacts switched off stay out
+    var own = Mt.treeOpen(lv) ? Mt.runOwn(st) : [];   // v1.88.2 pacts switched off stay out; v1.168.0 trees switched off too
     Mt.apply(s, own, Mt.threatsOpen(lv) ? st.threats : null);
+    var off = Mt.treeOpen(lv) ? Mt.offKinds(st, s.cls, s.weapon) : [];
+    if (off.length) s.toff = off; else delete s.toff;   // the run's tag (toffTxt)
     s.perkOwn = own.slice();   // v1.74.0 Your perks: the boxes this run started with (v1.88.2: its pacts stay, whatever you switch)
     if (Mt.carry(st, s)) metaWrite(st);   // v1.85.0 the Pip shop's items go on the belt (not the tutorial or Zen)
   }
   // 'R3S-48213 \u00b7 L3+4': the code and the threat points, so the run can be played the same way again.
+  // v1.168.0 the trees a run plays without: 'Off: Class', 'Off: Common+Class', 'Off: all trees'; '' for none.
+  var TOFF_NAME = { common: 'Common', 'class': 'Class', sub: 'Subclass' };
+  function toffTxt(s) { var k = (s && s.toff) || []; return !k.length ? '' : k.length === 3 ? 'Off: all trees' : 'Off: ' + k.map(function (x) { return TOFF_NAME[x]; }).join('+'); }
+  function toffLong(s) { var k = (s && s.toff) || [], n = { common: 'Common', 'class': D.cls(s.cls).name, sub: D.weapon(s.weapon).name }; return k.map(function (x) { return n[x]; }).join(', ') + (k.length > 1 ? ' trees' : ' tree') + ' off this run'; }
+  function toffTag(el, s) { var t = toffTxt(s); el.hidden = !t; el.textContent = t; if (t) { el.title = toffLong(s); el.setAttribute('aria-label', toffLong(s)); } }
   function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
   // Level n opens when level n-1 is won; Zen is always open.
   function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
@@ -427,6 +434,7 @@
     if (T) {
       // A Daily waiting behind the practice fight keeps its tag.
       $('daily-tag').hidden = !(tutThen && D.parseCode(tutThen).daily);
+      $('toff-tag').hidden = true;
       lbl.textContent = 'Learn to play';
       $('st-code').textContent = 'Practice';
       $('st-k').textContent = 'Turn';
@@ -434,6 +442,7 @@
       return;
     }
     $('daily-tag').hidden = !s.daily;
+    toffTag($('toff-tag'), s);
     var room = s.path[s.floor - 1].length;
     $('st-code').textContent = codeLabel(s);
     if (s.phase === 'map') {
@@ -772,6 +781,20 @@
     var b = document.querySelector('#psh-list [data-psw="' + id + '"]'); if (b) b.focus();
     $('psh-live').textContent = Mt.node(id).name + (on ? ' on.' : ' off.');
   }
+  // v1.168.0 a tree switch in Your perks (start screen): the tree's boxes stay bought; the next runs start without them.
+  function treeSwitch(tree) {
+    var st = metaRead(), on = !Mt.treeOn(st, tree);
+    if (perkRun) return;
+    Mt.treeSwitch(st, tree, on); metaWrite(st);
+    perksHtml(Mt.activeOwn(st), clsPick(), wpPick(), st);
+    renderPerksBtn();
+    var b = document.querySelector('#psh-list [data-tsw="' + tree + '"]'); if (b) b.focus();
+    $('psh-live').textContent = treeName(tree) + ' tree ' + (on ? 'on.' : 'off.');
+  }
+  function tswBtn(st, tree) {
+    var on = Mt.treeOn(st, tree);
+    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-tsw="' + tree + '" aria-pressed="' + on + '" aria-label="' + esc(treeName(tree)) + ' tree: use in runs"><span class="psw-tk" aria-hidden="true"><i></i></span><span class="psw-t" aria-hidden="true">' + (on ? 'On' : 'Off') + '</span></button>';
+  }
   function perkWho(cls, w) { return D.cls(cls).name + ' \u00b7 ' + D.weapon(w).name; }
   // v1.88.2 st (the start screen, not a run): the Pacts group lists every held pact that fits, each with its switch.
   function pswBtn(st, n) {
@@ -782,18 +805,22 @@
     var L = Mt.perkList(own, cls, w);
     if (st) {
       var held = Mt.NODES.filter(function (n) { return n.tree === 'pact' && Mt.owns(st, n.id) && Mt.pactFits(n, cls, w); });
-      L.groups = L.groups.filter(function (g) { return g.tree !== 'pact'; }).concat(held.length ? [{ tree: 'pact', boxes: held, sw: true }] : []);
+      L.groups = L.groups.filter(function (g) { return g.tree !== 'pact'; }).map(function (g) { g.tsw = true; g.off = !Mt.treeOn(st, g.tree); return g; }).concat(held.length ? [{ tree: 'pact', boxes: held, sw: true }] : []);
+      L.sums = Mt.perkList(Mt.dropTrees(own, st.toff), cls, w).sums;   // v1.168.0 the totals without the trees off
     }
     $('psh-sums').innerHTML = L.sums.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + (x[1] > 0 ? '+' : '\u2212') + Math.abs(x[1]) + '</dd>'; }).join('');
     $('psh-sums').hidden = !L.sums.length;
     $('psh-list').innerHTML = L.groups.length ? L.groups.map(function (g) {
       var gi = g.tree === 'common' ? ic('heart') : g.tree === 'pact' ? ic('hex') : g.tree === cls ? ic('cls-' + cls, cls) : ic(D.CARDS[w].icon, cls);
       var on = g.sw ? g.boxes.filter(function (n) { return Mt.pactOn(st, n.id); }).length : g.boxes.length;
+      if (g.tsw) return '<h4 class="psh-g tsw' + (g.off ? ' toff' : '') + '" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <span class="tsw-r"><small>' + g.boxes.length + (g.off ? ' \u00b7 off' : '') + '</small>' + tswBtn(st, g.tree) + '</span></h4><ul class="alist plist' + (g.off ? ' toff' : '') + '">' + g.boxes.map(function (n) {
+        return '<li data-node="' + n.id + '">' + gi + '<span><b>' + esc(n.name) + '</b><br>' + bH(n.text) + '</span></li>';
+      }).join('') + '</ul>';   // v1.168.0
       return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + (g.sw ? on + ' of ' + Mt.PACT_MAX + ' on' : g.boxes.length) + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
         var off = g.sw && !Mt.pactOn(st, n.id);
         return '<li data-node="' + n.id + '"' + (g.sw ? ' class="sw' + (off ? ' poff' : '') + '"' : '') + '>' + gi + '<span><b>' + esc(n.name) + '</b><br>' + bH(n.text) + '</span>' + (g.sw ? pswBtn(st, n) : '') + '</li>';
       }).join('') + '</ul>' + (g.sw ? '<p class="note psh-swn">Switch a pact on or off for free. ' + Mt.PACT_MAX + ' on at most. Your next run gets the ones on.</p>' : '');
-    }).join('') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
+    }).join('') + (st && L.groups.some(function (g) { return g.tsw; }) ? '<p class="note psh-tn" id="psh-tn">Switch a tree off to play runs without it. Its boxes stay bought. Pips and quests count the same.</p>' : '') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
     return L;
   }
   function openPerks(from) {
@@ -813,9 +840,12 @@
     perkFrom = null;
   }
   function renderPerksBtn() {
-    var st = metaRead(), on = Mt.treeOpen(lvRead()), n = on ? Mt.perkList(Mt.activeOwn(st), clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0) : 0;
+    var st = metaRead(), on = Mt.treeOpen(lvRead()), cnt = function (o) { return Mt.perkList(o, clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0); };
+    var n = on ? cnt(Mt.activeOwn(st)) : 0, k = on ? Mt.offKinds(st, clsPick(), wpPick()).length : 0;
     $('perks-btn').hidden = !on;
-    $('perks-sub').textContent = n + (n === 1 ? ' box' : ' boxes') + ' for ' + perkWho(clsPick(), wpPick());
+    // v1.168.0 trees off: '22 of 36 boxes' and a tag
+    $('perks-sub').innerHTML = k ? cnt(Mt.runOwn(st)) + ' of ' + n + ' boxes \u00b7 <span class="tag toff" id="perks-toff">' + (k === 3 ? '3 trees off' : k + (k === 1 ? ' tree off' : ' trees off')) + '</span>'
+      : esc(n + (n === 1 ? ' box' : ' boxes') + ' for ' + perkWho(clsPick(), wpPick()));
   }
   // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
   function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
@@ -2973,7 +3003,7 @@
             win_mage: o.won && s.cls === 'mage' ? 1 : 0, win_oak: o.won && s.weapon === 'oak' ? 1 : 0, win_firestaff: o.won && s.weapon === 'firestaff' ? 1 : 0, win_rune: o.won && s.weapon === 'rune' ? 1 : 0, win_storm: o.won && s.weapon === 'storm' ? 1 : 0,
             win_short: o.won && s.weapon === 'short' ? 1 : 0, win_longbow: o.won && s.weapon === 'longbow' ? 1 : 0, win_cross: o.won && s.weapon === 'cross' ? 1 : 0, win_acid: o.won && s.weapon === 'acid' ? 1 : 0,
             firstwin: s.fwGot ? 1 : 0,   // v1.85.0 the first win with a subclass (Mt.FIRST_WIN Pips)
-            pips: s.pipsGot || 0, deep: s.deepWon ? 1 : 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
+            pips: s.pipsGot || 0, toff: s.toff ? 1 : 0, deep: s.deepWon ? 1 : 0, threat: Mt.threatPts(s.thrPick), resigned: o.cause === 'resigned' ? 1 : 0 } });   // v1.33.0: cause 'resigned'
       }
       if (o.won && !zen) {
         var lv = lvRead();
@@ -3002,6 +3032,7 @@
       : o.won ? 'Run won<small>The ' + esc(foeName('king')) + ' is beaten' + (s.level && !lvl.zen ? ' on level ' + s.level : '') + (o.won && !lvl.zen && s.lvUp ? '. Level ' + s.lvUp + ' is open.' : '') + '</small>'
       : 'Run lost<small>' + (o.cause === 'resigned' ? 'You gave up on floor ' + o.floor : s.fight ? 'Beaten by the ' + esc(foeName(s.fight.foe)) + ' on floor ' + o.floor : 'On floor ' + o.floor) + '</small>';
     $('ov-tag').hidden = !s.daily;
+    toffTag($('ov-toff'), s);
     $('ov-next').hidden = !(o.won && s.lvUp);
     if (s.lvUp) $('ov-next').textContent = 'Play level ' + s.lvUp;
     var rt = !T && !D.cantRetry(s);
@@ -3015,6 +3046,7 @@
       (Mt.treeOpen(lvRead()) ? '. Spend them in the Hero tree.' : '. Win a run to open the Hero tree.') + '</span>' +
       // v1.153.0 a loss before the first win: say it is normal, and that the Pips stay (review rank 9)
       (!o.won && s.level !== D.ZEN && !Mt.treeOpen(lvRead()) ? '<span class="pg-gold" id="ov-first">Most first runs end at the first boss. Your Pips are kept for the Hero tree.</span>' : '') +
+      (s.toff ? '<span class="pg-gold" id="ov-toffl">Played with the ' + esc(toffLong(s).replace(' this run', '')) + '. Same Pips as with ' + (s.toff.length > 1 ? 'them' : 'it') + ' on.</span>' : '') +   // v1.168.0
       (s.fwGot ? '<span class="pg-gold" id="ov-fw">First win with the ' + esc(D.weapon(s.weapon).name) + ': +' + s.fwGot + ' Pips (once)</span>' : '') +   // v1.85.0
       (s.level !== D.ZEN && Mt.goldWon(s) > 0 ? '<span class="pg-gold" id="ov-gpips">Gold won ' + Mt.goldWon(s) + ' \u2192 ' + Mt.goldPips(s) + (Mt.goldPips(s) === 1 ? ' Pip' : ' Pips') + '</span>' : '');   // v1.39.0; v1.65.1 gold won (not the start gold)
     var dt = s.daily && D.codeDate(s.code);
@@ -3139,7 +3171,8 @@
       '<li><span>Hero tree boxes</span><span><b>' + own + '</b> of ' + Mt.NODES.length + '</span></li>' +
       '<li><span>Pips spent</span><span><b>' + D.num(spent) + '</b> \u00b7 ' + D.num(mst.pips) + ' to spend</span></li>' +
       '<li><span>Weapons won</span><span><b>' + wn + '</b> of ' + wt + '</span></li>' +
-      '<li><span>Signature tasks</span><span><b>' + Mt.sigOpen(mst) + '</b> of ' + Mt.SIGS.length + '</span></li></ul>';
+      '<li><span>Signature tasks</span><span><b>' + Mt.sigOpen(mst) + '</b> of ' + Mt.SIGS.length + '</span></li>' +
+      (mst.toffWins ? '<li id="prog-toff"><span>Wins with a tree off</span><span><b>' + mst.toffWins + '</b></span></li>' : '') + '</ul>';   // v1.168.0
     h += sxTable('Best level by class', ['Class', 'Best'], D.CLASSES.filter(function (k) { return !k.secret; }).map(function (k) {
       var wo = Mt.wonOf(mst, 'c', k.id);
       return sxRow([k.name, !clsOpen(k) ? '<span class="muted">locked</span>' : wo.best >= 0 ? 'Level ' + wo.best : wo.zen ? 'Zen only' : wo.any ? 'won' : '<span class="muted">none yet</span>'], false);
@@ -3608,7 +3641,7 @@
   $('tsh-back').addEventListener('click', closeTreeSheet);
   $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
   $('tsh-sw').addEventListener('click', function () { if (treeOpenId) switchPact(treeOpenId); });   // v1.88.2
-  $('psh-list').addEventListener('click', function (e) { var b = e.target.closest('[data-psw]'); if (b && !b.disabled) perkSwitch(b.dataset.psw); });
+  $('psh-list').addEventListener('click', function (e) { var b = e.target.closest('[data-psw]'); if (b && !b.disabled) perkSwitch(b.dataset.psw); var t = e.target.closest('[data-tsw]'); if (t) treeSwitch(t.dataset.tsw); });
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
   $('psh-back').addEventListener('click', closePerks);

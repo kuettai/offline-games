@@ -884,7 +884,11 @@ if (require.main === module) {
   const P = require('./dice-par.js');
   const f = P.flags(process.argv.slice(2)), args = f.args, jobs = f.jobs || 6;
   const n = +args[0] || 500, lvs = (args[1] != null ? args[1] : '0').split(',').map(Number), ws = (args[2] || '').toUpperCase().split(',');
-  const own = Object.hasOwn(TREES, args[3]) ? TREES[args[3]] : null, all = args[4] === 'all';
+  // v1.168.0 'full-common', 'full-class', 'full-sub', 'full-all' (joined with +, as full-common+sub): the full tree with
+  // those trees switched off (M.dropTrees). full-all = no tree.
+  const tm = /^full-([a-z+]+)$/.exec(args[3] || ''), kinds = tm ? (tm[1] === 'all' ? ['common', 'class', 'sub'] : tm[1].split('+')) : null;
+  if (kinds && kinds.some((k) => ['common', 'class', 'sub'].indexOf(k) < 0)) { console.error('tree off: common, class, sub or all'); process.exit(1); }
+  const own = kinds ? M.dropTrees(TREES.full, null, kinds) : Object.hasOwn(TREES, args[3]) ? TREES[args[3]] : null, all = args[4] === 'all';
   const meta = own || all ? { own: own || [], thr: all ? Object.fromEntries(M.THREATS.map((x) => [x.id, x.ranks])) : null } : null;
   const rows = [];
   ws.forEach((w) => lvs.forEach((lv) => rows.push({ n, lv, w, meta })));
