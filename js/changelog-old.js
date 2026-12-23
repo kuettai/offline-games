@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.153.0', date: '2026-12-22', items: [
+      'Pip Climb: the fight hint now sits just above your dice, so you always see it. On short phones the fight is compact: a full row of cards shows.',
+      'Pip Climb: after a first win on a level, the next level is picked for you, with a Play level button. \'Level 1 is open\' shows only once.',
+      'Pip Climb: the practice fight shows the 4 main icons, and its end screen is 3 short lines. A first loss says most first runs end at the first boss.',
+      'Pip Climb: a Pause by your dice, Resume at the bottom, a \'Floor cleared, saved\' note after each boss. The foe\'s move keeps its name; Dazed everywhere.',
+      'Pip Climb fixes: no artifact twice in one pick, the re-roll chip counts all re-rolls, How to play tables fit, a tapped map room stays, focus stays, 44 px taps.'
+    ] },
     { version: 'v1.152.0', date: '2026-12-21', items: [
       'Bug Path: Pause now sits in the bottom bar with Start, on every phone. The speed button goes 1x, 2x, 3x.',
       'Bug Path: on short phones, a card on the board shows what is new before a wave. A lost stage now says which bug bit most and which towers stop it.',
