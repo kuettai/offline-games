@@ -452,6 +452,21 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   the end and that tap is swallowed. Fight speed `og.dice.speed.v1` (Pause): normal (default), fast (x0.5), off (no
   motion, stamps sit still then fade, no wait); reduced motion and Effects off act as off. UI only: D.place / D.endTurn
   events, rules, sim and bot are untouched; the message line (screen readers) is said once, as before.
+  v1.166.0 (design offline-apps-design/pip-ux): **fight backdrop** (`fight-bg.js`, `window.PCBack`, no DOM in `build`):
+  the floor's place behind the foe row in the map-art hues: sky wash, far skyline (hills, dunes, volcano, cave),
+  mid props cut by the right edge, a ground strip the portrait stands on; floor 1-3 and the secret floor 4; a boss
+  fight gets a darker wash, a crown flag and 8 faster bits. Up to 8 light bits (leaves and sand drift left, embers
+  rise, gold glints; CSS, transform and opacity only). Built once per fight and on resize (`fightBg`, a key of floor,
+  boss and size); no line in the HP band; still with Speed Off, Effects off or reduced motion. **Hit-stop**: the foe
+  holds its knocked pose 40 / 70 / 120 ms (`PCBack.stopMs`: under 10 / 10-19 / 20+; not for burn ticks), and the
+  bits hold too (`PCBack.hold`). **Tell**: the next-move chip flashes red as the foe leans in. The "blocked" stamp
+  sits over your bar, so it never covers the hurt number by your health.
+  v1.166.0 F8 (user report: "Short Bow shows [?] - 2, I put 3, it deal 5"): a bow shot's extras that the card face did not
+  show (Opening Shot on the fight's first bow shot, Nock, Oiled Edge, the weapon tree's flat adds, Fury, a Deep notch,
+  Light Draw, Quick Draw) are named by `D.bowParts(s, c, v)` (dice.js, read-only, the same rules as `bowShot`) and
+  `D.bowSum`: the card gets a tag while no die is lifted ('+4 this shot', Short text '+4'; its label lists them), the lifted
+  die's preview says 'Deal 5: 3 -2 +2 Opening Shot +2 Nock', and the hit line 'Short Bow hits for 5 (3 -2 +2 Opening
+  Shot +2 Nock)'. Not for a Long Bow's 2nd+ die, a Spill Shot bounce or the Armsmaster. No rule changed.
 - **Balance**: `node tools/dice-sim.js 500 [level] [weapon letter] [full | fullx] [all]` (a greedy bot, one move of lookahead;
   `full` = one box of each pick pair, `fullx` = both, `all` = every threat at its top rank).
   v1.21.0, 500 codes, runs won L0 / L3: old codes 32.4 / 8.4%; Sword 24.8 / 4.6; Dual Swords 36.4 / 10.8;

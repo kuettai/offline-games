@@ -59,6 +59,7 @@ const SECTIONS = [
   { id: 'cquests', t: 20, w: 1, tags: ['quests', 'archer', 'mage', 'guardian'] },
   { id: 'paths', t: 14, w: 1, tags: ['paths', 'weapons', 'reward', 'boss', 'guardian'] },
   { id: 'arts41', t: 14, w: 1, tags: ['artifacts', 'fight', 'status', 'traits', 'threats'] },
+  { id: 'bowtag', t: 4, w: 1, tags: ['archer', 'fight', 'shorttext', '320'] },   // v1.166.0 (F8) a bow's hidden extras
   { id: 'lit42', t: 6, w: 1, tags: ['quests', 'fight', 'howto'] },
   { id: 'notch', t: 16, w: 1, tags: ['notch', 'reward', 'camp', 'elite', 'tree', 'fight'] },
   { id: 'gifts', t: 14, w: 1, tags: ['gifts', 'tree', 'map', 'fight', 'artifacts', '320'] },
@@ -3372,6 +3373,49 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('bowtag', async (SEC_W) => {
+  // ---- v1.166.0 (F8) at 390 and 320: a Short Bow's hidden first-shot extras show on the card, in the lifted die's
+  // preview and in the hit line (user report: "[?] - 2, I put 3, it deal 5") ----
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2 }), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.click('#go'); await p.waitForSelector('#fight.on');
+    const bow = async (short) => {
+      await p.evaluate((sh) => {
+        const s = window.__dice.get(), f = s.fight;
+        s.gear[0] = { id: 'short', up: false }; s.tree = Object.assign({}, s.tree, { first: 2 }); s.arts = (s.arts || []).filter((a) => a !== 'edge');
+        f.foe = 'rat'; f.step = 0; f.hp = f.max = f.turnHp = 60; f.block = 0; f.guard = 0; f.traits = []; f.weak = 0; f.corrode = 0; f.shot1 = false; f.uses = {};
+        f.nock = { n: 2, until: f.turn }; f.dice = [3, 4].map((v) => ({ v, on: -1, s: 6 }));
+        localStorage.setItem('og.dice.v2', JSON.stringify(s)); localStorage.setItem('og.dice.short.v1', sh ? '1' : '0');
+      }, short);
+      await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#fight.on');
+    };
+    await bow(false);
+    const t0 = await p.evaluate(() => { const e = document.querySelector('#gear .eq[data-c="0"] .qline.bowx'); return e && { t: e.textContent, a: e.getAttribute('aria-label') }; });
+    check(!!t0 && t0.t === '+4 this shot' && t0.a === 'Next shot +4: Opening Shot +2, Nock +2', W + ' px bow tag: the Short Bow card says +4 this shot (Opening Shot +2, Nock +2): ' + JSON.stringify(t0));
+    await p.click('#tray .die[data-d="0"]');
+    const pv = await p.textContent('#gear .eq[data-c="0"] .pv');
+    check(pv === 'Deal 5: 3 \u22122 +2 Opening Shot +2 Nock', W + ' px bow tag: the lifted 3 previews Deal 5 with its parts: ' + pv);
+    await p.click('#gear .eq[data-c="0"]');
+    const m1 = await p.textContent('#msg'), hp1 = await p.evaluate(() => window.__dice.get().fight.hp);
+    check(hp1 === 55 && m1.includes('hits for 5 (3 \u22122 +2 Opening Shot +2 Nock)'), W + ' px bow tag: it deals 5 and the line says why: ' + m1);
+    check(await p.locator('#gear .eq[data-c="0"] .qline.bowx').count() === 0, W + ' px bow tag: gone once used (the 2nd shot has no extras)');
+    await p.click('#tray .die[data-d="1"]');
+    check((await p.textContent('#gear .eq[data-c="0"] .pv')) === 'Deal 2', W + ' px bow tag: the 4 then previews Deal 2');
+    await p.click('#gear .eq[data-c="0"]');
+    check(await p.evaluate(() => window.__dice.get().fight.hp) === 53, W + ' px bow tag: and deals 2');
+    await bow(true);
+    const t1 = await p.evaluate(() => { const e = document.querySelector('#gear .eq[data-c="0"] .qline.bowx'), r = e && e.getBoundingClientRect(), q = e && e.closest('.eq').getBoundingClientRect(); return e && { t: e.textContent, in: r.right <= q.right + 0.5 && r.left >= q.left - 0.5 }; });
+    check(!!t1 && t1.t === '+4' && t1.in, W + ' px bow tag: Short text: the tag is +4 and sits inside the card: ' + JSON.stringify(t1));
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), W + ' px bow tag: no sideways scroll');
+    await cx.close();
+  }
+  });
   sec('lit42', async (SEC_W) => {
   // ---- v1.42.0 at 390 and 320: Kindle Steel's Lit breaks 2 of the foe's guard a weapon use (no burn); 12 wins ----
   const SH142 = process.env.SHOTS142 || '';
@@ -3768,7 +3812,25 @@ async function worker() {
     await p.click('#tray .die[data-d="1"]');
     const h1 = await p.evaluate(() => ({ st: [...document.querySelectorAll('.dd-float.pf-stamp.hurt')].map((e) => e.textContent), lift: document.querySelectorAll('#tray .die.lift').length }));
     check(h1.st.includes('\u22125') && h1.lift === 1, W + ' px fx: your hit stamps \u22125 and the next die lifts at once: ' + JSON.stringify(h1));
+    // v1.166.0 hit-stop: a 5 holds the knocked pose 40 ms (280 + 40), and the backdrop bits hold with it.
+    const hsd = await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.id === 'foe-art').map((a) => a.effect.getTiming().duration));
+    // v1.166.0 the fight backdrop: floor 1's place behind the foe row, under every word, no taps.
+    const fb = await p.evaluate(() => {
+      const e = document.querySelector('#fight .foe > .fbg'), row = document.querySelector('#fight .foe'); row.scrollIntoView({ block: 'center' }); const r = e && e.getBoundingClientRect(), q = row.getBoundingClientRect();
+      const on = (id) => { const t = document.getElementById(id).getBoundingClientRect(), h = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2); return !!h && !h.closest('.fbg'); };
+      return { here: !!e, floor: e && e.dataset.floor, kind: e && e.dataset.kind, bits: e ? e.querySelectorAll('.fb').length : 0, pe: e && getComputedStyle(e).pointerEvents, first: row.firstElementChild === e,
+        wide: r && Math.round(r.width - q.width), tall: r && Math.round(r.height - q.height), top: on('foe-name') && on('intent') && on('foe-hpbox') && on('foe-art'), sw: document.documentElement.scrollWidth <= innerWidth };
+    });
+    check(fb.here && fb.first && fb.floor === '1' && fb.kind === 'leaf' && fb.bits === 5 && fb.pe === 'none' && fb.wide === 16 && fb.tall === 0 && fb.top && fb.sw, W + ' px backdrop: floor 1 (leaf, 5 bits) behind the foe row, words on top, no taps, no sideways scroll: ' + JSON.stringify(fb));
+    const fbb = await p.evaluate(() => {
+      const s = window.__dice.get(), was = [s.floor, s.fight.foe]; s.floor = 3; s.fight.foe = 'king'; dispatchEvent(new Event('resize'));
+      const e = document.querySelector('#fight .fbg'), o = { boss: e.classList.contains('boss'), kind: e.dataset.kind, bits: e.querySelectorAll('.fb').length, one: document.querySelectorAll('.fbg').length };
+      s.floor = was[0]; s.fight.foe = was[1]; dispatchEvent(new Event('resize')); o.back = e.dataset.floor === '1' && !e.classList.contains('boss'); return o;
+    });
+    check(fbb.boss && fbb.kind === 'ember' && fbb.bits === 8 && fbb.one === 1 && fbb.back, W + ' px backdrop: a floor 3 boss gets the boss look (ember, 8 bits), one backdrop, and back: ' + JSON.stringify(fbb));
     await p.waitForTimeout(250); await shot('fx-1-hit');
+    const hs1 = await p.evaluate((d) => ({ d, hold: +(document.querySelector('#fight .fbg') || { dataset: {} }).dataset.held > 0 }), hsd);
+    check(hs1.d.includes(320) && hs1.hold, W + ' px fx: hit-stop 40 ms on a 5, the backdrop holds: ' + JSON.stringify(hs1));
     // Foe Guard first: grey "4 guard", then only the rest.
     await p.waitForTimeout(900);
     await set(rat + ` f.block = 4; f.dice[0].v = 6;`);
@@ -3791,6 +3853,8 @@ async function worker() {
     await p.waitForTimeout(350);
     const bg = await p.evaluate(() => ({ big: [...document.querySelectorAll('.dd-float.big')].map((e) => e.textContent), ban: !!document.querySelector('.pf-banner') }));
     check(bg.big.includes('\u221236') && bg.ban, W + ' px fx: a hit of 36 gets a big stamp and the banner: ' + JSON.stringify(bg));
+    const hs2 = await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.id === 'foe-art').map((a) => a.effect.getTiming().duration));
+    check(hs2.includes(460), W + ' px fx: hit-stop 120 ms on a 36 (340 + 120): ' + JSON.stringify(hs2));
     await shot('fx-7-big');
     // Heal: a green +3 and a green ghost.
     await p.waitForTimeout(1200);
@@ -3802,12 +3866,22 @@ async function worker() {
     // The foe turn at Normal: input waits, the bar steps down from 30, block first, then the rest; it ends by itself.
     await p.waitForTimeout(1200);
     await set(rat + ' f.fweak = 2; f.pBlock = 2;');   // v1.92.0: a Weak foe hits 30% less: Bite 5 -> 3, 2 blocked, -1
+    // v1.166.0: note each element animated from here (the tell is 240 ms; a slow machine could miss it in getAnimations).
+    await p.evaluate(() => { window.__anim = []; const a0 = Element.prototype.animate; Element.prototype.animate = function () { window.__anim.push(this.id); return a0.apply(this, arguments); }; });
     await p.click('#end');
     const b0 = { busy: await busy(), hp: await myHp() };
     check(b0.busy && b0.hp === 30, W + ' px fx: the foe turn plays (input waits), your health still shows 30: ' + JSON.stringify(b0));
+    // v1.166.0 the tell: the foe's next-move chip flashes as it winds up.
+    await p.waitForFunction(() => window.__anim.includes('foe-art'), null, { timeout: 3000 }).catch(() => {});
+    check(await p.evaluate(() => window.__anim.includes('intent')), W + ' px fx: the next-move chip flashes before the foe hits (the tell)');
     await p.waitForTimeout(560);
-    const mid = await p.evaluate(() => ({ b: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent), h: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent) }));
+    const mid = await p.evaluate(() => {
+      const r = (e) => e && e.getBoundingClientRect(), b = r(document.querySelector('.dd-float.block')), h = r(document.querySelector('.dd-float.hurt'));
+      return { b: [...document.querySelectorAll('.dd-float.block')].map((e) => e.textContent), h: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent),
+        apart: !!b && !!h && (b.right <= h.left || h.right <= b.left || b.bottom <= h.top || h.bottom <= b.top) };
+    });
     check(mid.b.includes('2 blocked') && mid.h.includes('\u22121'), W + ' px fx: "2 blocked" first, then only \u22121 (Weak Bite 3): ' + JSON.stringify(mid));
+    check(mid.apart, W + ' px fx: the "blocked" stamp and the hurt stamp do not overlap (v1.166.0)');
     await shot('fx-3-block');
     await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy'), null, { timeout: 5000 });
     check(await myHp() === 29, W + ' px fx: the foe turn ends by itself at 29 health');
@@ -3849,6 +3923,9 @@ async function worker() {
       o.lift = await p.evaluate(() => document.querySelectorAll('#tray .die.lift').length);
       o.moving = await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && (a.effect.target.id === 'foe-art' || a.effect.target.id === 'fight' || a.effect.target.id === 'pf-edge')).length);
       check(!o.busy && o.hp === o.want && o.lift === 1 && !o.moving, W + ' px fx: ' + (mode === 'off' ? 'Speed Off' : 'reduced motion') + ' adds no wait and no motion: ' + JSON.stringify(o));
+      // v1.166.0 the backdrop stands still: its bits do not move, and stay seen.
+      const st = await p.evaluate(() => { const b = [...document.querySelectorAll('#fight .fbg .fb')]; return { n: b.length, anim: b.filter((e) => e.getAnimations().length).length, seen: b.every((e) => +getComputedStyle(e).opacity > 0.3) }; });
+      check(st.n > 0 && st.anim === 0 && st.seen, W + ' px backdrop: ' + mode + ': the bits stand still and stay seen: ' + JSON.stringify(st));
       if (mode === 'reduced') { await shot('fx-10-reduced'); await p.emulateMedia({ reducedMotion: 'no-preference' }); }
     }
     // A full fight at Normal still finishes (each foe turn ends by itself).
