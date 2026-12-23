@@ -1049,6 +1049,19 @@ button[aria-selected="true"] .tab-n { color: inherit; }
 #psheet .tsh-rows[hidden] { display: none; }
 .plist { margin-bottom: 4px; }
 #perks-btn { margin-top: 6px; }
+/* v1.168.0 a hero tree switched off for runs: its switch in Your perks, grey boxes, a dashed tag */
+.psh-g.tsw { align-items: center; }
+.psh-g .tsw-r { display: flex; align-items: center; gap: 8px; }
+.psh-g.toff { color: var(--muted); }
+.plist { transition: opacity .2s; }
+.plist.toff { opacity: .75; }
+.plist.toff li > span { color: var(--muted); }
+.plist.toff li .ic { opacity: .45; }
+.psh-tn { margin: 4px 0 0; font-size: .85rem; }
+.tag.toff { background: none; color: var(--fg); border: 1.5px dashed var(--fg); padding: 0 4px; }
+.tag.toff[hidden] { display: none; }
+#perks-sub .tag.toff { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .plist { transition: none; } }
 
 /* ==== v1.75.0 fight rework (design you-row/mock2.html): You row = You + statuses, block on both bars, kit row, win moment ==== */
 .me-row.nw { display: block; position: relative; padding: 6px 0 4px; }

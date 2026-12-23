@@ -56,6 +56,7 @@
       pips: 0, threat: meta() ? meta().threatPts(s.thrPick) : 0, thr: thrOf(s),
       picks: [], fx: [], _: { key: runKey(s), fight: null, offer: null }
     };
+    if (s.toff && s.toff.length) store.cur.toff = s.toff.slice();   // v1.168.0 the kinds of tree off
   }
   function sum(rec, s) {
     rec.floor = s.floor;
@@ -167,7 +168,7 @@
       pips: num(r.pips), threat: num(r.threat), thr: (function (t) { var o = {}; if (t && typeof t === 'object') for (var k in t) if (/^\w{1,12}$/.test(k)) o[k] = num(t[k]); return o; })(r.thr),
       picks: arr(r.picks, function (p) { p = p || {}; return { f: num(p.f), at: str(p.at, 10), o: arr(p.o, function (x) { return str(x, 30); }), k: p.k ? str(p.k, 30) : null }; }),
       fx: arr(r.fx, function (x) { x = x || {}; return { foe: str(x.foe, 20), kind: str(x.kind, 10), f: num(x.f), turns: num(x.turns), lost: num(x.lost), won: x.won === true ? true : x.won === false ? false : null, plays: plays(x.plays) }; })
-    }, r.deep ? { deep: 1 } : {});
+    }, r.deep ? { deep: 1 } : {}, Array.isArray(r.toff) && r.toff.length ? { toff: r.toff.filter(function (x) { return x === 'common' || x === 'class' || x === 'sub'; }).slice(0, 3) } : {});
   }
   // Text (an export, or a bare list of runs) -> { runs, player } or null.
   function parse(text) {

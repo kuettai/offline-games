@@ -1339,3 +1339,23 @@ codes; a "before" threats number is 200 codes); the threats row is full level 3 
 - Acid Bow: not changed (96.5). Its threats row carries the Archer mean (24.2 of 7.25); every lever simmed
   (shot -2, Twin Vials 5 less, no Corrode on turn 1, and the v1.137.0 list) cut the threats row two times or more
   as hard as level 3.
+
+## Tree off (v1.168.0)
+
+User: 'on run, can choose to disable common or class or subclass tree. Instead of refund (Reason: to simulate run)'.
+Design and shots: `offline-apps-design/pip-tree-off/` (README, star picks).
+
+- `st.toff` (`{ tree id: 1 }`, in the meta save): 'common', a class id or a weapon id; `M.treeKind` ('common' / 'class' /
+  'sub', null for pacts), `M.treeOn`, `M.treeSwitch`. Per tree: the Warrior off leaves the Mage on. Free, any time, kept.
+  An old save has none: every tree on; `M.clean` keeps known tree ids only.
+- A new run gets `M.runOwn(st)` (`M.activeOwn` without the trees off, via `M.dropTrees`): the boxes stay bought, no
+  refund. A class's signature box sits in its tree and goes off with it. `s.toff` = `M.offKinds` (the kinds the run lost
+  boxes from), `s.perkOwn` what it started with; a mid-run switch changes the next run only. Threats and pacts as before.
+- Same Pips, gold Pips, first-win bonus, XP, quests, pact tasks, Won before marks and levels opened (never more).
+  `M.winAdd` counts `st.toffWins` (Your progress 'Wins with a tree off'); Record stats keeps `toff` on the run.
+- UI: Your perks (start screen) puts an On/Off switch (`.psw`, `data-tsw`) in each tree header; off = `N · off`, grey
+  boxes, the totals without them. The Your perks button: '6 of 9 boxes · 1 tree off' (`#perks-toff`). Run: a dashed tag
+  `#toff-tag` by the code ('Off: Class', 'Off: Common+Class', 'Off: all trees'; the aria label names the trees);
+  run end `#ov-toff` and the line `#ov-toffl`.
+- Sims: `node tools/dice-sim.js 200 3 S full-class` (`full-common`, `full-sub`, `full-all`, joined with `+`).
+  `full-all` = no tree. Tests: `tests/logic-dicetreeoff.test.js`, e2e `treeoff` (390, 320).

@@ -80,6 +80,7 @@ const SECTIONS = [
   { id: 'sig', t: 10, w: 1, tags: ['tree', 'pacts', 'lib', 'stats', 'fight', 'guardian', '320'] },
   { id: 'won', t: 6, w: 1, tags: ['cover', 'levels', 'weapons', 'threats', '320'] },   // v1.88.0 won before
   { id: 'pactsw', t: 6, w: 1, tags: ['tree', 'pacts', 'cover', 'run', '320'] },   // v1.88.2 the pact switch
+  { id: 'treeoff', t: 8, w: 1, tags: ['tree', 'cover', 'run', 'over', 'stats', '320'] },   // v1.168.0 a hero tree switched off for runs
   { id: 'arms', t: 12, w: 1, tags: ['magician', 'cover', 'weapons', 'fight', 'reward', '320'] },   // v1.94.0 the Armsmaster
   { id: 'freedice', t: 6, w: 1, tags: ['fight', 'status', 'reward', 'lib', '320'] },   // v1.95.0 Shake Off, Slip Free, Loose Knot
   { id: 'lib107', t: 8, w: 1, tags: ['lib', 'fight', 'traits', 'status', '320'] },   // v1.107.1 Statuses & tags, chips open the Library
@@ -5170,6 +5171,82 @@ async function worker() {
     if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-perks-390.png') }); }
     await p.click('#psh-close');
     check(!ext.length, W + ' px pactsw: no outside requests');
+    await cx.close();
+  }
+  });
+  sec('treeoff', async (SEC_W) => {
+  // ---- v1.168.0 at 390 and 320: Your perks has an On/Off switch per tree (Common, the class, the subclass). Off: the
+  // boxes stay bought (no refund), the next runs start without them, a dashed tag in the run's status row and at the run's
+  // end, the same Pips, a win counted in Your progress. TREEOFF_SHOTS (env): the shots ----
+  const TSH = process.env.TREEOFF_SHOTS || SHOTS;
+  if (TSH) fs.mkdirSync(TSH, { recursive: true });
+  const OWN = ['tough1', 'tough2', 'purse', 'fire', 'w-hp', 'w-hp2', 'w-start', 'sword-a1', 'sword-b1', 'a-hp'];
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage(), ext = [];
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    await p.goto(GAME);
+    await p.evaluate((own) => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.tipA.v1', '1');
+      localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 3, pick: 1, cls: 'warrior', wpn: 'sword' }));
+      // an old save (no toff): every tree on
+      localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 40, earned: 900, tv: DiceMeta.TV, own, played: { warrior: true }, used: { sword: true } })); }, OWN);
+    const meta = () => p.evaluate(() => JSON.parse(localStorage.getItem('og.dice.meta.v1')));
+    const cover = async () => { await p.goto(GAME); await p.waitForSelector('#cover.on, #map.on', { state: 'attached' }); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover'); await p.waitForSelector('#cover.on'); };
+    const ps = () => p.evaluate(() => ({ b: [...document.querySelectorAll('#psh-list [data-tsw]')].map((b) => b.dataset.tsw + ':' + b.getAttribute('aria-pressed')),
+      off: [...document.querySelectorAll('#psh-list .psh-g.toff')].map((h) => h.dataset.tree + ':' + h.querySelector('small').textContent), grey: [...document.querySelectorAll('#psh-list .plist.toff')].length,
+      sum: document.getElementById('psh-sums').textContent, note: !!document.getElementById('psh-tn'),
+      fit: document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#psh-list [data-tsw]')].every((b) => { const r = b.getBoundingClientRect(), h = b.closest('h4').getBoundingClientRect(); return r.right <= h.right + 1 && r.height >= 44; }) }));
+    await cover();
+    await tapc('#perks-btn'); await p.waitForSelector('#psheet:not([hidden])');
+    let v = await ps();
+    check(v.b.join() === 'common:true,warrior:true,sword:true' && !v.off.length && /Max health\+4/.test(v.sum) && v.note && v.fit, W + ' px Your perks: an old save, 3 tree switches, all on: ' + JSON.stringify(v));
+    await tapc('#psh-list [data-tsw="warrior"]');
+    v = await ps(); let mt = await meta();
+    check(v.b.join() === 'common:true,warrior:false,sword:true' && v.off.join() === 'warrior:3 \u00b7 off' && v.grey === 1 && /Max health\+2/.test(v.sum) && v.fit &&
+      mt.toff && mt.toff.warrior === 1 && mt.pips === 40 && mt.own.length === OWN.length && await p.evaluate(() => document.activeElement && document.activeElement.dataset.tsw === 'warrior') && /Warrior tree off/.test(await p.textContent('#psh-live')),
+      W + ' px the Warrior tree off: saved, no refund, boxes kept, grey, the sums without it, focus kept: ' + JSON.stringify(v) + ' ' + JSON.stringify(mt.toff));
+    if (TSH) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(TSH, 'treeoff-perks-' + W + '.png') }); }
+    await tapc('#psh-close');
+    const pb = await p.evaluate(() => { const b = document.getElementById('perks-btn'), t = document.getElementById('perks-toff'), r = b.getBoundingClientRect(), q = t && t.getBoundingClientRect(); return { sub: document.getElementById('perks-sub').textContent, fit: !!t && q.right <= r.right + 1 && q.left >= r.left - 1 }; });
+    check(pb.sub === '6 of 9 boxes \u00b7 1 tree off' && pb.fit, W + ' px the start screen says it: ' + JSON.stringify(pb));
+    if (TSH) { await p.locator('#perks-btn').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await p.screenshot({ path: path.join(TSH, 'treeoff-start-' + W + '.png') }); }
+    // A run: no Warrior boxes, the tag in the status row; it stays after a reload.
+    await p.fill('#code-in', 'R1SN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    const run = () => p.evaluate(() => { const s = window.__dice.get(), t = document.getElementById('toff-tag'), r = t.getBoundingClientRect(), st = document.getElementById('status').getBoundingClientRect();
+      return { toff: s.toff, own: s.perkOwn, hp: s.maxHp, tag: t.hidden ? null : t.textContent, say: t.getAttribute('aria-label'), fit: !t.hidden && r.right <= st.right + 1 && document.documentElement.scrollWidth <= innerWidth }; });
+    let r = await run();
+    const plain = await p.evaluate(() => Dice.newRun('R1SN-48213').maxHp);
+    check(JSON.stringify(r.toff) === '["class"]' && !r.own.some((id) => id.startsWith('w-')) && r.own.includes('sword-a1') && r.hp === plain + 2 && r.tag === 'Off: Class' && r.say === 'Warrior tree off this run' && r.fit,
+      W + ' px the run starts without the Warrior tree; the tag: ' + JSON.stringify(r));
+    if (TSH) { await p.waitForTimeout(200); await p.screenshot({ path: path.join(TSH, 'treeoff-map-' + W + '.png') }); }
+    // switched back on mid-run: the run keeps what it started with
+    await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('og.dice.meta.v1')); m.toff = {}; localStorage.setItem('og.dice.meta.v1', JSON.stringify(m)); });
+    await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#map.on');
+    r = await run();
+    check(r.tag === 'Off: Class' && JSON.stringify(r.toff) === '["class"]' && r.hp === plain + 2, W + ' px after a reload the run keeps its trees and tag: ' + JSON.stringify(r));
+    if (W === 390) {
+      // All three off; win the run: the tag and a line at the end, the same Pips, Your progress counts it.
+      await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('og.dice.meta.v1')); m.toff = { common: 1, warrior: 1, sword: 1 }; localStorage.setItem('og.dice.meta.v1', JSON.stringify(m)); localStorage.removeItem('og.dice.v2'); });
+      await cover();
+      check(/3 trees off/.test(await p.textContent('#perks-sub')), W + ' px all off on the start screen: ' + await p.textContent('#perks-sub'));
+      p.once('dialog', (d) => d.accept()); await p.fill('#code-in', 'R1SN-11111'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+      r = await run();
+      check(r.tag === 'Off: all trees' && r.own.join() === 'a-hp' && r.hp === await p.evaluate(() => Dice.newRun('R1SN-11111').maxHp), W + ' px all three off: no box, the tag says all: ' + JSON.stringify(r));
+      await tapc('#go'); await p.waitForSelector('#fight.on');
+      await p.evaluate(() => { const s = window.__dice.get(); delete s.gear[0].dn; s.floor = 3; s.fight.foe = 'king'; s.at = Dice.mapOf(s).boss; s.path = [[0], [0], [8]]; s.cleared = [[], [], []]; s.fight.hp = 1; s.fight.block = 0; s.fights = 6; localStorage.setItem('og.dice.v2', JSON.stringify(s)); });
+      await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+      await tapc('#tray .die[data-d="0"]'); await tapc('#gear .eq.target >> nth=0');
+      await p.waitForSelector('#over.on', { timeout: 4000 }).catch(() => {});
+      const o = await p.evaluate(() => { const s = window.__dice.get(); return { won: !!(s.over && s.over.won), got: s.pipsGot, want: DiceMeta.pips(s) + (s.fwGot || 0), tag: document.getElementById('ov-toff').hidden ? null : document.getElementById('ov-toff').textContent, line: (document.getElementById('ov-toffl') || {}).textContent }; });
+      mt = await meta();
+      check(o.won && o.got === o.want && o.tag === 'Off: all trees' && /Played with the Common, Warrior, Sword trees off\. Same Pips/.test(o.line) && mt.toffWins === 1, W + ' px a win with the trees off: the tag, the line, the same Pips: ' + JSON.stringify(o) + ' toffWins ' + mt.toffWins);
+      if (TSH) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(TSH, 'treeoff-over-' + W + '.png') }); }
+      await cover(); await tapc('#prog-open'); await p.waitForSelector('#prog-toff');
+      check(/Wins with a tree off\s*1/.test(await p.textContent('#prog-toff')), W + ' px Your progress: wins with a tree off 1');
+    }
+    check(!ext.length, W + ' px treeoff: no outside requests');
     await cx.close();
   }
   });

@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.168.0', date: '2026-12-23', items: [
+      'Pip Climb: switch a hero tree off for your runs. In Your perks on the start screen, Common, your class and your subclass each have an On/Off switch.',
+      'Pip Climb: a tree that is off keeps its boxes (no refund). Your next runs start without them, so you can play a harder run or test a build.',
+      'Pip Climb: a run with a tree off shows a dashed tag, like Off: Class, and earns the same Pips, XP and quests. Your progress counts wins with a tree off.'
+    ] },
     { version: 'v1.167.0', date: '2026-12-23', items: [
       'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
       'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
@@ -61,11 +66,6 @@
       'Bug Path: the Honey Pot now makes gold: it pays more than it cost (80 pays 120, Full Pot 220), then stops. Its card shows Paid and Profit, and the game tells you when it has paid out.',
       'Bug Path: the Marks chip on a world card says what it counts. Tap it for the 5 marks, how to turn them on and what they pay.',
       'Bug Path: every tree box\u2019s short line says what it does, and the first Common rows show their real numbers.'
-    ] },
-    { version: 'v1.159.0', date: '2026-12-22', items: [
-      'Bug Path: Challenges now come to the Attic, the Garage and the Roof. Every one of the 30 stages has one now.',
-      'Bug Path: each new challenge has its own 6 towers, a tower limit and a plan that wins with all 20 lives. Hints show it step by step.',
-      'Bug Path: the Trunk Room and Skylight challenges have softer bugs, so a set of 6 towers can hold them.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
