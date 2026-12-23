@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.169.0', date: '2026-12-23', items: [
+      'Bug Path: Home is a house now. Each world is a room: the Roof on top, then the Attic, the Desk, the Kitchen, the Garage and the Garden outside.',
+      'Bug Path: a kid walks the house. Tap a stage to walk there, then tap it again to play. Stairs join the rooms.',
+      'Bug Path: every stage still shows its stars, marks, star crumbs and challenge flag. Arrow keys walk the kid too, and Enter plays.'
+    ] },
     { version: 'v1.168.2', date: '2026-12-23', items: [
       'Pip Climb: a fight now fits your screen. All your gear shows without scrolling, on small phones and with the phone on its side.',
       'Pip Climb: one Pause button in a fight, at the top as on the map. Exit to menu is in Pause now.',
@@ -55,11 +60,6 @@
       'Pip Parade: a 2-chain or 3-chain hits harder to see: a longer freeze on the hit, a bigger knock-back, a gold glow and a shake.',
       'Pip Parade: foes flinch every time you hit them, and they lean back before they hit you. The Dust King grows, gathers dust and dims the room before a Dust Storm.',
       'Pip Parade: HP bars leave a pale trail so you can see how much a hit took. Auto hits are small and quiet, so your taps stand out. Reduced motion shows each hit as one still.'
-    ] },
-    { version: 'v1.161.1', date: '2026-12-22', items: [
-      'Pip Climb balance: the Long Bow\u2019s first die deals 1 less, so a shot of 6, 1, 1 deals 7.',
-      'Pip Climb: Crossbow tree. Second Bolt\u2019s 2nd bolt deals 10 less (was 8). Pinning Bolt leaves the foe Dazed 1 on the 1st bolt each turn, not on every bolt.',
-      'Pip Climb: Spiked Shield. Each foe hit your Thorns meet uses up 4 of them, so Thorns hit back once or twice a move, not on every hit.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

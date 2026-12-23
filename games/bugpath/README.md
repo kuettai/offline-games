@@ -2,6 +2,27 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## The house map (v1.169.0)
+
+The user: "Make this into a house type of layout, then a character on the map, then we move around the house. Now it
+is row by row." Design: `offline-apps-design/bug-path-2/house-map/README.md`. No game numbers change.
+
+- **The house** (`ui/house.js` `BugPathHouse`): Home's 6 world cards are rooms, drawn top to bottom Roof, Attic, Desk
+  (a study), Kitchen, Garage, Garden (the yard) by CSS `order`; the DOM keeps play order 1-6. Each room keeps its
+  name, about, stars and bar, crumbs left, marks chip, Next line, challenge line, tags and World rules; its 5 stage
+  buttons (`.mapb.stg`, the same labels) sit as spots on a dashed path in a 210 px scene. Stage 5 is the boss spot
+  (double ring, its v1.165.0 boss touch behind it). Stairs in 18 px side shafts switch sides each floor, so all 30
+  spots lie on one path (`at[m]`, its length up to stage m).
+- **The kid** walks the path to the spot you tap, at 300 px/s, any walk 0.28-1.5 s, facing the way it moves. A tap on
+  its own spot opens the stage (Leave? first with a run saved). A tap on the spot it walks to ends the walk and opens
+  it. Arrows walk it to the next / last open stage with focus; Home / End; Enter or Space opens at once. The kid's
+  spot has `aria-current="location"`. Reduced motion: it jumps. Its loop stops when it stands.
+- **Drawing:** each room's scene is one SVG (`ui/house.js` `room`, with the board pages' palette and props from `ui/bg.js` `BugPathBG.kit`), the
+  walls one more, built once a render and size; only the kid's transform changes.
+- **Save:** `hs` = the spot it last stood on (else the saved run's stage, else the newest open stage not won). Back
+  on Home after a win that opened the next stage, the kid walks on to it.
+- Tests: `tests/e2e-bugpath-house.js`.
+
 ## Themed backgrounds and board squares (v1.165.0)
 
 Item it_333a6a9b, every star pick of `offline-apps-design/bug-path-2/backgrounds/README.md` and `backgrounds/tiles/README.md`. Shots and PR.md: `offline-apps-design/bug-path-2/backgrounds/build/`.

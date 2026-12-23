@@ -97,6 +97,7 @@
   }
   // Storm Roof: the page (never the board) brightens 0.25 s every 14 s; none under reduced motion
   function flash(t, calm) { var p = (t % 14) / 0.25; return calm || p >= 1 ? 0 : Math.round(220 * Math.sin(p * Math.PI)) / 1000; }
-  var API = { page: page, amb: amb, flash: flash, PAL: PAL };
+  // kit: the drawing helpers, for ui/house.js's room scenes (v1.169.0)
+  var API = { page: page, amb: amb, flash: flash, PAL: PAL, kit: { P: P, pat: pat, G: G, T: T, rect: rect, path: path, f: f, r: r } };
   if (typeof module === 'object' && module.exports) module.exports = API; else root.BugPathBG = API;
 })(this);
