@@ -54,3 +54,11 @@ test('F8: not a bow, and a Long Bow 2nd die: no parts', () => {
   D.place(l, 0, 0);
   assert.equal(D.bowParts(l, 0, 3), null, 'the Long Bow 2nd die adds to the same shot');
 });
+
+test('it_f091cdc6: the Short Bow floor feeds the preview: a 1 with Nock 1 shows 1, at least 1, and deals 1', () => {
+  const s = bowFight('RAS-48213', [1], { nock: 1 }), bp = D.bowParts(s, 0, 1);
+  assert.equal(bp.n, 1); assert.ok(bp.floor);
+  assert.equal(D.bowSum(bp), '1 \u22122 +1 Nock, at least 1');
+  assert.equal(D.preview(s, 0, 0), 'Deal 1: 1 \u22122 +1 Nock, at least 1');
+  assert.equal(dealt(D.place(s, 0, 0)), 1);
+});

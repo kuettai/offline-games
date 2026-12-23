@@ -1479,9 +1479,21 @@ test('v1.23.1 Slow Crank: a curse on every Crossbow run; 1 fewer die on turn 1 o
   assert.equal(x.fight.dice.length, x.dice, 'turn 2: all dice');
 });
 
+test('it_f091cdc6 Short Bow: every die it takes deals 1 at least; only Weak and the foe take a shot to 0', () => {
+  const shot = (v, weak) => {
+    const s = D.newRun('RAS-48213'); D.enter(s, 0);   // a fresh player: no tree, Short Bow- (takes 1-3)
+    const f = s.fight; f.foe = 'rat'; f.step = 0; f.dice = [{ v, on: -1 }]; f.hp = f.max = 99; f.block = 0; f.weak = weak || 0;
+    const r = D.place(s, 0, 0); assert.ok(r.ok, r.msg); return 99 - f.hp;
+  };
+  assert.equal(shot(1), 1, 'fresh player, a 1 deals 1 (1 - 2, at least 1)');
+  assert.equal(shot(2), 1, 'a 2 deals 1');
+  assert.equal(shot(3), 1);
+  assert.equal(shot(1, 1), 0, 'Weak 1 after the bow floor: 1 - 1 = 0');
+});
+
 test('v1.23.1 Short Bow (+1, cut again in v1.25.0), Split Arrow rests 1 turn', () => {
   // v1.25.0: the +1 is gone again (too strong with the boss upgrades).
-  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22122, twice a turn', 'v1.132.0: the Short Bow shot -2');
+  assert.equal(D.card({ id: 'short' }).text, 'Deal {v}\u22122, at least 1, twice a turn', 'v1.132.0: the Short Bow shot -2; it_f091cdc6: at least 1');
   assert.ok(!D.CARDS.short.up, 'v1.56.0: paths in place of the flat + (was three times a turn)');
   assert.equal(D.BOW_PLUS.short, -2, 'v1.132.0 weapon pass (ruling it_337dc434)');
   assert.equal(D.card({ id: 'split' }).rest, 1, 'Split Arrow says: rests 1 turn');
