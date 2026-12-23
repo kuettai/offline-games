@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.156.0', date: '2026-12-22', items: [
+      'Pip Climb balance: the Wyvern\'s burn now goes up to 3 (Hot Scales 4, Breath++ 5), 2 lower than before. It won too many level 3 runs with every threat on.',
+      'Pip Climb: the Wyvern\'s rule, its tree boxes, How to play and the Library say the new burn cap.'
+    ] },
     { version: 'v1.155.0', date: '2026-12-22', items: [
       'Bug Path: the Slingshot is the anti-air tower now. It hits 4 (Strong Band and both last picks 5), and its splash reaches 1.2, so it hits the next flyer in a line too. Pebble Burst reaches 1.7.',
       'Bug Path: Pins hit flyers for 2/3. Big Needle keeps its x1.5 on flyers. Triple Shot fires every 0.63 s (was 0.5).',

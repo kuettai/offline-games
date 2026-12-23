@@ -2,6 +2,15 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Themed backgrounds and board squares (v1.165.0)
+
+Item it_333a6a9b, every star pick of `offline-apps-design/bug-path-2/backgrounds/README.md` and `backgrounds/tiles/README.md`. Shots and PR.md: `offline-apps-design/bug-path-2/backgrounds/build/`.
+- **Page (`ui/bg.js` `BugPathBG.page`, 12 KB):** one SVG in `#bpbg` behind the page, built by `ui/board.js` `pageBg()` when the stage or the size changes (and when the page grows, checked every 10 frames), never per frame. Each world has a tint and a few low-opacity props in the side margins and in the free strip under the tip text (starts 4 lines below the board, so never under words): Desk rulers and a note, Garden grass and daisies, Kitchen wall tiles and a jar, Attic beams, webs and boxes, Garage pegboard and a tyre, Roof sky, clouds, roof tiles and a chimney. Landscape puts the row in both side spaces. The Start bar takes the tint. Home shows none.
+- **Boss touch (every stage 5):** Desk a red-pen test sheet, Garden mole mounds, Kitchen a pot boiling over, Attic a big web, Garage a hazard stripe, Roof a storm sky with page-only rain and a 0.25 s page brighten every 14 s (`BugPathBG.flash`; never the board, none under reduced motion).
+- **Board ambient (`BugPathBG.amb`):** up to 18 bits drawn right after the ground, under rain, places, towers and bugs: a desk-lamp pool and motes, leaf shadows and seed fluff, steam, motes only in Lamp light (Attic), a pale window beam (Garage), cloud shadows drifting left with the wind (Roof). Only light bits or big soft shadows move, so nothing reads as a bug or as oil. Clock `UI.T` (real time: 1x at any game speed, still on Pause); reduced motion draws the rest frame. Sprites are made once; about 0.2 ms a frame on a 6x slowed CPU.
+- **Squares (`ui/board.js`, painted once into the ground canvas):** only build squares get the grid (`tGrid`), in the world's joint colour; road and blocked squares (gutter, water) get none. Build squares: graph paper, mown stripes, glazed tiles, 2 planks with nails, one concrete slab each, 2 slate rows. Road (`tRoad`): a texture and a trim inside its outer edge (pencil line, edge pebbles, runner stripe, rug band, yellow lane line, crawl boards). The Roof gutter is a metal trough with brackets. Stage 5 variants: red-pen sheet, rougher lawn and dug road, rose diner checker, darker planks and a 4th web, hazard dashes on the lane, wet dark slates (no streaks). The Garage's dark stain ellipses are gone (they read as oil).
+- Tests: `tests/logic-bugpath-bg.test.js` (every world, boss and size; boss touches; ambient bits, motion and still; flash; size; no stains), `tests/e2e-bugpath-bg.js` (390, 320, 844 x 390; built once per stage; reduced motion still; Pause; 3x keeps 1x; build squares open the build ring, the gutter does not; water, oil, rain and the dark stay strongest; offline).
+
 ## Rain explained, Wet marks, a Honey Pot that makes gold, the marks sheet, tree lines (v1.160.0)
 
 Item it_25fa6729 (user questions on the Roof rain and the world marks chip, then 4 adds). Notes, sims and shots: `offline-apps-design/bug-path-2/rain-marks/` (PR.md, `sims/`, `shots/`).
@@ -217,7 +226,8 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `ui/place.js` | Where the tower menus go (v1.120.0): `cardSpot` (the popover), `ringSlots` (the build ring), `listSpot` (the next-wave list), `BUDGET`. Pure: Node tests load it too. |
 | `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
 | `ui/fx.js` | Effects and animations. |
-| `ui/board.js` | Layout, tower icons, world backgrounds, the dark layer, bugs, `draw()`. |
+| `ui/bg.js` | (v1.165.0) `window.BugPathBG`, no DOM: `page()` the SVG round the board per world (stage 5: its boss touch), `amb()` the board's ambient bits, `flash()` the Storm Roof page brighten. |
+| `ui/board.js` | Layout, tower icons, world backgrounds and themed squares (v1.165.0 `tRoad`, `tGrid`, `pageBg`, `ambient`), the dark layer, bugs, `draw()`. |
 | `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
 | `ui/screens.js` | The menus on the board (build ring, quarter card, tower popover: upgrade, fork pick, aim, sell), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
