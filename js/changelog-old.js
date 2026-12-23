@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.155.0', date: '2026-12-22', items: [
+      'Bug Path: the Slingshot is the anti-air tower now. It hits 4 (Strong Band and both last picks 5), and its splash reaches 1.2, so it hits the next flyer in a line too. Pebble Burst reaches 1.7.',
+      'Bug Path: Pins hit flyers for 2/3. Big Needle keeps its x1.5 on flyers. Triple Shot fires every 0.63 s (was 0.5).',
+      'Bug Path: Glue Mark is +55% (was +75%).',
+      'Bug Path: tree boxes that added a flat 0.5 now add a share of the hit: Sky Pin +25% on flyers; Pinned, Static and Lone Pin +50%; Steel Tack +25%. Ink Well adds 100% of each hit, at most 4 (was +2).',
+      'Bug Path: Mole Hill bans the Ink Pot (try the Flytrap) instead of the Slingshot. Some stages have less bug health so they stay fair.'
+    ] },
     { version: 'v1.154.0', date: '2026-12-22', items: [
       'Pip Climb: a Your progress button on the start screen: Hero tree boxes of 341, Pips spent, weapons won of 22, signature tasks and each class\'s best level.',
       'Pip Climb: Your progress also lists the Daily of the last 7 days, with your best try each day.',
