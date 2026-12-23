@@ -705,3 +705,38 @@ body:not(.on-home) .update-banner { bottom: calc(68px + env(safe-area-inset-bott
 #bpbg svg { display: block; }
 #bpbg .bpflash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 body.on-home #bpbg { display: none; }
+/* ==== v1.169.0 the house map (design bug-path-2/house-map, ui/house.js): the worlds are rooms of one house, top to
+   bottom Roof, Attic, Desk, Kitchen, Garage, Garden (CSS order; the DOM keeps play order 1-6). Stairs in the side walls. */
+.home .house { position: relative; display: flex; flex-direction: column; padding: 0 18px; }
+.house .hwalls { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.house .hwalls svg { display: block; }
+.home .house .world { z-index: 1; border: 0; border-bottom: 4px solid #1b1b1b; border-radius: 0; box-shadow: none; overflow: visible; }
+.home .house .world.locked { border-style: solid; }
+.house .wc-6 { order: 0; border-top: 2px solid #1b1b1b; border-radius: 14px 14px 0 0; }
+.house .wc-4 { order: 1; } .house .wc-1 { order: 2; } .house .wc-3 { order: 3; } .house .wc-5 { order: 4; }
+.home .house .wc-2 { order: 5; border-bottom: 0; }
+.house .wf { padding: 2px 10px 10px; }
+.house .scene { position: relative; height: 210px; }
+.house .sart { position: absolute; inset: 0; overflow: hidden; }
+.house .sart svg { display: block; }
+.house .world.locked .sart { filter: grayscale(.7); opacity: .6; }
+.home .house .mapb.stg { position: absolute; width: 52px; min-height: 0; padding: 0; gap: 1px; align-items: center; justify-content: flex-start; transform: translate(-50%, -22px);
+  background: none; border: 0; box-shadow: none; line-height: 1; }
+.house .stg .n { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid rgba(0, 0, 0, .35); box-sizing: border-box; }
+.house .stg.won .n { border-color: #1b1b1b; }
+.house .stg.next .n { border: 3px solid #1b1b1b; }
+.house .stg.boss .n { border: 4px double #1b1b1b; background: #fff6d6; }
+.house .stg.here .n { box-shadow: 0 0 0 4px #f2c230; }
+.house .stg[disabled] { opacity: 1; }
+.house .stg[disabled] .n { background: #ecebe6; color: #6d6d68; border-style: dashed; }
+.house .stg .stars, .house .stg .scr { background: rgba(255, 255, 255, .9); border-radius: 6px; padding: 0 3px; }
+.house .stg .chb { right: -2px; top: -4px; }
+.house .stg:focus-visible { outline: none; }
+.house .stg:focus-visible .n { outline: 3px solid var(--pencil, #2b5fa8); outline-offset: 3px; }
+.house .walker { position: absolute; left: 0; top: 0; z-index: 3; width: 30px; height: 38px; pointer-events: none; will-change: transform; }
+.house .walker svg { display: block; }
+.home .house .lockb { z-index: 2; }
+.home.enter .house .world { animation: none; }
+.home.enter .house { animation: hIn .32s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .home.enter .house { animation: none; } }
+@media (max-width: 360px) { .house .wf { padding: 2px 8px 9px; } }

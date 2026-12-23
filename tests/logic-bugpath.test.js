@@ -2277,3 +2277,11 @@ test('bugpath v1.155.0 anti-air: a Pin hits flyers for 2/3 (Big Needle keeps x1.
   assert.equal(BP.TREE.pin.rows[2][1].v, 0.25); assert.match(BP.TREE.pin.rows[2][1].text, /25%/);
   assert.deepEqual(BP.BANS[10].map((x) => x.slice(0, 2)), [['ink', 'flytrap'], ['glue', 'factory']], 'Mole Hill: Ink Pot (Try Flytrap) and Glue; never Pin or Stamp in the Garden');
 });
+
+// v1.169.0 the house map: the save keeps the kid's spot (hs), a stage id; junk is dropped
+test('bugpath: readSave keeps the house map spot (hs)', () => {
+  assert.equal(BP.readSave({ v: 2, hs: 8 }).hs, 8);
+  assert.equal(BP.readSave(JSON.stringify({ v: 2, hs: '12' })).hs, 12, 'a string id reads as its number');
+  for (const bad of [0, 31, 'constructor', '__proto__', -1, 2.5, null, {}]) assert.equal(BP.readSave({ v: 2, hs: bad }).hs, undefined, 'junk hs: ' + JSON.stringify(bad));
+  assert.equal(BP.readSave({ v: 1, hs: 8 }).hs, undefined, 'a v1 save has no spot');
+});

@@ -82,8 +82,10 @@ async function pickPort() {
   }
   // v1.103.0: a stage tap on Home; with a run saved Home asks 'Leave X?' first: Leave.
   // v1.123.0: the Garden brings 7 towers, so its stages open the loadout first: Start takes the picked 6 (keep: stay on it).
+  // v1.169.0 the house map: a tap walks the kid to the spot, a tap on the kid's spot opens it (tap twice when it stood elsewhere).
   async function stage(page, m, keep) {
     await page.click('.mapb[data-map="' + m + '"]');
+    if (await mode(page) === 'pick' && !(await page.isVisible('#leave'))) { await page.waitForFunction(() => !BugPathHouse.walking); await page.click('.mapb[data-map="' + m + '"]'); }
     if (await page.isVisible('#leave')) await page.click('#leave-go');
     if (!keep && await mode(page) === 'kit') await page.click('#go');
   }
@@ -809,7 +811,8 @@ async function pickPort() {
       await pl.goto(GAME);
       await pl.waitForSelector('#board', { state: 'attached' });
       const top = await pl.evaluate(() => {
-        const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r('.world');
+        window.scrollTo(0, 0);   // v1.169.0 Home opens on the kid's room; the house starts under the buttons
+        const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r('#house');
         return { tree: r('#treeb').bottom <= w.top, lib: r('#libb').bottom <= w.top, row: Math.abs(r('#treeb').top - r('#libb').top) < 2, h: Math.min(r('#treeb').height, r('#libb').height) };
       });
       check(top.tree && top.lib && top.row && top.h >= 44, `${W}: Tower tree and Library sit side by side above the world cards`);
@@ -819,11 +822,11 @@ async function pickPort() {
         const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
         return [...document.querySelectorAll('.world')].map((w) => {
           const bg = getComputedStyle(w).backgroundColor, cs = (q) => getComputedStyle(w.querySelector(q)).color;
-          return { cls: w.className, bg, strip: Math.round(w.querySelector('canvas.art').offsetHeight), min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
+          return { cls: w.className, bg, strip: Math.round(w.querySelector('.scene').offsetHeight), min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
         });
       });
       check(con.length === 6 && new Set(con.map((c) => c.bg)).size === 6, `${W}: each of the 6 world cards has its own tint (${con.map((c) => c.bg).join(', ')})`);
-      check(con.every((c) => c.min >= 4.5 && (c.cls.includes('locked') ? c.strip === 40 : c.strip === 56)), `${W}: world tints keep text >= 4.5:1; art strips 56 px open, 40 px locked (min ${con.map((c) => c.min.toFixed(1)).join(' ')}; strips ${con.map((c) => c.strip).join(' ')})`);
+      check(con.every((c) => c.min >= 4.5 && c.strip === 210), `${W}: world tints keep text >= 4.5:1; v1.169.0 each room's scene is 210 px (min ${con.map((c) => c.min.toFixed(1)).join(' ')}; strips ${con.map((c) => c.strip).join(' ')})`);
       const fitLock = await pl.evaluate(() => [...document.querySelectorAll('.world.locked')].every((w) => { const r = w.getBoundingClientRect(), t = w.querySelector('.wst').getBoundingClientRect(); return t.right <= r.right - 2 && t.left >= r.left; }));
       check(fitLock, `${W}: the locked world's unlock text fits inside its card`);
       await pl.screenshot({ path: path.join(OUT, `worlds-${W}.png`) });
@@ -1248,11 +1251,11 @@ async function pickPort() {
           const small = [...document.querySelectorAll('#home button, #home a')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 44).map((b) => b.id || b.className);
           return { mode: BugPath.ui.mode, home: vis('home'), hud: vis('lives') || vis('pause') || vis('start') || vis('speed') || vis('nwl') || vis('board'), n: document.querySelectorAll('#home .world').length,
             soon: [...document.querySelectorAll('#home .world.soon')].map((w) => w.textContent.includes('Coming soon')), garden: Math.round(g.top - bar.bottom), y: Math.round(scrollY), wide: document.documentElement.scrollWidth <= innerWidth, small,
-            next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
+            here: (() => { const e = document.querySelector('.mapb.here'), r = e && e.getBoundingClientRect(); return e ? { m: e.dataset.map, ok: r.top >= bar.bottom && r.bottom <= innerHeight } : null; })(), next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
         });
         check(h.mode === 'pick' && h.home && !h.hud && h.n === 6, `${tag}: Home is its own page: 6 world cards, no HUD, Pause, Start, 2x, chips or board`);
         check(h.soon.length === 0, `${tag}: no Coming soon cards (v1.106.0: the Roof is open too)`);
-        check(h.y > 0 && Math.abs(h.garden) <= 14, `${tag}: Home opens with the newest open world (the Garden) in view under the bar (${h.garden} px, scrolled ${h.y})`);
+        check(h.y > 0 && h.here && h.here.m === '9' && h.here.ok, `${tag}: v1.169.0 Home opens with the kid on the newest open stage (Hose Line) in view under the bar (${JSON.stringify(h.here)}, scrolled ${h.y})`);
         check(h.wide && h.small.length === 0, `${tag}: no sideways scroll, every button 44 px or more` + (h.small.length ? ' (' + h.small.join(', ') + ')' : ''));
         check(/Next: 4 Hose Line/.test(h.next) && /All 5 won\. Replay for stars: 3 Two Gates, 5 Staple Run/.test(h.desk) && h.nx && h.nx.map === '9', `${tag}: 'Next: 4 Hose Line' on the Garden; the Desk: replay for stars (${h.desk})`);
         // motion: cards rise in and the stars fill; reduced motion: the end state at once, still
@@ -1312,6 +1315,9 @@ async function pickPort() {
         check(c.mode === 'pick' && c.first && c.y === 0 && c.top && /Continue your run/i.test(c.text) && c.text.includes('Desk 4 · Margin') && c.text.includes('Wave 6 of 12 · 14 lives · 230 gold'), `${tag}: a saved run opens Home with the Continue card first, in view (${(c.text || '').replace(/\s+/g, ' ')})`);
         if (RM !== 'reduce') { await ph.waitForTimeout(2000); await ph.screenshot({ path: path.join(OUT, `home-cont-${W}.png`) }); }
         // another stage while the run is saved: ask first (Q2); Keep keeps it, Leave counts it as a loss
+        // v1.169.0: the first tap walks the kid to Hose Line (no ask yet), the second opens it
+        await ph.click('.mapb[data-map="9"]'); await ph.waitForFunction(() => !BugPathHouse.walking);
+        check(await ph.isHidden('#leave') && await ph.evaluate(() => BugPathHouse.here === 9 && BugPath.ui.mode === 'pick'), `${tag}: a tap on another spot walks the kid there, no ask yet`);
         await ph.click('.mapb[data-map="9"]');
         const ask = await ph.evaluate(() => ({ shown: !document.getElementById('leave').hidden, h: document.getElementById('leave-h').textContent, t: document.getElementById('leave-t').textContent, focus: document.activeElement.id }));
         check(ask.shown && ask.h === 'Leave Margin?' && ask.t === 'Wave 6 counts as a loss.' && ask.focus === 'leave-keep', `${tag}: another stage with a run saved asks '${ask.h} ${ask.t}' (Keep focused)`);

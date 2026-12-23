@@ -7,7 +7,7 @@
 
   // ---- save: og.bugpath.v2 = { v: 2, best: { map: { won, lives, wave } }, crumbs, tree: { 'branch:row': 'a'|'b' }, starBack?: 1, mkBack?: 1 (review fix 6),
   //   run: null | { map, wave, lives, gold, towers: [[k, c, r, lvl, spent, fresh]], leaked, kills, tree, kit, pf, uf, ka, mk?, ga? },
-//   mk?: { map: best marks in a win }, mkOn?: { world: last marks used, bits } (v1.129.0) }.
+//   mk?: { map: best marks in a win }, mkOn?: { world: last marks used, bits } (v1.129.0), hs?: the house map spot, a map (v1.169.0) }.
   // og.bugpath.v1 (v1.90.0-v1.96.0: { v: 1, best, run }) is read by the same readSave: its best and run are kept,
   // crumbs 0, no tree. Stars come from best (starsOf), so old wins are stars at once.
   // A run is saved between waves only: reopening mid-wave starts that wave again. It keeps the tree it began
@@ -111,6 +111,7 @@
       if (o.cb != null) { var cb = int(o.cb, 0, 1 << 20); if (cb) out.cb = cb; }   // v1.130.0 combos whose first-time banner was shown (bits)
       if (o.el) out.el = 1;   // elites-mid: the first-Elite toast was shown
       if (o.pt != null) { var pt = int(o.pt, 0, 1 << 20); if (pt) out.pt = pt; }   // v1.148.0 place kinds whose first-time card was shown (bits, data/places.js order)
+      if (MAP_IDS.indexOf(+o.hs) >= 0) out.hs = +o.hs;   // v1.169.0 the house map: the stage spot the walker last stood on
       if (o.mkOn && typeof o.mkOn === 'object') root.BugPath.WORLDS.forEach(function (w) { var v = int(o.mkOn[w.id], 0, 31); if (v) { out.mkOn = out.mkOn || {}; out.mkOn[w.id] = v; } });
     }
     if (o.run && restore(o.run) && unlocked(out, o.run.map)) out.run = snap(restore(o.run));
