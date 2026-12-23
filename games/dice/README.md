@@ -1388,3 +1388,15 @@ Item it_f182b9d7, `offline-apps-design/pip-layout/` (PR.md, before / after shots
 - **The hint** (`#msg`) wraps in full: no `max-height`, no inner scroll.
 - Tests: e2e `fightfit` (3 sizes x 4 / 6 cards x short / long hint: no page scroll, every card above the dice row, one
   Pause, the hint wraps; P opens Pause, Exit to menu keeps the run; the Magician; the practice fight keeps the header).
+
+## Back at the top, a real switch (v1.169.1)
+
+Item it_0aaac5a5, `offline-apps-design/back-button/` (PR.md, before / after shots). Two user reports.
+
+- **Back at the top.** On Stats (and Your progress), the Library, the Hero tree and the Pip shop, the header's Exit reads
+  "Back" (`js/app.js` `OGBack`, set in `show()`): it runs the screen's own Back / Done (`closeStats`, `closeLib`,
+  `toCover`). Esc and the phone's or browser's back do the same. Every other screen keeps Exit; a fight has no header
+  (Exit is in Pause, v1.168.2). The bottom Back / Done buttons stay: these pages are long.
+- **The On | Off switch** (Your perks tree switches, the pact switches, the tree sheet's "Use in runs"): a framed button
+  with both words, the part in use filled (On blue, Off dark grey), 44 px, a 3 px focus ring (`.psw`, `.psw-seg`).
+  aria-pressed carries the state; the words are aria-hidden as before. Light mode only.

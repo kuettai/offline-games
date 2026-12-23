@@ -29,7 +29,7 @@ function check(ok, msg) {
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1',
     '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
   await sleep(800);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
   const page = await context.newPage();
   const errors = [];
@@ -299,6 +299,45 @@ function check(ok, msg) {
   const fc = await page.$eval('#continue-list .c-x', (b) => getComputedStyle(b).borderLeftStyle);
   check(fc === 'solid', 'forced colours: the x keeps its rule');
   await page.emulateMedia({ forcedColors: 'none' });
+
+  // ---- v1.169.1 deep screens: the header's Exit reads Back there; the Back button, Esc and the browser's back all go to
+  // the game's home (js/app.js OGBack). On the home it is Exit again and leaves the game. 390 and 320 ----
+  const head = () => page.evaluate(() => { const a = document.querySelector('header.bar a[data-exit]'), r = a.getBoundingClientRect();
+    return { t: a.textContent.trim(), l: a.getAttribute('aria-label'), back: a.classList.contains('is-back'), top: r.top < 80 && r.left < 40, h: r.height, on: !!(window.OGBack && OGBack.on) }; });
+  const DEEP = [
+    { g: 'dice', id: 'prog', open: '#stats-open', deep: '#stats.on', home: '#cover.on', prep: () => { localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.dice.speed.v1', 'off'); } },
+    { g: 'dice', id: 'tree', open: '#treebtn', deep: '#tree.on', home: '#cover.on' },
+    { g: 'dice', id: 'lib', open: '#lib-open', deep: '#lib.on', home: '#cover.on' },
+    { g: 'pipparade', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-home:not([hidden])' },
+    { g: 'pipparade', id: 'lib', open: '#b-lib', deep: '#v-lib:not([hidden])', home: '#v-home:not([hidden])' },
+    { g: 'pipdefenders', id: 'lib', open: '#b-lib', deep: '#v-lib:not([hidden])', home: '#v-home:not([hidden])' },
+    { g: 'pipdefenders', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-home:not([hidden])' },
+  ];
+  for (const W of [390, 320]) {
+    await page.setViewportSize({ width: W, height: W === 320 ? 640 : 844 });
+    for (const d of DEEP) {
+      const tag = `${W}px ${d.g} ${d.id}`;
+      await page.goto(BASE + 'games/' + d.g + '/');
+      if (d.prep) { await page.evaluate(d.prep); await page.reload(); }
+      await page.waitForSelector(d.home);
+      let h = await head();
+      check(/Exit/.test(h.t) && !h.back && !h.on, `${tag}: the home has Exit: ${JSON.stringify(h)}`);
+      for (const how of ['button', 'esc', 'history']) {
+        await page.click(d.open); await page.waitForSelector(d.deep);
+        h = await head();
+        check(h.t === 'Back' && h.l === 'Back' && h.back && h.top && h.h >= 44 && h.on, `${tag}: the header shows Back at the top (${how}): ${JSON.stringify(h)}`);
+        if (how === 'button') await page.click('header.bar a[data-exit]');
+        else if (how === 'esc') { await page.locator('header.bar h1').click(); await page.keyboard.press('Escape'); }
+        else await page.goBack();
+        await page.waitForSelector(d.home, { timeout: 4000 }).catch(() => {});
+        h = await head();
+        check(await page.isVisible(d.home) && /Exit/.test(h.t) && !h.back && page.url().includes('/games/' + d.g + '/'), `${tag}: ${how} goes back to the game's home, Exit again: ${JSON.stringify(h)}`);
+        await sleep(150);   // the history entry (clear's history.back) settles
+      }
+      if (d.id === 'how' || (d.g === 'dice' && d.id === 'prog')) { await clickExit(); check(atMenu(), `${tag}: Exit on the home still leaves the game`); }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();

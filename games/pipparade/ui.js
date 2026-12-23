@@ -44,6 +44,9 @@
     ['home', 'game', 'how', 'lib'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     if (v === 'home') renderHome();
     if (v === 'lib') renderLib();
+    // v1.169.1 How to play and the Library: the header's Exit is Back (js/app.js OGBack), Esc and the phone's back too.
+    // The Library keeps its own Esc (a card open: back to the list first).
+    if (window.OGBack) { if (v === 'how') OGBack.set(function () { back(backTo); }); else if (v === 'lib') OGBack.set(function () { back(libFrom); }, { esc: false }); else OGBack.clear(); }
     window.scrollTo(0, 0);
   }
   function unlocked(i) { return i === 0 || !!save.stars[i - 1]; }
@@ -859,9 +862,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
-      if (PQGearUI.isOpen()) { PQGearUI.close(); return; }
+      if (PQGearUI.isOpen()) { e.preventDefault(); PQGearUI.close(); return; }   // v1.169.1 preventDefault: the Back's Esc (js/app.js) waits
       if (U.view === 'lib' && $('sheet').hidden) { back(libFrom); return; }
-      if (!$('sheet').hidden) { $('sheet').hidden = true; if (U.view === 'game' && S) resume(); return; }
+      if (!$('sheet').hidden) { e.preventDefault(); $('sheet').hidden = true; if (U.view === 'game' && S) resume(); return; }
       if (!$('ov').hidden) { if ($('ov-go')) $('ov-go').click(); return; }
       if (U.view === 'game') pausePanel(); return;
     }

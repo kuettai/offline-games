@@ -363,6 +363,10 @@
     dd.dataset.screen = id;
     dd.classList.toggle('fighting', id === 'fight');
     document.body.classList.toggle('pc-fight', id === 'fight' && !T);   // v1.168.2 no page header in a fight: Exit is in Pause
+    // v1.169.1 the sub-screens (Stats / Your progress, Library, Hero tree, Pip shop): the header's Exit is Back, as are Esc
+    // and the phone's back (js/app.js OGBack). Back = the screen's own Back / Done. Every other screen: Exit.
+    var bk = { stats: closeStats, lib: closeLib, tree: toCover, shop: toCover }[id];
+    if (window.OGBack) { if (bk) OGBack.set(bk); else OGBack.clear(); }
     if (id !== 'fight') fitSet(0);
     dd.classList.toggle('over', id === 'over');
     $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
@@ -793,15 +797,17 @@
     var b = document.querySelector('#psh-list [data-tsw="' + tree + '"]'); if (b) b.focus();
     $('psh-live').textContent = treeName(tree) + ' tree ' + (on ? 'on.' : 'off.');
   }
+  // v1.169.1 the switch's face: On | Off, the part in use filled (dice.css .psw); aria-pressed carries the state.
+  var PSW_SEG = '<span class="psw-seg" aria-hidden="true"><span class="psw-on">On</span><span class="psw-off">Off</span></span>';
   function tswBtn(st, tree) {
     var on = Mt.treeOn(st, tree);
-    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-tsw="' + tree + '" aria-pressed="' + on + '" aria-label="' + esc(treeName(tree)) + ' tree: use in runs"><span class="psw-tk" aria-hidden="true"><i></i></span><span class="psw-t" aria-hidden="true">' + (on ? 'On' : 'Off') + '</span></button>';
+    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-tsw="' + tree + '" aria-pressed="' + on + '" aria-label="' + esc(treeName(tree)) + ' tree: use in runs">' + PSW_SEG + '</button>';
   }
   function perkWho(cls, w) { return D.cls(cls).name + ' \u00b7 ' + D.weapon(w).name; }
   // v1.88.2 st (the start screen, not a run): the Pacts group lists every held pact that fits, each with its switch.
   function pswBtn(st, n) {
     var on = Mt.pactOn(st, n.id), no = !on && Mt.cantSwitch(st, n.id, true);
-    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-psw="' + n.id + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + esc(no) + '"' : '') + ' aria-label="' + esc(n.name) + ': use in runs"><span class="psw-tk" aria-hidden="true"><i></i></span><span class="psw-t" aria-hidden="true">' + (on ? 'On' : 'Off') + '</span></button>';
+    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-psw="' + n.id + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + esc(no) + '"' : '') + ' aria-label="' + esc(n.name) + ': use in runs">' + PSW_SEG + '</button>';
   }
   function perksHtml(own, cls, w, st) {
     var L = Mt.perkList(own, cls, w);
@@ -2944,7 +2950,6 @@
     // v1.88.2 a held pact: the switch in place of Buy (free, any time; the next run gets it).
     b.hidden = hasSw; sw.hidden = !hasSw;
     sw.setAttribute('aria-pressed', String(!!pOn)); sw.classList.toggle('on', !!pOn); sw.disabled = !!swNo;
-    $('tsh-sw-t').textContent = pOn ? 'On' : 'Off';
     if (hasSw) $('tsh-state').textContent = pOn ? 'Held \u00b7 on' : 'Held \u00b7 off';
     b.disabled = s !== 'can';
     b.textContent = s === 'owned' ? (pact ? 'Held' : 'Owned') : s === 'taken' ? 'Taken: ' + tk.name : s === 'can' ? 'Buy: ' + n.cost + ' Pips'
