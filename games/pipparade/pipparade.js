@@ -127,7 +127,7 @@
     if (f.lid && crack) { f.lid = 0; S.fx.push({ k: 'lid', u: f.uid }); }
     if (f.lid) n = Math.ceil(n / 2);
     f.hp = Math.max(0, f.hp - n);
-    S.fx.push({ k: 'hit', u: f.uid, n: n, auto: auto ? 1 : 0, crit: crit ? 1 : 0 });
+    S.fx.push({ k: 'hit', u: f.uid, n: n, auto: auto ? 1 : 0, crit: crit ? 1 : 0, hp: f.hp });
     if (f.hp === 0) S.fx.push({ k: 'down', u: f.uid });
     var d = FOES[f.kind];
     if (d.boss && f.hp > 0) { // calls a Dust Bunny at 2/3 and 1/3 HP
@@ -137,11 +137,11 @@
   }
   function hitHero(S, h, n) {
     if (!h || h.down) return;
-    if (S.safe > 0) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0 }); return; } // Iron Hug
+    if (S.safe > 0) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Iron Hug
     n = Math.round(n * STAGES[S.stage].hit * rage(S));
     var soak = Math.min(h.sh, n); h.sh -= soak; n -= soak;
     h.hp = Math.max(0, h.hp - n);
-    S.fx.push({ k: 'hurt', h: h.id, n: n, soak: soak });
+    S.fx.push({ k: 'hurt', h: h.id, n: n, soak: soak, hp: h.hp });
     if (h.hp === 0) {
       h.down = 1; h.sh = 0; S.fell++;
       S.lane = S.lane.filter(function (c) { return c !== h.id && c !== '*' + h.id; });
@@ -150,7 +150,7 @@
   }
   // A long wave makes foes angry: +20% foe hits for each 30 s in one wave (stops a wave that never ends).
   function rage(S) { return 1 + 0.2 * Math.floor((S.waveT || 0) / RAGE); }
-  function heal(S, h, n) { if (!h || h.down) return; var g = Math.min(n, h.max - h.hp); h.hp += g; S.fx.push({ k: 'heal', h: h.id, n: g }); }
+  function heal(S, h, n) { if (!h || h.down) return; var g = Math.min(n, h.max - h.hp); h.hp += g; S.fx.push({ k: 'heal', h: h.id, n: g, hp: h.hp }); }
   function shield(S, h, n) { if (!h || h.down) return; h.sh = Math.max(h.sh, n); h.shT = SHIELD_T; S.fx.push({ k: 'shield', h: h.id, n: n }); }
   function front(S) { return live(S)[0] || null; }
   function back(S) { var l = live(S); return l[l.length - 1] || null; }
@@ -196,7 +196,7 @@
     else if (key === 'nip1') { H(front(S), D(v[0])); if (three) live(S).forEach(function (t) { stun(S, t, 1.5); }); else stun(S, front(S), 0.5 * n); }
     else if (key === 'nip2') {
       l = live(S).slice().sort(function (a, b) { return a.hp - b.hp; }); f = l[0]; c = !!f && f.hp < f.max / 2; H(f, D(v[0] * (c ? 2 : 1)), 0, c);
-      if (three && f && f.hp > 0 && !FOES[f.kind].boss && f.hp < f.max / 4) { f.hp = 0; S.fx.push({ k: 'hit', u: f.uid, n: 0, crit: 1 }); S.fx.push({ k: 'down', u: f.uid }); }
+      if (three && f && f.hp > 0 && !FOES[f.kind].boss && f.hp < f.max / 4) { f.hp = 0; S.fx.push({ k: 'hit', u: f.uid, n: 0, crit: 1, hp: 0 }); S.fx.push({ k: 'down', u: f.uid }); }
     }
     else if (key === 'peg0') { l = live(S).slice(three ? -2 : -1); l.forEach(function (t) { if (three) t.lid = 0; H(t, D(v[0])); }); }
     else if (key === 'peg1') (three ? live(S) : live(S).slice(-2)).forEach(function (t) { H(t, D(v[0])); });
@@ -329,7 +329,7 @@
       if ((f.cd -= dt) > 0) continue;
       f.cd += d.every;
       S.fx.push({ k: 'act', u: f.uid });
-      if (d.heal) { var m = mostHurt(live(S).filter(function (x) { return x !== f; })); if (m) { var hn = Math.round(d.heal * STAGES[S.stage].hp); m.hp = Math.min(m.max, m.hp + hn); S.fx.push({ k: 'fheal', u: m.uid, n: hn }); } }
+      if (d.heal) { var m = mostHurt(live(S).filter(function (x) { return x !== f; })); if (m) { var hn = Math.round(d.heal * STAGES[S.stage].hp); m.hp = Math.min(m.max, m.hp + hn); S.fx.push({ k: 'fheal', u: m.uid, n: hn, hp: m.hp }); } }
       else if (d.far) { var u = up(S), r = u[Math.floor(rnd(S) * u.length)]; hitHero(S, S.taunt > 0 ? frontHero(S) : r, d.hit); }
       else hitHero(S, frontHero(S), d.hit);
       if (!up(S).length) break;

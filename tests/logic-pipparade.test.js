@@ -368,3 +368,64 @@ test('pipparade Library: every hero card shows its Ultimate from PQ.ULT; Heroes 
   assert.ok(/Captain:<\/b>.*gold block/.test(L.page(ctx, { tab: 'heroes' }, false)));
   assert.ok(/Captain:<\/b>/.test(L.page(ctx, { tab: 'blocks' }, false)));
 });
+
+// v1.162.0 fight feel: PQFeel.plan turns engine fx into timed shows; the engine still deals every hit at the tap.
+const PQFeel = require(path.join(__dirname, '..', 'games', 'pipparade', 'feel.js'));
+const ctxOf = (S, now, calm) => ({ now: now || 0, calm: !!calm, free: {}, seq: { n: 0 }, foe: (u) => { const f = S.foes.find((x) => x.uid === u); return f ? PQ.FOES[f.kind] : null; }, rank: () => 0 });
+
+test('pipparade feel: a tap shows its number at the impact, after the swing; stop 40 / 70 / 120 by chain size', () => {
+  [1, 2, 3].forEach((n) => {
+    const S = fight(0, ['bunny', 'bunny'], 'light', ['pip', 'peg', 'brew']);
+    S.lane = Array(n).fill('pip'); PQ.tap(S, 0);
+    const sh = PQFeel.plan(S.fx, ctxOf(S, 1000));
+    const mv = sh.find((s) => s.k === 'move'), imp = sh.filter((s) => s.k === 'imp');
+    assert.equal(mv.u, 'h-pip'); assert.equal(mv.at, 1000);
+    assert.equal(imp.length, S.fx.filter((e) => e.k === 'hit').length);
+    assert.equal(imp[0].at, 1000 + PQFeel.impactAt('dash', n), 'the number waits for the dash');
+    assert.ok(imp[0].at > 1000 + 150);
+    assert.equal(imp[0].stop, [0, 40, 70, 120][n]); assert.equal(imp[0].kb, [0, 10, 16, 26][n]); assert.equal(imp[0].shake, [0, 0, 2, 4][n]);
+    assert.equal(imp[0].e.hp, S.foes[0].hp, 'the bar goes to the HP the engine left');
+  });
+});
+
+test('pipparade feel: fast taps never lose or double a hit, and the same hero waits for its last impact', () => {
+  const S = fight(0, ['bunny', 'lid', 'flicker'], 'light', ['pip', 'peg', 'zap'], { zap: 0 });
+  const ctx = ctxOf(S, 0); let hits = 0, imps = 0, last = {};
+  const hp0 = S.foes.reduce((a, f) => a + f.hp, 0);
+  for (let k = 0; k < 12; k++) {
+    S.lane = [['pip', 'peg', 'zap'][k % 3], 'pip', 'peg']; ctx.now = k * 30; // a tap every 30 ms
+    S.fx = []; PQ.tap(S, 0);
+    hits += S.fx.filter((e) => e.k === 'hit').length;
+    const sh = PQFeel.plan(S.fx, ctx);
+    sh.filter((s) => s.k === 'imp').forEach((s) => { imps++; assert.ok(s.at >= ctx.now, 'never before the tap'); });
+    sh.filter((s) => s.k === 'move').forEach((m) => { if (last[m.u] != null) assert.ok(m.at >= Math.min(last[m.u], ctx.now + PQFeel.BACKLOG), 'waits for its last impact'); last[m.u] = m.at + m.imp + m.stop; });
+  }
+  assert.equal(imps, hits, 'one shown hit for every engine hit');
+  assert.ok(hp0 - S.foes.reduce((a, f) => a + f.hp, 0) > 0, 'the engine dealt them at the taps');
+});
+
+test('pipparade feel: autos are quiet (no stop, no shake, small numbers); foes wind up before they hit', () => {
+  const S = fight(0, ['bunny'], 'light', ['pip', 'peg', 'brew']);
+  S.heroes[0].cd = 0.05; S.foes[0].cd = 0.05; PQ.tick(S);
+  const sh = PQFeel.plan(S.fx, ctxOf(S, 0));
+  const auto = sh.find((s) => s.k === 'move' && s.m === 'auto'), aimp = sh.find((s) => s.k === 'imp' && s.u.startsWith('f-'));
+  assert.ok(auto && aimp && aimp.quiet && aimp.stop === 0 && aimp.shake === 0 && aimp.cls === 'sm', 'the auto hit is quiet');
+  const bonk = sh.find((s) => s.k === 'move' && s.m === 'bonk'), hurt = sh.find((s) => s.k === 'imp' && s.u === 'h-pip' || s.k === 'imp' && s.u.startsWith('h-'));
+  assert.ok(bonk && hurt && hurt.at - bonk.at >= 300, 'the Bunny tells, hops, then the hero is hit');
+});
+
+test('pipparade feel: Dust Storm sweeps the party front to back; Ultimates build up and flash gold; reduced motion plays at once', () => {
+  const S = fight(4, ['king'], 'light', ['pip', 'peg', 'brew']);
+  S.foes[0].big = 0.1; PQ.step(S, 0.1); S.fx = []; PQ.step(S, 2.6);
+  const ctx = ctxOf(S, 0); ctx.rank = (k) => ['h-pip', 'h-peg', 'h-brew'].indexOf(k);
+  const sh = PQFeel.plan(S.fx, ctx), hurts = sh.filter((s) => s.k === 'imp' && s.e.k === 'hurt');
+  assert.equal(hurts.length, 3); assert.ok(hurts[0].at < hurts[1].at && hurts[1].at < hurts[2].at, 'one by one');
+  assert.equal(hurts[0].stop, 80); assert.ok(sh.some((s) => s.k === 'move' && s.m === 'storm'));
+  const U = fight(0, ['bunny', 'bunny'], 'light', ['pip', 'peg', 'brew']); U.cap = 'peg'; U.lane = ['*peg']; PQ.tap(U, 0);
+  const us = PQFeel.plan(U.fx, ctxOf(U, 0)), ui = us.filter((s) => s.k === 'imp');
+  assert.ok(us.some((s) => s.k === 'move' && s.m === 'ult' && s.imp === 380) && us.some((s) => s.k === 'gold' && s.at === 380));
+  assert.ok(ui.length === 2 && ui[0].at === 380 && ui[0].stop === 120 && ui[0].gold, 'a bigger build-up, then gold');
+  const C = fight(0, ['bunny'], 'light', ['pip', 'peg', 'brew']); C.lane = ['pip', 'pip', 'pip']; PQ.tap(C, 0);
+  const cs = PQFeel.plan(C.fx, ctxOf(C, 500, true));
+  assert.ok(cs.every((s) => s.at === 500) && cs.filter((s) => s.k === 'imp').every((s) => s.stop === 0 && s.shake === 0), 'reduced motion: at once, no stop, no shake');
+});

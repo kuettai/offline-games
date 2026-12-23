@@ -53,7 +53,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     for (let k = 0; k < 2400; k++) {
       await page.evaluate(() => window.PQUI.advance(0.5));
       const a = await page.evaluate(() => { const S = window.PQUI.get(); return S.phase === 'won' || S.phase === 'lost' ? { end: S.phase } : window.PQBot(S, window.PQ); });
-      if (a && a.end) return a.end;
+      if (a && a.end) { await page.waitForSelector('#ov', { state: 'visible', timeout: 5000 }).catch(() => null); return a.end; } // v1.162.0: the panel waits for the last swing
       if (a && a.charm) await page.click('#b-charm');
       else if (a) await page.click(`#lane [data-i="${a.tap}"]`);
     }
@@ -201,14 +201,17 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await page.locator('#lane .blk.snap').count() >= 2, 'proto: zap + zap meet after the slide and snap');
     // hit feel: a big hit shakes the scene (motion on)
     await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['zap', 'zap', 'zap']; window.PQUI.advance(0.1); });
+    const sk0 = (await page.evaluate(() => window.PQUI.feel().stat.shakes));
     await page.click('#lane [data-i="0"]');
-    check(await page.evaluate(() => /shake/.test(document.getElementById('scene').className)) && await page.locator('#floats .fl.huge').count() >= 1, 'proto: a 3-chain shakes the scene and shows big numbers');
+    await page.waitForTimeout(450);
+    check((await page.evaluate(() => window.PQUI.feel().stat.shakes)) > sk0 && await page.locator('#floats .fl.huge').count() >= 1, 'proto: a 3-chain shakes the scene and shows big numbers');
     await shot(page, 'proto-4-fireworks');
     // win the stage: XP and level-up on the end panel
     await page.evaluate(() => { const S = window.PQUI.get(); S.wave = 2; S.foes.forEach((f) => { f.hp = 1; }); S.meter = 20; window.PQUI.advance(0.1); });
     await page.click('#b-charm');
     await page.evaluate(() => window.PQUI.advance(2));
     const P = await page.evaluate(() => { const S = window.PQUI.get(); window.PQUI.advance(0); return S.phase; });
+    await page.waitForSelector('#ov', { state: 'visible', timeout: 5000 }).catch(() => null);
     check(P === 'won' && /XP/.test(await page.textContent('#ov-panel')) && /Level 3!/.test(await page.textContent('#ov-panel')), 'proto: the win panel shows XP and Zap levels up (' + P + ')');
     const sv1 = await page.evaluate(() => window.PQUI.save());
     check(sv1.heroes.zap.xp > 70 && sv1.heroes.tuff.xp > 0 && sv1.heroes.pip.xp === 0, 'proto: XP is saved for the party only');
@@ -487,6 +490,59 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await context.close();
   }
 
+  // fight feel (v1.162.0): a flinch after the foe has attacked, the killing tap plays its swing, numbers wait for the
+  // impact, hit-stop 40 / 70 / 120, fast taps never lose or double a hit, light and dark
+  for (const theme of ['light', 'dark']) {
+    const tag = 'feel ' + theme;
+    const { context, page } = await open(390);
+    await fresh(page, theme);
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.advance(2); });
+    const watch = (sel, ms) => page.evaluate(([q, t]) => new Promise((res) => { // the largest |translateX| of an element over t ms
+      let mx = 0, firstNum = -1; const t0 = performance.now();
+      (function f() { const el = document.querySelector(q); if (el) { const m = new DOMMatrix(getComputedStyle(el).transform); mx = Math.max(mx, Math.abs(m.m41)); }
+        if (firstNum < 0 && window.PQUI.feel().stat.nums > window.__n0) firstNum = performance.now() - t0;
+        if (performance.now() - t0 < t) requestAnimationFrame(f); else res({ mx: Math.round(mx * 10) / 10, firstNum: Math.round(firstNum) }); })();
+    }), [sel, ms]);
+    // the Bunny attacks first (that once froze every later flinch: v1.161 F1)
+    await page.evaluate(() => { const S = window.PQUI.get(); S.foes.forEach((f) => { f.cd = 0.05; }); window.PQUI.advance(0.1); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'peg']; S.heroes.forEach((h) => { h.cd = 99; }); S.foes.forEach((f) => { f.cd = 99; }); window.PQUI.advance(0); window.__n0 = window.PQUI.feel().stat.nums; });
+    const fk = await page.evaluate(() => 'f-' + window.PQ.live(window.PQUI.get())[0].uid);
+    await page.click('#lane [data-i="0"]');
+    const w1 = await watch(`#units [data-k="${fk}"] .pic`, 700);
+    check(w1.mx >= 5, `${tag}: the foe flinches after it has attacked (${w1.mx} px)`);
+    check(w1.firstNum >= 150, `${tag}: the number waits for the impact (${w1.firstNum} ms after the tap)`);
+    const st1 = await page.evaluate(() => window.PQUI.feel().stat.stops.slice(-1)[0]);
+    check(st1 === 40, `${tag}: a 1-block hit-stop is 40 ms (${st1})`);
+    if (theme === 'light') await shot(page, 'pq-feel-hit-390');
+    // a 3-chain: 120 ms stop
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'pip', 'pip']; S.foes.forEach((f) => { f.hp = f.max; }); window.PQUI.advance(0); });
+    await page.click('#lane [data-i="0"]');
+    await page.waitForTimeout(330);
+    if (SHOTS) await shot(page, `pq-feel-3chain-${theme}-390`);
+    await page.waitForTimeout(400);
+    const st3 = await page.evaluate(() => window.PQUI.feel().stat.stops.slice(-1)[0]);
+    check(st3 === 120, `${tag}: a 3-chain hit-stop is 120 ms (${st3})`);
+    // fast taps: 6 taps in a row, every hit shown once, bars end on the engine's HP
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'peg', 'brew', 'pip', 'peg', 'brew', 'pip', 'peg']; S.foes.forEach((f) => { f.hp = f.max; }); window.PQUI.advance(0); });
+    for (let k = 0; k < 6; k++) await page.click('#lane [data-i="0"]', { delay: 0 });
+    await page.waitForTimeout(1600);
+    const fz = await page.evaluate(() => window.PQUI.feel());
+    check(fz.shows === 0 && fz.stat.played === fz.stat.planned && fz.stat.planned > 0, `${tag}: fast taps: every planned hit played once (${fz.stat.played}/${fz.stat.planned})`);
+    check(fz.bars.length >= 4 && fz.bars.every((b) => b[1] === b[2]), `${tag}: the bars end on the engine's HP (${JSON.stringify(fz.bars)})`);
+    // the killing tap: the wave ends in the engine at once, but Pip still swings and the foe stays for the hit
+    await page.evaluate(() => { const S = window.PQUI.get(); S.foes.forEach((f, i) => { f.hp = i ? 0 : 1; }); window.PQUI.advance(0); S.lane = ['pip']; window.PQUI.advance(0); window.__n0 = window.PQUI.feel().stat.nums; });
+    const fk2 = await page.evaluate(() => 'f-' + window.PQ.live(window.PQUI.get())[0].uid);
+    await page.click('#lane [data-i="0"]');
+    const ph = await page.evaluate(() => window.PQUI.get().phase);
+    const stays = await page.evaluate((k) => !!document.querySelector(`#units [data-k="${k}"]`), fk2);
+    const w2 = await watch('#units [data-k="h-pip"] .pic', 600);
+    check(ph === 'walk' && stays && w2.mx >= 8, `${tag}: the killing tap plays its swing (${ph}, foe stays ${stays}, ${w2.mx} px)`);
+    await page.waitForTimeout(700);
+    check(!(await page.evaluate((k) => !!document.querySelector(`#units [data-k="${k}"]`), fk2)), `${tag}: then the foe pops and leaves`);
+    await context.close();
+  }
+
   // reduced motion
   {
     const { context, page } = await open(320, { reducedMotion: 'reduce' });
@@ -500,6 +556,11 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await page.evaluate(() => !/shake/.test(document.getElementById('scene').className)), 'reduced motion: no screen shake');
     const tr = await page.evaluate(() => { const b = document.querySelector('#lane .blk'); return b ? getComputedStyle(b).transitionDuration : '0s'; });
     check(/^0s/.test(tr), `reduced motion: blocks jump, no slide (${tr})`);
+    await page.waitForTimeout(250);
+    const tfs = await page.evaluate(() => [...document.querySelectorAll('#units .u .pic, #units .u .pic svg, #scene')].map((e) => getComputedStyle(e).transform).filter((t) => t !== 'none'));
+    check(tfs.length === 0, `reduced motion: no transform on the units or the scene after a hit (${tfs.join(' ')})`);
+    const fz = await page.evaluate(() => window.PQUI.feel());
+    check(fz.shows === 0 && fz.stat.stops.length === 0 && fz.stat.shakes === 0 && fz.stat.played === fz.stat.planned, `reduced motion: every hit shows at once, no stop, no shake (${JSON.stringify(fz.stat)})`);
     await shot(page, 'pq-reduced-320');
     await context.close();
   }

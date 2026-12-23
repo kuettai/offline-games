@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.161.1';
+const CACHE_VERSION = 'v1.162.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -227,6 +227,7 @@ const PRECACHE = [
   './games/pipparade/index.html',
   './games/pipparade/pipparade.css',
   './games/pipparade/pipparade.js',
+  './games/pipparade/feel.js',
   './games/pipparade/art.js',
   './games/pipparade/library.js',
   './games/pipparade/ui.js',
