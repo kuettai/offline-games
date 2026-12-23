@@ -381,8 +381,6 @@
       <div class="trayrow" id="trayrow">
         <!-- v1.153.0 the hint and the red "why" line ride in the sticky dice row, so they always show. -->
         <p class="msg pencil" id="msg" role="status" aria-live="polite"></p>
-        <!-- v1.153.0 a Pause under the thumb (the top one stays) -->
-        <button id="tpause" class="btn tpause" type="button" aria-label="Pause" title="Pause (P)"><svg class="ic" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><use href="#i-pause"/></svg></button>
         <div class="tray" id="tray" aria-label="Your dice"></div>
         <div class="tray-btns">
           <button class="btn allwell" id="allwell" type="button" hidden>All to Well</button>
@@ -610,6 +608,8 @@
           <div class="pz-speed" id="pz-speed" role="group" aria-label="Fight speed"><span>Fight speed</span><button class="btn" type="button" data-speed="normal" aria-pressed="true">Normal</button><button class="btn" type="button" data-speed="fast" aria-pressed="false">Fast</button><button class="btn" type="button" data-speed="off" aria-pressed="false">Off</button></div>
         </div>
         <div class="pz-g pz-leave">
+          <!-- v1.168.2 a fight hides the page header (more room for gear): its Exit lives here then. app.js wires every a[data-exit]. -->
+          <a id="pz-exit" class="btn" href="../../" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit to menu (the run is kept)</a>
           <button id="pz-cover" class="btn" type="button">Start screen (the run is kept)</button>
           <!-- v1.33.0 (issue #1): give up the run. -->
           <button id="pz-resign" class="btn resign" type="button">Resign run</button>

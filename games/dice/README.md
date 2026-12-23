@@ -1246,7 +1246,7 @@ From the persona review (`offline-apps-design/reviews/pip-climb/README.md`, rank
 
 - **Hint in the dice row.** `#msg` (the step hint and the red "why" line) is the first line of the sticky `.trayrow`, so it
   is always in view (it was under the tray at 390x844). It shows 3 lines and scrolls past that. The Magician has no dice
-  row: the hint goes above the hand (`renderFight`). A **Pause** button (`#tpause`) sits beside it; the top one stays.
+  row: the hint goes above the hand (`renderFight`). (v1.153.0 to v1.168.1: a second Pause, `#tpause`, sat beside it; v1.168.2 keeps only the top one.)
 - **Compact fight** (`@media (max-height: 600px)`): a 2-line hint with Re-roll and Pause on its line, then the dice (one
   row that scrolls sideways) and End turn; a smaller foe head, no XP bar, tighter cards. At 320x568 a full gear row shows.
 - **How to play tables** Notches, Twisted notches, Foe dice, Quests and Foe traits wrap (`wrap2`); e2e checks every table fits.
@@ -1367,3 +1367,24 @@ Item it_f091cdc6, `offline-apps-design/pip-shortbow/PR.md`. The Short Bow's own 
 to 0 (a 1 with Weak 1 deals 0). `D.bowParts` uses the same floor (`floor: true` when it lifts the shot) and
 `D.bowSum` adds ", at least 1". Card: "Deal {v}-2, at least 1, twice a turn". 200 codes, Short Bow: full L3 89 -> 90,
 empty L3 / L5 0 / 0, full L5 max threats 1 -> 1; Fresh Pull path 72 -> 77, Spill Shot 91.5 -> 92.5. No tree perk changed.
+
+## Fight fit (v1.168.2)
+
+Item it_f182b9d7, `offline-apps-design/pip-layout/` (PR.md, before / after shots). Layout only: no game numbers change.
+
+- **No page scroll in a fight** at 390x844, 320x568 and 844x390. In a fight (not the practice fight) the page header is
+  hidden (`body.pc-fight`); its Exit is in Pause (`#pz-exit`, "Exit to menu (the run is kept)", fight only; `js/app.js`
+  wires every `a[data-exit]`). `.dd.fighting` drops its bottom padding.
+- **Fit steps** (`fitFight` in `dice-ui.js`): after a render, a resize, or when `#fight` / `#trayrow` change size
+  (ResizeObserver), while the page is taller than the screen it adds `.fit1`, `.fit2`, `.fit3` on `#dd` (only up within a
+  fight; a resize or leaving the fight starts at 0). fit1: tighter cards. fit2: each card a row, CSS only (same DOM):
+  the slot left, the need box on the slot's bottom edge, the name and words right; at 360 px and less the card icon sits by
+  the need box; a long name (`.mk-r`) puts its mark under the name. fit3: You and your bar on one line, the foe's health
+  on its name line, a smaller hint, the short-screen dice row (hint + Re-roll, then dice + End turn; the dice wrap, never
+  scroll, so the Prism Quiver pick shows).
+- **Phone on its side** (`orientation: landscape` and height 500 px or less): the foe and you on the left, the gear on
+  the right, the dice row under both on one line (hint, dice, Re-roll, End turn).
+- **One Pause**: the dice row Pause (`#tpause`, v1.153.0) is gone; the status row Pause stays (P key, `aria-label`).
+- **The hint** (`#msg`) wraps in full: no `max-height`, no inner scroll.
+- Tests: e2e `fightfit` (3 sizes x 4 / 6 cards x short / long hint: no page scroll, every card above the dice row, one
+  Pause, the hint wraps; P opens Pause, Exit to menu keeps the run; the Magician; the practice fight keeps the header).

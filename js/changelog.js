@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.168.2', date: '2026-12-23', items: [
+      'Pip Climb: a fight now fits your screen. All your gear shows without scrolling, on small phones and with the phone on its side.',
+      'Pip Climb: one Pause button in a fight, at the top as on the map. Exit to menu is in Pause now.',
+      'Pip Climb: long tips under your gear wrap in full and never scroll.'
+    ] },
     { version: 'v1.168.1', date: '2026-12-23', items: [
       'Pip Climb balance: the Short Bow always deals at least 1. A 1 or 2 now hits for 1, not 0. Only Weak or a foe\u2019s guard can still take a shot to 0.'
     ] },
@@ -55,13 +60,6 @@
       'Pip Climb balance: the Long Bow\u2019s first die deals 1 less, so a shot of 6, 1, 1 deals 7.',
       'Pip Climb: Crossbow tree. Second Bolt\u2019s 2nd bolt deals 10 less (was 8). Pinning Bolt leaves the foe Dazed 1 on the 1st bolt each turn, not on every bolt.',
       'Pip Climb: Spiked Shield. Each foe hit your Thorns meet uses up 4 of them, so Thorns hit back once or twice a move, not on every hit.'
-    ] },
-    { version: 'v1.161.0', date: '2026-12-22', items: [
-      'Pip Climb balance: weak cards are worth a pick now. Bomb 15, Net 4-6, Buckler +1 block, Whetstone adds 2, Shake Off heals 2, Coal Spill deals 2, and more.',
-      'Pip Climb: artifacts. Rabbit Foot lifts your first die every turn, Lantern\'s Torch burns 1 more, Gold Tooth gives 40% more gold, Mana Pearl keeps 7 mana, Pocket Acorn keeps 6 pips.',
-      'Pip Climb: notches. Lift makes a 1, 2 or 3 count as 4, Again works twice a fight, Fever Edge and Blood Sip hit 1 more. Lead Hilt hits 1 less (+2).',
-      'Pip Climb: a few picks that won too often are a bit weaker: Fork Axe deals the die +2 on odd, Nettle Lash deals the die, Mirror costs 5 mana.',
-      'Pip Climb fix (issue #94): the Acid Bow card now shows its real Corrode cap. Strong Acid I and II always added to Etch Drip++ (up to 9); the card said 7. The same for Chill and burn caps.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -88,6 +88,7 @@ const SECTIONS = [
   { id: 'iconsall', t: 14, w: 1, tags: ['fight', 'tree', 'lib', 'pacts', 'words', '320'] },   // v1.137.0 Icon text on everywhere
   { id: 'review153', t: 25, w: 1, tags: ['fight', 'howto', 'map', 'levels', 'pause', 'words', 'reward', '320'] },   // v1.153.0 the persona review's quick fixes
   { id: 'progress', t: 8, w: 1, tags: ['stats', 'cover', 'daily', 'tree', '320'] },   // v1.154.0 Your progress
+  { id: 'fightfit', t: 14, tags: ['fight', 'pause', 'gear', 'shorttext', 'magician', '320'] },   // v1.168.2 the fight fits the screen
   { id: 'offline', t: 3, tags: ['offline'] },
 ]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -3001,8 +3002,9 @@ async function worker() {
         inSlot: !!(a && b && b.left >= a.left - 2 && b.right <= a.right + 2 && b.top >= a.top - 2 && b.bottom <= a.bottom + 2),
         slotLeft: !!(a && n && a.right <= n.left + 2), needRight: !!(b && n && b.left > n.right - 2) };
     }));
-    const off = await look();
-    check(off.every((c) => !c.row && !c.inSlot) && off.filter((c) => c.needRight).length >= 3, W + ' px v1.39.0 Short text off: cards as before (need box by the name): ' + JSON.stringify(off.map((c) => [c.row, c.needRight])));
+    const off = await look(), f2 = await p.evaluate(() => document.getElementById('dd').classList.contains('fit2'));
+    // v1.168.2 a fight too tall for the screen (fit2): the same card as a row, the slot left of the name, the need box on the slot's edge
+    check(off.every((c) => !c.row && !c.inSlot) && (f2 ? off.every((c) => c.slotLeft) : off.filter((c) => c.needRight).length >= 3), W + ' px v1.39.0 Short text off: cards as before (need box by the name' + (f2 ? '; fit2: slot left of the name' : '') + '): ' + JSON.stringify(off.map((c) => [c.row, c.needRight, c.slotLeft])));
     await shot('v139-short-off', '#gear');
     await p.evaluate(() => localStorage.setItem('og.dice.short.v1', '1')); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForTimeout(300);
     const on = await look();
@@ -3975,7 +3977,8 @@ async function worker() {
 
     const art = await box('#foe-art'), wh = await box('#foe-where'), mk = await p.$$eval('#foe-marks .fmark', (a) => a.map((e) => Math.round(e.getBoundingClientRect().top)));
     check((await p.textContent('#foe-where')) === 'Boss' && wh.t >= art.b && wh.l >= art.l - 2 && wh.r <= art.r + 2, W + ' px v1.69.0 Boss sits under the portrait');
-    check(mk.length === 5 && new Set(mk).size <= 2, W + ' px v1.69.0 a boss with 5 marks: ' + new Set(mk).size + ' rows of marks');
+    const f3 = await p.evaluate(() => document.getElementById('dd').classList.contains('fit3'));   // v1.168.2 fit3: the health numbers share the name line
+    check(mk.length === 5 && new Set(mk).size <= (f3 ? 3 : 2), W + ' px v1.69.0 a boss with 5 marks: ' + new Set(mk).size + ' rows of marks' + (f3 ? ' (fit3)' : ''));
     check(await sw() <= W, W + ' px v1.69.0 the boss fight fits');
     await shot('uifix-fight');
     // 3. Flip Coin: no tray slot; a lifted die lights the tag; a tap flips; then it rests 1 turn.
@@ -4791,7 +4794,7 @@ async function worker() {
   // ---- v1.82.1 at 390 and 320: the Pause buttons in one column (user: 'buttons are all over the place'). Every button
   // the same width and at least 44 px high, top to bottom in the markup order (= Tab order), no overlap, Resume first,
   // Resign last; Fight speed as wide as the column; fits; Escape closes the Resign ask, else resumes ----
-  const WANT = 'pz-turn pz-fight pz-perks pz-lib pz-short pz-icons pz-speed pz-cover pz-resign resume';   // v1.153.0 Resume last
+  const WANT = 'pz-turn pz-fight pz-perks pz-lib pz-short pz-icons pz-speed pz-exit pz-cover pz-resign resume';   // v1.153.0 Resume last; v1.168.2 Exit to menu (a fight hides the page header)
   for (const W of SEC_W) for (const [cls, wpn, sh] of [['warrior', 'sword', 0], ['magician', 'hands', 1]]) {
     const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
     const p = await cx.newPage();
@@ -4823,7 +4826,7 @@ async function worker() {
       check(L.its.map((x) => x.id === '?' ? 'pz-speed' : x.id).join(' ') === WANT, tag + ': the buttons top to bottom: ' + L.its.map((x) => x.id).join(' '));
       check(!bad(L).length, tag + ': one column, same width (' + Math.round(L.cw) + '), 44 px, no overlap, fits: ' + bad(L).join(', '));
       // Tab order = what you see: from Resume, Tab walks the same buttons down.
-      const want = await p.evaluate(() => [...document.querySelectorAll('#pause-ov .pz-col button')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.id || b.dataset.speed));
+      const want = await p.evaluate(() => [...document.querySelectorAll('#pause-ov .pz-col button, #pause-ov .pz-col a.btn')].filter((b) => b.offsetParent && !b.disabled).map((b) => b.id || b.dataset.speed));
       await p.focus('#' + want[0]); const tabs = [want[0]];   // v1.153.0 Resume is last: start at the top button
       for (let i = 1; i < want.length; i++) { await p.keyboard.press('Tab'); tabs.push(await p.evaluate(() => document.activeElement.id || document.activeElement.dataset.speed || '?')); }
       check(want.length >= 9 && tabs.join(' ') === want.join(' '), tag + ': Tab order matches: ' + tabs.join(' '));
@@ -5606,10 +5609,10 @@ async function worker() {
     await p.keyboard.press('Enter'); await p.waitForTimeout(100);
     const f2 = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? (a.id || a.className) : 'body'; });
     check(f1 !== 'body' && f2 !== 'body', W + ' px focus stays after Enter on a die (lift, drop): ' + f1 + ' / ' + f2);
-    // the thumb-reach Pause, Resume last
-    await p.click('#tpause'); await p.waitForSelector('#pause-ov:not([hidden])');
+    // one Pause (v1.168.2: the dice row Pause is gone), Resume last
+    await p.click('#pause'); await p.waitForSelector('#pause-ov:not([hidden])');
     const pz = await p.evaluate(() => { const b = [...document.querySelectorAll('#pause-ov .pz-col button')].filter((x) => x.offsetParent); return b[b.length - 1].id; });
-    check(pz === 'resume', W + ' px the dice row Pause opens Pause; Resume is the last button: ' + pz);
+    check(pz === 'resume', W + ' px Pause opens Pause; Resume is the last button: ' + pz);
     await p.click('#resume');
     // first loss: words that it is normal and the Pips stay (rank 9)
     await p.click('#pause'); await p.click('#pz-resign'); await p.click('#pz-ryes'); await p.waitForSelector('#over.on');
@@ -5686,6 +5689,77 @@ async function worker() {
     await cx.close();
   }
   });
+  sec('fightfit', async () => {
+  // ---- v1.168.2 the fight fits the screen (offline-apps-design/pip-layout): no page scroll at 390x844, 320x568 and
+  // 844x390 with 4 and 6 cards and a long hint; every gear card above the dice row; one Pause (status row, P key, aria);
+  // the hint wraps, never scrolls; no page header in a fight (Exit to menu is in Pause), the header on the map. ----
+  const LONG = 'A long tip: the Cleaver cuts a die in two, so a 6 becomes a 3 and a 3, and both can go on other cards this turn. Then End turn.';
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    const V = w + 'x' + h;
+    let cx = await newCtx({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    const toCover = async () => { if (await p.isVisible('#pz-cover')) await p.click('#pz-cover'); await p.waitForSelector('#cover.on'); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); });
+    await p.reload(); await p.waitForSelector('#cover.on');
+    const setRun = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(150); };
+    const fit = () => p.evaluate(() => {
+      const tr = document.getElementById('trayrow'), top = tr.hidden ? innerHeight : tr.getBoundingClientRect().top;
+      const eqs = [...document.querySelectorAll('#gear .eq')].map((e) => e.getBoundingClientRect());
+      const m = document.getElementById('msg'), cs = getComputedStyle(m);
+      return { sh: document.documentElement.scrollHeight, vh: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth, n: eqs.length,
+        cut: eqs.filter((r) => r.top < -0.5 || r.bottom > top + 0.5 || r.right > innerWidth + 0.5).length,
+        pauses: [...document.querySelectorAll('button[aria-label="Pause"]')].filter((b) => b.offsetParent).map((b) => b.id),
+        msgSide: m.scrollWidth > m.clientWidth + 1, msgOv: cs.overflowX + '/' + cs.overflowY, msgText: m.textContent,
+        header: !!document.querySelector('header.bar').offsetParent, fit: ['fit1', 'fit2', 'fit3'].filter((c) => document.getElementById('dd').classList.contains(c)).length };
+    });
+    await p.fill('#code-in', 'R-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    check(await p.isVisible('header.bar a[data-exit]'), V + ' the map keeps the page header and its Exit');
+    await p.click('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(150);
+    for (const [k, fn] of [['4 cards', ''], ['6 cards', `s.gear.push({ id: 'thorns', up: false }, { id: 'sword', up: true });`]]) {
+      if (fn) await setRun(fn);
+      for (const long of [false, true]) {
+        if (long) { await p.evaluate((t) => { document.getElementById('msg').textContent = t; }, LONG); await p.waitForTimeout(100); }
+        const f = await fit(), L = V + ' ' + k + (long ? ', a long hint' : '') + ': ';
+        check(f.sh <= f.vh + 1 && f.sw <= f.vw, L + 'no page scroll (' + f.sh + ' / ' + f.vh + ', ' + f.sw + ' / ' + f.vw + ', fit ' + f.fit + ')');
+        check(f.n === (fn ? 6 : 4) && f.cut === 0, L + 'every gear card shows above the dice row (' + f.n + ' cards, ' + f.cut + ' cut)');
+        check(f.pauses.length === 1 && f.pauses[0] === 'pause', L + 'one Pause, in the status row: ' + f.pauses.join(','));
+        check(!f.msgSide && f.msgOv === 'visible/visible' && (!long || f.msgText === LONG), L + 'the hint wraps in full, no scroll (' + f.msgOv + ')');
+        check(!f.header, L + 'no page header in a fight');
+      }
+    }
+    // the one Pause: aria-label, title, the P key, Exit to menu in Pause (fight only), Resume last
+    check(await p.getAttribute('#pause', 'aria-label') === 'Pause' && /\(P\)/.test(await p.getAttribute('#pause', 'title')) && !(await p.$('#tpause')), V + ' Pause keeps its aria-label and P title; no dice row Pause');
+    await p.keyboard.press('p'); await p.waitForSelector('#pause-ov:not([hidden])');
+    const ex = await p.evaluate(() => { const a = document.getElementById('pz-exit'), b = [...document.querySelectorAll('#pause-ov .pz-col button')].filter((x) => x.offsetParent); return { vis: !!a.offsetParent, href: a.getAttribute('href'), lab: a.getAttribute('aria-label'), last: b[b.length - 1].id, h: Math.round(a.getBoundingClientRect().height) }; });
+    check(ex.vis && ex.href === '../../' && ex.lab === 'Exit to menu' && ex.last === 'resume' && ex.h >= 44, V + ' the P key opens Pause; Exit to menu is there (44 px); Resume last: ' + JSON.stringify(ex));
+    await p.keyboard.press('Escape'); await p.waitForSelector('#pause-ov', { state: 'hidden' });
+    // Exit from Pause: the run is kept, the menu shows it
+    await p.keyboard.press('p'); await p.waitForSelector('#pause-ov:not([hidden])');
+    await p.click('#pz-exit'); await p.waitForURL(BASE);
+    check((await p.evaluate(() => Menu.inProgress().map((x) => x.game.id))).includes('dice'), V + ' Exit to menu from Pause: the menu has Continue for the run');
+    await p.goto(GAME); await p.waitForSelector('#pause-ov:not([hidden])');
+    await toCover();
+    check(await p.evaluate(() => !!document.querySelector('header.bar').offsetParent && !document.getElementById('pz-exit').offsetParent), V + ' the cover: the page header is back');
+    // the Magician (no gear, the hand): one Pause, no sideways scroll
+    // (a fresh context each: the page saves its run again when it unloads)
+    const fresh = async (fn) => { await cx.close(); cx = await newCtx({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce' }); p = await cx.newPage(); p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+      await p.goto(GAME); await p.evaluate(fn); await p.reload(); await p.waitForSelector('#cover.on'); };
+    if (w === 390) {
+      await fresh(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.dice.level.v1', JSON.stringify({ won: 2, pick: 0, wonM: 2, wonG: 0, wonD: 0, cls: 'magician' })); });
+      await p.fill('#code-in', 'RK-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on'); await p.click('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(150);
+      const mg = await p.evaluate(() => ({ hand: !document.getElementById('hand').hidden, sw: document.documentElement.scrollWidth, header: !!document.querySelector('header.bar').offsetParent, pauses: [...document.querySelectorAll('button[aria-label="Pause"]')].filter((x) => x.offsetParent).length }));
+      check(mg.hand && mg.sw <= 390 && mg.pauses === 1 && !mg.header, V + ' the Magician: the hand shows, one Pause, no header, no sideways scroll ' + JSON.stringify(mg));
+    }
+    // the practice fight keeps the page header (no Pause there: Skip and Exit)
+    await fresh(() => { localStorage.clear(); });
+    await p.click('#new'); await p.waitForSelector('#fight.on');
+    check(!!(await p.evaluate(() => window.__dice.tut())) && await p.isVisible('header.bar a[data-exit]') && await p.isVisible('#skip'), V + ' the practice fight keeps the page header (Exit) and Skip');
+    await cx.close();
+  }
+  });
+
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();
@@ -5717,7 +5791,7 @@ async function worker() {
     const [id, w] = u.split(':'), t0 = Date.now();
     if (id === 'offline') reqOut();   // before the server stops
     UNIT = u;
-    try { await SEC[id](w ? [+w] : [390, 320]); } catch (e) { check(false, 'the section stopped: ' + String((e && e.message) || e).split('\n')[0]); }
+    try { await SEC[id](w ? [+w] : [390, 320]); } catch (e) { check(false, 'the section stopped: ' + String((e && e.message) || e).split('\n').slice(0, 3).join(' | ')); }
     UNIT = '';
     if (context) { await context.close().catch(() => {}); context = null; }
     console.log('@@time\t' + u + '\t' + (Date.now() - t0));
