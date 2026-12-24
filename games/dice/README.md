@@ -1190,7 +1190,7 @@ played it about once in 180 turns, so the box stopped after Jolt, Sap and Ward).
 ```
 games/dice/             index.html (markup and icon symbols), dice-lib.js (the Library), art.js (Rough.js sketches), dice-stats.js (Record stats: record, tables, export / import),
                         dice-icons.js, dice-words.js (Icon text, generated), dice-fx.js, fight-bg.js, event-art.js, map-art.js (motion and drawings)
-games/dice/logic/       the rules, 17 parts in load order (v1.183.4; was dice.js): core (numbers, mix, levels, weapons, classes, codes), cards, card-text, foes,
+games/dice/logic/       the rules, 17 parts in load order (v1.188.1; was dice.js): core (numbers, mix, levels, weapons, classes, codes), cards, card-text, foes,
                         foe-dice, map, events, fight, items, hits, hands, place, spells, quests, turn, rewards, save (score, share, practice, D.restore)
 games/dice/dice.js      node entry: loads logic/ in order, returns Dice (tests and tools require it; the page does not load it)
 games/dice/meta/        Pips, hero trees, weapon trees, pacts, threats, player state: trees, weapon-trees, pacts, player (was dice-meta.js)
