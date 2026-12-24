@@ -60,8 +60,8 @@ async function pickPort() {
     const { context, page } = await newPage(390);
     for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await sleep(250); }
     await page.waitForSelector('#trade .up');
-    check(await page.locator('#trade .up').count() === 3, 'Trade: 3 rows');
-    check((await page.textContent('#trade')).includes('5 Pips') && (await page.textContent('#trade')).includes('5 crumbs') && (await page.textContent('#trade')).includes('2 dust'), 'Trade: the gifts');
+    check(await page.locator('#trade .up').count() === 4, 'Trade: 4 rows (v1.183.0 Pip Swap)');
+    check((await page.textContent('#trade')).includes('5 Pips') && (await page.textContent('#trade')).includes('5 crumbs') && (await page.textContent('#trade')).includes('2 dust') && (await page.textContent('#trade')).includes('1 +3 Moves item'), 'Trade: the gifts');
     check(await page.isDisabled('button[data-trade="dice"]') && (await page.textContent('button[data-trade="dice"]')) === '100M', 'a new farm: 100M, off');
     // A farm with 350M pips (the page saves on its way out, so write it while the page is away).
     // The old page must not save over it on its way out; the reloaded page saves as usual.

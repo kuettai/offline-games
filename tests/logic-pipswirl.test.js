@@ -525,7 +525,7 @@ test('team skills: each effect, and its cap', () => {
   const path = Bot.route(a, { K: 3, rand: Bot.rng(2) }); PS.turn(a, path, 'timer'); PS.turn(b, path, 'timer'); assert.deepEqual(b, a);
 });
 
-// ---- v1.184.0: Gleam, smart aim, Danger, Steep paths, Burr / Prism / Bubble / Hurry, the Brook retune ----
+// ---- v1.185.0: Gleam, smart aim, Danger, Steep paths, Burr / Prism / Bubble / Hurry, the Brook retune ----
 test('Gleam: a set of 5+ leaves one Gleam orb of its kind on its last cell; a Gleam counts as 2 orbs; quests make none', () => {
   // 5 Ember in row 0 from one swap: Cinder hits both foes; a Gleam stays on the set's last cell (index 4)
   let st = rig('s2', ['cinder'], ['EEWEES', 'LSEHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['moth', 900], ['toad', 900]]);
@@ -636,7 +636,7 @@ test('Steep paths: one per stage, harder, a trick foe in wave 2; open at 3 stars
   assert.equal(P.isOpen(l.prog, 's1h'), true, '3 stars on Meadow: its Steep path is open');
 });
 
-test('balance v1.184.0: Brook with only the 3 start heroes 85%+ casual (100 seeds); Steep paths are hard for a casual player', () => {
+test('balance v1.185.0: Brook with only the 3 start heroes 85%+ casual (100 seeds); Steep paths are hard for a casual player', () => {
   const rate = (place, team, prof, n, lv) => { let w = 0; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place, team: team.map((id) => ({ id, lv: lv || 1 })), seed: 9000 + i * 17 }); w += Bot.playHuman(st, prof, i + 1).won; } return 100 * w / n; };
   const brook = rate('s2', ['cinder', 'ripple', 'sprout'], 'casual', 100); assert.ok(brook >= 85, 'Brook start team ' + brook);
   const steep = rate('s4h', ['cinder', 'ripple', 'sprout', 'glint'], 'casual', 60); assert.ok(steep <= 30, 'Bramble Steep casual ' + steep);

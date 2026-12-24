@@ -82,15 +82,16 @@
   }
   // v1.167.0 Trade: a row a game; Sent for the rest of the day; what waits in its mailbox.
   function store() { try { return localStorage; } catch (e) { return null; } }
+  function unitOf(t, n) { return n === 1 ? t.unit : t.units || t.unit; }
   function drawTrade() {
     var day = M.today(), st = store();
     tradeEl.innerHTML = P.TRADES.map(function (t) {
       var sent = P.tradedToday(s, t.id, day), wait = st ? M.peek(st, t.id) : 0;
-      return '<div class="up' + (sent ? ' sent' : '') + '" data-tr="' + t.id + '"><div class="what"><b>' + t.name + '</b><small>' + t.n + ' ' + t.unit + '</small><span>' +
+      return '<div class="up' + (sent ? ' sent' : '') + '" data-tr="' + t.id + '"><div class="what"><b>' + t.name + '</b><small>' + t.n + ' ' + unitOf(t, t.n) + '</small><span>' +
         (sent ? 'Sent today. Next trade tomorrow.' : '1 trade a day') + '</span>' +
-        (wait ? '<em>Waiting: ' + wait + ' ' + t.unit + '. Open ' + t.name + ' to collect.</em>' : '') + '</div>' +
+        (wait ? '<em>Waiting: ' + wait + ' ' + unitOf(t, wait) + '. Open ' + t.name + ' to collect.</em>' : '') + '</div>' +
         '<button class="btn" type="button" data-trade="' + t.id + '"' + (sent || s.pips < P.TRADE_PRICE ? ' disabled' : '') +
-        ' aria-label="' + (sent ? t.name + ': sent today' : 'Trade ' + P.fmt(P.TRADE_PRICE) + ' pips for ' + t.n + ' ' + t.unit + ' in ' + t.name) + '">' +
+        ' aria-label="' + (sent ? t.name + ': sent today' : 'Trade ' + P.fmt(P.TRADE_PRICE) + ' pips for ' + t.n + ' ' + unitOf(t, t.n) + ' in ' + t.name) + '">' +
         (sent ? 'Sent' : P.fmt(P.TRADE_PRICE)) + '</button></div>';
     }).join('');
   }

@@ -393,7 +393,7 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await cx.close();
   }
 
-  // ---- 12. v1.184.0: Steep path card, Danger, Gleam and Burr orbs, Bubble and Prism tags, smart aim, Hurry, the new Library and How to play text; 3 sizes ----
+  // ---- 12. v1.185.0: Steep path card, Danger, Gleam and Burr orbs, Bubble and Prism tags, smart aim, Hurry, the new Library and How to play text; 3 sizes ----
   // "fits": inside the screen and its box, no cut text (scrollWidth <= clientWidth), no two given boxes on top of each other.
   const fitAll = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => {
     const r = e.getBoundingClientRect(); return { cut: e.scrollWidth > e.clientWidth + 1, out: r.right > innerWidth + 1 || r.left < -1, t: (e.textContent || '').slice(0, 30) };
