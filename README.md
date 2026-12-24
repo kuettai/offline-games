@@ -9,6 +9,8 @@ your browser's "Add to Home Screen" or "Install app" to keep it offline.
 
 It works offline because one service worker (`sw.js`) caches every app file on the first visit.
 
+How the code is laid out (files by job, sizes, pages as markup, adding a file): [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
+
 ## Games
 
 Each game has its own README in its folder: how to play, rules, codes, levels, save keys, files and tests.
@@ -246,7 +248,8 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    `{ esc: false }` keeps the game's own Esc; `{ header: false }` for a game with its own top Back (Bug Path's home
    shell). A game Esc handler that closes a sheet calls `e.preventDefault()`, so the Back's Esc waits. Used by Pip
    Climb, Pip Parade, Pip Defenders and Bug Path; `tests/e2e-exit.js` checks each page with all three ways back.
-2. Put its CSS/JS in the same folder. No CDN links or external fonts.
+2. Put its CSS/JS in the same folder, split by job as [CODE-STRUCTURE.md](CODE-STRUCTURE.md) says (logic, data,
+   screens, effects, styles; code files under about 40 KB). No CDN links or external fonts.
 3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
    button, `stats` if its Stats ids are not just `[id]`, an `open(get)` that
@@ -471,6 +474,7 @@ Icons: edit `icons/icon.svg` / `icons/icon-maskable.svg`, then
 
 ## More docs
 
+- [CODE-STRUCTURE.md](CODE-STRUCTURE.md): the house rules for code: files by job, sizes, pages as markup
 - [CHANGELOG.md](CHANGELOG.md): every version, for developers
 - [DESIGN.md](DESIGN.md): the Newsprint look and its design rules
 - [LICENSES.md](LICENSES.md): the third-party library (Rough.js) and word data, and their licences
