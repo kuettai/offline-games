@@ -1450,6 +1450,25 @@ test('bugpath v1.127.0: build squares: a stove top (Pepper / Torch 25% more ofte
   assert.ok(Math.abs(BP.runStats(rf, fan).push - 0.7) < 1e-9, 'a Fan on a vent pushes 0.7');
   assert.deepEqual([BP.ENVX.ringDps, BP.ENVX.shelfR, BP.ENVX.shelfCost, BP.ENVX.ventPush], [0.5, 0.5, 40, 0.2]);
 });
+// v1.173.1 special-tiles (issue: Chimney's window light far from the road): every special build square reaches the
+// road. The tower it helps (Lamp on a window, Pepper on a stove top, Pin on a shelf, Fan on a vent), with its bonus,
+// covers at least half the road the best plain whole square covers. Stove's second top (5,3) is the one by its ring.
+test('bugpath special tiles: each window, stove top, shelf and vent covers at least half the road of the best plain square', () => {
+  const KIND = { win: ['lamp', (r) => r * BP.WIN_X], top: ['pepper', (r) => r], shelf: ['pin', (r) => r + BP.ENVX.shelfR], vent: ['fan', (r) => r] };
+  const cover = (s, range, c, r) => { let n = 0; for (const p of s.paths) if (!p.air) for (let d = 0; d < p.len; d += 0.25) if (!BP.hideAt(p, d) && BP.dist(BP.posAt(p, d), [c + 0.5, r + 0.5]) <= range) n++; return n; };
+  const low = [];
+  for (const id of BP.MAP_IDS) {
+    const m = BP.MAPS[id], s = BP.newGame(id);
+    for (const kd of Object.keys(KIND)) for (const q of (m[kd] || [])) {
+      const [k, boost] = KIND[kd], base = BP.TOWERS[k].range; let best = 0;
+      for (let c = 0; c < s.cols; c++) for (let r = 0; r < s.rows; r++) { const kk = c + ',' + r; if (BP.canBuild(s, c, r) && !BP.waterSq(s, c, r) && !s.split[kk] && !s.win[kk] && !s.bsq[kk]) best = Math.max(best, cover(s, base, c, r)); }
+      const own = cover(s, boost(base), q[0], q[1]);
+      if (own < best / 2 && !(id === 13 && q[0] === 5 && q[1] === 3)) low.push(m.name + ' ' + kd + ' ' + q + ': ' + own + ' of ' + best);
+    }
+  }
+  assert.deepEqual(low, []);
+  assert.deepEqual(BP.MAPS[19].win, [[8, 8], [0, 1]], 'Chimney: the windows by the road');
+});
 test('bugpath v1.127.0: the Roof wind turns: every 10 s flyers go 0.5 back, then 0.5 on (bosses half); none off the Roof', () => {
   const s = liveGame(28), m = addBug(s, 'wasp', 5, 999), g = addBug(s, 'ant', 5, 999); m.stunT = g.stunT = 999; m.noCap = g.noCap = 1;   // (held past the v1.147.1 hold cap)
   assert.ok(s.wind && !BP.newGame(23).wind, 'the Roof only');

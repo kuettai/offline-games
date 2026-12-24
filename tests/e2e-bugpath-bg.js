@@ -156,10 +156,11 @@ const BOSS = [[5, 'desk-boss'], [10, 'garden-boss'], [15, 'kitchen-boss'], [20, 
       await fresh(page, 26); const rq = await page.evaluate(() => BugPath.MAPS[26].rain[0]), b26 = await build1();
       const pr = await px(page, rq[0], rq[1], 0.5, 0.5), ps = await px(page, b26[0], b26[1], 0.3, 0.3);
       check(pr[2] - pr[0] > ps[2] - ps[0] + 8, `rain squares read bluer than slate (${pr.map(Math.round)} vs ${ps.map(Math.round)})`);
-      await fresh(page, 19); const lit = await page.evaluate(() => { const s = BugPath.ui.s; for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BugPath.canBuild(s, c, r, null, 'lamp')) { BugPath.build(s, 'lamp', c, r); BugPath.ui.draw(); return [c, r]; } });
-      // two build squares (both planks): one by the Lamp, one far out of its light
+      await fresh(page, 19); const lit = await page.evaluate(() => { const s = BugPath.ui.s; for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (r >= 3 && BugPath.canBuild(s, c, r, null, 'lamp')) { BugPath.build(s, 'lamp', c, r); BugPath.ui.draw(); return [c, r]; } });
+      // two build squares (both planks): one by the Lamp, one far out of its light (v1.173.1: the Lamp from row 3, clear of
+      // Chimney's top-left window)
       const pair = await page.evaluate(([c0, r0]) => { const s = BugPath.ui.s, R = BugPath.stats(s.towers[0]).range; let a = null, b = null;
-        for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) { if (!BugPath.canBuild(s, c, r, null, 'pin')) continue; const d = Math.hypot(c - c0, r - r0);
+        for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) { if (!BugPath.canBuild(s, c, r, null, 'pin') || s.win[c + ',' + r]) continue; const d = Math.hypot(c - c0, r - r0);   // (not a window square: its own panes)
           if (!a && d >= 1 && d < 1.5) a = [c, r]; if (!b && d > R + 2) b = [c, r]; } return [a, b]; }, lit);
       const near = lum(await px(page, pair[0][0], pair[0][1], 0.5, 0.5)), farL = lum(await px(page, pair[1][0], pair[1][1], 0.5, 0.5));
       check(near > farL + 15, `the Attic dark: lamp light ${Math.round(near)} vs dark ${Math.round(farL)}`);
