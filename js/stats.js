@@ -418,6 +418,14 @@
       { key: 'hardW', label: 'Won vs Hard' }, { key: 'hardL', label: 'Lost vs Hard' }, { key: 'two', label: 'Two-player games' },
       { key: 'hands', label: 'Hands won' }, { key: 'gins', label: 'Gins' }, { key: 'undercuts', label: 'Undercuts' }]
   });
+  // Pip Flip: one record per finished game with a person in it. Against bots a win is a person winning; level = the
+  // hardest bot. All-person games just count (table).
+  register({
+    id: 'pipflip', name: 'Pip Flip', href: 'games/pipflip/',
+    fields: ['played', { id: 'won', label: 'Won vs bots' }, 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    sums: [{ key: 'easy', label: 'Beat Easy bots' }, { key: 'medium', label: 'Beat Medium bots' }, { key: 'hard', label: 'Beat Hard bots' }, { key: 'table', label: 'All-person games' }, { key: 'sevens', label: 'Seven rows' }]
+  });
   // Pip Defenders: a win beats the villain's last stage; level = mode (std, exp); sums count wins per hero.
   register({
     id: 'pipdefenders', name: 'Pip Defenders', href: 'games/pipdefenders/',
