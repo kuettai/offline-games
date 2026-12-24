@@ -523,11 +523,16 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const { context, page } = await open(390);
     await fresh(page, theme);
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.advance(2); });
-    const watch = (sel, ms) => page.evaluate(([q, t]) => new Promise((res) => { // the largest |translateX| of an element over t ms
-      let mx = 0, firstNum = -1; const t0 = performance.now();
+    // the largest |translateX| of an element over t ms, and when the first new number showed, counted from the tap itself
+    // (window.__tap, stamped in the page by a capture listener: under load page.click() returns late, so a clock started
+    // after it read 123 ms for a 200 ms impact). It also waits, up to 5 s, for that number when slow frames delay it.
+    await page.evaluate(() => { document.getElementById('lane').addEventListener('click', () => { window.__tap = performance.now(); }, true); });
+    const watch = (sel, ms) => page.evaluate(([q, t]) => new Promise((res) => {
+      let mx = 0, firstNum = -1; const t0 = performance.now(), tap = window.__tap || t0;
       (function f() { const el = document.querySelector(q); if (el) { const m = new DOMMatrix(getComputedStyle(el).transform); mx = Math.max(mx, Math.abs(m.m41)); }
-        if (firstNum < 0 && window.PQUI.feel().stat.nums > window.__n0) firstNum = performance.now() - t0;
-        if (performance.now() - t0 < t) requestAnimationFrame(f); else res({ mx: Math.round(mx * 10) / 10, firstNum: Math.round(firstNum) }); })();
+        if (firstNum < 0 && window.PQUI.feel().stat.nums > window.__n0) firstNum = performance.now() - tap;
+        const age = performance.now() - t0;
+        if (age < t || (firstNum < 0 && window.__n0 != null && age < 5000)) requestAnimationFrame(f); else res({ mx: Math.round(mx * 10) / 10, firstNum: Math.round(firstNum) }); })();
     }), [sel, ms]);
     // the Bunny attacks first (that once froze every later flinch: v1.161 F1)
     await page.evaluate(() => { const S = window.PQUI.get(); S.foes.forEach((f) => { f.cd = 0.05; }); window.PQUI.advance(0.1); });
