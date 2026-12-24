@@ -404,6 +404,13 @@
       g.fillStyle = INK; g.beginPath(); g.moveTo(-s * 0.06, 0); g.lineTo(-s * 0.06, -s * 0.2); g.quadraticCurveTo(0, -s * 0.28, s * 0.06, -s * 0.2); g.lineTo(s * 0.06, 0); g.fill();
       g.beginPath(); g.moveTo(0, -s * 0.84); g.lineTo(0, -s * 1.08); g.stroke(); g.fillStyle = '#d6452a'; g.beginPath(); g.moveTo(0, -s * 1.08); g.lineTo(s * 0.24, -s * 1.0); g.lineTo(0, -s * 0.93); g.fill(); g.stroke();
     }
+    else if (id === 'climb') { // Long Climb: a rock peak with a ladder and a flag on top
+      g.fillStyle = stone; g.beginPath(); g.moveTo(-s * 0.44, 0); g.lineTo(-s * 0.1, -s * 0.86); g.lineTo(s * 0.04, -s * 0.7); g.lineTo(s * 0.14, -s * 0.8); g.lineTo(s * 0.44, 0); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#7a5434'; g.lineWidth = Math.max(1.2, s * 0.04); g.beginPath(); g.moveTo(-s * 0.16, 0); g.lineTo(-s * 0.06, -s * 0.78); g.moveTo(s * 0.02, 0); g.lineTo(s * 0.06, -s * 0.74);
+      for (var q = 1; q < 6; q++) { var t = q / 6; g.moveTo(-s * 0.16 + s * 0.1 * t, -s * 0.78 * t); g.lineTo(s * 0.02 + s * 0.04 * t, -s * 0.74 * t); } g.stroke();
+      g.strokeStyle = INK; g.lineWidth = Math.max(1.2, s * 0.035); g.beginPath(); g.moveTo(-s * 0.1, -s * 0.86); g.lineTo(-s * 0.1, -s * 1.06); g.stroke();
+      g.fillStyle = '#e09c12'; g.beginPath(); g.moveTo(-s * 0.1, -s * 1.06); g.lineTo(s * 0.12, -s * 0.99); g.lineTo(-s * 0.1, -s * 0.92); g.fill(); g.stroke();
+    }
     if (o.lock) { g.fillStyle = 'rgba(235,235,232,.55)'; g.fillRect(-s * 0.5, -s * 1.1, s, s * 1.1); }
     g.restore();
   }

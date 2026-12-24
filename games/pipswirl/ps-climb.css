@@ -1,0 +1,16 @@
+/* Pip Swirl Long Climb (ps-climb-ui.js) and the Helper card. Light only. */
+.ladder { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.ladder li { position: relative; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; font: 700 .8rem var(--font); }
+.ladder li.done { background: #e3f3e2; border-color: #3a8a44; color: #1d5c26; }
+.ladder li.now { border: 2px solid var(--fg); }
+.ladder li.rest::after { content: '+'; position: absolute; right: 4px; top: 0; font-size: .7rem; color: #b3266a; }
+.ladder li.best { box-shadow: inset 0 -3px 0 #b88a1a; }
+.clt { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.clt .tag { display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; padding: 1px 7px; font: 700 .74rem/1.4 var(--font); border: 1px solid var(--line); background: #f1f0ec; white-space: nowrap; }
+.clt .tag.gold { background: #fff1c9; border-color: #b88a1a; color: #6b4b00; }
+.cldone { font-weight: 700; color: #1d5c26; }
+.helper { display: flex; gap: 8px; align-items: flex-start; border: 1px solid #b88a1a; background: #fff8e2; border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
+.helper canvas { flex: none; }
+.helper div { min-width: 0; }
+.helper p { margin: 2px 0; font-size: .84rem; }
+.helper b.hh { font-family: var(--serif); }

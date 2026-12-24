@@ -472,6 +472,51 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await cx.close();
   }
 
+  // ---- 13. v1.188.0: Long Climb card, a climb, Leave and the end card, today's climb done; the Helper card and fight; 3 sizes ----
+  const CLIMB_PROG = Object.assign({}, PROG, { first: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'], stars: { s1: 3, s2: 2, s3: 1 }, built: ['board', 'climb'], heroes: Object.assign({}, PROG.heroes, { goldie: 1, sable: 1 }), lost: { s2: 2 }, pick: 'W' });
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H, prog: CLIMB_PROG });
+    await page.evaluate(() => { window.__psToday = '2026-12-25'; });
+    await page.click('#t-spec');
+    check(/Today\u2019s climb is ready/.test(await page.textContent('#places [data-place="climb"]')) && (await fitAll(page, '#places .st, #places .st .pv')).length === 0, `${W}x${H} Places: Long Climb ready today, no cut text`);
+    await page.click('#places [data-place="climb"]');
+    const lad = await page.evaluate(() => ({ cells: document.querySelectorAll('#ov-panel .ladder li').length, rest: document.querySelectorAll('#ov-panel .ladder li.rest').length, now: !!document.querySelector('#ov-panel .ladder li.now'), on: !document.querySelector('#ov-panel [data-act="climb"]').disabled }));
+    check(lad.cells === 20 && lad.rest === 3 && lad.now && lad.on, `${W}x${H} climb card: 20 waves, 3 rest marks, Start on`);
+    check((await fitAll(page, '#ov-panel, #ov-panel .ladder li, #ov-panel .clt .tag, #ov-panel .row2 .btn, #ov-panel p')).length === 0 && await noSide(page), `${W}x${H} climb card: fits, no cut text`);
+    check(await apart(page, '#ov-panel .ladder li:nth-child(5)', '#ov-panel .ladder li:nth-child(6)') && await apart(page, '#ov-panel .ladder', '#ov-panel .clt'), `${W}x${H} climb card: ladder cells and tags apart`);
+    if (W !== 844) await shot(page, 'climb-card-' + W);
+    await page.click('#ov [data-act="climb"]');
+    await page.waitForSelector('#v-fight:not([hidden])');
+    let cs = (await fstate(page)).st;
+    check(cs.place === 'climb' && cs.date === '2026-12-25' && cs.foes.map((f) => f.id).join() === require('../games/pipswirl/ps-climb.js').pick({ date: '2026-12-25' }, 0).join(), `${W}x${H} the climb starts with today's wave 1`);
+    // clear 5 waves at once (test hook), then Leave from Pause: +3 of the picked shard
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.wave = 5; window.PSFight.redraw(); });
+    await page.click('#b-pause');
+    check(/Leave \(keep \+3\)/.test(await page.textContent('#ov-panel')), `${W}x${H} Pause in a climb: Leave (keep +3)`);
+    await page.click('#ov [data-act="quit"]');
+    const end = await page.textContent('#ov-panel');
+    check(/The climb is over/.test(end) && /Waves cleared: 5 of 20/.test(end) && /Every 5 waves: \+3/.test(end), `${W}x${H} climb end card: 5 waves, +3`);
+    check((await fitAll(page, '#ov-panel, #ov-panel .ladder li, #ov-panel li')).length === 0, `${W}x${H} climb end card fits`);
+    if (W !== 844) await shot(page, 'climb-end-' + W);
+    const pr = await page.evaluate(() => window.__ps.prog());
+    check(pr.sh.W === 31 + 3 && pr.climb.best === 5 && pr.climb.done && pr.climb.day === '2026-12-25', `${W}x${H} climb: +3 Wave, best 5, today done`);
+    await page.click('#ov [data-act="camp"]');
+    await page.click('#t-spec'); await page.click('#places [data-place="climb"]');
+    check(await page.isDisabled('#ov-panel [data-act="climb"]') && /Come back tomorrow/.test(await page.textContent('#ov-panel')), `${W}x${H} climb card: done today, Start off`);
+    await page.click('#ov [data-act="close"]');
+    // the Helper: 2 losses in a row at Brook
+    await page.click('[data-exit]'); await page.click('#t-hill'); await page.click('#stages [data-place="s2"]');
+    const hc = await page.textContent('#ov-panel');
+    check(/A friend can help/.test(hc) && /Dusk/.test(hc) && /Go with Dusk/.test(hc) && /Play alone/.test(hc), `${W}x${H} Brook card: Dusk offers help`);
+    check((await fitAll(page, '#ov-panel, #ps-helper, #ps-helper p, #ov-panel .row2 .btn')).length === 0 && await noSide(page), `${W}x${H} Helper card: fits, no cut text`);
+    if (W !== 844) await shot(page, 'helper-card-' + W);
+    await page.click('#ov [data-act="helper"]');
+    await page.waitForSelector('#v-fight:not([hidden])');
+    cs = (await fstate(page)).st;
+    check(cs.helper === 'dusk' && cs.leads.some((l) => l.id === 'dusk' && l.helper) && cs.team.every((h) => h.id !== 'dusk'), `${W}x${H} fight with Dusk: one more leader, not on the team`);
+    await cx.close();
+  }
+
   const outside = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));
   check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.slice(0, 3).join(' ') : ''));
   check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

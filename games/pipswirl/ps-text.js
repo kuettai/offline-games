@@ -16,6 +16,8 @@
       '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Beat every wave to win.</td></tr>' +
       '<tr><th scope="row">Aim</th><td><b>Smart aim</b> is on: each turn your heroes pick the best foe, one they can beat, else the next to strike (a dashed ring and Auto show the pick). Tap a foe to aim at it yourself; tap it again for smart aim.</td></tr>' +
       '<tr><th scope="row">Danger</th><td>' + A.tag('danger', 18) + ' A cracked red heart by a dial, and a red HP bar: the next strikes can knock your team out. Heal, or use a skill.</td></tr>' +
+      '<tr><th scope="row">Helper</th><td>Lost a fight twice in a row? On the next try a friend offers help: only the friend\u2019s leader skill joins, as one more leader. The friend does not fight. Stars and drops stay the same.</td></tr>' +
+      '<tr><th scope="row">Long Climb</th><td>Build it after Sun Peak. Once a day: 20 waves of random foes, each a bit harder; team HP carries over and every 5th wave heals 30%. Leave any time and keep what you earned: every 5 waves +3 shards, all 20 +1 Crest.</td></tr>' +
       '<tr><th scope="row">Steep path</th><td>Win a stage with 3 stars to open its Steep path: tougher foes, and a trick foe joins. First clear: 1 Crest. First win today: +4 shards.</td></tr>' +
       '<tr><th scope="row">Skills</th><td>Tap a hero. When its count is 0, Use it before your drag. Skills change the board, the time or the dials.</td></tr>' +
       '<tr><th scope="row">Leader</th><td>Your first hero leads: its leader skill is on all fight.</td></tr>' +

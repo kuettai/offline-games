@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.182.0', date: '2026-12-24', items: [
+      'Bug Path: coloured bugs. Red bugs take a quarter from fire, yellow bugs a quarter from lightning, and blue bugs never get wet. Each has a small badge, and the next-wave list shows it.',
+      'Bug Path: many stages now have a theme, like flyers, shields, hidden bugs or one colour. Late waves bring Elites of that kind. The stage card names the theme.',
+      'Bug Path: Pond Edge, Trunk Room, Car Bay and Skylight have two roads far apart, so one tower cannot guard both.',
+      'Bug Path: 7 challenges now use your tree rows for their towers. Lose once, and the sheet shows the row that helps, with a free Use it switch.',
+      'Bug Path: new tree picks Dry Bolt (Storm Rod) and White Heat (Torch), and Fire and Lightning filters on Pick your towers.'
+    ] },
     { version: 'v1.181.0', date: '2026-12-24', items: [
       'Pip Swap: 2 new worlds, 40 new levels. The Button Jar brings orders (make Zips or Snaps), double knots and mildew that grows. The Tailor\u2019s Bench brings bobbins that count down and needle eyes.',
       'Pip Swap: swipe a Zip or Snap any way and it fires, even with no line. It costs one move.',

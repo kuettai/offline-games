@@ -288,6 +288,11 @@
     (two ? team.slice(0, 2) : team.slice(0, 1)).forEach(function (t) { var d = HEROES[t.id].lead; L.push({ id: t.id, t: d[0], v: t.lv >= 3 ? d[2] : d[1], tier: t.lv >= 3 ? 1 : 0, k: t.k }); });
     return L;
   }
+  // A Helper (ps-helper.js picks it): only its leader skill joins, at tier 1, as one more leader. Not a hero on the team.
+  function helperLead(L, id) {
+    if (!HEROES[id] || L.some(function (l) { return l.id === id; })) return L;
+    var d = HEROES[id].lead; return L.concat([{ id: id, t: d[0], v: d[1], tier: 0, k: HEROES[id].k, helper: 1 }]);
+  }
   function leadMul(st, type) { var x = 1; st.leads.forEach(function (l) { if (l.t === type) x *= l.v; }); return x; }
   function hasLead(st, type) { return st.leads.some(function (l) { return l.t === type; }); }
   function foeOf(id, P, rule) {
@@ -304,7 +309,7 @@
     if (!team.length) throw new Error('empty team');
     var kinds = Array.isArray(P.kinds) ? P.kinds.slice() : P.kinds === 4 ? ['E', 'W', 'L', 'H'] : KINDS.slice();
     var ts = Array.isArray(opts.ts) ? opts.ts.filter(function (id) { return teamSkill(id); }).slice(0, TS_MAX) : teamSkillsOf(team.map(function (t) { return t.id; }));
-    var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: leadsOf(team, rule === 'two'), kinds: kinds, ts: ts,
+    var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: helperLead(leadsOf(team, rule === 'two'), opts.helper), kinds: kinds, ts: ts, helper: HEROES[opts.helper] ? opts.helper : '', date: opts.date || '',
       heal: P.heal || ['H'], diag: P.diag !== false, hedges: P.hedges || [], w: rule === 'small' ? 5 : 6, h: rule === 'small' ? 4 : 5,
       wave: 0, turn: 0, aim: 0, still: 0, spark: 0, fogNext: 0, best: 0, combo8: false, over: '', mode: opts.mode || 'timer' };
     st.hpMax = Math.round(team.reduce(function (a, t) { return a + t.hp; }, 0) * leadMul(st, 'hp') * (hasLead(st, 'heal') ? 1.1 : 1) * tsMul(st, 'hp'));
@@ -318,7 +323,8 @@
   function startWave(st) {
     var P = place(st.place), add = 0;
     st.leads.forEach(function (l) { if (l.t === 'dial') add += l.v; });
-    st.foes = P.waves[st.wave].map(function (id) { var f = foeOf(id, P, st.rule); f.d += add; return f; });
+    var ids = P.pick ? P.pick(st, st.wave) : P.waves[st.wave];
+    st.foes = ids.map(function (id) { var f = foeOf(id, P, st.rule); if (P.grow) P.grow(f, st.wave); f.d += add; return f; });
     st.aim = 0; st.aimSet = 0;
   }
   function alive(st) { return st.foes.filter(function (f) { return f.hp > 0; }); }
@@ -428,7 +434,8 @@
   function nextWave(st) {
     var P = place(st.place);
     if (st.wave + 1 >= P.waves.length) { st.over = 'won'; return 'won'; }
-    st.wave++; startWave(st); return 'next';
+    st.wave++; if (P.rest && st.wave % P.rest.every === 0) { st.rested = Math.round(st.hpMax * P.rest.heal); st.hp = Math.min(st.hpMax, st.hp + st.rested); } else st.rested = 0;
+    startWave(st); return 'next';
   }
   // Stone left from the last strike turns back after the drag that saw it (to a kind that makes no line).
   function unstone(st) {
@@ -668,6 +675,7 @@
 
   var api = { KINDS: KINDS, NAME: NAME, BEATS: BEATS, elemX: elemX, rnd: rnd, hash: hash, HEROES: HEROES, ORDER: ORDER, START: START, TIME: TIME, STILL: STILL,
     STEEP: STEEP, STEEP_SET: STEEP_SET, shield: shield, hurry: hurry, smartAim: smartAim, danger: danger, burrN: burrN, gl: gl,
+    helperLead: helperLead, foeOf: foeOf,
     leadV: leadV, leadText: leadText, actTurns: actTurns, levels: levels, TEAM_SKILLS: TEAM_SKILLS, TS_MAX: TS_MAX, teamSkill: teamSkill, needText: needText,
     teamSkillsOf: teamSkillsOf, dropList: dropList, FOES: FOES, TRICK: TRICK, FURY: FURY, RULE: RULE, STAGES: STAGES, PLACES: PLACES, RULES: RULES, MIRROR: MIRROR,
     place: place, isStage: isStage, fresh: fresh, sets: sets, adj: adj, swap: swap, settle: settle, live: live,

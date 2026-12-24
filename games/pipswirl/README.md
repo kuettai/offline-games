@@ -16,6 +16,9 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 |---|---|
 | `pipswirl.js` | Engine, no DOM: orbs, board, sets, cascades, the drag path, damage, dials, foe tricks, 15 heroes (leaders, skills), 8 stages, 8 places, Moon Gate rules, 18 quests and the quest of the day. A fight state is plain JSON with its own random numbers (mulberry32 in `st.r`), so a saved fight plays on the same. |
 | `ps-steep.js` | Steep paths (v1.185.0), no DOM: the per-stage numbers (`SET`) and the builder the engine calls (`PS.STEEP`). Loaded before `pipswirl.js`; Node requires it. |
+| `ps-climb.js` | Long Climb (v1.188.0), no DOM: the place (joins `PS.PLACES`), each wave's foes from the local date, growth, rests, one try a day, rewards, the save part (`prog.climb`). |
+| `ps-helper.js` | Helper (v1.188.0), no DOM: losses in a row per place (`prog.lost`), which friend is offered. |
+| `ps-climb-ui.js`, `ps-climb.css` | The Long Climb card (20-wave ladder), its end card, the Pause Leave line; the Helper card style. |
 | `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
 | `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
@@ -89,6 +92,27 @@ Each hill stage has a Steep path (`s1h` ... `s8h`), opened by 3 stars on the sta
 Cloud Steps Foam Frog, Bramble and Moon Pool Prism Crab, Lantern Path and Sun Peak Tick Cricket. No stars; par = stage par + 2. First clear:
 1 Crest. First win today: +4 of the stage's shard (later wins +1). Saves keep them in `first`, `today` and `best` like any place.
 
+## Long Climb (`ps-climb.js`, v1.188.0)
+
+A place to build after Sun Peak (20 Ember + 20 Glow). Once a day by the device's local date: 20 waves; waves 1-3 one foe, 4-10 two,
+11-20 three, each from Ash Moth, Puddle Toad, Thorn Snail, Glare Wasp and Shade Bat, picked from the date (`PSClimb.pick`: the same all day,
+new each day). Base `hpf` 0.18, `hitf` 1.8; each wave foes +10% HP and +6% hit (`grow`). Team HP carries over; after waves 5, 10 and 15
+the team heals 30% (`P.rest`, shown as "Rest: +N HP"). Starting uses today's try (`prog.climb = { day, done, last, best }`); a loss or
+Leave (Pause) ends it and keeps what you earned: every 5 waves cleared +3 shards of the reward pick, all 20 +1 Crest. Camp keeps a climb for
+Continue. The camp map has 8 spots, so Long Climb shows in Places and Build, not on the map.
+
+Lean pass (200 dates, `tools/pipswirl-sim.js 200 climb <lv> <team>`): casual Lv 2 Cinder Ripple Sprout Glint reaches wave 5 on 88.5%, 10 on
+6.5% (mean 6.8); casual Lv 2 Glint Goldie Dusk Sable 98 / 55 (9.3); good Lv 2 same team 15+ 18.5%, all 20 1%; good Lv 3 15+ 37.5%,
+all 20 5.5% (14.3).
+
+## Helper (`ps-helper.js`, v1.188.0)
+
+After 2 losses in a row at one place (Give up counts), the next stage or place card offers a friend: the first of Dusk, Moss, Ripple, Brine,
+Sprout that is not the team's leader. Go with them: only their leader skill joins at tier 1, as one more leader (`st.helper`,
+`PS.helperLead`); they do not fight and add no HP of their own (Moss's HP x and Ripple's +10% still apply to the team). Stars and drops are
+the same. A win ends the offer (`prog.lost`); never in quests or the Long Climb. Casual Lv 1 with Dusk, 200 runs: Brook start team 90 → 99.5,
+Bramble 89 → 97, Cloud Steps 58.5 → 94, Sun Peak 36.5 → 75. The 200-run stage numbers without a Helper are the same as in v1.185.0.
+
 ## Progress
 
 | Part | Rule |
@@ -98,7 +122,7 @@ Cloud Steps Foam Frog, Bramble and Moon Pool Prism Crab, Lantern Path and Sun Pe
 | Stars | 1 win, 2 within par turns, 3 also HP 50%+. Each new star +2. |
 | Daily | Each place's first win on the device's local date: the full drop (6-12); later wins that day +1. An 8+ combo turn in today's first win +2. A loss gives nothing and keeps today's first win. |
 | Help | A place card says what its foes are weak to (`PipSwirl.weakTo`: the elements that beat them, most foe HP first). A lost fight shows one tip (`PipSwirl.tip`): under 3 combos a drag, make more sets; else the element that beats the foes, if no hero (or the leader) has it; else dials, Hearts and skills. Foe bars show the HP left. |
-| Build | Leaf Trial 25 Leaf, Wave Trial 25 Wave, Notice Board 15 Leaf + 15 Wave, Ember Trial 25 Ember, Straight Maze 20 Wave + 20 Leaf, Glow Trial 25 Glow, Moon Gate 20 each, Boss Rush 30 Ember + 30 Glow (310 in all). A plot opens with a stage's first clear. |
+| Build | Leaf Trial 25 Leaf, Wave Trial 25 Wave, Notice Board 15 Leaf + 15 Wave, Ember Trial 25 Ember, Straight Maze 20 Wave + 20 Leaf, Glow Trial 25 Glow, Moon Gate 20 each, Boss Rush 30 Ember + 30 Glow, Long Climb 20 Ember + 20 Glow (350 in all). A plot opens with a stage's first clear. |
 | Trials | One element only (Glow: Sun and Moon), 1-4 heroes, no Heart orbs. |
 | Moon Gate | A rule per Monday-to-Sunday week, in turn: Stone Rain, Small Board (5 x 4, foes 70% HP), Fog Week, Mirror, Big Sets (4+ only, foes a quarter of their HP), Two Leaders. 10 shards of your pick a day, 2 Crests for the week's first win. |
 | Notice Board | 18 quests in 3 packs: one drag on a fixed board, no new orbs drop in (every set is yours). First clear +4, a finished pack +1 Crest, all 18: Lumen. Quest of the day (board and goal from the date): +5. |

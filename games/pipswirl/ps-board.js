@@ -385,7 +385,7 @@
     } });
     if (log.wave === 'next') steps.push({ ms: mv ? 450 : 250, run: function () {
       syncFoes(); placeFoes(); if (mv) D.foes.forEach(function (f, i) { fx({ type: 'enter', foe: i, dur: 420 }); });
-      phase('Wave ' + (st.wave + 1) + ' of ' + PS.place(st.place).waves.length);
+      phase('Wave ' + (st.wave + 1) + ' of ' + PS.place(st.place).waves.length + (st.rested ? '. Rest: +' + st.rested + ' HP' : ''));
     } });
     // foe strikes, then the dials tick
     if (!log.wave) {

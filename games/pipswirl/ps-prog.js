@@ -3,7 +3,9 @@
 // Pure logic. Browser: window.PSProg. Node: module.exports. Dates are the device's local date 'YYYY-MM-DD'.
 (function (root) {
   'use strict';
-  var PS = typeof module !== 'undefined' && module.exports ? require('./pipswirl.js') : root.PipSwirl;
+  var node = typeof module !== 'undefined' && module.exports;
+  var PS = node ? require('./pipswirl.js') : root.PipSwirl;
+  var Climb = node ? require('./ps-climb.js') : root.PSClimb, Helper = node ? require('./ps-helper.js') : root.PSHelper; // Long Climb joins PS.PLACES
   var SAVE_V = 1;
   var COST = { lv2: 10, lv3: 20, lv3crest: 1, recruit: 40 };
   var RECRUIT = { coalby: 'E', misty: 'W' };
@@ -29,7 +31,7 @@
   function fresh() {
     var heroes = {}; PS.START.forEach(function (id) { heroes[id] = 1; });
     return { sh: { E: 0, W: 0, L: 0, G: 0 }, cr: 0, heroes: heroes, team: PS.START.slice(), first: [], stars: {}, best: {}, built: [], quests: [],
-      day: '', today: [], week: '', weekWon: false, pick: 'E' };
+      day: '', today: [], week: '', weekWon: false, pick: 'E', climb: Climb.fresh(), lost: {} };
   }
   var PLACE_IDS = PS.STAGES.map(function (s) { return s.id; }).concat(PS.PLACES.map(function (p) { return p.id; }), PS.STEEP.map(function (p) { return p.id; }));
   function num(x) { x = Math.floor(+x); return isFinite(x) && x > 0 ? Math.min(x, 1e6) : 0; }
@@ -52,6 +54,7 @@
     o.day = typeof p.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '';
     o.week = typeof p.week === 'string' ? p.week : ''; o.weekWon = !!p.weekWon;
     o.pick = PS.SHARDS.indexOf(p.pick) >= 0 ? p.pick : 'E';
+    o.climb = Climb.fix(p.climb); o.lost = Helper.fix(p.lost);
     var t = p.team, good = Array.isArray(t) && t.length >= 1 && t.length <= 4 && t.every(function (id, i) { return o.heroes[id] && t.indexOf(id) === i; });
     o.team = good ? t.slice() : PS.START.slice();
     return o;
