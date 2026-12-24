@@ -39,6 +39,8 @@
     $('wpick').hidden = inW; $('wsetup').hidden = !inW; $('h-home').hidden = inW;
     $('worlds').innerHTML = PQWorlds.picker(wc, PQWorlds.worldOf(U.stage));
     if (inW) $('gaunt').hidden = true; else ui.renderGaunt(); // v1.194.0 the Gauntlet card
+    if (inW) $('chute').hidden = true; else ui.renderChute(); // v1.195.0 the Laundry Chute card (ui-chute.js)
+    ui.renderKeep(); // the Keepsakes count
     if (inW) {
       if (PQWorlds.worldOf(U.stage) !== U.world) U.stage = wc.next(U.world) != null ? wc.next(U.world) : U.world * 5;
       $('w-name').innerHTML = '<span class="sc wc-' + (U.world + 1) + '">' + (U.world + 1) + '</span> ' + esc(PQ.WORLDS[U.world].name);

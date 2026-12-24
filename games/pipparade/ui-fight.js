@@ -32,13 +32,13 @@
     $('lane').querySelectorAll('.blk, .blk-gone').forEach(function (el) { el.remove(); });
     save.run = ui.S; write(KEY, save);
     show('game');
-    $('room').textContent = stName(ui.S.stage) + ui.runTag(ui.S);
+    $('room').textContent = ui.S.cf != null ? 'Chute ' + (ui.S.cf % 10 + 1) + ' ' + PQ.stageOf(ui.S).name : stName(ui.S.stage) + ui.runTag(ui.S); // v1.195.0 a Chute floor
     $('scene').className = 'scene r' + (ST[ui.S.stage].w + 1);
     $('cpic').innerHTML = PQArt.svg(ui.S.charm);
     feelReset(); U.bg = null; bgPaint(); $('units').innerHTML = ''; $('floats').innerHTML = ''; $('orbs').innerHTML = ''; $('scene').style.transform = ''; $('scene')._tf = '';
     $('skill').textContent = 'Each block fires its hero\'s skill. 2 in a row: x2.2. 3 in a row: x3.6 and a bonus.';
     render(); resume();
-    say(stName(ui.S.stage) + '. ' + PQ.STAGES[ui.S.stage].waves.length + ' waves. ' + PQWorlds.traits(ui.S.stage).map(function (c) { return c.t; }).join(', ') + '.');
+    say($('room').textContent + '. ' + PQ.stageOf(ui.S).waves.length + ' waves. ' + PQWorlds.traits(ui.S.stage).map(function (c) { return c.t; }).join(', ') + '.');
   }
   function resume() {
     if (U.manual) return;
@@ -85,7 +85,7 @@
   function X(p) { if (!land()) return p; var w = $('scene').clientWidth || PORT_W; return Math.round(p * PORT_W / w * 10) / 10; }
   // Landscape only: the next wave waits, faded, past a door on the free floor (walking: the wave about to come).
   function renderPeek() {
-    var pk = $('peek'), w = ST[ui.S.stage].waves, k = ui.S.phase === 'walk' ? ui.S.wave : ui.S.wave + 1;
+    var pk = $('peek'), w = PQ.stageOf(ui.S).waves, k = ui.S.phase === 'walk' ? ui.S.wave : ui.S.wave + 1;
     var on = land() && (ui.S.phase === 'walk' || ui.S.phase === 'fight') && k < w.length, sw = $('scene').clientWidth || PORT_W;
     var sig = on ? k + '|' + sw : '';
     if (pk._sig === sig) return;
@@ -109,12 +109,12 @@
   // ---- the room behind the fight (v1.164.0, bg.js; design block-quest/backgrounds) ---------------------------
   // far (the wall strip, a spot per wave), mid (edge props) and floor: built once per stage, theme, size or boss swap.
   // The walk moves them left at 30 / 60 / 100%; a shake moves far and mid less than the units; hit-stop holds the ambient.
-  function bgBoss() { var w = ST[ui.S.stage].waves[ui.S.wave]; return !!w && w.indexOf('king') >= 0; } // the Attic's dark boss room (bg.js BOSS) is the Dust King's only
+  function bgBoss() { var w = PQ.stageOf(ui.S).waves[ui.S.wave]; return !!w && w.indexOf('king') >= 0; } // the Attic's dark boss room (bg.js BOSS) is the Dust King's only
   function bgPaint(fade) {
     var sc = $('scene'), w = sc.clientWidth, h = sc.clientHeight; if (!ui.S || !w || !h) return;
     var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', boss = bgBoss();
     var key = [ST[ui.S.stage].w, theme, w, h, boss].join(); // v1.175.0: a room a world if (U.bg && U.bg.key === key) return;
-    var B = PQBack.build(ST[ui.S.stage].w, { theme: theme, w: w, h: h, n: ST[ui.S.stage].waves.length, boss: boss, id: U.bgn = (U.bgn || 0) + 1 }), p = B.pal, wv = U.bg ? U.bg.wv : -1;
+    var B = PQBack.build(ST[ui.S.stage].w, { theme: theme, w: w, h: h, n: PQ.stageOf(ui.S).waves.length, boss: boss, id: U.bgn = (U.bgn || 0) + 1 }), p = B.pal, wv = U.bg ? U.bg.wv : -1;
     var am = B.amb.map(function (a) { return '<i class="am a-' + a.t + (a.m ? ' m' : '') + '" style="left:' + Math.round(a.x) + 'px;top:' + Math.round(a.y) + 'px' + (a.s ? ';--s:' + Math.round(a.s) + 'px' : '') + (a.dl ? ';animation-delay:-' + a.dl + 's' : '') + '"></i>'; }).join('');
     var bd = document.createElement('div'); bd.className = 'bd'; bd.setAttribute('aria-hidden', 'true');
     bd.style.cssText = 'height:' + B.fy + 'px;--bgg:' + p.g + ';--bghi:' + p.hi + ';--bgk:' + p.k + ';--bga:' + p.a;
@@ -160,7 +160,7 @@
     if (ui.S.phase !== 'walk') sc.classList.remove('walk'); else if (!busy()) sc.classList.add('walk'); // the walk waits for the last swing
     bgWalk();
     // waves
-    var w = ST[ui.S.stage].waves;
+    var w = PQ.stageOf(ui.S).waves;
     $('waves').innerHTML = w.map(function (x, i) { return '<i class="' + (i < ui.S.wave || ui.S.phase === 'won' ? 'done' : i === ui.S.wave ? 'on' : '') + (FO[x[0]].boss ? ' boss' : '') + '"></i>'; }).join('');
     $('waves').setAttribute('aria-label', 'Wave ' + (ui.S.wave + 1) + ' of ' + w.length);
     var wf = PQ.live(ui.S).filter(function (f) { return f.wind > 0 && !f.blk; })[0];

@@ -37,6 +37,10 @@
   var HARD = { hp: 1, hit: 1, big: 1, s: [], g: 1, trap: 'trap', xp: 1.5 }; // s[stage]: that Hard stage's own factor
   function hardMul(S, k) { return S && S.hard ? HARD[k] * (HARD.s[S.stage] || 1) * (S.gk != null ? HARD.g : 1) : 1; } // g: the Gauntlet's own factor
   function bigEvery(S, b) { return Math.round(b.every * (S && S.hard ? HARD.big : 1) * 10) / 10; }
+  // Laundry Chute (v1.195.0; chute.js fills CHUTE): a run with S.cf = floor 0-9 fights that floor's waves and scales.
+  // S.stage is the floor's room (a stage index the page draws). stg(S): the stage a run fights. Normal and Hard runs: STAGES.
+  var CHUTE = [];
+  function stg(S) { return S.cf != null && CHUTE[S.cf] ? CHUTE[S.cf] : STAGES[S.stage]; }
   var RELAY = { t: 3 };
   var DRAIN = { peg0: 1.5, peg1: 0.6, zap2: 0.5, nip1: 0.5 }, DRAIN_CAP = 1.5;
   var MUL = [0, 1, 2.2, 3.6], SK_LV = [1, 2, 4], TUNE = { rest: 0.2 }; // rest: share of max HP healed on the walk after a wave
@@ -86,7 +90,7 @@
   // XP each hero in the party gets at the end of a stage.
   // v1.175.0: by world and stage number. Heroes on the bench get BENCH of it (so switching the party stays cheap).
   var BENCH = 0.5;
-  function xpGain(S) { var st = STAGES[S.stage], w = st ? st.w : 0, n = st ? st.n : 1; var x = S.phase === 'won' ? 10 + 5 * w + 2 * n + 3 * S.stars : S.phase === 'lost' ? 4 + 2 * w : 0; return S.hard ? Math.round(x * HARD.xp) : x; }
+  function xpGain(S) { var st = stg(S), w = st ? st.w : 0, n = st ? st.n : 1; var x = S.phase === 'won' ? 10 + 5 * w + 2 * n + 3 * S.stars : S.phase === 'lost' ? 4 + 2 * w : 0; return S.hard ? Math.round(x * HARD.xp) : x; }
   // big: a telegraphed attack. wind = seconds of warning; a guard skill in that time cuts it to BLOCKED; a stun only delays it.
   var BLOCKED = 0.25;
   var STAR_HP = 0.6; // the third star: all three standing and this share of the party's max HP
@@ -200,6 +204,7 @@
     if (cap && party.indexOf(cap) >= 0 && L[cap] >= CAP.lv) S.cap = cap;
     S.tr = {}; party.forEach(function (id) { if (L[id] >= TRICK.lv && id !== S.cap) S.tr[id] = 0; }); // Tricks
     S.hard = mode && mode.hard ? 1 : 0; S.gk = mode && mode.gaunt != null ? mode.gaunt | 0 : null;
+    S.cf = mode && mode.chute != null && CHUTE[mode.chute] ? mode.chute | 0 : null; // a Laundry Chute floor
     if (S.gk != null) S.wave = STAGES[stage].waves.length - 1; // the boss wave
     // gear: S.g = { id: stats }; party-wide: the charm's start, one free guard (Snow Globe)
     S.g = {}; S.fg = 0; party.forEach(function (id) { S.g[id] = G(gear, id); S.meter = Math.min(METER, S.meter + S.g[id].meter0); if (S.g[id].freeGuard) S.fg = 1; });
@@ -216,6 +221,7 @@
     if (!S.g) { S.g = {}; S.fg = 0; } // a save from before v1.163.0: no gear
     S.heroes.forEach(function (h) { ['burn', 'burnT', 'grime', 'grimeT', 'wet', 'daze', 'dotT'].forEach(function (k) { h[k] = h[k] || 0; }); }); // v1.175.0 statuses
     S.hard = S.hard || 0; if (S.gk === undefined) S.gk = null; // v1.194.0
+    if (S.cf === undefined) S.cf = null; // v1.195.0
     S.tr = S.tr || {}; S.fortT = S.fortT || 0; S.chillT = S.chillT || 0; S.immT = S.immT || 0; // v1.190.0
     S.relayT = S.relayT || 0; S.relayH = S.relayH || null; S.relays = S.relays || 0; S.ticked = S.ticked || 0; // v1.187.0
     S.star = S.star || 0; S.ults = S.ults || 0; S.safe = S.safe || 0; S.storm = S.storm || 0; S.stormT = S.stormT || 0;
@@ -234,7 +240,7 @@
   function live(S) { var l = S.foes.filter(function (f) { return f.hp > 0; }); return l.filter(function (f) { return !rowOf(f); }).concat(l.filter(rowOf)); }
   function hero(S, id) { for (var i = 0; i < S.heroes.length; i++) if (S.heroes[i].id === id) return S.heroes[i]; return null; }
   function addFoe(S, kind) {
-    var d = FOES[kind], st = STAGES[S.stage], hp = Math.round(d.hp * st.hp * hardMul(S, 'hp'));
+    var d = FOES[kind], st = stg(S), hp = Math.round(d.hp * st.hp * hardMul(S, 'hp'));
     S.foes.push({ uid: ++S.uid, kind: kind, hp: hp, max: hp, cd: d.every * (0.6 + rnd(S) * 0.5), stun: 0, lid: d.lid ? 1 : 0, big: d.big ? Math.round(bigEvery(S, d.big) * (7 + rnd(S) * 3)) / 10 : 0, wind: 0, blk: 0, calls: 0, umb: 0, mine: 0 });
   }
   // src: the hero id (level adds damage). crit: shown as a big number. dt: 'p' Physical or 's' Spell (none: the hero's own;
@@ -287,7 +293,7 @@
     if (!h || h.down) return;
     if (!dot && S.fortT > CHARMS.fort.v[1]) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Pillow Fort
     if (S.safe > 0 && !dot) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Iron Hug
-    n = Math.round(n * STAGES[S.stage].hit * hardMul(S, 'hit') * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)) * (!dot && (S.fortT > 0 || S.chillT > 0) ? 0.5 : 1));
+    n = Math.round(n * stg(S).hit * hardMul(S, 'hit') * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)) * (!dot && (S.fortT > 0 || S.chillT > 0) ? 0.5 : 1));
     var soak = dot ? 0 : Math.min(h.sh, n); h.sh -= soak; n -= soak;
     h.hp = Math.max(0, h.hp - n);
     var saved = h.hp === 0 && h.last; if (saved) { h.hp = 1; h.last = 0; } // Feather: a fall leaves 1 HP once a stage
@@ -435,7 +441,7 @@
     if (!up(S).length) { S.phase = 'lost'; S.fx.push({ k: 'lost' }); return; }
     if (S.phase === 'fight' && !live(S).length) {
       S.foes = [];
-      if (S.wave + 1 >= STAGES[S.stage].waves.length) {
+      if (S.wave + 1 >= stg(S).waves.length) {
         S.phase = 'won';
         var hp = 0, mx = 0; S.heroes.forEach(function (h) { hp += h.hp; mx += h.max; });
         var all = up(S).length === 3; // a woken hero counts as standing
@@ -483,7 +489,7 @@
     if (S.phase === 'walk') {
       if ((S.walk -= dt) <= 0) {
         S.phase = 'fight'; S.spawn = 0; S.waveT = 0;
-        STAGES[S.stage].waves[S.wave].forEach(function (k) { addFoe(S, k); });
+        stg(S).waves[S.wave].forEach(function (k) { addFoe(S, k); });
         if (S.hard && HARD.trap) addFoe(S, HARD.trap); // Hard: a Snap foe in every wave
         up(S).forEach(function (h) { if (gs(S, h.id).waveSh) shield(S, h, gs(S, h.id).waveSh); }); // Gold Thimble
         S.fx.push({ k: 'wave', w: S.wave });
@@ -529,7 +535,7 @@
       if ((f.cd -= dt) > 0) continue;
       f.cd += d.every;
       S.fx.push({ k: 'act', u: f.uid });
-      if (d.heal) { var m = mostHurt(live(S).filter(function (x) { return x !== f; })); if (m) { var hn = Math.round(d.heal * STAGES[S.stage].hp); m.hp = Math.min(m.max, m.hp + hn); S.fx.push({ k: 'fheal', u: m.uid, n: hn, hp: m.hp }); } }
+      if (d.heal) { var m = mostHurt(live(S).filter(function (x) { return x !== f; })); if (m) { var hn = Math.round(d.heal * stg(S).hp); m.hp = Math.min(m.max, m.hp + hn); S.fx.push({ k: 'fheal', u: m.uid, n: hn, hp: m.hp }); } }
       else { var u = up(S), r = d.far && !(S.taunt > 0) ? u[Math.floor(rnd(S) * u.length)] : frontHero(S); hitHero(S, r, d.hit, 0, d.el);
         if (d.on && r && !r.down && rnd(S) < d.on[2]) addSt(S, r, d.on[0], d.on[1]); }
       if (!up(S).length) break;
@@ -568,7 +574,7 @@
     return k;
   }
   function valid(S) {
-    return !!S && S.v === 1 && STAGES[S.stage] && Array.isArray(S.heroes) && S.heroes.length === 3 && S.heroes.every(function (h) { return HEROES[h.id]; }) && Array.isArray(S.lane) && Array.isArray(S.foes) &&
+    return !!S && S.v === 1 && STAGES[S.stage] && (S.cf == null || !!CHUTE[S.cf]) && Array.isArray(S.heroes) && S.heroes.length === 3 && S.heroes.every(function (h) { return HEROES[h.id]; }) && Array.isArray(S.lane) && Array.isArray(S.foes) &&
       ['walk', 'fight', 'won', 'lost'].indexOf(S.phase) >= 0 && S.lane.length <= LANE &&
       S.lane.every(function (c) { return typeof c === 'string' && !!hero(S, special(c) ? c.slice(1) : c); }) && (S.cap == null || !!hero(S, S.cap));
   }
@@ -576,7 +582,7 @@
   function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, gold: isGold(g.c), silver: isSilver(g.c), name: isGold(g.c) ? ULT[g.c.slice(1)].name : skillOf(S, isSilver(g.c) ? g.c.slice(1) : g.c).name } : null; }
   function ultText(id) { var u = ULT[id]; return { name: u.name, says: fill(u.says, u.v), wind: !!u.wind }; }
 
-  var PQ = { HARD: HARD, hardMul: hardMul, toCurve: toCurve, LEVELS_OLD: LEVELS_OLD, TRICK: TRICK, isSilver: isSilver, special: special, charmOpen: charmOpen, RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
+  var PQ = { CHUTE: CHUTE, stageOf: stg, HARD: HARD, hardMul: hardMul, toCurve: toCurve, LEVELS_OLD: LEVELS_OLD, TRICK: TRICK, isSilver: isSilver, special: special, charmOpen: charmOpen, RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
     AOE: AOE, CAP: CAP, ULT: ULT, ultText: ultText, isGold: isGold, hasGold: hasGold, canUlt: canUlt, TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, STAR_HP: STAR_HP, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
     RAGE: RAGE, rage: rage, newRun: newRun, step: step, tick: tick, tap: tap, useCharm: useCharm, groups: groups, groupAt: groupAt, preview: preview, valid: valid, up: up, live: live, hero: hero };
   if (typeof module !== 'undefined' && module.exports) module.exports = PQ; else root.PQ = PQ;

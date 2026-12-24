@@ -1,0 +1,30 @@
+/* Pip Parade Laundry Chute and Keepsakes (v1.195.0, ui-chute.js, ui-keep.js): the Chute card with today's ban, the
+   Keepsakes button and shelf, the found note. Light and dark from the app theme. */
+.pq { --chute: #0f9b8e; --chutebg: #d9f6f1; --keep: #c28a00; }
+[data-theme="dark"] .pq { --chute: #5fd4c4; --chutebg: rgba(15, 155, 142, .25); --keep: #ffd36b; }
+.pq #chute[hidden] { display: none; }
+.pq .chc { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; box-shadow: inset 3px 0 0 var(--chute), var(--shadow); }
+.pq .chc .ct { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pq .chc .ct b { font-size: .9rem; color: var(--chute); }
+.pq .chc .ct small { font-size: .7rem; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
+.pq .chc .gb { flex: none; min-height: 44px; }
+.pq .chc .gb.go { background: var(--chute); }
+[data-theme="dark"] .pq .chc .gb.go { color: #0b2b27; }
+.pq .chc.lk { opacity: .6; }
+.pq .cbans { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .68rem; }
+.pq .cbans .cl { color: var(--muted); font-weight: 700; }
+.pq .cban { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; padding: 2px 6px 2px 2px; border-radius: 99px; background: var(--chutebg); text-decoration: line-through; }
+.pq .cban .face { width: 18px; height: 18px; display: inline-block; filter: grayscale(.7); }
+.pq .cwarn { color: var(--redtxt); font-weight: 700; }
+.pq .chc .cwarn, .pq p.cwarn { font-size: .72rem; }
+.pq .kbtn { justify-self: start; min-height: 44px; }
+.pq .kbtn small { margin-left: 4px; font-weight: 800; color: var(--keep); }
+.pq .kshelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 52vh; overflow-y: auto; padding: 2px; }
+.pq .kp { display: flex; gap: 6px; align-items: flex-start; padding: 6px; border-radius: 12px; font-size: .68rem; line-height: 1.25; text-align: left; }
+.pq .kp b { display: block; font-size: .74rem; }
+.pq .kp small { color: var(--muted); overflow-wrap: anywhere; }
+.pq .kp .kic, .pq .kfound .kic { flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-weight: 900; background: var(--track); color: var(--muted); }
+.pq .kp.got .kic, .pq .kfound .kic { background: radial-gradient(circle at 35% 30%, #fff1b8, var(--gold) 70%); }
+.pq .kfound { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.pq .knote { font-size: .74rem; color: var(--muted); margin: 0 0 6px; }
+@media (max-width: 360px) { .pq .kshelf { grid-template-columns: 1fr; } }

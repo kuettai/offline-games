@@ -5,6 +5,7 @@
 // node study.js N search [stages]    every party x skill set at the world's level (40 runs is enough for a ranking)
 const PQ = require('../games/pipparade/hard.js'); // PQ with Hard (v1.194.0)
 require('../games/pipparade/gauntlet.js');
+require('../games/pipparade/chute.js'); // the Laundry Chute (v1.195.0)
 const MODE = process.env.HARD ? { hard: 1 } : null; // HARD=1: play the Hard stages
 if (process.env.NORELAY) PQ.RELAY.t = 0; // the 'before' tables: no Relay
 if (process.env.NODRAIN) for (const k in PQ.DRAIN) PQ.DRAIN[k] = 0; // and no Tick back
@@ -128,6 +129,51 @@ if (mode === 'base') {
       const beaten = S.phase === 'won' ? k + 1 : k; for (let b = 0; b <= beaten; b++) reach[b]++;
     }
     console.log(tag.padEnd(10) + ' Lv ' + GL + ': reach boss 2 ' + (100 * reach[1] / N).toFixed(0) + '%, boss 3 ' + (100 * reach[2] / N).toFixed(0) + '%, boss 4 ' + (100 * reach[3] / N).toFixed(0) + '%, all 4 ' + (100 * reach[4] / N).toFixed(0) + '%');
+  }
+} else if (mode === 'chute') { // the Laundry Chute: each floor, a pool of good sets; each ban day uses the best set it allows
+  // CHUTE_TUNE=1: one factor a floor (hp and hit) so the casual best allowed set, averaged over the 6 ban days, hits TARGET[f]
+  const CL = +process.env.CLV || 8, fl = stagesArg(process.argv[4], [...Array(10).keys()]);
+  const T = (process.env.TARGET || '85,80,75,70,65,60,55,50,45,35').split(',').map(Number);
+  const POOL = { gen: { pip: 1, peg: 0, brew: 0 }, tank: { tuff: 0, pip: 1, brew: 0 }, spell: { pip: 1, zap: 1, brew: 0 }, phys: { pip: 1, nip: 0, brew: 0 },
+    wallshot: { tuff: 1, peg: 0, brew: 0 }, shadow: { pip: 1, nip: 2, brew: 0 }, frost: { pip: 1, zap: 2, brew: 0 }, tuffzap: { tuff: 1, zap: 1, brew: 0 },
+    nobrew1: { tuff: 0, pip: 1, peg: 0 }, nobrew2: { tuff: 1, zap: 1, peg: 0 }, nobrew3: { pip: 1, nip: 0, zap: 1 },
+    tuffnip: { tuff: 1, nip: 0, brew: 0 }, zapnip: { zap: 1, nip: 0, brew: 0 }, taunt: { tuff: 2, nip: 0, peg: 0 }, tauntzap: { tuff: 2, pip: 1, zap: 2 },
+    wallnipzap: { tuff: 1, nip: 0, zap: 1 }, pokepegfrost: { tuff: 0, peg: 0, zap: 2 }, nippegzap: { nip: 2, peg: 0, zap: 1 } };
+  const days = [0, 1, 2, 3, 4, 5].map((k) => { const d = new Date(Date.UTC(2026, 11, 20 + k)); return d.toISOString().slice(0, 10); });
+  const lv = (sk) => Object.fromEntries(Object.keys(sk).map((id) => [id, CL]));
+  // day: a Brew-ban day (the relief floor) or not; sets with Brew are not rated on a Brew-ban day
+  const BD = (f) => days.find((d) => PQ.chuteBan(d, f).includes('brew')), ND = (f) => days.find((d) => !PQ.chuteBan(d, f).includes('brew'));
+  const rateF = (f, sk, brewDay) => { let w = 0; for (let i = 0; i < N; i++) { const S = PQ.chuteStart(f, brewDay ? BD(f) : ND(f), CHARM, 1000 + i * 7919, Object.keys(sk), lv(sk), sk); if (playRun(S, BOT).phase === 'won') w++; } return 100 * w / N; };
+  const rateAll = (f) => { const r = {}, rb = {}; for (const k in POOL) { r[k] = rateF(f, POOL[k]); if (!('brew' in POOL[k])) rb[k] = rateF(f, POOL[k], 1); } return { r, rb }; };
+  const pick = (f, R2) => days.map((d) => { const ban = PQ.chuteBan(d, f), r = ban.includes('brew') ? R2.rb : R2.r, ok = Object.keys(POOL).filter((k) => !Object.keys(POOL[k]).some((id) => ban.includes(id))); ok.sort((a, b) => r[b] - r[a]); return { d, ban, best: ok[0], won: r[ok[0]] }; });
+  const used = {}; PQ.ALL.forEach((id) => { used[id] = 0; }); const RT = {};
+  for (const f of fl) {
+    const F0 = PQ.CHUTE[f], hp0 = F0.hp, hit0 = F0.hit;
+    let r = {};
+    if (process.env.CHUTE_TUNE) {
+      let lo = 0.3, hi = 2.2;
+      // the normal floor on the non-Brew days' target, then the relief so a Brew-ban day lands 10 points under
+      for (let k = 0; k < 7; k++) { const x = (lo + hi) / 2; F0.hp = hp0 * x; F0.hit = hit0 * x; r = {}; for (const k2 in POOL) r[k2] = rateF(f, POOL[k2]); const ws = days.filter((d) => !PQ.chuteBan(d, f).includes('brew')).map((d) => { const ban = PQ.chuteBan(d, f); return Math.max(...Object.keys(POOL).filter((q) => !Object.keys(POOL[q]).some((id) => ban.includes(id))).map((q) => r[q])); }); const avg = ws.reduce((a, b) => a + b, 0) / ws.length; if (avg > T[f]) lo = x; else hi = x; }
+      const x = (lo + hi) / 2; F0.hp = +(hp0 * x).toFixed(2); F0.hit = +(hit0 * x).toFixed(2);
+      const FB = PQ.CHUTE[f + 10]; lo = 0.3; hi = 1.2;
+      for (let k = 0; k < 7; k++) { const y = (lo + hi) / 2; FB.hp = F0.hp * y; FB.hit = F0.hit * y; const ws = days.filter((d) => PQ.chuteBan(d, f).includes('brew')).map((d) => { const ban = PQ.chuteBan(d, f); return Math.max(...Object.keys(POOL).filter((q) => !Object.keys(POOL[q]).some((id) => ban.includes(id))).map((q) => rateF(f, POOL[q], 1))); }); const avg = ws.reduce((a, b) => a + b, 0) / ws.length; if (avg > T[f] - 10) lo = y; else hi = y; }
+      FB.hp = +(F0.hp * (lo + hi) / 2).toFixed(2); FB.hit = +(F0.hit * (lo + hi) / 2).toFixed(2); console.log('   relief ' + ((lo + hi) / 2).toFixed(2));
+    }
+    r = rateAll(f); RT[f] = r;
+    const pk = pick(f, r); pk.forEach((p) => Object.keys(POOL[p.best]).forEach((id) => { used[id]++; }));
+    console.log(`floor ${f + 1} ${F0.name.padEnd(16)} hp ${F0.hp} hit ${F0.hit} (no Brew: ${PQ.CHUTE[f + 10].hp} / ${PQ.CHUTE[f + 10].hit}) | sets: ` + Object.entries(r.r).map(([k, v]) => k + ' ' + v.toFixed(0)).join(' ') + ' | no-Brew day: ' + Object.entries(r.rb).map(([k, v]) => k + ' ' + v.toFixed(0)).join(' '));
+    console.log('   by ban day: ' + pk.map((p) => p.ban.join('+') + ' -> ' + p.best + ' ' + p.won.toFixed(0)).join(' | ') + `  (avg ${(pk.reduce((a, p) => a + p.won, 0) / 6).toFixed(0)})`);
+  }
+  console.log('hero in the best allowed set (floor x day cells): ' + Object.entries(used).map(([k, v]) => k + ' ' + v).join(', '));
+  // floor reach: a fixed party climbs from floor 1, 3 tries a floor, stops at a floor it cannot clear or where a hero sits out
+  if (fl.length === 10) {
+    const P = (process.env.REACH || 'gen,tank,wallshot,frost,tauntzap,phys').split(',');
+    console.log('expected floors reached (3 tries a floor), by party and ban day:');
+    for (const k of P) {
+      const row = days.map((d) => { let e = 0, pr = 1; for (let f = 0; f < 10; f++) { const ban = PQ.chuteBan(d, f); if (Object.keys(POOL[k]).some((id) => ban.includes(id))) break; const w = (ban.includes('brew') ? RT[f].rb[k] : RT[f].r[k]) / 100; pr *= 1 - Math.pow(1 - w, 3); e += pr; } return PQ.chuteBan(d, 9).join('+') + ' ' + e.toFixed(1); });
+      console.log('   ' + k.padEnd(9) + row.join(' | '));
+    }
+    console.log('best party each day (floors reached, 3 tries a floor): ' + days.map((d) => { let best = null, be = -1; for (const k in POOL) { let e = 0, pr = 1; for (let f = 0; f < 10; f++) { const ban = PQ.chuteBan(d, f); if (Object.keys(POOL[k]).some((id) => ban.includes(id))) break; const w = (ban.includes('brew') ? RT[f].rb[k] : RT[f].r[k]) / 100; pr *= 1 - Math.pow(1 - w, 3); e += pr; } if (e > be) { be = e; best = k; } } return PQ.chuteBan(d, 9).join('+') + ': ' + best + ' ' + be.toFixed(1); }).join(' | '));
   }
 } else if (mode === 'career') {
   // A first-time casual player, P players (seeds). 10 plays a day. Plays the next stage; after 2 losses in a row there,
