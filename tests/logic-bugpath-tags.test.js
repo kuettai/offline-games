@@ -56,9 +56,9 @@ test('bugpath tags: filterTags is AND, keeps the order, none picked = all', () =
   }
 });
 
-test('bugpath tags: the page loads tags.js after bugpath.js and before the UI; sw.js precaches it', () => {
+test('bugpath tags: the page loads tags.js after the rules (logic/) and before the UI; sw.js precaches it', () => {
   const html = fs.readFileSync(path.join(ROOT, 'games/bugpath/index.html'), 'utf8');
   const at = (f) => html.indexOf('src="' + f + '"');
-  assert.ok(at('tags.js') > at('bugpath.js') && at('tags.js') < at('ui/screens.js'));
+  assert.ok(at('tags.js') > at('logic/step.js') && at('tags.js') < at('ui/screens.js'));
   assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./games/bugpath/tags.js'"));
 });

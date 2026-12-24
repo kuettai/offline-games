@@ -69,7 +69,7 @@ test('bugpath bg: the storm flash is page-only, short and off under reduced moti
 
 test('bugpath bg: size budget and no dark Garage stains', () => {
   assert.ok(fs.statSync(path.join(DIR, 'ui', 'bg.js')).size <= 12288, 'bg.js under 12 KB');
-  const board = fs.readFileSync(path.join(DIR, 'ui', 'board.js'), 'utf8');
+  const board = fs.readdirSync(path.join(DIR, 'ui')).filter((f) => /^board(-[a-z]+)?\.js$/.test(f)).map((f) => fs.readFileSync(path.join(DIR, 'ui', f), 'utf8')).join('\n');
   assert.ok(!board.includes("rgba(40,38,34,.10)"), 'the old dark stain ellipses are gone');
   assert.ok(board.includes('function tGrid(') && board.includes('function tRoad('), 'themed squares');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');

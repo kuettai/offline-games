@@ -221,7 +221,8 @@ function startServer() {
   check(await paused() && await secs() === tp && (await sstate()).elapsed === ep, `reload while paused stays paused at ${tp}s`);
   // Esc resumes; P pauses and P resumes.
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1200);
+  // v1.191.1: wait up to 3 s for the next whole second (a fixed 1.2 s failed when the pause fell just after a tick).
+  for (let i = 0; i < 30 && !(await secs() >= tp + 1); i++) await page.waitForTimeout(100);
   check(await notPaused() && await secs() >= tp + 1, 'Esc resumes and the timer runs');
   await page.keyboard.press('p');
   const tP = await secs();

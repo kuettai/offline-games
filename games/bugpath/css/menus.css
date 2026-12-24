@@ -1,0 +1,222 @@
+/* Bug Path styles, part 3 of 4: combos, the next-wave list, the tower menus and ring, marks, icon words, kit aid. */
+/* ==== v1.104.0 combos + hit table (design worlds-5-6 section 1): Library Combos tab, hit table chips ==== */
+.bp-lib .vsrow { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.bp-lib .vsc { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 14px; font-size: .8rem; background: var(--card); color: var(--fg); }
+.bp-lib .vsc b { font-weight: 700; }
+.bp-lib .vsc small { color: var(--muted); font-size: .72rem; }
+.bp-lib .vsc.up { border-color: #8a3a00; color: #8a3a00; }
+.bp-lib .vsc.dn, .bp-lib .vsc.no { color: #3a3a3a; border-style: dashed; }
+.bp-lib button.vsc { align-items: center; min-height: 44px; font: inherit; font-size: .82rem; cursor: pointer; }
+
+/* v1.116.0 the next-wave list on the board (design bug-path-2/next-wave option A): 70% see-through, bottom left (or
+   the spot ui/screens.js picks: data-spot l|r + t|m|b). Taps pass through but the hide button. Build time: slides in
+   (0.2 s); during the wave: 55%, smaller; a row whose count drops flashes gold once. Reduced motion: none of it. */
+.nwl { position: absolute; z-index: 3; left: 6px; bottom: 6px; pointer-events: none; max-width: 60%; box-sizing: border-box;
+  background: rgba(248, 248, 246, .7); border: 1px solid rgba(17, 17, 17, .45); border-radius: 6px; padding: 3px 4px 3px 6px;
+  font: 700 .86rem/1 var(--font); color: #111; font-variant-numeric: tabular-nums; transform-origin: 0 100%;
+  transition: opacity .25s ease-out, transform .25s ease-out; }
+.nwl[hidden] { display: none; }
+.nwl[data-spot^="r"] { left: auto; right: 6px; transform-origin: 100% 100%; }
+.nwl[data-spot$="t"] { bottom: auto; top: 6px; }
+.nwl[data-spot$="m"] { bottom: auto; }   /* top: set by ui/screens.js */
+.nwl[data-spot="lt"], .nwl[data-spot="lm"] { transform-origin: 0 0; }
+.nwl[data-spot="rt"], .nwl[data-spot="rm"] { transform-origin: 100% 0; }
+.nwl.live { opacity: .55; transform: scale(.82); }
+.nwl.enter { animation: nwl-in .2s ease-out; }
+@keyframes nwl-in { from { opacity: 0; transform: translateX(-16px); } }
+.nw-hd { display: flex; align-items: center; gap: 4px; font-size: .74rem; color: #2f2f2c; min-height: 24px; }
+.nw-hd b { flex: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.nw-g { display: inline-grid; place-items: center; min-width: 16px; height: 15px; padding: 0 2px; background: #24548a; color: #fff; font: 700 .7rem var(--font); font-style: normal; border-radius: 2px; }
+.nw-x { pointer-events: auto; position: relative; z-index: 1; width: 44px; height: 44px; min-height: 0; min-width: 0; margin: -10px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: #111; }   /* a 44 px tap */
+.nw-x .bx { width: 24px; height: 24px; box-sizing: border-box; border: 1px solid rgba(17, 17, 17, .5); border-radius: 4px; background: rgba(255, 255, 255, .75); display: grid; place-items: center; }   /* round a 24 px box */
+.nw-x svg { width: 16px; height: 16px; }
+.nwl.min .nw-row { display: none; }
+.nw-row { position: relative; display: flex; align-items: center; gap: 3px; height: 28px; white-space: nowrap; border-radius: 4px; }
+.nw-row .n { min-width: 2.3em; text-align: right; }
+.nw-row.pk { padding-left: 7px; }   /* v1.139.0 a pack: a red bracket on the left, TOGETHER on its first row */
+.nw-row.pk::before { content: ''; position: absolute; left: 1px; top: 0; bottom: 0; border-left: 2.5px solid #b3201e; }
+.nw-row.pk.top::before { top: 3px; border-top: 2.5px solid #b3201e; border-top-left-radius: 5px; width: 4px; }
+.nw-row.pk.end::before { bottom: 3px; border-bottom: 2.5px solid #b3201e; border-bottom-left-radius: 5px; width: 4px; }
+.nw-pk { margin-left: auto; padding: 1px 4px; background: #b3201e; color: #fff; font: 700 .7rem var(--font); letter-spacing: .04em; border-radius: 3px; }
+.nw-row.drop { animation: nw-drop .58s ease-out; }
+@keyframes nw-drop { 14% { background: rgba(224, 168, 0, .45); } 100% { background: transparent; } }
+.nw-ic { position: relative; width: 28px; height: 28px; flex: none; }
+.nw-ic canvas { width: 28px; height: 28px; display: block; }
+.nw-ic .wg { position: absolute; right: -3px; top: -2px; width: 13px; height: 13px; }
+/* v1.126.0 a hidden row: a dashed ring round the icon and a crossed eye */
+.nw-row.hid .nw-ic canvas { border: 1.5px dashed #111; border-radius: 50%; opacity: .75; }
+.nw-ic .ey { position: absolute; left: -4px; bottom: -3px; width: 14px; height: 14px; }
+/* combo-balance: a coloured row's chip (bottom right) and a Shields row's shield (top left) */
+.nw-ic .nw-tint { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; }
+.nw-ic .nw-sh { position: absolute; left: -3px; top: -2px; width: 12px; height: 12px; }
+.nw-cr { width: 16px; height: 16px; flex: none; margin-right: -2px; }
+.nw-t { display: inline-flex; align-items: center; gap: 1px; font-size: .74rem; margin-left: 2px; }
+.nw-t i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; box-sizing: border-box; }
+.nw-t i svg { width: 11px; height: 11px; }
+.nw-t.e i { border: 1.5px solid #5a3d00; box-shadow: inset 0 0 0 2px #e0a800; background: #fff8e0; }
+.nw-t.l i { border: 2px solid #4a0a0a; box-shadow: inset 0 0 0 2px #c0261f; background: #fff0ee; color: #8a1712; font-size: .7rem; }
+@media (prefers-reduced-motion: reduce) { .nwl { transition: none; } .nwl.enter, .nw-row.drop { animation: none; } }
+
+/* v1.120.0 the tower menus on the board (design bug-path-2/tower-menu; places from ui/place.js). A: a card beside a
+   tower with an arrow. B: a ring of 48 px round tower buttons round an empty square, a caption with the name and a
+   note. The layer covers the board; only its cards and buttons take taps. They pop out of the tower (0.16 s);
+   reduced motion: no pop. */
+.tmenu { position: absolute; left: 2px; top: 2px; z-index: 6; pointer-events: none; }
+.tmenu[hidden] { display: none; }
+.tmenu > * > * { pointer-events: auto; }
+.tm-pop { position: absolute; box-sizing: border-box; width: 236px; background: var(--card); border: 2px solid var(--fg); border-radius: 6px;
+  box-shadow: 0 3px 0 rgba(17, 17, 17, .18), 0 8px 18px rgba(0, 0, 0, .14); padding: 6px; display: flex; flex-direction: column; gap: 4px; pointer-events: auto; text-align: left; }
+.tmenu.sm .tm-pop { width: 186px; padding: 5px; }
+.tm-pop h3 { margin: 0; display: flex; align-items: center; gap: 6px; font: 700 1rem/1.12 var(--serif); }
+.tm-pop h3 > span { flex: 1; min-width: 0; }
+.tm-pop h3 small { display: block; font: 400 .72rem/1.25 var(--font); color: var(--muted); }
+.tmenu.sm .tm-pop h3 { font-size: .9rem; }
+.tm-i { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: var(--fg); font: 700 1.05rem var(--serif); flex: none; }
+.tm-pop .tm-two .tm-i { width: auto; border-radius: var(--radius); font: 600 .8rem var(--font); }
+.tm-stat { margin: 0; font-size: .74rem; color: var(--muted); line-height: 1.25; }
+/* v1.149.0 trouble bugs: a line on the tower card (webbed, jammed, sprayed, gnawed, in a stink cloud, freed) */
+.tm-web { display: flex; align-items: center; gap: 5px; margin: 3px 0 4px; padding: 4px 7px; border-radius: 8px; background: var(--card-2); border: 1.5px dashed var(--muted); font: 600 .76rem/1.25 var(--font); color: var(--fg); }
+.tm-web .wbi { width: 15px; height: 15px; flex: none; display: inline-flex; }
+.tm-web .wbi .si, .tm-web .wbi svg { width: 15px; height: 15px; }
+.tm-web small { font-weight: 400; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.tm-web[data-trouble="stink"] { border-color: #6b7536; }
+.tm-web[data-trouble="click"] { border-color: #b08510; }
+.tm-web[data-trouble="spray"] { border-color: #c0581a; }
+.tm-web[data-trouble="grace"] { border-style: solid; }
+.tm-pop .btn { min-height: 44px; flex-direction: column; gap: 0; line-height: 1.12; padding: 3px 5px; font-size: .86rem; }
+.tm-pop .btn small { font-size: .7rem; font-weight: 400; }
+.tm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tm-move { width: 100%; margin: 0 0 4px; min-height: 44px; }   /* v1.144.0 Free Move */
+.tm-one { display: grid; }
+/* v1.123.0: Sell is always the bottom row's right half, and looks apart from the buy buttons (dashed, no fill) */
+.tm-foot { margin-top: 2px; }
+.tm-pop .tm-sell { grid-column: 2; align-self: end; height: 46px; min-height: 46px; background: transparent; border: 2px dashed var(--fg); color: var(--fg); }
+.tm-pop .aimh { margin: 0; font: 700 .7rem var(--font); }
+.tm-pop .aimrow { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--fg); border-radius: var(--radius); overflow: hidden; }
+.tm-pop .aimb { min-height: 44px; border: 0; border-left: 1px solid var(--fg); border-radius: 0; flex-direction: row; gap: 3px; font-size: .78rem; padding: 0 2px; }
+.tm-pop .aimb:first-child { border-left: 0; }
+.tm-pop .aimb svg { width: 15px; height: 15px; flex: none; }
+.tm-pop .aimb[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.tmenu.sm .tm-pop .aimb { flex-direction: column; gap: 1px; font-size: .7rem; }
+.tm-fks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+.tm-pop .fcard { align-items: flex-start; justify-content: flex-start; text-align: left; gap: 0; padding: 4px 6px; border: 2px solid var(--fg); }
+.fcard .fc1 { display: flex; width: 100%; justify-content: space-between; align-items: center; }
+.fcard .fc1 i { font-style: normal; font: 700 .72rem var(--font); border: 1.5px solid currentColor; border-radius: 3px; min-width: 17px; height: 17px; display: inline-grid; place-items: center; }
+.fcard .fc { font: 700 .8rem var(--font); }
+.fcard b { font: 700 .86rem/1.1 var(--serif); }
+.tm-pop .fcard small { color: var(--muted); font-size: .7rem; line-height: 1.2; }
+.fcard .vs { font-size: .7rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 5px; color: var(--fg); margin-top: 1px; }
+.fk { font-style: normal; font-family: var(--font); font-weight: 700; font-size: .7rem; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 15px; height: 15px; padding: 0 2px; border: 1.5px solid currentColor; border-radius: 3px; line-height: 1; margin: 0 3px; }
+.tm-arrow { position: absolute; width: 12px; height: 12px; margin: -7px 0 0 -7px; background: var(--card); border: 2px solid var(--fg); transform: rotate(45deg); pointer-events: none; }
+.tm-pop[data-side="above"] .tm-arrow { border-top: 0; border-left: 0; margin-top: -5px; }
+.tm-pop[data-side="below"] .tm-arrow { border-bottom: 0; border-right: 0; margin-top: -9px; }
+.tm-pop[data-side="right"] .tm-arrow { border-top: 0; border-right: 0; margin-left: -9px; }
+.tm-pop[data-side="left"] .tm-arrow { border-bottom: 0; border-left: 0; margin-left: -5px; }
+.tm-q { width: auto !important; max-width: 236px; flex-direction: row; align-items: center; gap: 8px; }
+.tm-q .say { margin: 0; font-size: .76rem; line-height: 1.25; }
+.tm-q .quarters { flex: none; }
+/* B: the ring */
+.tm-rb { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--fg); background: var(--card); color: var(--fg); padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 2px 0 rgba(17, 17, 17, .2); cursor: pointer; pointer-events: auto; font: inherit; }
+.tm-rb canvas { width: 26px; height: 26px; margin-top: -2px; }
+.tm-rb .c { font: 700 .7rem/1 var(--font); font-variant-numeric: tabular-nums; }
+.tm-rb.poor { opacity: .55; border-style: dashed; }
+/* v1.124.0 a tower that cannot go here (the Sniper outside the Garage and the Roof, a second Sniper); a base; Sell base */
+.tm-rb.no { opacity: .4; border-style: dotted; }
+.tm-rb.base, .tm-rb.sellb, .tm-rb.bmenu, .tm-rb.bback { border-style: dashed; border-color: #7a1810; }
+.tm-rb.bback .c { font-size: .8rem; }
+.tm-rb.sellb { background: #fbe9e7; }
+.tm-rb[aria-pressed="true"] { background: #ffe9a8; border-width: 3px; box-shadow: 0 0 0 3px rgba(17, 17, 17, .25); }
+.tmenu.pt :focus-visible { outline: none; }
+.tmenu.sm .fcard b { font-size: .72rem; }
+.tmenu.sm .tm-pop .fcard { padding: 2px 4px; gap: 0; }
+.tmenu.sm .fcard .fc1 i { min-width: 15px; height: 15px; }
+.tmenu.sm .tm-pop .btn { font-size: .78rem; padding: 3px 4px; }
+.tmenu.sm .tm-pop .btn small { font-size: .7rem; }
+.tmenu.sm .fcard .vs { font-size: .7rem; border-radius: 6px; padding: 0 3px; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.tm-rb:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.tm-cap { position: absolute; left: 4px; right: 4px; margin: 0; background: var(--card); border: 2px solid var(--fg); border-radius: 6px; padding: 4px 8px;
+  font-size: .76rem; line-height: 1.25; box-shadow: 0 3px 0 rgba(17, 17, 17, .15); pointer-events: none; }
+.tm-cap b { font-family: var(--serif); font-size: .88rem; }
+.tm-sq { position: absolute; box-sizing: border-box; border: 3px solid var(--pencil); pointer-events: none; }
+.tmenu .pop { animation: tm-pop .16s ease-out; }
+.tm-ring.pop .tm-rb { animation: tm-pop .16s ease-out; }
+.tm-ring.pop { animation: none; }
+@keyframes tm-pop { from { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .tmenu .pop, .tm-ring.pop .tm-rb { animation: none; } }
+/* v1.129.0 Swarm marks: loadout rows (the whole row is the button, 56 px), the diamond badge, the HUD count */
+.mkg { display: grid; gap: 5px; }
+.mkb { display: grid; grid-template-columns: 28px 1fr auto 46px; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px; text-align: left; }
+.mkb .mki { width: 26px; height: 26px; }
+.mkb .mkt b { display: block; font-size: .9rem; }
+.mkb .mkt small { display: block; color: var(--muted); font-size: .74rem; line-height: 1.25; }
+.mkb .mkc { font: 700 .78rem/1 var(--font); color: #7a4a00; }
+.mkb .tog { position: relative; width: 46px; height: 28px; border-radius: 14px; background: #cfd4da; border: 2px solid #8a929b; box-sizing: border-box; }
+.mkb .tog i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .18s ease; }
+.mkb.on, .mkb[aria-pressed="true"] { border: 2px solid #11615c; background: #dff3f1; color: var(--fg); }
+.mkb.on .tog { background: #1a8a82; border-color: #11615c; }
+.mkb.on .tog i { left: 20px; }
+@media (prefers-reduced-motion: reduce) { .mkb .tog i { transition: none; } }
+.mksum { margin: 6px 0 0; font-size: .84rem; font-weight: 700; text-align: left; }
+.mkd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px; background: #2d6f9e; color: #fff; font: 700 .7rem/1 var(--font); box-sizing: border-box; }
+.mkd.zero { background: transparent; color: var(--muted); border: 1.5px dashed var(--muted); }
+.mkd.max { background: #7d1d1d; box-shadow: 0 0 0 2px #e0a800; }
+.mkh { margin-left: 4px; font: 700 .72rem/1 var(--font); color: #2d6f9e; }
+.home .stg .mkd { margin-top: 1px; }
+/* v1.158.1 (rain-marks) the marks chip is a button: a small pill with a 44 px tap area round it */
+/* v1.183.3: the marks chip and the Worlds back button are 48 px tall. At exactly 44 px, layout rounding made them 43.9 and the 44 px tap check failed. */
+.home .wmk { display: inline-flex; align-items: center; vertical-align: middle; min-height: 48px; min-width: 48px; margin: -14px 0 -14px 4px; padding: 0 4px; border: 0; background: none; box-shadow: none; font: 700 .78rem/1.2 var(--font); color: #2d6f9e; }
+.home .wmk .wmkp { padding: 2px 8px; border: 1.5px solid #2d6f9e; border-radius: 10px; background: #fff; }
+.home .wmk.off { font-weight: 400; color: var(--muted); }
+.home .wmk.off .wmkp { border: 1.5px dashed var(--muted); }
+.mksheet .hsheet-in { max-width: 420px; border-radius: 16px 16px 0 0; }
+.mksheet p { margin: 8px 0; text-align: left; }
+.mks-l { list-style: none; margin: 4px 0; padding: 0; }
+.mks-l li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; text-align: left; }
+.mks-l .mki { width: 22px; height: 22px; flex: none; }
+.mks-s { font-size: .84rem; color: var(--muted); }
+.tm-cap .wetx { font-weight: 700; color: #1f5aa6; }
+.tm-hon { margin: 2px 0 0; font-size: .74rem; line-height: 1.25; color: #6b4a00; }
+/* v1.129.0 Library Places: a place tile's chip */
+/* v1.135.0 the icon wording (design bug-path-2/stat-icons): an icon sits in the text line; the number before a damage, gold or health icon is bold in its colour */
+.si { display: inline-flex; vertical-align: -3px; margin: 0 1px; }
+.si svg { display: block; }
+.sn { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sn-fist { color: #c0261f; } .sn-coin { color: #8a5a00; } .sn-reward { color: #2f7a3a; } .sn-heart { color: #c0392b; } .sn-crumb { color: #7a4a00; }
+.icl { white-space: normal; }
+.sls { display: block; margin-top: 3px; text-align: left; }
+.sls .icl { display: block; line-height: 1.35; }
+.tm-pop .sls { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 0; }
+.tm-pop .sls .icl:nth-child(n+5) { display: none; }   /* shortcut: 4 changes at most on the card (the popover budget); a 5th is on a long press and in aria-label. Upgrade: a taller BUDGET once place.js finds room */
+.tmenu.sm .tm-pop .sls .icl { white-space: normal; }
+.tmenu.sm .tm-pop .sls .icl ~ .icl { display: none; }
+.tmenu.sm .tm-pop .fcard .vs { display: none; }   /* 320: the main change takes the vs chip's place (the vs words stay in aria-label) */   /* 320: the main change only; the rest on a long press and in aria-label (the 186 x 188 budget) */
+.tm-pop .sls .icl { display: inline; white-space: nowrap; line-height: 1; }   /* a change never breaks; two short ones share a row so the card keeps its budget (BugPathPlace.BUDGET) */
+.tm-pop .sls .si { vertical-align: -2px; line-height: 0; }
+.tm-pop .sls .si svg { width: 11px; height: 11px; }
+.tm-pop .sls .sn { line-height: 1; }   /* the fork cards stay inside the popover budget (BugPathPlace.BUDGET) */
+.lpb { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 360px); margin: 0; padding: 8px 12px; border: 1.5px solid var(--fg); border-radius: 8px; background: var(--card, #fff); color: var(--fg); font: 400 .88rem/1.35 var(--font); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.lpb[hidden] { display: none; }
+.trl { margin: 4px 0; font-size: .86rem; }
+.rngp { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+.rngc { flex: 0 0 130px; width: 130px; border: 1px solid var(--line); border-radius: 6px; }
+.rngk { list-style: none; margin: 0; padding: 0; font-size: .78rem; line-height: 1.5; }
+.rngk i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+@media (max-width: 340px) { .rngc { flex-basis: 110px; width: 110px; } .rngk { font-size: .72rem; } }
+/* v1.136.0 kit aid: the threat chips over the loadout (design bug-path-2/kit-aid) */
+.kaid { margin: 2px 0 6px; text-align: left; width: 100%; }
+.maps .kah { margin: 0 0 4px; font: 700 .85rem/1.2 var(--font); font-style: normal; color: var(--fg); max-width: none; }
+.kah small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.kar { display: flex; flex-wrap: wrap; gap: 5px; }
+.ka { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 3px 9px 3px 4px; border-radius: 16px; border: 1.5px solid; font-size: .82rem; background: #fff; }
+.ka > i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: .75rem; color: #fff; }
+.ka small { color: inherit; opacity: .8; font-variant-numeric: tabular-nums; }
+.ka .si { margin: 0; }
+.ka.ok { border-color: #2f7a3a; color: #1f5a28; background: #eaf4ea; } .ka.ok > i { background: #2f7a3a; }
+.ka.no { border-color: #b3201e; color: #8a1614; background: #fbeaea; } .ka.no > i { background: #b3201e; }
+.ka.off { border-color: #c9c9c3; color: #6a6a66; background: #f1f1ee; } .ka.off > i { background: #a5a5a0; }
+.ka.off .si { opacity: .5; }
+.ka.none { border-color: #c99700; border-style: dashed; color: #6a4a00; background: #fbf3dc; } .ka.none > i { background: #b8860b; }   /* no owned tower for it yet: not a dead end */
+.ka em { font-style: normal; font-size: .7rem; opacity: .85; }
+@media (max-width: 340px) { .kar { gap: 4px; } .ka { padding: 2px 6px 2px 2px; gap: 2px; font-size: .74rem; min-height: 30px; } .ka > i { width: 16px; height: 16px; font-size: .7rem; } .ka .si svg { width: 13px; height: 13px; } }   /* 3 chips a row: 2 rows at 320 */

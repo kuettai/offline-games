@@ -22,7 +22,8 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-seabattle');
 const SHOTS = process.argv[3] || path.join(OUT, 'shots');
 const FILES = ['./games/seabattle/', './games/seabattle/index.html', './games/seabattle/seabattle.css',
-  './games/seabattle/seabattle.js', './games/seabattle/seabattle-ui.js', './games/seabattle/sketch.js', './js/vendor/rough.min.js'];
+  './games/seabattle/seabattle.js', './games/seabattle/seabattle-ui.js', './games/seabattle/seabattle-ui-setup.js',
+  './games/seabattle/seabattle-ui-battle.js', './games/seabattle/seabattle-ui-turn.js', './games/seabattle/seabattle-ui-end.js', './games/seabattle/sketch.js', './js/vendor/rough.min.js'];
 
 let failures = 0;
 function check(ok, msg) {

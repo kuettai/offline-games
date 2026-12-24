@@ -571,7 +571,7 @@ test('pipswap: wired in: menu (Quick play, daily), stats, precache, light only, 
   const html = fs.readFileSync(path.join(ROOT, 'games/pipswap/index.html'), 'utf8');
   assert.ok(html.includes('data-theme-only="light"'));
   assert.ok(html.includes('role="grid"') && html.includes('id="daily"'));
-  const menu = fs.readFileSync(path.join(ROOT, 'js/menu.js'), 'utf8');
+  const menu = fs.readFileSync(path.join(ROOT, 'js/menu/games.js'), 'utf8');
   assert.ok(/id: 'pipswap', name: 'Pip Swap'[^\n]*group: 'quick', daily: true/.test(menu));
   assert.ok(fs.readFileSync(path.join(ROOT, 'js/stats.js'), 'utf8').includes("id: 'pipswap'"));
   const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'pipswap-ui.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);

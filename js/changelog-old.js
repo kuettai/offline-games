@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.184.0', date: '2026-12-24', items: [
+      'Pip Swap: items! The first one is +3 Moves. Tap it by the goals in a level, or use it when you run out of moves to keep going.',
+      'Pip Swap: moves from an item never count for stars, so stars still come from the level\u2019s own moves. Your saved stars never go down. Items are for levels, not the Daily.',
+      'Pip Farm: a new Trade. 100M pips sends one +3 Moves to Pip Swap, once a day. Pip Swap shows your bag on the level card.'
+    ] },
     { version: 'v1.183.3', date: '2026-12-24', items: [
       'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.'
     ] },
