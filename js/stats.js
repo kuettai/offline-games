@@ -229,6 +229,15 @@
     sums: [{ key: 'found', label: 'Differences found' }, { key: 'wrong', label: 'Wrong taps' }, { key: 'hints', label: 'Hints used' }, { key: 'daily', label: 'Daily clears' }],
     dist: { key: 'stars', max: 3, label: 'Stars' }
   });
+  // Pip Swap: one record per level won or lost (moves ran out); best = the longest chain; stars, Daily wins and
+  // leftover moves turned into Zips summed.
+  register({
+    id: 'pipswap', name: 'Pip Swap', href: 'games/pipswap/',
+    fields: [{ id: 'played', label: 'Levels played' }, { id: 'won', label: 'Levels won' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'chain', label: 'Best chain' }],
+    sums: [{ key: 'stars', label: 'Stars won' }, { key: 'daily', label: 'Daily wins' }, { key: 'zips', label: 'Leftover Zips' }],
+    dist: { key: 'stars', max: 3, label: 'Stars' }
+  });
   // Roll Brick: one record per level cleared (a fall is not a loss); best = the highest level cleared.
   register({
     id: 'rollbrick', name: 'Roll Brick', href: 'games/rollbrick/',
