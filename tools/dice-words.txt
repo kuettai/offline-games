@@ -16,7 +16,7 @@ weapon|tower|rule = {d4-6}: {v}−4 {shield} (1 min) · {d6}: +1 {thorns} · you
 weapon|spiked|rule = {d1-3}: {v}−1 {thorns} · 1st die a turn only · later dice: 1 {shield} each · each foe hit uses 4 {thorns}
 weapon|mace|rule = {d2-6}: {v} + {grudge}×1.25 {fist} · {grudge} → 0
 weapon|bash|rule = {d1-3}: {v} {shield}, then {fist} = your {shield} · half the {shield} is spent
-weapon|bear|rule = Transform: each attack card +5 {fist}, each block card +4 {shield} (1 use each)
+weapon|bear|rule = Transform: each attack card +3 {fist}, each block card +4 {shield} (1 use each)
 weapon|wolf|rule = Transform: each attack card {fist} ×2 (1 use each)
 weapon|wyvern|rule = Transform: each attack card +2 {burn} (1 use each) · each block card: next foe {fist} half (1 use each) · {burn} max 3
 weapon|owl|rule = Transform: Owl all fight · used cards fresh · your statuses gone · roll +1 die · cards +1 die a turn · Grove shut

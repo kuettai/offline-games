@@ -19,7 +19,7 @@
     "Takes 1–3. Thorns the die −1: the first Spiked Shield die each turn only. Later ones block 1 each. Each foe hit your Thorns meet uses up 4 of them.":"{d1-3}: {v}−1 {thorns} · 1st die a turn only · later dice: 1 {shield} each · each foe hit uses 4 {thorns}",
     "Takes 2–6. Deal the die, plus all your Grudge and a quarter more (it goes to 0).":"{d2-6}: {v} + {grudge}×1.25 {fist} · {grudge} → 0",
     "Takes 1–3. Block the die, then deal your block. Half of the block is used up.":"{d1-3}: {v} {shield}, then {fist} = your {shield} · half the {shield} is spent",
-    "Transform: each attack card deals 5 more once; each block card blocks 4 more once.":"Transform: each attack card +5 {fist}, each block card +4 {shield} (1 use each)",
+    "Transform: each attack card deals 3 more once; each block card blocks 4 more once.":"Transform: each attack card +3 {fist}, each block card +4 {shield} (1 use each)",
     "Transform: each attack card hits twice, once.":"Transform: each attack card {fist} ×2 (1 use each)",
     "Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once. Burn goes up to 3.":"Transform: each attack card +2 {burn} (1 use each) · each block card: next foe {fist} half (1 use each) · {burn} max 3",
     "Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.":"Transform: Owl all fight · used cards fresh · your statuses gone · roll +1 die · cards +1 die a turn · Grove shut",
