@@ -43,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       if (!sessionStorage.getItem('pf-init')) { localStorage.setItem(k, v); sessionStorage.setItem('pf-init', '1'); if (fx === false) localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })); }
       if (fast) window.__pfFast = 1;
       window.__pfTop = [10, 11, 12, 9];
-    }, [SET, JSON.stringify({ n, seats, to: o.to || 150, chip: true }), o.fast !== false, o.fx]);
+    }, [SET, JSON.stringify({ n, seats, to: o.to || 150, chip: true, view: o.view || undefined }), o.fast !== false, o.fx]);
     for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await sleep(250); }
     return { cx, page };
   }
@@ -270,6 +270,120 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#v-play:not([hidden])');
     check(/Exit/.test(await page.textContent('header.bar a[data-exit]')), 'Esc: back to the table, Exit again');
+    await cx.close();
+  }
+
+  // ---- Table view (2 players): the far half turned 180 deg, a Flip/Stay set on each half, only the acting half on ----
+  const ROT = 'matrix(-1, 0, 0, -1, 0, 0)';
+  const tview = (page) => page.evaluate(() => {
+    const q = (s) => document.querySelector(s), vis = (e) => !!e && !e.hidden && e.offsetParent !== null && getComputedStyle(e).display !== 'none';
+    const box = (s) => { const r = q(s).getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, h: r.height }; };
+    // Text cut off: any visible text box narrower than its text, or outside the screen sideways.
+    const cut = [...document.querySelectorAll('#v-play .who b, #v-play .tag, #v-play .rs, #v-play .tot, #v-play .tinfo, #v-play .btn:not([hidden]), #v-play .say p, #v-play .risk, #v-play .tgo')]
+      .filter(vis).filter((e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2 || r.left < -0.5 || r.right > innerWidth + 0.5; })
+      .map((e) => e.className + ':' + e.textContent.trim().slice(0, 20));
+    return { on: document.documentElement.classList.contains('pf-tbl'), far: vis(q('#t-far')), farRot: getComputedStyle(q('#t-far')).transform, nearRot: getComputedStyle(q('#rows')).transform,
+      farRows: [...document.querySelectorAll('#row-far .prow')].map((e) => +e.dataset.p), nearRows: [...document.querySelectorAll('#rows .prow')].map((e) => +e.dataset.p),
+      btn: ['b-flip', 'b-stay', 'b2-flip', 'b2-stay'].map((id) => ({ id, vis: vis(q('#' + id)), dis: q('#' + id).disabled, ...box('#' + id) })),
+      mine: [q('#t-near').classList.contains('mine'), q('#t-far').classList.contains('mine')], idle: [q('#t-near').classList.contains('idle'), q('#t-far').classList.contains('idle')],
+      tgo: [vis(q('#t-near .tgo')), vis(q('#t-far .tgo'))], chip: [vis(q('#chip')), vis(q('#chip2'))], say: q('#say').textContent, say2: q('#say2').textContent,
+      say2hidden: q('#say2').getAttribute('aria-hidden'), strip: q('#strip').classList.contains('show') && getComputedStyle(q('#strip')).display !== 'none',
+      mid: [...document.querySelectorAll('.tinfo')].map((e) => [e.textContent, getComputedStyle(e).transform]), cut, view: q('#b-view').getAttribute('aria-pressed'), viewVis: vis(q('#b-view')) };
+  });
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    for (const theme of ['light', 'dark']) {
+      const tag = `table ${W}x${H} ${theme}`;
+      const { cx, page } = await open({ W, H, theme, n: 2, view: 'table' });
+      await page.waitForSelector('#setup.show');
+      check(await page.isVisible('#su-view') && await page.getAttribute('[data-k="view"][data-v="table"]', 'aria-pressed') === 'true', `${tag}: New game box shows View with Table picked`);
+      await page.click('#su-go'); await settle(page);
+      await rig(page, [2, 6, 8], [{ nums: [3, 7, 11], mods: ['+4'] }, { nums: [5, 9, 0, 4], spare: true }]);
+      await page.evaluate(() => { window.__pf.S.g.turn = 0; window.__pf.after(); });
+      let m = await tview(page);
+      check(m.on && m.far && m.farRot === ROT && m.nearRot === 'none', `${tag}: far half turned 180 (${m.farRot}), near upright`);
+      check(m.farRows.join() === '1' && m.nearRows.join() === '0', `${tag}: Owl's hand on the far half, Fox's on the near`);
+      check(m.btn.every((b) => b.vis && b.h >= 44 && b.t >= 0 && b.b <= H + 0.5), `${tag}: both Flip/Stay sets on screen, 44 px+ (${m.btn.map((b) => Math.round(b.h)).join('/')})`);
+      check(!m.btn[0].dis && !m.btn[1].dis && m.btn[2].dis && m.btn[3].dis, `${tag}: Fox's go: only the near buttons on`);
+      check(m.mine.join() === 'true,false' && m.idle.join() === 'false,true' && m.tgo.join() === 'true,false', `${tag}: near half marked Your go, far half dimmed`);
+      check(m.chip.join() === 'true,false' && m.say === m.say2 && m.say2hidden === 'true' && /Flip or stay\?/.test(m.say2), `${tag}: chip on the acting half, the line on both halves (far copy aria-hidden)`);
+      check(!m.strip && m.mid.length === 2 && m.mid[0][0] === m.mid[1][0] && /Round 1 · to 150 · \d+ cards left/.test(m.mid[1][0]) && m.mid[0][1] === ROT && m.mid[1][1] === 'none', `${tag}: no name strip; the middle reads from both ends: ${m.mid[1][0]}`);
+      check(m.cut.length === 0, `${tag}: no text cut off` + (m.cut.length ? ': ' + m.cut.join(', ') : ''));
+      check(await noSide(page), `${tag}: no sideways scroll`);
+      check(m.viewVis && m.view === 'true', `${tag}: Table view button pressed`);
+      if (W === 390 && theme === 'light') {
+        // A far button forced on still cannot act for Fox.
+        const before = (await st(page)).hands[0].nums.length;
+        await page.evaluate(() => { const b = document.getElementById('b2-flip'); b.disabled = false; b.click(); });
+        await settle(page);
+        check((await st(page)).hands[0].nums.length === before && (await st(page)).turn === 0, `${tag}: Owl's Flip does nothing on Fox's go`);
+        await page.evaluate(() => window.__pf.after());
+      }
+      await shot(page, `table-p1-${W}x${H}-${theme}`);
+      await page.click('#b-stay'); await settle(page);
+      m = await tview(page);
+      check(!m.btn[2].dis && !m.btn[3].dis && m.btn[0].dis && m.btn[1].dis && m.mine.join() === 'false,true' && m.chip.join() === 'false,true', `${tag}: Owl's go: only the far buttons on, chip and Your go on the far half`);
+      check(m.cut.length === 0, `${tag}: Owl's go: no text cut off` + (m.cut.length ? ': ' + m.cut.join(', ') : ''));
+      await shot(page, `table-p2-${W}x${H}-${theme}`);
+      await page.keyboard.press('f'); await settle(page);
+      let g = await st(page);
+      check(g.hands[1].nums.length === 5 && g.hands[1].nums.includes(2), `${tag}: the F key flips for Owl (far half)`);
+      await page.click('#b2-stay'); await settle(page);
+      await page.waitForSelector('#overlay.show');
+      const ovm = await page.evaluate(() => {
+        const c = document.querySelector('#overlay .pf-copy'), p = document.querySelector('#overlay .endbox'), r = (e) => e.getBoundingClientRect();
+        return { copy: !!c && getComputedStyle(c).display !== 'none', rot: c && getComputedStyle(c).transform, h: c && c.querySelector('h2').textContent, title: document.getElementById('ov-title').textContent,
+          rows: c ? c.querySelectorAll('tbody tr').length : 0, hidden: c && c.getAttribute('aria-hidden'), ids: c ? c.querySelectorAll('[id]').length : -1,
+          inside: [c, p, document.getElementById('ov-next')].every((e) => e && r(e).top >= -0.5 && r(e).bottom <= innerHeight + 0.5 && r(e).left >= -0.5 && r(e).right <= innerWidth + 0.5) };
+      });
+      check(ovm.copy && ovm.rot === ROT && ovm.h === ovm.title && ovm.rows === 2 && ovm.hidden === 'true' && ovm.ids === 0, `${tag}: round box has a turned copy for Owl (title + 2 score rows, aria-hidden, no ids)`);
+      check(ovm.inside, `${tag}: the box, its copy and Next round fit on screen`);
+      await shot(page, `table-round-${W}x${H}-${theme}`);
+      await page.click('#ov-close');
+      check(await page.isVisible('#b2-next') && await page.isVisible('#b-next'), `${tag}: after See table, Next round on both halves`);
+      m = await tview(page);
+      check(m.cut.length === 0, `${tag}: round over: no text cut off` + (m.cut.length ? ': ' + m.cut.join(', ') : ''));
+      if (W === 390) {
+        await page.click('#b2-next'); await settle(page);
+        check((await st(page)).round === 2, `${tag}: Owl's Next round starts round 2`);
+        await page.click('#b-view');
+        m = await tview(page);
+        check(!m.on && !m.far && m.nearRows.join() === '0,1' && m.view === 'false' && await page.isVisible('#b-flip') && await page.isHidden('#b2-flip'), `${tag}: Table view off mid-game: Same side, both rows, one button set`);
+        const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).view, SET);
+        await page.reload(); await settle(page);
+        m = await tview(page);
+        check(saved === 'same' && !m.on, `${tag}: Same side remembered after reload`);
+        await page.click('#b-view');
+        m = await tview(page);
+        check(m.on && m.farRot === ROT, `${tag}: Table view back on mid-game`);
+      }
+      await cx.close();
+    }
+  }
+  // Table view: only for 2 players; a card for Owl flies turned (motion on).
+  {
+    const { cx, page } = await open({ n: 3, view: 'table', seats: ['', '', ''] });
+    await page.waitForSelector('#setup.show');
+    check(await page.isHidden('#su-view'), 'table: 3 players: no View row in New game');
+    await page.click('[data-k="n"][data-v="2"]');
+    check(await page.isVisible('#su-view'), 'table: 2 players picked: the View row shows');
+    await page.click('[data-k="n"][data-v="3"]');
+    await page.click('#su-go'); await settle(page);
+    const m = await tview(page);
+    check(!m.on && !m.far && !m.viewVis && m.nearRows.length === 3, 'table: a 3-player game draws Same side, no Table view button');
+    await cx.close();
+  }
+  {
+    const { cx, page } = await open({ n: 2, view: 'table', motion: true, fast: false });
+    await page.waitForSelector('#setup.show');
+    await page.click('#su-go'); await settle(page);
+    await rig(page, [2, 6], [{ nums: [3] }, { nums: [5] }]);
+    await page.evaluate(() => { window.__pf.S.g.turn = 1; window.__pf.after(); });
+    await page.click('#b2-flip');
+    const t = await page.evaluate(() => { const f = document.querySelector('.fly'); return f && f.style.transform; });
+    check(t === 'rotate(180deg)', 'table: a card for Owl flies turned 180 so it lands the right way up: ' + t);
+    await sleep(1000);
+    const nb = await page.evaluate(() => { const r = document.querySelector('#row-far .pc[data-k="n2"]'); return r && !r.classList.contains('hide'); });
+    check(nb, 'table: the card lands in Owl\u2019s hand');
     await cx.close();
   }
 

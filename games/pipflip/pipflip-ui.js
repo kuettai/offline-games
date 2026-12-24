@@ -13,6 +13,11 @@
   var SHAPES = ['circle', 'square', 'triangle', 'diamond'];
   var PCOL = [['#c2571a', '#24548a', '#2f7a46', '#7a3e9e'], ['#f0a060', '#92b9e6', '#7ad69c', '#c9a0f0']];
   var LV = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  // Table view (2 players): B[0] is the near half (Player 1, upright), B[1] the far half (Player 2, turned 180 deg).
+  var farEl = $('t-far'), nearEl = $('t-near'), midEl = $('t-mid'), rowFar = $('row-far'), bView = $('b-view');
+  var deckHome = deckEl.parentNode, deckNext = deckEl.nextSibling;
+  var B = [{ flip: bFlip, stay: bStay, take: bTake, bury: bBury, next: bNext, scores: bScores, say: sayEl, chip: chipEl, peek: peekEl, side: nearEl },
+    { flip: $('b2-flip'), stay: $('b2-stay'), take: $('b2-take'), bury: $('b2-bury'), next: $('b2-next'), scores: $('b2-scores'), say: $('say2'), chip: $('chip2'), peek: $('peekc2'), side: farEl }];
 
   var set = readSet();
   var S = null;          // saved: { v: 1, g (PipFlip state), rec, sevens }
@@ -31,7 +36,7 @@
       var x = (s.seats || [])[i] || {};
       return { name: x.name, bot: x.bot != null ? x.bot : i === 0 ? '' : 'medium' };
     }));
-    return { n: s.n >= 2 && s.n <= 4 ? s.n | 0 : 2, seats: seats, to: E.TARGETS.indexOf(+s.to) >= 0 ? +s.to : 150, chip: s.chip !== false };
+    return { n: s.n >= 2 && s.n <= 4 ? s.n | 0 : 2, seats: seats, to: E.TARGETS.indexOf(+s.to) >= 0 ? +s.to : 150, chip: s.chip !== false, view: s.view === 'table' ? 'table' : 'same' };
   }
   function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } }
   function save() { if (S) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
@@ -55,12 +60,24 @@
   function a1(c) { return E.isNum(c) ? (c === 8 || c === 11 ? 'an ' : 'a ') + c : (c === 'x2' ? 'a \u00d72' : E.isMod(c) ? 'a ' + c : (c === 'gust' ? 'a Gust' : 'a ' + E.cardName(c))); }
 
   // ---- drawing ----
+  function tbl() { return !!S && set.view === 'table' && G().n === 2; }
+  function applyView() {
+    var t = tbl(), two = !!S && G().n === 2;
+    document.documentElement.classList.toggle('pf-tbl', t);
+    farEl.hidden = midEl.hidden = !t;
+    if (t && deckEl.parentNode !== $('t-deck')) $('t-deck').appendChild(deckEl);
+    else if (!t && deckEl.parentNode !== deckHome) deckHome.insertBefore(deckEl, deckNext);
+    bView.hidden = !two;
+    bView.setAttribute('aria-pressed', t ? 'true' : 'false');
+    if (!t) { rowFar.innerHTML = ''; nearEl.classList.remove('mine', 'idle'); farEl.classList.remove('mine', 'idle'); }
+  }
   function cardW() {
     var g = G(), W = rowsEl.clientWidth || Math.min(innerWidth, 560) - 20;
     var land = innerHeight < 500 && innerWidth > innerHeight;
     var rowW = land ? (W - 6) / 2 : W;
     var cw = Math.floor(Math.min(g.n === 4 ? 46 : 54, (rowW - 20 - 18) / 7));
     if (land) cw = Math.min(cw, g.n === 4 ? 30 : 36);
+    else if (tbl() && innerHeight < 700) cw = Math.min(cw, 42);
     return Math.max(24, cw);
   }
   function rowHtml(p) {
@@ -95,33 +112,47 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function render() {
     var g = G();
+    applyView();
+    var t = tbl();
     document.documentElement.style.setProperty('--cw', cardW() + 'px');
     var html = '';
-    for (var p = 0; p < g.n; p++) html += rowHtml(p);
+    for (var p = 0; p < g.n; p++) if (!t || p === 0) html += rowHtml(p);
     rowsEl.innerHTML = html;
-    rinfo.textContent = 'Round ' + g.round + ' \u00b7 to ' + g.opts.to;
+    if (t) rowFar.innerHTML = rowHtml(1);
+    var info = 'Round ' + g.round + ' \u00b7 to ' + g.opts.to;
+    rinfo.textContent = info;
     $('deck-n').textContent = g.deck.length ? g.deck.length + ' left' : 'shuffle';
     deckEl.classList.toggle('low', g.deck.length < 3);
+    midEl.querySelectorAll('.tinfo').forEach(function (el) { el.textContent = info + ' \u00b7 ' + (g.deck.length ? g.deck.length + ' cards left' : 'the deck is shuffled next'); });
     var a = E.actor(g), me = person(a), done = g.phase === 'round' || g.phase === 'game';
-    var go = g.phase === 'go' && me, pk = g.phase === 'peek' && me;
-    bFlip.hidden = bStay.hidden = pk || done;
-    bTake.hidden = bBury.hidden = !pk;
-    bFlip.disabled = bStay.disabled = !go;
-    bNext.hidden = bScores.hidden = !done;
-    bNext.textContent = g.phase === 'game' ? 'New game' : 'Next round';
-    // The bust chip: the one to flip now.
+    var live = g.phase === 'go' || g.phase === 'peek' || g.phase === 'pick';
+    // The bust chip: the one to flip now. In Table view it and the Peek card sit on the acting half only.
     var showChip = g.opts.chip && g.phase === 'go' && g.hands[g.turn].nums.length > 0;
-    chipEl.hidden = !showChip;
-    if (showChip) {
-      var pb = Math.round(E.bustChance(g, g.turn) * 100), sp = g.hands[g.turn].spare;
-      chipEl.textContent = 'Bust ' + pb + '%' + (sp ? ' \u00b7 Spare' : '');
-      chipEl.className = 'risk' + (pb < 15 || sp ? ' lo' : '');
-      chipEl.setAttribute('aria-label', 'Bust chance ' + pb + '%' + (sp ? ', your Spare saves you' : ''));
-    }
-    var pkk = g.phase === 'pick' && me;
-    peekEl.hidden = !pk && !pkk;
-    if (pk) peekEl.innerHTML = PF.cardHtml(g.peek.c);
-    else if (pkk) peekEl.innerHTML = PF.cardHtml(g.pick.k);
+    var pb = showChip ? Math.round(E.bustChance(g, g.turn) * 100) : 0, sp = showChip && g.hands[g.turn].spare;
+    (t ? [0, 1] : [0]).forEach(function (s) {
+      var b = B[s], mine = !t || a === s;
+      var go = g.phase === 'go' && me && mine, pk = g.phase === 'peek' && me && mine, pkk = g.phase === 'pick' && me && mine;
+      b.flip.hidden = b.stay.hidden = pk || done;
+      b.take.hidden = b.bury.hidden = !pk;
+      b.flip.disabled = b.stay.disabled = !go;
+      b.next.hidden = b.scores.hidden = !done;
+      b.next.textContent = g.phase === 'game' ? 'New game' : 'Next round';
+      b.chip.hidden = !(showChip && mine);
+      if (!b.chip.hidden) {
+        b.chip.textContent = 'Bust ' + pb + '%' + (sp ? ' \u00b7 Spare' : '');
+        b.chip.className = 'risk' + (pb < 15 || sp ? ' lo' : '');
+        b.chip.setAttribute('aria-label', 'Bust chance ' + pb + '%' + (sp ? ', your Spare saves you' : ''));
+      }
+      b.peek.hidden = !pk && !pkk;
+      if (pk) b.peek.innerHTML = PF.cardHtml(g.peek.c);
+      else if (pkk) b.peek.innerHTML = PF.cardHtml(g.pick.k);
+      if (t) {
+        b.side.style.setProperty('--pc', col(s));
+        b.side.classList.toggle('mine', live && a === s && me);
+        b.side.classList.toggle('idle', (g.phase === 'go' || g.phase === 'peek' || g.phase === 'auto') && a !== s);
+      }
+    });
+    B[1].say.textContent = t ? sayEl.textContent : '';
   }
   function prompt() {
     var g = G(), a = E.actor(g);
@@ -163,11 +194,12 @@
   function say(ev) {
     var t = evText(ev || []), p = prompt();
     sayEl.textContent = (t ? t + ' ' : '') + p;
+    B[1].say.textContent = tbl() ? sayEl.textContent : '';
   }
 
   // ---- motion ----
   function targetFor(e) {
-    var row = rowsEl.querySelector('.prow[data-p="' + e.p + '"]');
+    var row = vPlay.querySelector('.prow[data-p="' + e.p + '"]');
     if (!row) return null;
     var k = E.isNum(e.c) ? (G().hands[e.p].dup === e.c && G().hands[e.p].st === 'bust' ? 'd' : 'n' + e.c) : E.isMod(e.c) ? 'm' + e.c : e.c === 'spare' ? 's' : '';
     var el = k ? row.querySelector('.pc[data-k="' + k + '"]') : null;
@@ -179,12 +211,14 @@
     var w = to.el ? r.width : from.width * 1.1, h = to.el ? r.height : w * 1.36;
     var x = to.el ? r.left : r.left + r.width / 2 - w / 2, y = to.el ? r.top : r.top + r.height / 2 - h / 2;
     var d = document.createElement('div');
+    // Table view: a card for the far hand flies turned, so it lands the right way up for Player 2.
+    var turn = tbl() && !!to.row.closest('.tside.far');
     d.className = 'fly';
-    d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;--cw:' + w + 'px';
+    d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;--cw:' + w + 'px' + (turn ? ';transform:rotate(180deg)' : '');
     d.innerHTML = '<div class="fi" style="position:absolute;inset:0;transform-style:preserve-3d">' + PF.cardHtml(0, { back: 1 }) + PF.cardHtml(c, { cls: 'fb' }) + '</div>';
     document.body.appendChild(d);
     if (to.el) to.el.classList.add('hide');
-    var dx = from.left - x, dy = from.top - y, fr = [];
+    var dx = (from.left - x) * (turn ? -1 : 1), dy = (from.top - y) * (turn ? -1 : 1), fr = [];
     for (var i = 0; i <= 4; i++) {
       var t = i / 4, ease = 1 - Math.pow(1 - t, 2);
       fr.push({ offset: i === 4 ? 1 : t * 0.85, transform: 'translate(' + (dx * (1 - ease)).toFixed(1) + 'px,' + (dy * (1 - ease) - Math.sin(Math.PI * ease) * 40).toFixed(1) + 'px) rotateY(' + (180 * ease) + 'deg) scale(' + (i === 3 ? 1.08 : i === 0 ? 0.9 : 1) + ')' });
@@ -205,7 +239,7 @@
     var c = cards[cards.length - 1], to = targetFor(c);
     if (!to) return 0;
     fly(c.c, to, function () {
-      var row = rowsEl.querySelector('.prow[data-p="' + c.p + '"]');
+      var row = vPlay.querySelector('.prow[data-p="' + c.p + '"]');
       if (!row) return;
       if (bust) {
         row.classList.add('shake');
@@ -240,7 +274,7 @@
   }
   function strip() {
     var g = G();
-    if (g.phase !== 'go') return;
+    if (g.phase !== 'go' || tbl()) return;
     var key = g.round + ':' + g.turn + ':' + g.deck.length + ':' + g.discard.length;
     if (key === lastStrip) return;
     lastStrip = key;
@@ -268,8 +302,8 @@
     if (waitingOnPerson() && document.activeElement === document.body) focusNext();
   }
   function focusNext() {
-    var g = G();
-    var el = g.phase === 'go' ? bFlip : g.phase === 'peek' ? bTake : g.phase === 'pick' ? rowsEl.querySelector('button.prow') : null;
+    var g = G(), b = B[tbl() ? E.actor(g) : 0];
+    var el = g.phase === 'go' ? b.flip : g.phase === 'peek' ? b.take : g.phase === 'pick' ? vPlay.querySelector('button.prow') : null;
     if (el && !el.disabled && !vPlay.hidden && !setupEl.classList.contains('show')) el.focus({ preventScroll: true });
   }
   function schedule(wait) {
@@ -296,11 +330,15 @@
     if (fn(g)) return;
     after(g.ev);
   }
-  bFlip.addEventListener('click', function () { act(function (g) { return E.flip(g); }); });
-  bStay.addEventListener('click', function () { act(function (g) { return E.stay(g); }); });
-  bTake.addEventListener('click', function () { act(function (g) { return E.take(g); }); });
-  bBury.addEventListener('click', function () { act(function (g) { return E.bury(g); }); });
-  rowsEl.addEventListener('click', function (e) {
+  // Each half's buttons act only for its own seat (Table view); Same side has the near set only.
+  B.forEach(function (b, s) {
+    var mine = function (fn) { return function (g) { return tbl() && E.actor(g) !== s ? 'side' : fn(g); }; };
+    b.flip.addEventListener('click', function () { act(mine(function (g) { return E.flip(g); })); });
+    b.stay.addEventListener('click', function () { act(mine(function (g) { return E.stay(g); })); });
+    b.take.addEventListener('click', function () { act(mine(function (g) { return E.take(g); })); });
+    b.bury.addEventListener('click', function () { act(mine(function (g) { return E.bury(g); })); });
+  });
+  vPlay.addEventListener('click', function (e) {
     var r = e.target.closest('button.prow');
     if (!r) return;
     var q = +r.dataset.p;
@@ -348,8 +386,27 @@
         (g.hands[q].st === 'bust' ? 'Bust' : '+' + r.add[q]) + '</td><td>' + g.scores[q] + '</td></tr>';
     }).join('');
     $('ov-next').textContent = game ? 'New game' : 'Next round: ' + nm((g.start + 1) % g.n) + ' starts';
+    copyResult();
     ov.classList.add('show');
     $('ov-next').focus();
+  }
+  // Table view: the box faces Player 1; a turned copy of its words and table sits above it for Player 2.
+  function copyResult() {
+    var panel = ov.querySelector('.panel'), copy = ov.querySelector('.pf-copy');
+    if (!tbl()) { if (copy) copy.remove(); return; }
+    if (!copy) {
+      copy = document.createElement('div');
+      copy.className = 'pf-copy';
+      copy.setAttribute('aria-hidden', 'true');
+      ov.insertBefore(copy, panel);
+    }
+    copy.textContent = '';
+    ['h2', 'p', 'table'].forEach(function (tag) {
+      var c = panel.querySelector(tag).cloneNode(true);
+      c.removeAttribute('id');
+      c.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+      copy.appendChild(c);
+    });
   }
   function goOn() {
     ov.classList.remove('show');
@@ -362,21 +419,27 @@
   }
   function closeResult() { ov.classList.remove('show'); if (!bNext.hidden) bNext.focus(); }
   $('ov-next').addEventListener('click', goOn);
-  bNext.addEventListener('click', goOn);
-  bScores.addEventListener('click', showResult);
+  B.forEach(function (b) { b.next.addEventListener('click', goOn); b.scores.addEventListener('click', showResult); });
+  bView.addEventListener('click', function () {
+    set.view = set.view === 'table' ? 'same' : 'table';
+    saveSet();
+    lastStrip = '';
+    if (S) { render(); if (waitingOnPerson()) focusNext(); else bView.focus(); }
+  });
   $('ov-close').addEventListener('click', closeResult);
 
   // ---- new game ----
   var pick = null;
   function inProgress() { var g = S && S.g; return g && g.phase !== 'game' && (g.round > 1 || g.discard.length || g.hands.some(function (h) { return h.nums.length + h.mods.length > 1; })); }
   function openSetup() {
-    pick = { n: set.n, seats: set.seats.map(function (s) { return { name: s.name, bot: s.bot }; }), to: set.to, chip: set.chip };
+    pick = { n: set.n, seats: set.seats.map(function (s) { return { name: s.name, bot: s.bot }; }), to: set.to, chip: set.chip, view: set.view };
     drawSetup();
     setupEl.classList.add('show');
     $('su-go').focus();
   }
   function drawSetup() {
-    setupEl.querySelectorAll('.panel > .seg .btn').forEach(function (bt) {
+    $('su-view').hidden = pick.n !== 2;
+    setupEl.querySelectorAll('.panel > .seg .btn, #su-view .seg .btn').forEach(function (bt) {
       var v = bt.dataset.k === 'chip' ? (pick.chip ? '1' : '0') : String(pick[bt.dataset.k]);
       bt.setAttribute('aria-pressed', v === bt.dataset.v ? 'true' : 'false');
     });
@@ -401,6 +464,7 @@
     if (!bt || !pick) return;
     if (bt.dataset.k) {
       if (bt.dataset.k === 'chip') pick.chip = bt.dataset.v === '1';
+      else if (bt.dataset.k === 'view') pick.view = bt.dataset.v;
       else pick[bt.dataset.k] = +bt.dataset.v;
     } else if (bt.dataset.w) {
       var s = pick.seats[+bt.dataset.i];
@@ -422,7 +486,7 @@
   }
   $('su-go').addEventListener('click', function () {
     if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
-    set = { n: pick.n, seats: E.cleanSeats(pick.seats), to: pick.to, chip: pick.chip };
+    set = { n: pick.n, seats: E.cleanSeats(pick.seats), to: pick.to, chip: pick.chip, view: pick.view };
     saveSet();
     setupEl.classList.remove('show');
     newGame();
@@ -482,8 +546,9 @@
     if (e.target && e.target.tagName === 'INPUT') return;
     var g = G(), k = e.key.toLowerCase();
     if (!waitingOnPerson()) return;
-    if (g.phase === 'go' && (k === 'f' || k === 's')) { (k === 'f' ? bFlip : bStay).click(); e.preventDefault(); }
-    else if (g.phase === 'peek' && (k === 't' || k === 'b')) { (k === 't' ? bTake : bBury).click(); e.preventDefault(); }
+    var b = B[tbl() ? E.actor(g) : 0];
+    if (g.phase === 'go' && (k === 'f' || k === 's')) { (k === 'f' ? b.flip : b.stay).click(); e.preventDefault(); }
+    else if (g.phase === 'peek' && (k === 't' || k === 'b')) { (k === 't' ? b.take : b.bury).click(); e.preventDefault(); }
     else if (g.phase === 'pick' && k >= '1' && k <= '4') {
       var q = +k - 1;
       if (g.pick.opts.indexOf(q) >= 0) { act(function (g2) { return E.pick(g2, q); }); e.preventDefault(); }

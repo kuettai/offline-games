@@ -63,6 +63,14 @@ Gust bust chance over its 3 flips, fresh deck: 24% at 1 number, 47% at 3, 66% at
 - No cover between goes: all cards are face up. A 0.6 s name strip ("Owl's go") in the player's colour.
 - Round box: totals sorted with a bar to the target, "Next round: Owl starts". Game end: the winner, New game.
 - A turned phone: rows 2 x 2, the line and buttons in a right column. Light and dark (common.css). Doodles in the free space.
+- **Table view** (v1.183.0, 2 players only; View: Same side / Table in New game, or the Table view button in a 2-player
+  game; saved as `view` in `og.pipflip.settings`, default Same side). The phone lies flat between the players. The far
+  half (`#t-far`: Owl's hand, the line, Flip / Stay / Take / Bury / Next round / Scores) is turned 180 deg; the near half
+  is Fox's. Only the half whose seat acts has its buttons on (the other is dimmed), with a "Your go" tag and a border in
+  the seat's colour; the bust chip and the Peek card sit on that half. The middle band: the deck, and "Round 1 · to 150 ·
+  52 cards left" once upright and once turned. No name strip. The far line is an `aria-hidden` copy of the live line.
+  Round box: its buttons face Fox; a turned, `aria-hidden` copy of its title, text and score table sits above it (side
+  by side on a turned phone). A card for the far hand flies turned. 3-4 players always draw Same side.
 
 ## Motion
 
@@ -85,4 +93,7 @@ it; vs bots a win is a person winning (level: the hardest bot), all-person games
 `tests/logic-pipflip.test.js` (deck, deal, bust, Spare, Gust incl. nested actions, Nap, Peek, scoring, Seven row, win
 and tie, reshuffle, bust chance, save check, bots legal and Hard over Easy); `tests/e2e-pipflip.js` (2/3/4 players at
 390 x 844, 320 x 568, 844 x 390, light and dark, a round, bust, Spare, Gust by tap and keys, Nap, Peek, Seven row,
-motion on / reduced / Effects off, resume, Continue, bots, stats, New game, How to play, 0 outside requests).
+motion on / reduced / Effects off, resume, Continue, bots, stats, New game, How to play, 0 outside requests; Table view
+at 390 x 844, 320 x 568, 844 x 390 in light and dark: the far half turned, both button sets, only the acting half on,
+F key for the far seat, no text cut off, the round box copy, Next round from either half, switch off and on mid-game,
+kept after reload, 2 players only, a turned card flight).

@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.175.1', date: '2026-12-24', items: [
+      'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
+      'Pip Parade: worlds you had reached stay open at their first stage.',
+      'Pip Parade: your heroes, levels, gear, dust, party and Captain are kept. A note says so once.'
+    ] },
     { version: 'v1.175.0', date: '2026-12-24', items: [
       'Pip Parade: the 5 rooms are 5 worlds now, 5 stages each (1.1 to 5.5). Stage 5 is the world\u2019s own boss, each with its own trick.',
       'Pip Parade: each world asks a question; your party is the answer. Tin Cans shrug off Physical (bring Zap), Jam Jars shrug off Spell. Peg hits the back row harder.',

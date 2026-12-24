@@ -24,11 +24,27 @@
   <main class="pf" id="v-play">
     <p class="rinfo" id="rinfo"></p>
     <div class="board">
+      <div class="tside far" id="t-far" hidden>
+        <div id="row-far" class="rows no-zoom" role="group" aria-label="Player 2, far side"></div>
+        <div class="say"><span id="peekc2" class="peekc" hidden></span><p id="say2" aria-hidden="true"></p><span id="chip2" class="risk" hidden></span></div>
+        <div class="abar">
+          <span class="tgo" aria-hidden="true">Your go</span>
+          <button id="b2-flip" class="btn act main" type="button">Flip</button>
+          <button id="b2-stay" class="btn act" type="button">Stay</button>
+          <button id="b2-take" class="btn act main" type="button" hidden>Take</button>
+          <button id="b2-bury" class="btn act" type="button" hidden>Bury</button>
+          <button id="b2-next" class="btn act main" type="button" hidden>Next round</button>
+          <button id="b2-scores" class="btn act" type="button" hidden>Scores</button>
+        </div>
+      </div>
+      <div class="tmid" id="t-mid" hidden><span class="tinfo tf" aria-hidden="true"></span><span class="tdeck" id="t-deck"></span><span class="tinfo tn"></span></div>
+      <div class="tside near" id="t-near">
       <div id="rows" class="rows no-zoom" role="group" aria-label="Players"></div>
       <div class="side">
         <div class="say"><span id="peekc" class="peekc" hidden></span><p id="say" role="status" aria-live="polite"></p><span id="chip" class="risk" hidden></span></div>
         <div class="abar">
           <div class="deck" id="deck" aria-hidden="true"><span class="pc back"><i></i></span><span class="pc back"><i></i></span><span class="pc back"><i></i></span><small id="deck-n"></small></div>
+          <span class="tgo" aria-hidden="true">Your go</span>
           <button id="b-flip" class="btn act main" type="button">Flip</button>
           <button id="b-stay" class="btn act" type="button">Stay</button>
           <button id="b-take" class="btn act main" type="button" hidden>Take</button>
@@ -37,10 +53,12 @@
           <button id="b-scores" class="btn act" type="button" hidden>Scores</button>
         </div>
       </div>
+      </div>
     </div>
     <div class="tools">
       <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New game</button>
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+      <button id="b-view" class="btn" type="button" aria-pressed="false" hidden title="Lay the phone flat between 2 players: each gets their own side">Table view</button>
     </div>
     <p class="hint">Keys: F flips, S stays. To pick a player: 1-4, or Tab to a row and Enter.</p>
   </main>
@@ -63,6 +81,7 @@
     <div id="how-cards" class="how-cards"></div>
     <p class="muted"><b>Bust chance:</b> the chip by the line shows how likely your next flip is a bust, from the cards left in the deck. Turn it off in New game.</p>
     <p class="muted"><b>One phone:</b> every card is face up, so there is nothing to hide. Pass the phone when the name strip says whose go it is.</p>
+    <p class="muted"><b>Table view (2 players):</b> pick it in New game, or tap Table view. Lay the phone flat between you. Each of you gets your own side, the right way up, with your own Flip and Stay.</p>
     <p class="muted"><b>Bots:</b> Easy stays at 15 points or on a whim. Medium stays at a 30% bust chance or 25 points, and aims Gust at the player with the most numbers. Hard counts the cards left, weighs each flip, and plays safe when ahead.</p>
     <div class="row"><button id="how-back" class="btn primary" type="button">Back to the game</button></div>
   </section>
@@ -77,6 +96,14 @@
         <button class="btn" type="button" data-k="n" data-v="4">4</button>
       </div>
       <div id="su-seats" class="seats"></div>
+      <div id="su-view" hidden>
+        <p class="su-label" id="su-l4">View</p>
+        <div class="seg" role="group" aria-labelledby="su-l4">
+          <button class="btn" type="button" data-k="view" data-v="same">Same side</button>
+          <button class="btn" type="button" data-k="view" data-v="table">Table</button>
+        </div>
+        <p class="su-note">Table: lay the phone flat between you. Each of you gets your own side and buttons.</p>
+      </div>
       <p class="su-label" id="su-l2">Play to</p>
       <div class="seg" role="group" aria-labelledby="su-l2">
         <button class="btn" type="button" data-k="to" data-v="100">100</button>
