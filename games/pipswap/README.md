@@ -11,7 +11,8 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 
 | File | What |
 |---|---|
-| `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, gravity (and needle eyes), goals, blockers, shuffle, the bot (best swap, or human-like) and hint, worlds, Daily, save checks. No drawing. |
+| `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, goals, blockers, shuffle, the bot (best swap, or human-like) and hint, worlds, Daily, save checks. No drawing. |
+| `ps-fall.js` | The refill (`window.PSFall`, also `require` in Node), v1.184.0: straight falls, eyes, diagonal slides, new buttons only at column tops. No drawing. |
 | `levels.js` | The 80 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes` |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
 | `pipswap-ui.js` | Worlds carousel, a world's road and level card, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
@@ -48,16 +49,23 @@ levels mix them. A world opens when every level of the one before is won; levels
 - Combos: Zip + Zip a cross; Zip + Snap 3 rows and 3 columns; Snap + Snap 5 x 5; Spool + Zip or Snap: every button of
   that kind turns into one and all fire; Spool + Spool the whole board.
 - Score: 20 a button, times the chain step (x2 on the first falling match, x3 next).
-- Felt: a clear (or a cut knot) on the square takes a layer. Lint: fills its square, nothing falls through it; new
-  buttons appear under it; a match next to it or a blast on it takes a layer. Knot: cannot be swapped, still matches;
+- Felt: a clear (or a cut knot) on the square takes a layer. Lint: fills its square, nothing falls through it; the
+  squares under it fill by a slide from the side; a match next to it or a blast on it takes a layer. Knot: cannot be swapped, still matches;
   its first match or blast cuts it and the button stays. Thimble: falls, never matches, leaves from the lowest square of
   its column; more drop in until the goal's count is made.
 - Orders (`make` goal, v1.181.0): make n Zips, Snaps or Spools (counted when made). Double knot: two knots, a match or
   blast cuts one at a time. Mildew: lint with one layer that grows: after a move that clears none, one patch spreads to
   a plain button next to it (the goal is all of it, the count grows with it). Bobbin: a button with a count (`bob`,
   default 10); each move takes 1 off; clear it (a match or blast) before 0, or the level is lost; more drop in until the
-  goal's count. Needle eyes: the run of squares that ends at an eye's way in goes on from its way out, so buttons fall
-  through to another column; new buttons only come in at the top of the first run.
+  goal's count. Needle eyes: a button at an eye's way in falls on into its way out, so buttons fall
+  through to another column; an eye's way out drops in no new buttons of its own.
+- Refill (v1.184.0, the Candy Crush way, `ps-fall.js`): new buttons drop in only at a column's top square (no square
+  above it in its column, not an eye's way out). Holes and lint stop a straight fall. When nothing more falls straight,
+  a button slides one square down-left or down-right into an empty square, rows top to bottom; the side tried first
+  starts from the move count's parity and swaps after every slide, so neither side is favoured. Repeat until still.
+  A square nothing can reach yet (under a full row of lint) gets a new button in place: no square stays empty.
+  1.10 Hourglass fills its bottom through the 2-wide neck; 1.17 Two islands feeds its right side through 3 eyes from
+  the foot of the left columns.
 - Win: every goal met. Stars (v1.181.0) come from the moves left at that point: 1 for the goal, 2 and 3 with at least
   `s[0]` / `s[1]` moves left. Then each move left becomes a Zip on a random button and fires (sewing finish): score
   only, never stars. Lose: moves run out, or a bobbin hits 0. Again is free; a new seed each try.

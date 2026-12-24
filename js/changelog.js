@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.186.0', date: '2026-12-24', items: [
+      'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
+      'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
+      'Pip Swap: level 1.17 (Two islands): buttons that leave the left side drop into the right side. Your stars stay.'
+    ] },
     { version: 'v1.185.0', date: '2026-12-24', items: [
       'Pip Swirl: smart aim. With no foe tapped, your heroes hit a foe they can beat, else the next one to strike. Tap a foe to aim yourself; tap it again for smart aim.',
       'Pip Swirl: a red cracked heart and a red HP bar warn you when the next strikes can knock your team out.',
@@ -52,13 +57,6 @@
       'Pip Swirl: the Library and each hero card show Lv 1, Lv 2 and Lv 3 side by side: skill turns, leader skill and cost. Your level is marked, with the next cost.',
       'Pip Swirl: team skills. Some heroes help each other, like Ember + Wave (Steam: +1 s drag) or Sun + Moon (Twilight: a 5+ combo turn counts 1 more). 9 in all, up to 2 on.',
       'Pip Swirl: your team skills show on the team screen and the stage card. The Library has a Teams page with all of them.'
-    ] },
-    { version: 'v1.178.2', date: '2026-12-24', items: [
-      'Pip Swirl: stages 2 to 7 are easier. Foes have less HP, so fights are shorter. You do not need huge combos: 2 or 3 sets a drag is enough early on.',
-      'Pip Swirl: Sun Peak, the last stage, is still a real test. Bring the heroes you earned, or plan longer drags.',
-      'Pip Swirl: each foe shows its HP number on its bar, and the dials are bigger. A stage card says what its foes are weak to, like Weak to: Leaf.',
-      'Pip Swirl: lost a fight? The card gives you one tip for next time.',
-      'Pip Swirl: Moon Gate Big Sets week: foes have a quarter of their HP now. The Trials, Straight Maze, Moon Gate and Boss Rush are a bit easier too.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
