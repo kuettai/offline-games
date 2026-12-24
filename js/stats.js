@@ -433,6 +433,13 @@
     best: null,
     sums: [{ key: 'tin', label: 'Wins as Tin Knight' }, { key: 'ninja', label: 'Wins as Fold Ninja' }, { key: 'witch', label: 'Wins as Kitchen Witch' }, { key: 'expert', label: 'Expert wins' }]
   });
+  // Pip Swirl: a fight is a win or a loss (level = the place id); a quest is an 'end' (level quest).
+  register({
+    id: 'pipswirl', name: 'Pip Swirl', href: 'games/pipswirl/',
+    fields: ['played', { id: 'won', label: 'Fights won' }, 'winPct', 'streak', 'bestStreak'],
+    best: null,
+    sums: [{ key: 'firstClears', label: 'First clears' }, { key: 'stars', label: 'Stars earned' }, { key: 'combos8', label: 'Fights with an 8+ combo' }, { key: 'quests', label: 'Quests done' }]
+  });
   // Pip Parade: a win clears one stage (level = s1..s5); sums: stars earned, Dust King beaten.
   register({
     id: 'pipparade', name: 'Pip Parade', href: 'games/pipparade/',

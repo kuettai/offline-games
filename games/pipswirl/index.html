@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Swirl · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="pipswirl.css">
+</head>
+<body class="psbody" data-view="camp">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Swirl</h1>
+    <button id="b-how" class="btn end how-b" type="button" aria-label="How to play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg></button>
+  </header>
+  <main class="ps no-zoom" id="main">
+
+    <!-- Camp: resources, the camp picture, today, 4 tiles -->
+    <section class="wrap" id="v-camp" aria-labelledby="h-camp">
+      <h2 class="sr-only" id="h-camp">Camp</h2>
+      <div class="res" id="res" role="group" aria-label="Your shards and Crests"></div>
+      <div class="pc cont" id="cont" hidden><div><b>Fight in progress</b><span id="cont-what"></span></div><button class="btn primary" id="b-cont" type="button">Continue</button></div>
+      <div class="camp" id="camp"><canvas id="campc" aria-hidden="true"></canvas></div>
+      <div class="pc today" id="today"></div>
+      <div class="tiles">
+        <button class="tile" id="t-hill" type="button"><b>Hill</b><span id="t-hill-s"></span><i class="bar2"><i id="t-hill-b"></i></i></button>
+        <button class="tile" id="t-spec" type="button"><b>Places</b><span id="t-spec-s"></span><i class="bar2"><i id="t-spec-b"></i></i></button>
+        <button class="tile" id="t-build" type="button"><b>Build</b><span id="t-build-s"></span><i class="bar2"><i id="t-build-b"></i></i></button>
+        <button class="tile" id="t-team" type="button"><b>Heroes</b><span id="t-team-s"></span><i class="bar2"><i id="t-team-b"></i></i></button>
+      </div>
+      <div class="lab" id="l-mode">Drag</div>
+      <div class="seg" id="mode-set" role="group" aria-labelledby="l-mode">
+        <button type="button" data-mode="timer" aria-pressed="true">Timer 5 s</button><button type="button" data-mode="calm" aria-pressed="false">Calm</button><button type="button" data-mode="tap" aria-pressed="false">Tap path</button>
+      </div>
+      <div class="row2">
+        <button class="btn" id="b-lib" type="button">Library</button>
+        <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
+      </div>
+    </section>
+
+    <!-- The hill: 8 stages -->
+    <section class="wrap sub" id="v-hill" hidden aria-labelledby="h-hill">
+      <h2 id="h-hill">The hill</h2>
+      <div class="res mini" data-res></div>
+      <div class="list" id="stages"></div>
+    </section>
+
+    <!-- Places you built (and the ones still to build) -->
+    <section class="wrap sub" id="v-spec" hidden aria-labelledby="h-spec">
+      <h2 id="h-spec">Places</h2>
+      <div class="res mini" data-res></div>
+      <div class="list" id="places"></div>
+    </section>
+
+    <!-- Build -->
+    <section class="wrap sub" id="v-build" hidden aria-labelledby="h-build">
+      <h2 id="h-build">Build</h2>
+      <div class="res mini" data-res></div>
+      <div class="list" id="builds"></div>
+    </section>
+
+    <!-- Team and roster -->
+    <section class="wrap sub" id="v-team" hidden aria-labelledby="h-team">
+      <h2 id="h-team">Heroes</h2>
+      <div class="res mini" data-res></div>
+      <div class="lab" id="l-slots">Team: the first one leads</div>
+      <div class="slots" id="slots" role="group" aria-labelledby="l-slots"></div>
+      <p class="leadl" id="leadl"></p>
+      <div class="lab" id="l-roster">All heroes</div>
+      <div class="roster" id="roster" role="group" aria-labelledby="l-roster"></div>
+    </section>
+
+    <!-- Notice Board quests -->
+    <section class="wrap sub" id="v-quests" hidden aria-labelledby="h-quests">
+      <h2 id="h-quests">Notice Board</h2>
+      <div class="res mini" data-res></div>
+      <div class="list" id="quests"></div>
+    </section>
+
+    <!-- The fight -->
+    <section class="fight no-zoom" id="v-fight" hidden aria-label="Fight">
+      <div class="scene" id="scene"><canvas id="scenec" aria-hidden="true"></canvas><div class="foes" id="foes" role="group" aria-label="Foes: tap one to aim"></div><p class="goal" id="goal" hidden></p></div>
+      <div class="team" id="team" role="group" aria-label="Your team: tap a hero for its skill"></div>
+      <div class="hp" id="hpbar" aria-hidden="true"><i class="trail" id="hp-trail"></i><i class="fillb" id="hp-fill"></i><em id="hp-t"></em></div>
+      <div class="info"><span class="phase" id="phase"></span><span class="tm" id="tm" hidden><i id="tm-i"></i></span><span class="cb" id="combo"></span><button class="btn sm" id="b-pause" type="button" aria-label="Pause">II</button></div>
+      <div class="boardw" id="boardw"><canvas id="boardc" class="board" tabindex="0" role="grid" aria-label="Orb board" aria-describedby="keys"></canvas><div class="sr-only" id="grid"></div></div>
+      <div class="mode" id="modebar">
+        <div class="seg sm" id="mode-fight" role="group" aria-label="Drag">
+          <button type="button" data-mode="timer" aria-pressed="true">Timer 5 s</button><button type="button" data-mode="calm" aria-pressed="false">Calm</button><button type="button" data-mode="tap" aria-pressed="false">Tap</button>
+        </div>
+        <span class="steps" id="steps"></span>
+        <button class="btn sm" id="b-undo" type="button" hidden>Undo</button>
+        <button class="btn sm primary" id="b-go" type="button" hidden>Go</button>
+      </div>
+      <p class="sr-only" id="keys">Arrows move the cursor. Space or Enter picks up an orb. Arrows, and Q E Z C for diagonals, move it. Space or Enter drops it. Backspace undoes a step in Calm and Tap. Escape before any swap puts it back.</p>
+    </section>
+
+    <!-- How to play -->
+    <section class="wrap sub how" id="v-how" hidden aria-labelledby="h-how">
+      <h2 id="h-how">How to play</h2>
+      <div id="how-body"></div>
+    </section>
+
+    <!-- Library: heroes, foes, orbs, places -->
+    <section class="wrap sub lib" id="v-lib" hidden aria-labelledby="h-lib">
+      <h2 id="h-lib">Library</h2>
+      <div class="seg" id="lib-tabs" role="group" aria-label="Library pages"></div>
+      <div id="lib-body"></div>
+    </section>
+
+    <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ov-h"><div class="panel" id="ov-panel"></div></div>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+  </main>
+  <p id="ps-toast" class="toast" role="status"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="pipswirl.js"></script>
+  <script src="ps-prog.js"></script>
+  <script src="ps-art.js"></script>
+  <script src="ps-text.js"></script>
+  <script src="ps-board.js"></script>
+  <script src="ps-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

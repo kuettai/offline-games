@@ -1,0 +1,349 @@
+// Browser test for Pip Swirl. Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-pipswirl.js [outDir] [shotsDir]
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const { chromium } = require('playwright');
+const PS = require('../games/pipswirl/pipswirl.js');
+const Bot = require('../tools/pipswirl-bot.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipswirl');
+const SHOTS = process.argv[3] || '';
+const PORT = require('./e2e-port').freePortSync();
+const SUB = '/' + path.basename(ROOT) + '/';
+const BASE = `http://127.0.0.1:${PORT}${SUB}`;
+const GAME = BASE + 'games/pipswirl/';
+const KEY = 'og.pipswirl.v1';
+
+let failures = 0;
+function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ripple: 1, sprout: 2, glint: 1, dusk: 1 }, team: ['cinder', 'ripple', 'sprout', 'glint'],
+  first: ['s1', 's2', 's3'], stars: { s1: 3, s2: 2, s3: 1 }, best: {}, built: ['board'], quests: [], day: '', today: [], week: '', weekWon: false, pick: 'E' };
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
+  await sleep(800);
+  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
+  const errors = [], requested = new Set();
+  // o: { W, H, motion, fast, prog, mode }
+  async function open(o) {
+    o = o || {};
+    const cx = await browser.newContext({ viewport: { width: o.W || 390, height: o.H || 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: o.motion ? 'no-preference' : 'reduce' });
+    const page = await cx.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    cx.on('request', (r) => requested.add(r.url()));
+    const save = o.prog === null ? null : JSON.stringify({ v: 1, mode: o.mode || 'timer', prog: o.prog || PROG });
+    await page.addInitScript(([k, v, fast]) => {
+      if (!sessionStorage.getItem('ps-init')) { if (v) localStorage.setItem(k, v); sessionStorage.setItem('ps-init', '1'); }
+      if (fast) window.__psFast = 1;
+      window.__psSeed = 4242;
+    }, [KEY, save, o.fast !== false]);
+    for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await sleep(250); }
+    await page.waitForFunction(() => window.__ps && window.PSFight);
+    return { cx, page };
+  }
+  const shot = async (page, name) => { if (!SHOTS) return; await sleep(500); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+  const noSide = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const fstate = (page) => page.evaluate(() => { const F = window.PSFight.state(); return F ? JSON.parse(JSON.stringify({ st: F.st, busy: F.busy, mode: F.mode, drag: F.drag ? { path: F.drag.path } : null })) : null; });
+  // A one-swap move that makes a set of a team hero's kind (or any set). Computed with the engine on the page's board.
+  function findMove(st, any) {
+    const kinds = st.team.map((h) => h.k);
+    for (let i = 0; i < st.b.c.length; i++) for (let j = i + 1; j < st.b.c.length; j++) {
+      if (!PS.adj(st.b, i, j, st.diag) || st.b.f[i] || st.b.f[j]) continue;
+      const b = JSON.parse(JSON.stringify(st.b)); PS.swap(b, i, j); const s = PS.sets(b);
+      if (s.length && (any || s.some((x) => kinds.includes(x.k)))) return [i, j];
+    }
+    return null;
+  }
+  function findDud(st) { // a swap that makes no set
+    for (let i = 0; i < st.b.c.length; i++) for (let j = i + 1; j < st.b.c.length; j++) {
+      if (!PS.adj(st.b, i, j, st.diag) || st.b.f[i] || st.b.f[j] || !PS.live(st.b.c[i])) continue;
+      const b = JSON.parse(JSON.stringify(st.b)); PS.swap(b, i, j); if (!PS.sets(b).length) return [i, j];
+    }
+    return null;
+  }
+  async function centre(page, i) {
+    const r = await page.evaluate((i) => { const c = document.getElementById('boardc').getBoundingClientRect(), g = window.PSFight.geo(), w = window.PSFight.state().st.b.w; return { x: c.left + (i % w + 0.5) * g.cell, y: c.top + ((i / w | 0) + 0.5) * g.cell }; }, i);
+    return r;
+  }
+  async function mouseDrag(page, cells) {
+    let p = await centre(page, cells[0]); await page.mouse.move(p.x, p.y); await page.mouse.down();
+    for (let k = 1; k < cells.length; k++) { p = await centre(page, cells[k]); await page.mouse.move(p.x, p.y, { steps: 6 }); }
+    await page.mouse.up();
+  }
+  async function touchDrag(page, cells) {
+    const s = await page.context().newCDPSession(page);
+    let p = await centre(page, cells[0]);
+    await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+    for (let k = 1; k < cells.length; k++) {
+      const q = await centre(page, cells[k]);
+      for (let t = 1; t <= 6; t++) await s.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x + (q.x - p.x) * t / 6, y: p.y + (q.y - p.y) * t / 6 }] });
+      p = q;
+    }
+    await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  const idle = (page) => page.waitForFunction(() => { const F = window.PSFight.state(); return !F || !F.busy; }, null, { timeout: 20000 });
+
+  // ---- 1. camp, a new save, 3 sizes ----
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H, prog: null });
+    const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s && s.v === 1 && s.prog.team.join() === 'cinder,ripple,sprout', `${W}x${H} new save: v1, the 3 start heroes`);
+    check(await page.isVisible('#v-camp') && await page.isVisible('#t-hill') && await noSide(page), `${W}x${H} camp: tiles, no side scroll`);
+    check((await page.getAttribute('html', 'data-theme')) === 'light', `${W}x${H} light only`);
+    check(await page.evaluate(() => document.getElementById('res').getAttribute('aria-label')) === 'Ember 0, Wave 0, Leaf 0, Glow 0 shards, 0 Crests', `${W}x${H} resources read as one line`);
+    await shot(page, `camp-new-${W}`);
+    await cx.close();
+  }
+
+  // ---- 2. hill, stage card, a fight at 3 sizes: the board fits, mouse drag makes a turn ----
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H });
+    await page.click('#t-hill');
+    check(await page.isVisible('#v-hill') && (await page.$$('#stages .st')).length === 8 && await page.isDisabled('#stages [data-place="s5"]'), `${W}x${H} hill: 8 stages, Lantern Path locked`);
+    check((await page.textContent('#stages [data-place="s4"]')).includes('first clear: 20'), `${W}x${H} hill: Bramble shows its first clear`);
+    await shot(page, `hill-${W}`);
+    await page.click('#stages [data-place="s2"]');
+    check(await page.isVisible('#ov') && (await page.textContent('#ov-panel')).includes('Brook'), `${W}x${H} stage card`);
+    await shot(page, `stage-card-${W}`);
+    await page.click('#ov [data-act="play"]');
+    await page.waitForSelector('#v-fight:not([hidden])');
+    const fit = await page.evaluate(() => { const r = document.getElementById('boardc').getBoundingClientRect(), m = document.getElementById('modebar').getBoundingClientRect(); return { bottom: Math.max(r.bottom, m.bottom), h: innerHeight, w: r.width }; });
+    check(fit.bottom <= fit.h + 1 && fit.w > 150 && await noSide(page), `${W}x${H} fight: board and drag bar fit (${Math.round(fit.bottom)} <= ${fit.h}), no side scroll`);
+    let st = (await fstate(page)).st;
+    check(PS.sets(st.b).length === 0, `${W}x${H} the board has no ready line`);
+    await shot(page, `fight-${W}`);
+    const mv = findMove(st);
+    await mouseDrag(page, mv); await idle(page);
+    st = (await fstate(page)).st;
+    check(st.turn === 1, `${W}x${H} mouse drag: one turn`);
+    await page.waitForFunction(() => /combo/.test(document.getElementById('live').textContent), null, { timeout: 3000 }).catch(() => {});
+    const said = await page.textContent('#live');
+    check(/combo/.test(said), `${W}x${H} the live line says the turn: ${said.slice(0, 60)}`);
+    await cx.close();
+  }
+
+  // ---- 3. touch drag, a win, the rewards card ----
+  {
+    const { cx, page } = await open({ motion: true, fast: true, prog: null });
+    await page.evaluate(() => window.__ps.startFight('s1'));
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.foes.forEach((f) => { f.hp = 1; }); window.PSFight.redraw(); });
+    let st = (await fstate(page)).st;
+    await touchDrag(page, findMove(st)); await idle(page);
+    st = (await fstate(page)).st;
+    check(st.turn === 1 && st.wave === 1, 'touch drag: a turn, the wave is beaten, wave 2 comes');
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.foes.forEach((f) => { f.hp = 1; }); window.PSFight.redraw(); });
+    st = (await fstate(page)).st;
+    await touchDrag(page, findMove(st));
+    await page.waitForSelector('#ov:not([hidden])', { timeout: 10000 });
+    const card = await page.textContent('#ov-panel');
+    check(/You won/.test(card) && /First clear: \+20/.test(card) && /Glint joins/.test(card), 'win: rewards card with first clear and the new hero');
+    const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.first.includes('s1') && s.prog.heroes.glint === 1 && s.prog.sh.L >= 26 && s.run === null, 'win: saved (first clear, hero, shards, no fight left)');
+    await shot(page, 'win-390');
+    await page.click('#ov [data-act="again"]');
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.foes.forEach((f) => { f.hp = 1; }); st.wave = 1; st.foes = st.foes.slice(0, 1); window.PSFight.redraw(); });
+    st = (await fstate(page)).st;
+    await page.evaluate((m) => window.PSFight.drag(m), findMove(st));
+    await page.waitForSelector('#ov:not([hidden])');
+    check(/Win again today: \+1/.test(await page.textContent('#ov-panel')), 'a second win today: +1');
+    await cx.close();
+  }
+
+  // ---- 4. a loss: no reward, today's first win kept ----
+  {
+    const { cx, page } = await open();
+    await page.evaluate(() => window.__ps.startFight('s2'));
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.hp = 1; st.foes.forEach((f) => { f.d = 1; f.hp = 99999; f.max = 99999; }); window.PSFight.redraw(); });
+    const st = (await fstate(page)).st;
+    await page.evaluate((m) => window.PSFight.drag(m), findDud(st));
+    await page.waitForSelector('#ov:not([hidden])');
+    const card = await page.textContent('#ov-panel');
+    check(/The team fell/.test(card) && /No reward/.test(card), 'loss: the card says no reward');
+    const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.sh.W === 31 && !s.prog.today.includes('s2') && s.run === null, 'loss: no shards, today\u2019s first win still there');
+    await shot(page, 'loss-390');
+    await cx.close();
+  }
+
+  // ---- 5. Calm and Tap path, Undo and Go; keyboard ----
+  {
+    const { cx, page } = await open({ mode: 'calm' });
+    await page.evaluate(() => window.__ps.startFight('s3'));
+    let st = (await fstate(page)).st;
+    check((await page.textContent('#steps')) === '0 / 20' && await page.isVisible('#b-undo'), 'Calm: 0 / 20 steps, Undo shown');
+    // drag 3 steps without letting go, then check the counter (mouse)
+    const a = 0, path = [0, 1, 2, 8];
+    let p = await centre(page, a); await page.mouse.move(p.x, p.y); await page.mouse.down();
+    for (const c of path.slice(1)) { p = await centre(page, c); await page.mouse.move(p.x, p.y, { steps: 6 }); }
+    check((await page.textContent('#steps')) === '3 / 20', 'Calm: 3 steps counted');
+    await page.mouse.up(); await idle(page);
+    st = (await fstate(page)).st;
+    check(st.turn === 1, 'Calm: a turn on let go');
+    // Tap path
+    await page.click('#mode-fight [data-mode="tap"]');
+    check(await page.isVisible('#b-go') && await page.isDisabled('#b-go'), 'Tap path: Go shown, off before a step');
+    p = await centre(page, 12); await page.mouse.click(p.x, p.y);
+    p = await centre(page, 13); await page.mouse.click(p.x, p.y);
+    p = await centre(page, 19); await page.mouse.click(p.x, p.y);
+    check((await page.textContent('#steps')) === '2 / 20', 'Tap path: 2 steps');
+    await page.click('#b-undo');
+    check((await page.textContent('#steps')) === '1 / 20', 'Undo: back to 1');
+    await shot(page, 'tap-390');
+    await page.click('#b-go'); await idle(page);
+    st = (await fstate(page)).st;
+    check(st.turn === 2, 'Go ends the move: a turn');
+    // keyboard: Timer mode, arrows, Space picks up, arrows move, Space drops
+    await page.click('#mode-fight [data-mode="timer"]');
+    await page.focus('#boardc');
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown');
+    await page.keyboard.press(' ');
+    check((await fstate(page)).drag !== null, 'keyboard: Space picks up');
+    await page.keyboard.press('Escape');
+    check((await fstate(page)).drag === null, 'keyboard: Escape before a swap puts it back');
+    await page.keyboard.press('Enter'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('c');
+    check(JSON.stringify((await fstate(page)).drag.path) === '[7,8,15]', 'keyboard: arrows and C (diagonal) move the orb');
+    await page.keyboard.press(' '); await idle(page);
+    check((await fstate(page)).st.turn === 3, 'keyboard: Space drops, a turn');
+    const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.mode === 'timer' && s.run && s.run.turn === 3, 'the mode and the fight in progress are saved');
+    // Continue after a reload: the saved fight comes back
+    await page.goto(GAME); await page.waitForFunction(() => window.__ps);
+    check(await page.isVisible('#cont') && /Mill/.test(await page.textContent('#cont-what')), 'camp: Continue shows the saved fight');
+    await page.click('#b-cont');
+    check((await fstate(page)).st.turn === 3, 'Continue: the same fight, turn 3');
+    await cx.close();
+  }
+
+  // ---- 6. a skill, the aim, timer from the first swap ----
+  {
+    const { cx, page } = await open({ fast: true });
+    await page.evaluate(() => window.__ps.startFight('s3'));
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.team[3].cd = 0; window.PSFight.redraw(); });
+    await page.click('#team [data-hero="3"]');
+    check(/A new board/.test(await page.textContent('#ov-panel')), 'hero card: Glint\u2019s skill');
+    await page.click('#ov [data-act="use"]');
+    const st = (await fstate(page)).st;
+    check(st.team[3].cd === st.team[3].max && PS.sets(st.b).length === 0, 'Use: the count starts again, a fresh board');
+    await page.click('#foes [data-foe="1"]');
+    check((await fstate(page)).st.aim === 1, 'tap a foe to aim');
+    // timer: pressing does not start the clock
+    const p = await centre(page, 0); await page.mouse.move(p.x, p.y); await page.mouse.down(); await sleep(400);
+    check((await page.evaluate(() => window.PSFight.state().drag.t0)) === 0, 'Timer: the clock waits for the first swap');
+    await page.mouse.up();
+    check((await fstate(page)).st.turn === 0, 'a pick up and drop with no swap is not a turn');
+    await cx.close();
+  }
+
+  // ---- 7. reduced motion: the show runs in steps and ends ----
+  {
+    const { cx, page } = await open({ fast: false });
+    await page.evaluate(() => window.__ps.startFight('s2'));
+    const st = (await fstate(page)).st;
+    await page.evaluate((m) => window.PSFight.drag(m), findMove(st));
+    check((await fstate(page)).busy === true, 'reduced motion: the turn shows in steps');
+    await idle(page);
+    check((await fstate(page)).st.turn === 1, 'reduced motion: the show ends, the board is ready');
+    await cx.close();
+  }
+  // motion on: the same turn with motion, no errors
+  {
+    const { cx, page } = await open({ fast: false, motion: true, W: 320, H: 568 });
+    await page.evaluate(() => window.__ps.startFight('s2'));
+    const st = (await fstate(page)).st;
+    await mouseDrag(page, findMove(st));
+    await sleep(700); await shot(page, 'motion-pop-320');
+    await idle(page);
+    check((await fstate(page)).st.turn === 1, 'motion: the show ends');
+    await cx.close();
+  }
+
+  // ---- 8. build a place, team pick, recruit and level ----
+  {
+    const prog = JSON.parse(JSON.stringify(PROG)); prog.sh.E = 45; prog.sh.W = 40; prog.sh.G = 12; prog.first.push('s4');
+    const { cx, page } = await open({ prog });
+    await page.click('#t-build');
+    check(await page.isEnabled('#builds [data-build="trialL"]') && await page.isDisabled('#builds [data-build="maze"]'), 'build: Leaf Trial ready (40 Leaf), Maze has no plot');
+    await shot(page, 'build-390');
+    await page.click('#builds [data-build="trialL"]');
+    let s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.built.includes('trialL') && s.prog.sh.L === 15, 'build: Leaf Trial built for 25 Leaf');
+    // team
+    await page.goto(GAME); await page.waitForFunction(() => window.__ps);
+    await page.click('#t-team');
+    check((await page.$$('#roster .rh')).length === 15, 'roster: 15 heroes');
+    await page.click('#roster [data-hero="dusk"]');
+    check(await page.isDisabled('#ov [data-act="add"]'), 'a full team: Add is off');
+    await page.click('#ov [data-act="close"]');
+    await page.click('#roster [data-hero="ripple"]'); await page.click('#ov [data-act="out"]');
+    await page.click('#roster [data-hero="dusk"]'); await page.click('#ov [data-act="add"]');
+    await page.click('#roster [data-hero="dusk"]'); await page.click('#ov [data-act="lead"]');
+    s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.team.join() === 'dusk,cinder,sprout,glint', 'team pick: Ripple out, Dusk in and leads');
+    check((await page.textContent('#leadl')).includes('Dusk'), 'the leader line');
+    await page.click('#roster [data-hero="coalby"]'); await page.click('#ov [data-act="rec"]');
+    await page.click('#roster [data-hero="glint"]'); await page.click('#ov [data-act="lv"]');
+    s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.heroes.coalby === 1 && s.prog.sh.E === 5 && s.prog.heroes.glint === 2, 'recruit Coalby (40 Ember), Glint Lv 2');
+    await shot(page, 'team-390');
+    // the Trial takes only Leaf heroes
+    await page.click('[data-exit]').catch(() => {});
+    await page.goto(GAME); await page.waitForFunction(() => window.__ps);
+    await page.click('#t-spec'); await page.click('#places [data-place="trialL"]');
+    check((await page.textContent('#ov-panel .tm2')).replace(/\s/g, '') === '\u265bSprout', 'Leaf Trial card: only Sprout');
+    await shot(page, 'trial-card-390');
+    await page.click('#ov [data-act="play"]');
+    const st = (await fstate(page)).st;
+    check(st.team.length === 1 && !st.b.c.includes('H'), 'Leaf Trial: one Leaf hero, no Heart orbs');
+    await cx.close();
+  }
+
+  // ---- 9. Notice Board: a quest solved, the quest of the day ----
+  {
+    const { cx, page } = await open({ fast: true });
+    await page.click('#t-spec'); await page.click('#places [data-place="board"]');
+    check((await page.$$('#quests [data-q]')).length === 19, 'Notice Board: 18 quests + quest of the day');
+    await shot(page, 'quests-390');
+    await page.click('#quests [data-q="a1"]');
+    check(await page.isVisible('#goal') && (await page.textContent('#goal')).includes('3 combos'), 'quest: the goal shows');
+    await shot(page, 'quest-390');
+    const q = PS.quest('a1'), sol = Bot.solveQuest(q, { max: 3000 });
+    await page.evaluate((m) => window.PSFight.drag(m), sol);
+    await page.waitForSelector('#ov:not([hidden])');
+    check(/Quest done/.test(await page.textContent('#ov-panel')), 'quest: done');
+    const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    check(s.prog.quests.includes('a1') && s.prog.sh.L === 44, 'quest: saved, +4 Leaf');
+    await cx.close();
+  }
+
+  // ---- 10. How to play, Library, menu entry ----
+  {
+    const { cx, page } = await open();
+    await page.click('#b-how');
+    check(await page.isVisible('#v-how') && /Drag one orb/.test(await page.textContent('#v-how')), 'How to play');
+    await shot(page, 'how-390');
+    await page.click('[data-exit]');
+    check(await page.isVisible('#v-camp'), 'Back from How to play: camp');
+    await page.click('#b-lib');
+    check((await page.$$('#lib-body .lrow')).length === 15, 'Library: 15 heroes');
+    await page.click('#lib-tabs [data-tab="foes"]');
+    check((await page.$$('#lib-body .lrow')).length === 6, 'Library: 6 foes');
+    await shot(page, 'lib-foes-390');
+    await page.goto(BASE);
+    await page.waitForSelector('[data-game="pipswirl"], a[href*="pipswirl"]', { timeout: 10000 }).catch(() => {});
+    check(await page.evaluate(() => !!window.Menu && window.Menu.GAMES.some((g) => g.id === 'pipswirl' && g.group === 'adventure')), 'menu: Pip Swirl in Adventure');
+    await cx.close();
+  }
+
+  const outside = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));
+  check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.slice(0, 3).join(' ') : ''));
+  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close(); server.kill();
+  console.log(failures ? `e2e-pipswirl: ${failures} FAIL` : 'e2e-pipswirl: all pass');
+  process.exit(failures ? 1 : 0);
+})();
