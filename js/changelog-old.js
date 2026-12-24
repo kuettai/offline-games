@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.179.0', date: '2026-12-24', items: [
+      'Pip Swirl: the Library and each hero card show Lv 1, Lv 2 and Lv 3 side by side: skill turns, leader skill and cost. Your level is marked, with the next cost.',
+      'Pip Swirl: team skills. Some heroes help each other, like Ember + Wave (Steam: +1 s drag) or Sun + Moon (Twilight: a 5+ combo turn counts 1 more). 9 in all, up to 2 on.',
+      'Pip Swirl: your team skills show on the team screen and the stage card. The Library has a Teams page with all of them.'
+    ] },
     { version: 'v1.178.2', date: '2026-12-24', items: [
       'Pip Swirl: stages 2 to 7 are easier. Foes have less HP, so fights are shorter. You do not need huge combos: 2 or 3 sets a drag is enough early on.',
       'Pip Swirl: Sun Peak, the last stage, is still a real test. Bring the heroes you earned, or plan longer drags.',

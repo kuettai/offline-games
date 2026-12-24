@@ -1,7 +1,8 @@
 // Browser test for Pip Farm Trade (v1.167.0, js/mail.js). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8600-8624] node tests/e2e-pipfarm-trade.js [outDir]
 // The Trade rows (price, Sent, the daily cap over a reload, waiting gifts), a gift landing in Pip Climb (never opened),
-// Bug Path (an old save: kept, + crumbs) and Pip Parade (a save with gear: kept, + dust) with a toast each, claimed once,
+// Bug Path (an old save: kept, + crumbs) and Pip Parade (a worlds save, wv: 3, with stars and gear: kept, + dust; and a
+// pre-worlds save: the v1.175.1 move resets its stage stars, the dust and gear still land) with a toast each, claimed once,
 // a game with no mail left as it was, 390 and 320, light and dark, 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
@@ -107,7 +108,8 @@ async function pickPort() {
     await q.evaluate(() => { localStorage.clear(); const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, x) { if (key !== 'og.pipfarm.v1') set.call(this, key, x); }; localStorage.setItem('og.mail.v1', JSON.stringify({ v: 1, box: { dice: 5, bugpath: 5, pipparade: 2 } }));
       // Bug Path: an old v2 save with crumbs, a tree and a best. Pip Parade: a save with stars and gear.
       localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: { 1: { won: true, wave: 12, lives: 20 } }, crumbs: 40, tree: {}, run: null }));
-      localStorage.setItem('og.pipparade.v1', JSON.stringify({ v: 1, run: null, stars: { 0: 3 }, charm: 'light', gear: { own: { pencil: 1 }, on: {}, dust: 3, pity: [1, 2], day: '', won: [], played: [] } }));
+      // wv: 3 is the worlds save (v1.175.1, PQ.toWorlds); a save with no wv is a pre-worlds save, whose stage stars are reset on purpose.
+      localStorage.setItem('og.pipparade.v1', JSON.stringify({ v: 1, wv: 3, run: null, stars: { 0: 3 }, charm: 'light', gear: { own: { pencil: 1 }, on: {}, dust: 3, pity: [1, 2], day: '', won: [], played: [] } }));
     });
     // Pip Climb, never opened.
     check(await ls(q, 'og.dice.meta.v1') === null, 'Pip Climb never opened: no save');
@@ -144,6 +146,13 @@ async function pickPort() {
     check(await ls(q, 'og.mail.v1') === null, 'all mail taken: the key is gone');
     await q.reload(); await sleep(500);
     check(JSON.parse(await ls(q, 'og.pipparade.v1')).gear.dust === 5 && (await q.textContent('#pq-toast')) === '', 'Pip Parade: claimed once, no toast');
+    // A pre-worlds save (no wv) with a gift waiting: the worlds move resets its stage stars (v1.175.1, by design) and the dust still lands.
+    await q.evaluate(() => { localStorage.setItem('og.pipparade.v1', JSON.stringify({ v: 1, run: null, stars: { 0: 3 }, charm: 'light', gear: { own: { pencil: 1 }, on: {}, dust: 3, pity: [1, 2], day: '', won: [], played: [] } }));
+      localStorage.setItem('og.mail.v1', JSON.stringify({ v: 1, box: { pipparade: 2 } })); });
+    await q.reload(); await q.waitForSelector('#pq-toast');
+    const pqOld = JSON.parse(await ls(q, 'og.pipparade.v1'));
+    check(pqOld.gear.dust === 5 && pqOld.gear.own.pencil === 1 && pqOld.wv === 3 && JSON.stringify(pqOld.stars) === '{}' && await ls(q, 'og.mail.v1') === null,
+      'Pip Parade, a pre-worlds save: +2 dust and gear kept through the worlds move ' + JSON.stringify([pqOld.gear.dust, pqOld.wv, pqOld.stars]));
     // A game with no mail: its save is left as it was.
     const bpNow = await ls(q, 'og.bugpath.v2');
     await q.goto(BASE + 'games/bugpath/'); await sleep(800);

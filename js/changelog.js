@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.186.1', date: '2026-12-24', items: [
+      'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.'
+    ] },
     { version: 'v1.186.0', date: '2026-12-24', items: [
       'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
       'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
@@ -52,11 +55,6 @@
       'Pip Swap: stars now come from the moves you have left when you meet the goal. The level card shows them, like 2 stars: 4 left, 3 stars: 8 left. Your stars from before stay.',
       'Pip Swap: a new map. Pick a world from the cards, then a level on its road. Each world teaches its own things, one easy level first.',
       'Pip Swap: How to play lists all 6 combos, and the hint shows a combo when one is ready. Levels were tuned for a real player, not a perfect one.'
-    ] },
-    { version: 'v1.179.0', date: '2026-12-24', items: [
-      'Pip Swirl: the Library and each hero card show Lv 1, Lv 2 and Lv 3 side by side: skill turns, leader skill and cost. Your level is marked, with the next cost.',
-      'Pip Swirl: team skills. Some heroes help each other, like Ember + Wave (Steam: +1 s drag) or Sun + Moon (Twilight: a 5+ combo turn counts 1 more). 9 in all, up to 2 on.',
-      'Pip Swirl: your team skills show on the team screen and the stage card. The Library has a Teams page with all of them.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
