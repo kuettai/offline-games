@@ -1,0 +1,32 @@
+/* Pip Farm v1.189.0 panels: Today (daily quests + diary), the seed bag, the Seed stall, Guards, the events switch. */
+.dq { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.q { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.q .box { width: 18px; height: 18px; border: 1.5px solid var(--fg); border-radius: 3px; flex: none; box-sizing: border-box; }
+.q.done .box { background: var(--fg); box-shadow: inset 0 0 0 3px var(--card); }
+.q .what { flex: 1; min-width: 0; line-height: 1.25; }
+.q .what b { display: block; font-size: .92rem; }
+.q .what > span { display: block; color: var(--muted); font-size: .8rem; }
+.q.done .what b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.q .bar2 { display: block; height: 5px; border: 1px solid var(--fg); border-radius: 3px; margin-top: 3px; overflow: hidden; }
+.q .bar2 i { display: block; height: 100%; background: var(--fg); }
+.q .btn { min-height: 44px; min-width: 72px; padding: 0 10px; font-size: .85rem; justify-content: center; flex: none; }
+.dq-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; margin-top: 6px; font-size: .82rem; color: var(--muted); }
+.stamps { display: flex; gap: 4px; }
+.stamps i { width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 50%; }
+.stamps i.on { border-color: var(--fg); background: var(--fg); box-shadow: inset 0 0 0 3px var(--card); }
+
+.bag { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; }
+.bag-row { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; }
+.bag-row b { font-variant-numeric: tabular-nums; }
+.bag-bar { height: 8px; border: 1px solid var(--fg); border-radius: 4px; overflow: hidden; background: var(--card); }
+.bag-bar i { display: block; height: 100%; background: var(--fg); }
+.gold { display: flex; gap: 2px 12px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+.gold b { color: var(--fg); }
+.seedg { display: inline-block; width: 9px; height: 12px; box-sizing: border-box; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--spot); border: 1.5px solid var(--fg); vertical-align: -1px; margin-right: 3px; }
+.stall .shop, .guards .shop { margin-top: 6px; }
+.guards[hidden] { display: none; }
+.sec .muted { font-family: var(--font); font-weight: 400; font-size: .85rem; }
+.ev-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ev-switch .btn { min-width: 72px; min-height: 44px; justify-content: center; }
+.ev-switch .btn[aria-pressed="false"] { border-style: dashed; }

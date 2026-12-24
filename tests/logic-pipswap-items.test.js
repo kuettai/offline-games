@@ -110,8 +110,8 @@ test('items: Pip Farm trade -> mailbox -> Pip Swap bag (once), the wiring', () =
   assert.deepEqual([t.name, t.n, t.unit, t.units], ['Pip Swap', 1, '+3 Moves item', '+3 Moves items']);
   assert.ok(M.GAMES.includes('pipswap'));
   const s = P.fresh(), day = '2026-12-24', st = mem();
-  s.pips = 3.5e8;
-  assert.ok(P.trade(s, 'pipswap', day)); assert.equal(s.pips, 2.5e8, 'the same price as every trade');
+  s.pips = 7e8;   // v1.189.0: the first trade today costs 100M, the next 500M (any game)
+  assert.ok(P.trade(s, 'pipswap', day)); assert.equal(s.pips, 6e8, 'the same price as every trade');
   assert.equal(P.trade(s, 'pipswap', day), null, 'once a day');
   assert.ok(P.trade(s, 'dice', day), 'other games keep their own day');
   assert.equal(M.send(st, 'pipswap', t.n), true);
