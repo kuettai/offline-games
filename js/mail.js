@@ -5,11 +5,13 @@
 // Pip Swap item that travels by mail needs its own box key). A bad or edited box reads as empty. No DOM. Tests: tests/logic-pipfarm-trade.test.js.
 (function (root) {
   'use strict';
-  var KEY = 'og.mail.v1', GAMES = ['dice', 'bugpath', 'pipparade', 'pipswap'], MAX = 1e5;
+  // v1.189.0: any game id works (a new Pip Farm trade is one row in PipFarm.TRADES); GAMES lists the ones that take mail now.
+  var KEY = 'og.mail.v1', GAMES = ['dice', 'bugpath', 'pipparade', 'pipswap'], MAX = 1e5, ID = /^[a-z][a-z0-9]{1,15}$/, BOXES = 32;
+  function isId(g) { return typeof g === 'string' && ID.test(g); }
   function read(store) {
     var o = null, box = {};
     try { o = JSON.parse(store.getItem(KEY)); } catch (e) { o = null; }
-    if (o && o.v === 1 && o.box && typeof o.box === 'object') GAMES.forEach(function (g) {
+    if (o && o.v === 1 && o.box && typeof o.box === 'object' && !Array.isArray(o.box)) Object.keys(o.box).filter(isId).slice(0, BOXES).forEach(function (g) {
       var n = +o.box[g];
       if (isFinite(n) && n >= 1) box[g] = Math.min(MAX, Math.floor(n));
     });
@@ -26,7 +28,7 @@
   function peek(store, game) { return read(store)[game] || 0; }
   // Adds n to a game's box. Returns true when it was stored.
   function send(store, game, n) {
-    if (GAMES.indexOf(game) < 0 || !(n >= 1)) return false;
+    if (!isId(game) || !(n >= 1)) return false;
     var box = read(store);
     box[game] = Math.min(MAX, (box[game] || 0) + Math.floor(n));
     return write(store, box);
@@ -40,7 +42,7 @@
   }
   // The local date, YYYY-MM-DD (the same rule as Pip Parade's PQGear.today).
   function today(d) { d = d || new Date(); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-  var OGMail = { KEY: KEY, GAMES: GAMES, MAX: MAX, read: read, peek: peek, send: send, take: take, today: today };
+  var OGMail = { KEY: KEY, GAMES: GAMES, isId: isId, MAX: MAX, read: read, peek: peek, send: send, take: take, today: today };
   if (typeof module !== 'undefined' && module.exports) module.exports = OGMail;
   else root.OGMail = OGMail;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.189.0', date: '2026-12-25', items: [
+      'Pip Farm: farm events while you play: crows, a mole, weeds or a storm. Tap the plot (or the button) before time runs out. Nothing happens while you are away; turn them off in How to play.',
+      'Pip Farm: a storm can flatten one die a day. Rebuild it at half price. Guards (Scarecrow, Fence, Rain barrel) stop some events for you.',
+      'Pip Farm: the seed bag holds 60. Extra seeds, acorns and diary stamps make Gold seeds for perks at the Seed stall. Old farms keep every seed.',
+      'Pip Farm: Today has 3 small quests a day, a reroll, a chest and a diary stamp. Each day has weather, and there are 6 new goals.',
+      'Pip Farm Trade: the first trade of the day costs 100M; each more that day costs 5 times the one before. So you choose which games get a gift.'
+    ] },
     { version: 'v1.188.1', date: '2026-12-24', items: [
       'Pip Climb loads in smaller parts. Nothing about play changed.'
     ] },
@@ -47,10 +54,6 @@
       'Pip Swap: level 1.9 (Spool it) is fair now. It asks for 22 green, not 30, and gives 15 moves, not 13. Green drops as often as every other colour.',
       'Pip Swap: World 1 is easier for a first-time player. Its levels give more moves. No goal asks for more than about 1.5 of a colour a move. Your stars stay.'
     ] },
-    { version: 'v1.183.1', date: '2026-12-24', items: [
-      'Pip Parade: the world screen is calmer. Labels no longer sit on the cards, a stop shows its number and stars, and loot is a small gift.',
-      'Pip Parade: the Captain row shows once a hero can be Captain. On a turned phone the world name shows and Start sits at the top.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

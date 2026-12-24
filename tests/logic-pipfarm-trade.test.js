@@ -17,6 +17,8 @@ test('trade: the design numbers', () => {
   assert.equal(P.TRADE_PRICE, 1e8);
   assert.deepEqual(P.TRADES.map((t) => [t.id, t.n, t.unit]), [['dice', 5, 'Pips'], ['bugpath', 5, 'crumbs'], ['pipparade', 2, 'dust'], ['pipswap', 1, '+3 Moves item']]);
   assert.deepEqual(M.GAMES, P.TRADES.map((t) => t.id));
+  // Each row is the whole trade: an id mail can carry, a name, a count, a unit, a link.
+  for (const t of P.TRADES) { assert.ok(M.isId(t.id) && t.name && t.n >= 1 && t.unit && /^\.\.\/[a-z0-9]+\/$/.test(t.href), t.id); }
 });
 
 test('trade: price, one a game a day, a new day opens it again', () => {
@@ -24,17 +26,23 @@ test('trade: price, one a game a day, a new day opens it again', () => {
   s.pips = 99999999;
   assert.equal(P.canTrade(s, 'dice', day), false, 'below the price');
   assert.equal(P.trade(s, 'dice', day), null);
-  s.pips = 3.5e8; s.field = 7e8; s.life = 9e8;
+  s.pips = 3.1e9; s.field = 7e8; s.life = 9e8;
   const t = P.trade(s, 'dice', day);
   assert.equal(t.n, 5);
-  assert.equal(s.pips, 2.5e8, 'the wallet pays');
+  assert.equal(t.cost, 1e8);
+  assert.equal(s.pips, 3e9, 'the wallet pays');
   assert.equal(s.field, 7e8, 'the field total is not touched (seeds as before)');
   assert.equal(s.life, 9e8);
   assert.equal(P.trade(s, 'dice', day), null, 'once a day');
+  // v1.189.0: each trade today costs TRADE_STEP (5) times the one before: 100M, 500M, 2.5B.
+  assert.equal(P.tradePrice(s, day), 5e8);
   assert.ok(P.trade(s, 'bugpath', day) && P.trade(s, 'pipparade', day), 'each game has its own trade');
-  assert.equal(s.pips, 0.5e8);
+  assert.equal(s.pips, 0, '500M + 2.5B');
+  assert.equal(P.tradePrice(s, day), 1.25e10);
+  s.pips = 1.2e10;
+  assert.equal(P.canTrade(s, 'pipswap', day), false, 'the 4th trade costs 12.5B');
   assert.equal(P.trade(s, 'nope', day), null);
-  s.pips = 2e8;
+  assert.equal(P.tradePrice(s, '2026-12-24'), 1e8, 'a new day starts at 100M');
   assert.ok(P.trade(s, 'dice', '2026-12-24'), 'next day');
   assert.deepEqual(s.tr, { day: '2026-12-24', done: ['dice'] });
 });
@@ -63,7 +71,9 @@ test('mail: send, peek, take; empties the key; bad boxes read empty', () => {
   assert.deepEqual(JSON.parse(st.getItem(M.KEY)), { v: 1, box: { pipparade: 2 } });
   assert.equal(M.take(st, 'pipparade'), 2);
   assert.equal(st.getItem(M.KEY), null, 'an empty box removes the key');
-  assert.equal(M.send(st, 'chess', 5), false, 'only the trade games');
+  // v1.189.0: any game id can get mail (a new trade is one row); a bad id cannot.
+  for (const bad of ['', 'Chess', 'a', 'x-y', '1abc', 'toolongnamefortrade1', null]) assert.equal(M.send(st, bad, 5), false, String(bad));
+  assert.ok(M.send(st, 'chess', 5) && M.take(st, 'chess') === 5, 'a future trade game');
   assert.equal(M.send(st, 'dice', 0), false);
   for (const bad of ['x', '{"v":2,"box":{"dice":5}}', '{"v":1,"box":{"dice":-3,"bugpath":"a","pipparade":1e99}}', '{"v":1,"box":null}']) {
     const b = mem({ [M.KEY]: bad });

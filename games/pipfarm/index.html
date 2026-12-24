@@ -13,6 +13,8 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="pipfarm.css">
+  <link rel="stylesheet" href="pf-events.css">
+  <link rel="stylesheet" href="pf-panels.css">
 </head>
 <body>
   <header class="bar">
@@ -26,6 +28,7 @@
       <div class="score"><small>Bonus</small><b id="bonus">+0%</b></div>
       <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
+    <p class="wx" id="wx"></p>
     <div class="board-wrap" id="wrap">
       <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap to roll every die."></div>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
@@ -37,23 +40,43 @@
         </div>
       </div>
     </div>
+    <div class="ev-bar" id="ev-bar" role="status" hidden><p id="ev-text"></p><button id="ev-go" class="btn" type="button"></button></div>
     <button id="roll" class="btn primary roll no-zoom" type="button">Roll</button>
     <div class="auto" id="auto" hidden><span class="auto-bar"><span id="auto-fill"></span></span><span id="auto-text"></span></div>
     <p class="msg" id="msg">Tap the field to roll.</p>
 
+    <section class="today" aria-labelledby="dq-title">
+      <h2 class="sec" id="dq-title">Today <span class="muted" id="dq-sum"></span></h2>
+      <div class="dq" id="dq"></div>
+      <div class="dq-foot"><span id="dq-chest"></span><span class="stamps" id="stamps" role="img"></span></div>
+    </section>
+
     <h2 class="sec">Shop</h2>
     <div class="shop" id="shop"></div>
 
+    <section class="guards" id="guards-sec" aria-labelledby="gd-title" hidden>
+      <h2 class="sec" id="gd-title">Guards</h2>
+      <div class="shop" id="guards"></div>
+      <p class="tr-note" id="gd-note"></p>
+    </section>
+
     <section class="replant" aria-labelledby="rp-title">
       <h2 class="sec" id="rp-title">Replant</h2>
+      <div class="bag" id="bag"></div>
       <p id="rp-text"></p>
       <button id="rp" class="btn wide" type="button" disabled>Replant</button>
+    </section>
+
+    <section class="stall" aria-labelledby="st-title">
+      <h2 class="sec" id="st-title">Seed stall <span class="muted" id="st-sum"></span></h2>
+      <div class="shop" id="stall"></div>
+      <p class="tr-note">Gold seeds come from acorns (stop farm events: 10 acorns = 1), 7 diary stamps, and seeds that do not fit the bag (20 = 1).</p>
     </section>
 
     <section class="trade" aria-labelledby="tr-title">
       <h2 class="sec" id="tr-title">Trade</h2>
       <div class="shop" id="trade"></div>
-      <p class="tr-note">Each game takes 1 trade a day. A gift waits until you open that game.</p>
+      <p class="tr-note" id="tr-note">Each game takes 1 trade a day. A gift waits until you open that game.</p>
     </section>
 
     <details class="goals" id="goals">
@@ -66,8 +89,11 @@
         <p>Tap the field (or Roll) to roll every die. Each pip you see is a pip you earn.</p>
         <p>Spend pips in the Shop: more dice, rich soil (each die pays more), weeding (1s roll again), twin rows (pairs pay double), a lucky 6 and an auto-roller.</p>
         <p>The auto-roller rolls for you, even while the app is closed: up to 8 hours of rolls wait for you when you come back. Pause rests the farm: nothing grows then.</p>
-        <p>Goals add +5% to every roll, for good. All sixes needs exactly 3 dice, so try it early, or after a replant. Once a field has earned 100K pips you can replant: start again with one die, and get seeds. Each seed adds +10%, for good.</p>
-        <p>Trade: 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path, 2 dust in Pip Parade or one +3 Moves item in Pip Swap. Each game takes 1 trade a day; the gift waits until you open that game.</p>
+        <p>Goals add +5% to every roll, for good. All sixes needs exactly 3 dice, so try it early, or after a replant. Once a field has earned 1M pips you can replant: start again with one die, and get seeds. Each seed adds +10%, for good.</p>
+        <p id="ht-trade">Trade: pips buy a small gift in another game. Each game takes 1 trade a day; the gift waits until you open that game.</p>
+        <p>Farm events: while you play, crows, a mole, weeds or a storm may come. A warning shows first: tap the plot (or the button under the field) to stop it, for pips and an acorn. A miss costs a few minutes of pips and rests the plot for 10 minutes; a storm can flatten one die a day, and Rebuild buys it back at half price. Guards stop some for you. Nothing happens while you are away.</p>
+        <p>Seeds: the seed bag holds 60 (Bigger bag adds 10). Seeds that do not fit become Gold seeds, which buy lasting perks at the Seed stall. Today: 3 small quests a day, a reroll, and a diary stamp when all 3 are done.</p>
+        <p class="ev-switch"><span>Farm events</span><button id="ev-on" class="btn" type="button" aria-pressed="true">On</button></p>
         <p class="muted">No rush and no reminders. Come back when you like.</p>
       </div>
     </details>
@@ -77,7 +103,13 @@
   <script src="../../js/stats.js"></script>
   <script src="../../js/mail.js"></script>
   <script src="pipfarm.js"></script>
+  <script src="pf-seeds.js"></script>
+  <script src="pf-events.js"></script>
+  <script src="pf-quests.js"></script>
   <script src="pipfarm-ui.js"></script>
+  <script src="pf-events-ui.js"></script>
+  <script src="pf-seeds-ui.js"></script>
+  <script src="pf-day-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>
 </html>

@@ -3,6 +3,9 @@
 // auto-roller; while hidden or closed nothing runs: the time away is paid from the saved
 // time when the page comes back (PipFarm.away, at most 8 hours).
 // Reduced motion: the dice do not tumble and the auto-roller bar is not drawn.
+// v1.189.0: the depth parts (pf-events-ui.js, pf-seeds-ui.js, pf-day-ui.js) hook in through P.ui.on(name, fn):
+// draw, field, roll (r), tick (dt), away (r, open) -> extra Welcome back text, collect, buy (id), trade (t),
+// replant (r), hide. P.ui.plotTap = fn(i) takes a plot tap first (an event); true means it was used.
 (function () {
   'use strict';
   var KEY = 'og.pipfarm.v1';
@@ -11,7 +14,7 @@
   var field = $('field'), pipsEl = $('pips'), bonusEl = $('bonus'), pauseBtn = $('pause'), msgEl = $('msg');
   var panel = $('panel'), pnTitle = $('pn-title'), pnText = $('pn-text'), goBtn = $('go'), noBtn = $('no');
   var rollBtn = $('roll'), autoEl = $('auto'), autoFill = $('auto-fill'), autoText = $('auto-text');
-  var tradeEl = $('trade'), M = window.OGMail;
+  var tradeEl = $('trade'), trNote = $('tr-note'), M = window.OGMail;
   var shopEl = $('shop'), rpText = $('rp-text'), rpBtn = $('rp'), goalList = $('goal-list'), goalsSum = $('goals-sum'), live = $('live');
   var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   var PAUSE_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>';
@@ -21,7 +24,12 @@
   if (window.Stats && !Stats.get(P.STATS.id)) Stats.register(P.STATS);
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
-  var s = P.fresh(), last = null, lastTap = 0, timer = null, panelKind = null;
+  var s = P.fresh(), last = null, lastTap = 0, timer = null, panelKind = null, lastLoop = 0;
+  var hooks = {};
+  function on(name, fn) { (hooks[name] = hooks[name] || []).push(fn); }
+  function emit(name, a, b) { return (hooks[name] || []).map(function (fn) { return fn(a, b); }).filter(function (x) { return x; }); }
+  function today() { return M.today(); }
+  function setWeather() { s.wx = P.quests.weatherOf(today()).id; }
 
   function save() { try { localStorage.setItem(KEY, P.toSave(s)); } catch (e) { /* not saved */ } }
   function load() { var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; } s = P.readSave(raw); }
@@ -45,6 +53,7 @@
     field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + '. Tap to roll every die.');
     field.classList.remove('rolled');
     if (animate && !mq.matches) { void field.offsetWidth; field.classList.add('rolled'); }
+    emit('field');
   }
   function drawTop() {
     pipsEl.textContent = P.fmt(s.pips);
@@ -71,29 +80,39 @@
       b.disabled = c == null || s.pips < c;
     });
   }
+  function seedWord(n) { return n + (n === 1 ? ' seed' : ' seeds'); }
+  // v1.189.0 the seed bag: seeds that do not fit become Gold seed progress (pf-seeds.js).
   function drawReplant() {
-    var k = P.seedsFor(s.field);
+    var v = P.seeds.preview(s), k = v.k;
     rpBtn.disabled = k < 1 || panelKind != null;
-    rpBtn.textContent = k >= 1 ? 'Replant for ' + k + (k === 1 ? ' seed' : ' seeds') : 'Replant';
-    rpText.textContent = (k >= 1
-      ? 'This field gives ' + k + (k === 1 ? ' seed' : ' seeds') + ' (+' + (k * P.SEED_PCT) + '%). ' + P.fmt(P.nextSeedAt(s)) + ' pips in this field gives one more.'
-      : 'This field has earned ' + P.fmt(s.field) + ' pips. At ' + P.fmt(P.REPLANT_AT) + ' you can replant for a seed.') +
-      ' You have ' + s.seeds + (s.seeds === 1 ? ' seed.' : ' seeds.');
+    rpBtn.textContent = k < 1 ? 'Replant' : v.fit ? 'Replant for ' + seedWord(v.fit) : 'Replant for ' + (v.gold ? v.gold + ' Gold ' + (v.gold === 1 ? 'seed' : 'seeds') : 'Gold seed progress');
+    var t;
+    if (k < 1) t = 'This field has earned ' + P.fmt(s.field) + ' pips. At ' + P.fmt(P.REPLANT_AT) + ' you can replant for a seed.';
+    else if (v.extra === 0) t = 'This field gives ' + seedWord(k) + ' (+' + (k * P.SEED_PCT) + '%). ' + P.fmt(P.nextSeedAt(s)) + ' pips in this field gives one more.';
+    else t = 'This field gives ' + seedWord(k) + '. ' + (v.fit ? v.fit + ' fit in the bag; the other ' + v.extra : 'The bag is full: all ' + k) +
+      ' go to Gold seeds (' + P.seeds.EXTRA_GOLD + ' extra = 1)' + (v.gold ? ': +' + v.gold + ' Gold' : '') + ', ' + v.spare + ' of ' + P.seeds.EXTRA_GOLD + ' kept.';
+    rpText.textContent = t;
+    emit('replantcard');
   }
   // v1.167.0 Trade: a row a game; Sent for the rest of the day; what waits in its mailbox.
   function store() { try { return localStorage; } catch (e) { return null; } }
   function unitOf(t, n) { return n === 1 ? t.unit : t.units || t.unit; }
   function drawTrade() {
-    var day = M.today(), st = store();
+    var day = M.today(), st = store(), price = P.tradePrice(s, day);
     tradeEl.innerHTML = P.TRADES.map(function (t) {
       var sent = P.tradedToday(s, t.id, day), wait = st ? M.peek(st, t.id) : 0;
       return '<div class="up' + (sent ? ' sent' : '') + '" data-tr="' + t.id + '"><div class="what"><b>' + t.name + '</b><small>' + t.n + ' ' + unitOf(t, t.n) + '</small><span>' +
-        (sent ? 'Sent today. Next trade tomorrow.' : '1 trade a day') + '</span>' +
+        (sent ? 'Sent today. Next trade tomorrow.' : '1 trade a day for this game') + '</span>' +
         (wait ? '<em>Waiting: ' + wait + ' ' + unitOf(t, wait) + '. Open ' + t.name + ' to collect.</em>' : '') + '</div>' +
-        '<button class="btn" type="button" data-trade="' + t.id + '"' + (sent || s.pips < P.TRADE_PRICE ? ' disabled' : '') +
-        ' aria-label="' + (sent ? t.name + ': sent today' : 'Trade ' + P.fmt(P.TRADE_PRICE) + ' pips for ' + t.n + ' ' + unitOf(t, t.n) + ' in ' + t.name) + '">' +
-        (sent ? 'Sent' : P.fmt(P.TRADE_PRICE)) + '</button></div>';
+        '<button class="btn" type="button" data-trade="' + t.id + '"' + (sent || s.pips < price ? ' disabled' : '') +
+        ' aria-label="' + (sent ? t.name + ': sent today' : 'Trade ' + P.fmt(price) + ' pips for ' + t.n + ' ' + unitOf(t, t.n) + ' in ' + t.name) + '">' +
+        (sent ? 'Sent' : P.fmt(price)) + '</button></div>';
     }).join('');
+    var n = P.tradesToday(s, day), ht = $('ht-trade');
+    if (ht) ht.textContent = 'Trade: pips buy a small gift in another game: ' + P.TRADES.map(function (t) { return t.n + ' ' + unitOf(t, t.n) + ' in ' + t.name; }).join(', ') +
+      '. The first trade of the day costs ' + P.fmt(P.TRADE_PRICE) + '; each more trade that day costs ' + P.TRADE_STEP + ' times the one before. Each game takes 1 trade a day; the gift waits until you open that game.';
+    trNote.textContent = 'Today\u2019s trade ' + (n + 1) + ' costs ' + P.fmt(price) + '; each trade today costs ' + P.TRADE_STEP + ' times the one before. ' +
+      'Each game takes 1 trade a day; a gift waits until you open that game.';
   }
   function refreshTrade() {
     var day = M.today();
@@ -106,6 +125,7 @@
     save();                                  // the trade is paid and marked first, so it is never paid twice
     var st = store(), ok = st && M.send(st, t.id, t.n);
     drawTop(); refreshShop(); drawTrade();
+    emit('trade', t);
     msgEl.innerHTML = ok ? 'Sent <b>' + t.n + ' ' + t.unit + '</b> to ' + t.name + '.' : 'Could not send: storage is full.';
     live.textContent = ok ? 'Sent ' + t.n + ' ' + t.unit + ' to ' + t.name + '. Open ' + t.name + ' to collect.' : 'Could not send.';
   }
@@ -132,7 +152,7 @@
     autoFill.style.transition = 'width ' + Math.max(0, step * (1 - done)) + 'ms linear';
     autoFill.style.width = '100%';
   }
-  function drawAll() { drawTop(); drawField(false); drawShop(); drawReplant(); drawTrade(); drawGoals(); drawAuto(); setPause(); }
+  function drawAll() { drawTop(); drawField(false); drawShop(); drawReplant(); drawTrade(); drawGoals(); drawAuto(); setPause(); emit('draw'); }
   function setPause() {
     pauseBtn.setAttribute('aria-pressed', s.paused ? 'true' : 'false');
     pauseBtn.setAttribute('aria-label', s.paused ? 'Resume' : 'Pause');
@@ -154,6 +174,7 @@
   goBtn.addEventListener('click', function () {
     var k = panelKind;
     hidePanel();
+    if (k === 'away') emit('collect');
     if (k === 'paused') resume();
     else if (k === 'replant') doReplant();
   });
@@ -178,6 +199,7 @@
     var r = P.roll(s);
     r.auto = auto;
     last = r;
+    emit('roll', r);
     drawField(true); drawTop(); refreshShop(); refreshTrade(); drawReplant();
     say(r);
     goalsGot(r.got);
@@ -197,6 +219,7 @@
     var r = P.buy(s, id, Date.now());
     if (!r) return;
     if (id === 'dice') last = null;
+    emit('buy', id);
     drawAll();
     msgEl.textContent = P.UPGRADES.filter(function (u) { return u.id === id; })[0].name + ': ' + P.says(id, s.lv[id]) + '.';
     goalsGot(r.got);
@@ -214,20 +237,37 @@
     while (now - s.at >= step && n < 3) { s.at += step; n++; rollNow(true); }
     if (n) drawAuto();
   }
-  function start() { if (!timer) timer = setInterval(tick, 250); }
+  // One light timer: the auto-roller, then the parts (events count only open, visible, unpaused time; at most 1 s a beat).
+  function beat() {
+    var now = Date.now(), dt = lastLoop ? Math.min(1000, Math.max(0, now - lastLoop)) : 0;
+    lastLoop = now;
+    tick();
+    if (s.paused || panelKind || document.visibilityState === 'hidden') return;
+    var d = today();
+    if (P.quests.rollover(s, d)) { setWeather(); drawAll(); save(); }
+    emit('tick', dt);
+  }
+  function start() { if (!timer) { lastLoop = Date.now(); timer = setInterval(beat, 250); } }
   function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
   // Pay the time away (opening the page, or coming back to it). Shows Welcome back after a minute or more.
   function catchUp(open) {
     if (s.paused) return;
+    setWeather();
+    P.quests.rollover(s, today());
     var had = s.goals.length, r = P.away(s, Date.now());
     var got = P.GOALS.filter(function (g) { return s.goals.indexOf(g.id) >= 0; }).slice(had);
+    var extra = emit('away', r, open);
     drawAll();
     save();
     if (r.ms >= SHOW_AWAY && s.life > 0 && !panelKind) {
-      showPanel('away', 'Welcome back', 'You were away ' + P.dur(r.ms) + (r.ms >= P.AWAY_CAP ? ' (8 h at most)' : '') + '. ' +
-        (s.lv.auto ? 'The auto-roller rolled ' + r.rolls.toLocaleString() + ' times: +' + P.fmt(r.gain) + ' pips.' : 'Buy the auto-roller to earn while you are away.'), 'Collect');
-    } else if (r.gain > 0) msgEl.innerHTML = 'While you were away: +<b>' + P.fmt(r.gain) + '</b> pips';
+      showPanel('away', 'Welcome back', 'You were away ' + P.dur(r.ms) + (r.capped ? ' (' + P.dur(r.cap) + ' at most)' : '') + '. ' +
+        (s.lv.auto ? 'The auto-roller rolled ' + r.rolls.toLocaleString() + ' times: +' + P.fmt(r.gain) + ' pips.' : 'Buy the auto-roller to earn while you are away.') +
+        (extra.length ? ' ' + extra.join(' ') : ''), 'Collect');
+    } else {
+      if (r.gain > 0) msgEl.innerHTML = 'While you were away: +<b>' + P.fmt(r.gain) + '</b> pips';
+      emit('collect');
+    }
     if (got.length) goalsGot(got);
     if (open && !r.ms && !s.life) msgEl.textContent = 'Tap the field to roll.';
   }
@@ -252,25 +292,33 @@
   }
 
   function askReplant() {
-    var k = P.seedsFor(s.field);
+    var v = P.seeds.preview(s), k = v.k;
     if (k < 1 || s.paused || panelKind) return;
-    var was = P.bonus(s), now = was + k * P.SEED_PCT;
-    showPanel('replant', 'Replant?', 'Start a new field with one die and no upgrades. You get ' + k + (k === 1 ? ' seed' : ' seeds') +
-      ' and keep your goals: bonus +' + was + '% \u2192 +' + now + '%.', 'Replant', 'Keep growing');
+    var was = P.bonus(s), now = was + v.fit * P.SEED_PCT;
+    showPanel('replant', 'Replant?', 'Start a new field with one die and no upgrades. ' +
+      (v.fit ? 'You get ' + seedWord(v.fit) + (v.extra ? ' (' + v.extra + ' more do not fit: Gold seed progress)' : '') : 'The bag is full: ' + k + ' extra seeds go to Gold seeds' + (v.gold ? ' (+' + v.gold + ')' : '')) +
+      '. You keep goals, guards and Gold seeds: bonus +' + was + '% \u2192 +' + now + '%.', 'Replant', 'Keep growing');
   }
   function doReplant() {
     var r = P.replant(s, Date.now());
     if (!r) return;
     Stats.record('pipfarm', { result: 'end', score: Math.floor(r.field), level: 'all', extra: { seeds: r.seeds } });
     s = r.s; last = null;
+    emit('replant', r);
     drawAll();
-    msgEl.innerHTML = 'Replanted: +<b>' + r.seeds + '</b> ' + (r.seeds === 1 ? 'seed' : 'seeds') + '. Bonus +' + P.bonus(s) + '%.';
+    msgEl.innerHTML = 'Replanted: +<b>' + r.fit + '</b> ' + (r.fit === 1 ? 'seed' : 'seeds') + (r.gold ? ', +<b>' + r.gold + '</b> Gold' : '') + '. Bonus +' + P.bonus(s) + '%.';
     live.textContent = msgEl.textContent;
     save();
   }
 
   // ---- input ----
-  field.addEventListener('pointerdown', function (e) { if (e.button === 0) { e.preventDefault(); tap(); } });
+  function plotOf(el) { var p = el && el.closest ? el.closest('.plot') : null; return p ? Array.prototype.indexOf.call(field.children, p) : -1; }
+  field.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (P.ui.plotTap && !s.paused && !panelKind && P.ui.plotTap(plotOf(e.target))) return;
+    tap();
+  });
   field.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tap(); } });
   rollBtn.addEventListener('click', tap);
   pauseBtn.addEventListener('click', function () { if (s.paused) resume(); else pause(); });
@@ -284,16 +332,24 @@
     else if (e.key === 'Escape') { if (s.paused) resume(); else if (panelKind) hidePanel(); }
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') { stop(); save(); }
+    if (document.visibilityState === 'hidden') { stop(); emit('hide'); save(); }
     else { catchUp(false); if (!s.paused) start(); }
   });
-  document.addEventListener('og:exit', function () { stop(); save(); });
+  document.addEventListener('og:exit', function () { stop(); emit('hide'); save(); });
   if (mq.addEventListener) mq.addEventListener('change', drawAuto);
 
-  load();
-  drawAll();
-  if (s.paused) showPanel('paused', 'Resting', 'Your farm rests. Nothing grows while it rests.', 'Resume');
-  else { catchUp(true); start(); }
+  function say2(html, words) { msgEl.innerHTML = html; live.textContent = words || msgEl.textContent; }
+  P.ui = { get s() { return s; }, get panel() { return panelKind; }, tick: tick, beat: beat, save: save, on: on, emit: emit, today: today,
+    drawAll: drawAll, drawTop: drawTop, drawField: drawField, drawShop: drawShop, refreshShop: refreshShop, drawReplant: drawReplant, drawTrade: drawTrade,
+    drawGoals: drawGoals, goalsGot: goalsGot, say: say2, plotTap: null, get reduced() { return mq.matches; } };
 
-  P.ui = { get s() { return s; }, get panel() { return panelKind; }, tick: tick, save: save };
+  // Start once every part has hooked in (the part scripts come after this one; DOMContentLoaded waits for them).
+  function boot() {
+    load();
+    setWeather();
+    drawAll();
+    if (s.paused) showPanel('paused', 'Resting', 'Your farm rests. Nothing grows while it rests.', 'Resume');
+    else { catchUp(true); start(); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

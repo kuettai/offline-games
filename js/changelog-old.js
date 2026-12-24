@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.183.1', date: '2026-12-24', items: [
+      'Pip Parade: the world screen is calmer. Labels no longer sit on the cards, a stop shows its number and stars, and loot is a small gift.',
+      'Pip Parade: the Captain row shows once a hero can be Captain. On a turned phone the world name shows and Start sits at the top.'
+    ] },
     { version: 'v1.183.0', date: '2026-12-24', items: [
       'Pip Flip: Table view for 2 players. Lay the phone flat between you: the far side turns to face its player, the right way up.',
       'Pip Flip: in Table view each of you has your own Flip and Stay. Only the player whose go it is can tap, and that side says Your go.',

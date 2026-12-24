@@ -14,7 +14,11 @@
 
   // ---- Trade (v1.167.0, offline-apps-design/pip-farm-exchange): 100M pips for a small gift in another game,
   // once a game a local day. The gift goes by js/mail.js (OGMail); the game adds it when it opens.
+  // v1.189.0 (offline-apps-design/pipfarm-depth): the trade list is data. A new gift is one row here; the game it goes to
+  // takes it with OGMail.take(localStorage, id). The price rises with each trade made today (any game), so a farm
+  // chooses which gifts to buy: today's k-th trade (k from 0) costs TRADE_PRICE x TRADE_STEP^k.
   var TRADE_PRICE = 1e8;
+  var TRADE_STEP = 5;                  // 100M, 500M, 2.5B, 12.5B: the casual bot buys about 2 of 4 a day at day 60 (sim2.js)
   var TRADES = [
     { id: 'dice', name: 'Pip Climb', n: 5, unit: 'Pips', href: '../dice/' },
     { id: 'bugpath', name: 'Bug Path', n: 5, unit: 'crumbs', href: '../bugpath/' },
@@ -40,6 +44,11 @@
     { id: 'lucky', name: 'Lucky 6', max: 5,
       cost: function (l) { return 250 * Math.pow(6, l); } }
   ];
+  // ---- parts: pf-seeds.js, pf-events.js, pf-quests.js add their own saved fields ----
+  // A part: { id, fresh(s), read(s, o), save(o, s), replant(n, s, r) }. Each owns and mends its own fields.
+  var PARTS = [];
+  function addPart(p) { PARTS.push(p); }
+
   var UP = {};
   UPGRADES.forEach(function (u) { UP[u.id] = u; });
 
@@ -69,7 +78,14 @@
     { id: 'replant', name: 'Replant once', test: function (s) { return s.replants >= 1; } },
     { id: 'roll10k', name: 'One roll pays 10K', test: function (s) { return s.best >= 1e4; } },
     { id: 'pips1m', name: 'Earn 1M pips', test: function (s) { return s.life >= 1e6; } },
-    { id: 'dice12', name: 'Fill the field: 12 dice', test: function (s) { return s.lv.dice >= MAX_DICE - 1; } }
+    { id: 'dice12', name: 'Fill the field: 12 dice', test: function (s) { return s.lv.dice >= MAX_DICE - 1; } },
+    // v1.189.0 depth pass: events, the seed bag, Gold seeds, the diary, storms, guards.
+    { id: 'events25', name: 'Stop 25 farm events', test: function (s) { return !!s.ev && s.ev.stops >= 25; } },
+    { id: 'bagfull', name: 'Fill the seed bag', test: function (s) { return !!s.bag && s.seeds >= s.bag; } },
+    { id: 'gold', name: 'Get a Gold seed', test: function (s) { return s.goldEver >= 1; } },
+    { id: 'stamps7', name: 'Collect 7 diary stamps', test: function (s) { return s.stamps >= 7; } },
+    { id: 'storm', name: 'Cover a storm', test: function (s) { return !!s.ev && s.ev.covers >= 1; } },
+    { id: 'guards3', name: 'Own all 3 guards', test: function (s) { return !!s.guard && s.guard.scare >= 1 && s.guard.fence >= 1 && s.guard.barrel >= 1; } }
   ];
 
   // ---- numbers people can read: 999, 1.2K, 34.5K, 678K, 1.2M ... ----
@@ -98,14 +114,23 @@
 
   // ---- state ----
   function fresh() {
-    return { v: 1, pips: 0, field: 0, life: 0, best: 0, rolls: 0, faces: [1],
+    var s = { v: 1, pips: 0, field: 0, life: 0, best: 0, rolls: 0, faces: [1],
       lv: { dice: 0, auto: 0, soil: 0, weed: 0, pair: 0, lucky: 0 },
-      seeds: 0, replants: 0, goals: [], at: 0, paused: false, tr: { day: '', done: [] } };
+      seeds: 0, replants: 0, goals: [], at: 0, paused: false, tr: { day: '', done: [] }, perk: {} };
+    // Not saved: wx (today's weather, from the date) and rest (plots an event hurt: die index -> pay share).
+    s.wx = 'calm'; s.rest = null;
+    PARTS.forEach(function (p) { p.fresh(s); });
+    return s;
   }
   function nDice(s) { return s.lv.dice + 1; }
   function bonus(s) { return s.seeds * SEED_PCT + s.goals.length * GOAL_PCT; }   // whole percent
   function mult(s) { return 1 + bonus(s) / 100; }
-  function autoMs(s) { return AUTO_SECS[s.lv.auto] * 1000; }
+  // Rain: the auto-roller rolls 10% faster (time away too, at today's weather).
+  function autoMs(s) { return AUTO_SECS[s.lv.auto] * 1000 / (s.wx === 'rain' ? 1.1 : 1); }
+  // Deep roots (Gold seed perks): time away pays up to 10, then 12 hours.
+  function awayCap(s) { var p = s.perk || {}; return AWAY_CAP + (p.roots1 ? 2 : 0) * 3600e3 + (p.roots2 ? 2 : 0) * 3600e3; }
+  // A minute of pay: what the auto-roller earns in one minute now. Rewards and event costs scale with it (at least 20).
+  function payMin(s) { return Math.max(20, s.lv.auto ? 60000 / autoMs(s) * expected(s) : 0); }
 
   // One die after weeding: the faces that roll once more.
   function weedTop(s) { return s.lv.weed; }   // faces 1..weedTop roll again (0: none)
@@ -114,8 +139,16 @@
     if (v <= weedTop(s)) v = 1 + Math.floor(rng() * 6);
     return v;
   }
-  function luckyX(s, v) { return v === 6 ? 1 + s.lv.lucky : 1; }
+  // Lucky 6: x(1 + level). Gold seed perks add Lv 6 and 7 once the shop's 5 levels are bought; a Sunny day adds one more.
+  function luckyLv(s) {
+    var l = s.lv.lucky, p = s.perk || {};
+    if (l >= 5) l += (p.lucky6 ? 1 : 0) + (p.lucky7 ? 1 : 0);
+    if (l >= 1 && s.wx === 'sun') l++;
+    return l;
+  }
+  function luckyX(s, v) { return v === 6 ? 1 + luckyLv(s) : 1; }
   function pairX(s, count) {
+    if (s.lv.pair >= 2 && count >= 4 && s.perk && s.perk.twin3) return 4;   // Twin rows III (Gold seed perk)
     if (s.lv.pair >= 2 && count >= 3) return 3;
     if (s.lv.pair >= 1 && count >= 2) return 2;
     return 1;
@@ -127,10 +160,10 @@
     faces.forEach(function (v) { count[v]++; });
     var base = 0, twins = [], lucky = [];
     faces.forEach(function (v, i) {
-      var px = pairX(s, count[v]), lx = luckyX(s, v);
+      var px = pairX(s, count[v]), lx = luckyX(s, v), rf = s.rest && s.rest[i] != null ? s.rest[i] : 1;
       if (px > 1) twins.push(i);
       if (lx > 1) lucky.push(i);
-      base += (v + s.lv.soil) * px * lx;
+      base += (v + s.lv.soil) * px * lx * rf;
     });
     return { faces: faces, base: base, pay: Math.round(base * mult(s)), top: Math.max.apply(null, count), twins: twins, lucky: lucky };
   }
@@ -168,9 +201,12 @@
   function expected(s) {
     var n = nDice(s), p = faceOdds(s), e = 0;
     for (var v = 1; v <= 6; v++) {
-      var none = Math.pow(1 - p[v], n - 1);                                       // no other die shows v
-      var one = (n - 1) * p[v] * Math.pow(1 - p[v], Math.max(0, n - 2));         // exactly one other
-      var avgX = none * pairX(s, 1) + one * pairX(s, 2) + (1 - none - one) * pairX(s, 3);
+      // k other dice show v: Binomial(n - 1, p(v)); the die pays pairX(k + 1).
+      var avgX = 0, pk = Math.pow(1 - p[v], n - 1);
+      for (var k = 0; k <= n - 1; k++) {
+        avgX += pk * pairX(s, k + 1);
+        if (p[v] < 1) pk = pk * (n - 1 - k) / (k + 1) * p[v] / (1 - p[v]);
+      }
       e += p[v] * (v + s.lv.soil) * luckyX(s, v) * avgX;
     }
     return n * e * mult(s);
@@ -182,8 +218,8 @@
   function away(s, now) {
     var out = { ms: 0, rolls: 0, gain: 0 };
     if (!s.at || now < s.at || s.paused) { s.at = now; return out; }
-    var ms = now - s.at, capped = ms > AWAY_CAP;
-    out.ms = Math.min(ms, AWAY_CAP);
+    var cap = awayCap(s), ms = now - s.at, capped = ms > cap;
+    out.ms = Math.min(ms, cap); out.cap = cap; out.capped = capped;
     if (!s.lv.auto) { s.at = now; return out; }
     var step = autoMs(s);
     out.rolls = Math.floor(out.ms / step);
@@ -221,22 +257,32 @@
     n.life = s.life; n.best = s.best; n.rolls = s.rolls; n.goals = s.goals.slice();
     n.at = now || 0;
     n.tr = { day: s.tr.day, done: s.tr.done.slice() };   // a replant is not a new day for trades
+    n.perk = Object.assign({}, s.perk); n.wx = s.wx;
+    var r = { s: n, seeds: k, field: s.field };
+    PARTS.forEach(function (p) { if (p.replant) p.replant(n, s, r); });
     checkGoals(n, null);
-    return { s: n, seeds: k, field: s.field };
+    return r;
   }
 
   // ---- trade: day = the local date (OGMail.today) ----
   function tradeOf(id) { return TRADES.filter(function (t) { return t.id === id; })[0] || null; }
   function tradedToday(s, id, day) { return s.tr.day === day && s.tr.done.indexOf(id) >= 0; }
-  function canTrade(s, id, day) { return !!tradeOf(id) && !tradedToday(s, id, day) && s.pips >= TRADE_PRICE; }
-  // Pays the price and marks the game done today. Returns the trade ({ id, n, unit ... }) or null.
+  function tradesToday(s, day) { return s.tr.day === day ? s.tr.done.length : 0; }
+  // The price of the next trade today, for any game.
+  function tradePrice(s, day) { return PipFarm.TRADE_PRICE * Math.pow(PipFarm.TRADE_STEP, tradesToday(s, day)); }   // read off PipFarm: the sim tries others
+  function canTrade(s, id, day) { return !!tradeOf(id) && !tradedToday(s, id, day) && s.pips >= tradePrice(s, day); }
+  // Pays the price and marks the game done today. Returns the trade ({ id, n, unit ... }, with cost) or null.
   function trade(s, id, day) {
     if (!canTrade(s, id, day)) return null;
+    var c = tradePrice(s, day);
     if (s.tr.day !== day) s.tr = { day: day, done: [] };
-    s.pips -= TRADE_PRICE;
+    s.pips -= c;
     s.tr.done.push(id);
-    return tradeOf(id);
+    return Object.assign({ cost: c }, tradeOf(id));
   }
+
+  // Gold seed perks (sold in pf-seeds.js); saved in s.perk as id: 1.
+  var PERKS = ['roots1', 'roots2', 'lucky6', 'lucky7', 'twin3', 'reroll'];
 
   // ---- save / load ----
   function num(x, lo, hi) { x = +x; return isFinite(x) && x >= lo && x <= hi ? x : null; }
@@ -263,11 +309,15 @@
       s.tr.day = o.tr.day;
       o.tr.done.forEach(function (id) { if (tradeOf(id) && s.tr.done.indexOf(id) < 0) s.tr.done.push(id); });
     }
+    if (o.perk && typeof o.perk === 'object') PERKS.forEach(function (id) { if (o.perk[id] === 1 || o.perk[id] === true) s.perk[id] = 1; });
+    PARTS.forEach(function (p) { p.read(s, o); });
     return s;
   }
   function toSave(s) {
-    return JSON.stringify({ v: 1, pips: s.pips, field: s.field, life: s.life, best: s.best, rolls: s.rolls, faces: s.faces,
-      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused, tr: s.tr });
+    var o = { v: 1, pips: s.pips, field: s.field, life: s.life, best: s.best, rolls: s.rolls, faces: s.faces,
+      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused, tr: s.tr, perk: s.perk };
+    PARTS.forEach(function (p) { p.save(o, s); });
+    return JSON.stringify(o);
   }
 
   // Stats: one record per replant (a finished field): result 'end', score = the field's pips.
@@ -286,8 +336,13 @@
     away: away, level: level, price: price, canBuy: canBuy, buy: buy,
     seedsFor: seedsFor, canReplant: canReplant, nextSeedAt: nextSeedAt, replant: replant,
     readSave: readSave, toSave: toSave,
-    TRADE_PRICE: TRADE_PRICE, TRADES: TRADES, tradeOf: tradeOf, tradedToday: tradedToday, canTrade: canTrade, trade: trade
+    TRADE_PRICE: TRADE_PRICE, TRADE_STEP: TRADE_STEP, TRADES: TRADES, tradeOf: tradeOf, tradedToday: tradedToday, canTrade: canTrade, trade: trade,
+    tradesToday: tradesToday, tradePrice: tradePrice,
+    PERKS: PERKS, PARTS: PARTS, addPart: addPart, awayCap: awayCap, payMin: payMin, luckyLv: luckyLv, pairX: pairX
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = PipFarm;
-  else root.PipFarm = PipFarm;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = PipFarm;
+    // Node: load the parts too, so a test of PipFarm sees the whole save (the page loads them with script tags).
+    require('./pf-seeds.js'); require('./pf-events.js'); require('./pf-quests.js');
+  } else root.PipFarm = PipFarm;
 })(typeof window !== 'undefined' ? window : globalThis);

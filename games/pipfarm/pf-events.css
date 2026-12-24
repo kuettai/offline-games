@@ -1,0 +1,28 @@
+/* Pip Farm v1.189.0 farm events: warnings on plots, the bar under the field, resting and flat plots, the weather chip. */
+.plot { position: relative; }
+.die.warn { outline: 3px dashed var(--spot); outline-offset: 2px; animation: pf-warn 1s ease-in-out infinite; }
+@keyframes pf-warn { 50% { outline-offset: 4px; } }
+.die.rest { opacity: .3; }
+.die.weedy { opacity: .6; }
+/* Tags sit over the die (never past the plot), so they cannot cover a neighbour's badges. */
+.ev-tag, .rest-tag { position: absolute; inset: 0; margin: auto; z-index: 2; width: max-content; max-width: 100%; height: max-content;
+  box-sizing: border-box; padding: 1px 3px; text-align: center; pointer-events: none;
+  font: 700 .6rem/1.15 var(--font); border-radius: 3px; overflow-wrap: anywhere; }
+.ev-tag { color: var(--spot-fg); background: var(--spot); border: 1.5px solid var(--fg); }
+.ev-tag b { display: block; font-variant-numeric: tabular-nums; }
+.rest-tag { color: var(--fg); background: var(--card); border: 1px solid var(--line); }
+.gap.flat { display: grid; place-items: center; border: 1.5px dashed var(--fg); font: 700 .62rem/1 var(--font); color: var(--muted); }
+
+.ev-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--card);
+  border: 2px solid var(--spot); border-radius: var(--radius); box-sizing: border-box; }
+.ev-bar[hidden] { display: none; }
+.ev-bar p { flex: 1; min-width: 0; margin: 0; font-size: .88rem; line-height: 1.3; }
+.ev-bar p .ic { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; color: var(--spot); }
+.ev-bar .ev-t { color: var(--spot); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-bar .btn { min-height: 44px; min-width: 84px; justify-content: center; flex: none; }
+
+.wx { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -2px 0; font-size: .82rem; color: var(--muted); text-align: center; flex-wrap: wrap; }
+.wx b { color: var(--fg); }
+.wx .ic { width: 18px; height: 18px; flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .die.warn { animation: none; } }

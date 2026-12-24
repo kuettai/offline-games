@@ -57,6 +57,9 @@ async function pickPort() {
   async function openWith(page, mk) {
     await page.evaluate(([k, src]) => {
       const s = PipFarm.fresh();
+      // v1.189.0: these checks are about the core farm, so no daily quests (a set for a far day) and no farm events.
+      // The depth parts have their own test (tests/e2e-pipfarm-depth.js).
+      s.dq.day = '9999-12-31'; s.dq.list = []; s.ev.on = false;
       (new Function('s', 'P', src))(s, PipFarm);
       localStorage.setItem(k, PipFarm.toSave(s));
       // The page saves on its way out (hidden): keep this save instead.
@@ -120,7 +123,7 @@ async function pickPort() {
     await page.click('button[data-buy="pair"]');
     s = await saved(page);
     check(s.lv.pair === 1 && s.pips === 1590, 'Twin rows bought for 400');
-    check((await page.textContent('#goals-sum')).startsWith(s.goals.length + ' of 13'), 'goals count shown');
+    check((await page.textContent('#goals-sum')).startsWith(s.goals.length + ' of 19'), 'goals count shown');
 
     // ---- the auto-roller while open ----
     await openWith(page, 's.lv.dice = 2; s.lv.auto = 8; s.faces = [1, 2, 3]; s.life = 10; s.at = Date.now();');
@@ -158,17 +161,19 @@ async function pickPort() {
     // ---- time away: paid from the saved time, Welcome back ----
     await openWith(page, 's.lv.dice = 3; s.lv.auto = 4; s.life = 500; s.pips = 100; s.at = Date.now() - 3 * 3600 * 1000;');
     s = await saved(page);
-    const want = await page.evaluate(() => { const t = PipFarm.fresh(); t.lv.dice = 3; t.lv.auto = 4; return Math.floor(3 * 3600 / 5 * PipFarm.expected(t)); });
+    // Today's weather counts (Rain: the auto-roller 10% faster), so the rolls come from the page's own autoMs.
+    const [want, wantRolls] = await page.evaluate(() => { const t = PipFarm.fresh(); t.lv.dice = 3; t.lv.auto = 4; t.wx = PipFarm.ui.s.wx; const n = Math.floor(3 * 3600e3 / PipFarm.autoMs(t)); return [Math.floor(n * PipFarm.expected(t)), n]; });
     check(await page.isVisible('#panel') && (await page.textContent('#pn-title')) === 'Welcome back', 'Welcome back panel after 3 h');
     const txt = await page.textContent('#pn-text');
-    check(txt.includes('3 h') && txt.includes('2,160 times'), 'says the time away and the rolls: ' + txt);
+    check(txt.includes('3 h') && txt.includes(wantRolls.toLocaleString('en-US') + ' times'), 'says the time away and the rolls: ' + txt);
     check(Math.abs(s.pips - 100 - want) <= 1, 'time away pays rolls x the average: ' + (s.pips - 100) + ' vs ' + want);
     await page.screenshot({ path: path.join(OUT, 'away-390.png') });
     await page.click('#go');
     check(await page.isHidden('#panel'), 'Collect closes the panel');
     await openWith(page, 's.lv.auto = 1; s.life = 5; s.at = Date.now() - 30 * 3600 * 1000;');
     check((await page.textContent('#pn-text')).includes('8 h at most') && (await saved(page)).rolls === 0, 'away 30 h: paid for 8 h at most');
-    check((await page.textContent('#pn-text')).includes('2,880 times'), '8 h at 10 s: 2,880 rolls');
+    const rolls8 = await page.evaluate(() => Math.floor(8 * 3600e3 / PipFarm.autoMs(PipFarm.ui.s)).toLocaleString('en-US'));
+    check((await page.textContent('#pn-text')).includes(rolls8 + ' times'), '8 h at 10 s (11% faster in Rain): ' + rolls8 + ' rolls');
     await page.click('#go');
     await openWith(page, 's.life = 5; s.at = Date.now() + 3600 * 1000;');
     check(await page.isHidden('#panel') && (await saved(page)).pips === 0, 'clock set back: nothing paid, no panel');
@@ -189,7 +194,7 @@ async function pickPort() {
     const st = await page.evaluate(() => (JSON.parse(localStorage.getItem('og.stats.v1')) || { games: {} }).games.pipfarm);
     check(st && st.played === 1 && st.sums.seeds === 1 && st.best.all.score === 1.2e6, 'Stats: 1 replant, 1 seed, best field 1.2M');
     await page.click('#goals summary');
-    check(await page.locator('#goal-list li').count() === 13 && await page.locator('#goal-list li.done').count() === s.goals.length, 'goal list with ticks');
+    check(await page.locator('#goal-list li').count() === 19 && await page.locator('#goal-list li.done').count() === s.goals.length, 'goal list with ticks');
     await page.screenshot({ path: path.join(OUT, 'replant-390.png'), fullPage: true });
 
     // ---- Exit: saved, not resting ----

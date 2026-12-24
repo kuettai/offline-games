@@ -64,27 +64,30 @@ async function pickPort() {
     check(await page.locator('#trade .up').count() === 4, 'Trade: 4 rows (v1.183.0 Pip Swap)');
     check((await page.textContent('#trade')).includes('5 Pips') && (await page.textContent('#trade')).includes('5 crumbs') && (await page.textContent('#trade')).includes('2 dust') && (await page.textContent('#trade')).includes('1 +3 Moves item'), 'Trade: the gifts');
     check(await page.isDisabled('button[data-trade="dice"]') && (await page.textContent('button[data-trade="dice"]')) === '100M', 'a new farm: 100M, off');
-    // A farm with 350M pips (the page saves on its way out, so write it while the page is away).
+    // A farm with 3.1B pips (the page saves on its way out, so write it while the page is away).
+    // v1.189.0: trades today cost 100M, 500M, 2.5B, 12.5B; no daily quests here (a set for a far day), so the pips are exact.
     // The old page must not save over it on its way out; the reloaded page saves as usual.
-    await page.evaluate((k) => { const s = PipFarm.fresh(); s.pips = 3.5e8; s.field = 4e8; s.life = 4e8; s.lv.dice = 5; s.faces = [1, 2, 3, 4, 5, 6]; localStorage.setItem(k, PipFarm.toSave(s));
+    await page.evaluate((k) => { const s = PipFarm.fresh(); s.dq.day = '9999-12-31'; s.dq.list = []; s.pips = 3.1e9; s.field = 4e8; s.life = 4e8; s.lv.dice = 5; s.faces = [1, 2, 3, 4, 5, 6]; localStorage.setItem(k, PipFarm.toSave(s));
       const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, x) { if (key !== k) set.call(this, key, x); }; }, KEY);
     await page.reload();
     await page.waitForSelector('#trade .up');
-    check(!(await page.isDisabled('button[data-trade="dice"]')), '350M: Pip Climb trade on');
+    check(!(await page.isDisabled('button[data-trade="dice"]')), '3.1B: Pip Climb trade on');
     await page.click('button[data-trade="dice"]');
     let fs1 = await saved(page), m1 = await mail(page);
-    check(fs1.pips === 2.5e8 && fs1.field === 4e8 && fs1.tr.done.join() === 'dice', 'paid from the wallet, marked today ' + JSON.stringify(fs1.tr));
+    check(fs1.pips === 3e9 && fs1.field === 4e8 && fs1.tr.done.join() === 'dice', 'paid from the wallet, marked today ' + JSON.stringify(fs1.tr));
     check(m1 && m1.box.dice === 5 && !m1.box.bugpath, 'the mailbox holds 5 Pips ' + JSON.stringify(m1));
     check((await page.textContent('button[data-trade="dice"]')) === 'Sent' && await page.isDisabled('button[data-trade="dice"]'), 'Sent, off');
     check((await page.textContent('#trade [data-tr="dice"]')).includes('Waiting: 5 Pips'), 'says what waits');
     check((await page.textContent('#msg')).includes('Sent 5 Pips to Pip Climb'), 'the message line');
     await page.reload();
     await page.waitForSelector('#trade .up');
-    check((await page.textContent('button[data-trade="dice"]')) === 'Sent' && (await saved(page)).pips === 2.5e8, 'after a reload: still Sent today');
+    check((await page.textContent('button[data-trade="dice"]')) === 'Sent' && (await saved(page)).pips === 3e9, 'after a reload: still Sent today');
+    check((await page.textContent('button[data-trade="bugpath"]')) === '500M' && (await page.textContent('#tr-note')).includes('trade 2 costs 500M'), 'the 2nd trade today costs 500M');
     await page.click('button[data-trade="bugpath"]');
     await page.click('button[data-trade="pipparade"]');
     check(JSON.stringify((await mail(page)).box) === JSON.stringify({ dice: 5, bugpath: 5, pipparade: 2 }), 'three gifts wait');
-    check((await saved(page)).pips === 0.5e8 && await page.locator('#trade .up.sent').count() === 3, 'three trades paid, the cap reached');
+    check((await saved(page)).pips === 0 && await page.locator('#trade .up.sent').count() === 3, 'three trades paid: 100M + 500M + 2.5B');
+    check((await page.textContent('button[data-trade="pipswap"]')) === '12.5B' && await page.isDisabled('button[data-trade="pipswap"]'), 'the 4th costs 12.5B');
     await page.locator('.trade').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, 'trade-light-390.png') });
     await context.close();
