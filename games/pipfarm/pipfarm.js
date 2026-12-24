@@ -18,9 +18,7 @@
   var TRADES = [
     { id: 'dice', name: 'Pip Climb', n: 5, unit: 'Pips', href: '../dice/' },
     { id: 'bugpath', name: 'Bug Path', n: 5, unit: 'crumbs', href: '../bugpath/' },
-    { id: 'pipparade', name: 'Pip Parade', n: 2, unit: 'dust', href: '../pipparade/' },
-    // v1.184.0 (offline-apps-design/pipswap-items): one +3 Moves item for Pip Swap's bag. units: the word for 2 or more.
-    { id: 'pipswap', name: 'Pip Swap', n: 1, unit: '+3 Moves item', units: '+3 Moves items', href: '../pipswap/' }
+    { id: 'pipparade', name: 'Pip Parade', n: 2, unit: 'dust', href: '../pipparade/' }
   ];
 
   // ---- upgrades ----

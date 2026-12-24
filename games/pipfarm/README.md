@@ -30,8 +30,8 @@ Time away pays pips and can finish pip or shop goals, never a roll goal like thi
 
 **Trade** (v1.167.0, `js/mail.js`; design `offline-apps-design/pip-farm-exchange/`): `PipFarm.TRADE_PRICE` 100M pips
 from the wallet (not the field total) buys a gift in another game, once a game a local day (`OGMail.today`):
-5 Pips in Pip Climb, 5 crumbs in Bug Path, 2 dust in Pip Parade, one +3 Moves item in Pip Swap (v1.184.0) (`PipFarm.TRADES`; `units` is the word for 2 or more). Pip Farm saves the trade first,
-then posts the gift to the shared mailbox `og.mail.v1` = `{ v: 1, box: { dice, bugpath, pipparade, pipswap } }`; it never writes
+5 Pips in Pip Climb, 5 crumbs in Bug Path, 2 dust in Pip Parade (`PipFarm.TRADES`). Pip Farm saves the trade first,
+then posts the gift to the shared mailbox `og.mail.v1` = `{ v: 1, box: { dice, bugpath, pipparade } }`; it never writes
 another game's save. Each game takes its own number when it opens, adds it with its own save code and shows a toast;
 a game never opened keeps the gift waiting. The row says Sent for the rest of the day and what still waits.
 

@@ -15,6 +15,7 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 | File | What |
 |---|---|
 | `pipswirl.js` | Engine, no DOM: orbs, board, sets, cascades, the drag path, damage, dials, foe tricks, 15 heroes (leaders, skills), 8 stages, 8 places, Moon Gate rules, 18 quests and the quest of the day. A fight state is plain JSON with its own random numbers (mulberry32 in `st.r`), so a saved fight plays on the same. |
+| `ps-steep.js` | Steep paths (v1.184.0), no DOM: the per-stage numbers (`SET`) and the builder the engine calls (`PS.STEEP`). Loaded before `pipswirl.js`; Node requires it. |
 | `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
 | `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
@@ -39,9 +40,21 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 - A line is 3+ of one kind in a row or column. Touching lines of one kind join (4-way) into one set. Each set is a combo. Sets from the drop count. Stone (`X`) and hedges (`#`) never match.
 - **hit = attack x (sum of set sizes / 3) x combo x element x leaders**, rounded. combo = 1 + 0.25 x (combos - 1) (Lumen leads: 0.3 / 0.35).
 - Element: Ember > Leaf > Wave > Ember (x2; x1/2 the other way); Sun and Moon beat each other (x2). A set of **5+** of a hero's kind hits every foe.
+- **Gleam** (v1.184.0): in a fight, a set of 5+ leaves one Gleam orb of its kind on its last cell (lowest, then rightmost). A Gleam counts as 2
+  orbs in a set, for hits and heals (`s.gm`). It moves and falls with its orb (`b.g`; an older saved board without it gets zeros). Quests make none.
+- **Smart aim** (v1.184.0, `PipSwirl.smartAim`): with no foe tapped, every single hit (3-4 sets) of a turn goes to one foe: a foe this turn
+  beats (most max HP first), else the lowest dial, else the one the turn hurts most; a foe the turn cannot hurt (Prism, Bubble) is skipped.
+  A tapped foe wins (`st.aimSet`); tap it again for smart aim; a new wave goes back to smart aim. Skill blasts with no tap pick the foe they hurt most.
+  The fight shows the pick with a dashed ring and an Auto tag; a tapped foe has a solid ring.
+- **Danger** (`PipSwirl.danger`): when the foes at dial 1 together (after guard leaders and team skills) would knock the team out, their dials
+  get a cracked red heart, the HP bar turns red with the word Danger, and the turn's words say so.
 - Heart sets heal 40 x (sizes / 3) x combo (Ripple leads x1.5 / x2). Trials have no Heart orbs: their element's sets heal.
 - Worked example (tests): Cinder 30, Ripple 28, Sprout 26, Dusk 32; 7 combos (x2.5) on Puddle Toad (Wave, 900): 130 + 160 + 70 + 38 = 398, the Toad goes to 502; +100 HP.
 - Thorn Snail Shell: x1/2 under 5 combos. Glare Wasp: 3 Stone for one drag. Shade Bat: heals another foe 15%. Old Gloom: every 2nd strike hides 6 orbs for the next drag. Bosses hit 15% harder each strike.
+- New in v1.184.0 (Steep paths): **Burr Beetle** (Leaf) each strike puts a burr on 2 orbs (`b.f` = 2): moving onto one ends the drag there
+  (that swap counts), a burr orb cannot be picked up, it goes when it pops, Brine's Wash clears it. **Prism Crab** (Wave): drags hurt it only on
+  a turn with sets of 3+ kinds (Hearts do not count); skills always do. **Foam Frog** (Ember): the first 4 hits pop its bubble and do 0.
+  **Tick Cricket** (Sun): while it stands, drags are 1 s shorter (never under 3 s; Calm, Tap: 4 steps fewer, never under 8).
 
 ## Heroes (15, earned, never rolled)
 
@@ -68,6 +81,13 @@ They only help a good drag: none of them hits for you. Shown on the team screen,
 | Wildfire | Ember + Leaf | Ember orbs drop a bit more (6 of 31 refills, from 5 of 30) |
 
 Fresh boards never change; only refills lean. In a Trial only the heroes that may fight there count.
+
+## Steep paths (`PS.STEEP`, `ps-steep.js`, v1.184.0)
+
+Each hill stage has a Steep path (`s1h` ... `s8h`), opened by 3 stars on the stage: a toggle on the stage card, Easy path | Steep path.
+6 orb kinds, 3 waves, foe HP x and hit x per stage (`PS.STEEP_SET`), and one trick foe joins wave 2: Meadow and Mill Burr Beetle, Brook and
+Cloud Steps Foam Frog, Bramble and Moon Pool Prism Crab, Lantern Path and Sun Peak Tick Cricket. No stars; par = stage par + 2. First clear:
+1 Crest. First win today: +4 of the stage's shard (later wins +1). Saves keep them in `first`, `today` and `best` like any place.
 
 ## Progress
 
@@ -103,6 +123,7 @@ Win %, 100 runs, team Cinder (lead), Ripple, Sprout, Glint (stage 1: the first 3
 |---|---|---|---|
 | 1 Meadow | 100 | 100 | 100 |
 | 2 Brook | 98 | 99 | 100 |
+| 2 Brook, the 3 start heroes (v1.184.0: foe hits 2.0 → 1.6) | 90 (was 61.5) | | |
 | 3 Mill | 95 | 99 | 100 |
 | 4 Bramble | 83 | 93 | 100 |
 | 5 Lantern Path | 75 | 64 | 99 |
@@ -118,6 +139,13 @@ Win %, 100 runs, team Cinder (lead), Ripple, Sprout, Glint (stage 1: the first 3
 | Straight Maze (Dusk, Glint, Cinder, Ripple) | 26 | 38 | 79 |
 | Moon Gate, Stone Rain (same team) | 18 | 16 | 74 (Lv 2: 80) |
 | Boss Rush (Glint, Goldie, Dusk, Sable) | 0 | 0 | 25 (Lv 3: 57) |
+
+v1.184.0 (smart aim, Gleam, the Brook / Cloud Steps / Moon Pool retune), casual Lv 1, 200 runs, before → after: Meadow 100 → 100,
+Brook 98.5 → 100, Mill 97.5 → 95, Bramble 85.5 → 89, Lantern Path 76.5 → 76.5, Cloud Steps 52.5 → 58.5 (hpf 0.15 → 0.17),
+Moon Pool 53.5 → 54 (hpf 0.22 → 0.23), Sun Peak 31.5 → 36.5; good Sun Peak 92 → 93, good Boss Rush 32.5 → 39.
+Steep paths, good Lv 1 (Cinder, Ripple, Sprout, Glint): Meadow 59, Brook 66, Mill 72, Bramble 61.5, Lantern Path 65.5, Cloud Steps 58,
+Moon Pool 64.5; Sun Peak (Glint, Goldie, Dusk, Sable) good Lv 2 52, casual Lv 3 13; casual Lv 2 Brook 9, Bramble 6.
+The human bots see burrs (casual on 60% of turns, good 90%) and use 80% of their steps while Tick Cricket stands.
 
 Moon Gate by rule, good Lv 2: Stone Rain 80, Small Board 69, Fog 76, Mirror 90, Big Sets 70, Two Leaders 95.
 Stage par is about a casual player's turns, so 2-3 stars come with a good drag. Pace with these rates (daily player,

@@ -31,7 +31,7 @@
     return { sh: { E: 0, W: 0, L: 0, G: 0 }, cr: 0, heroes: heroes, team: PS.START.slice(), first: [], stars: {}, best: {}, built: [], quests: [],
       day: '', today: [], week: '', weekWon: false, pick: 'E' };
   }
-  var PLACE_IDS = PS.STAGES.map(function (s) { return s.id; }).concat(PS.PLACES.map(function (p) { return p.id; }));
+  var PLACE_IDS = PS.STAGES.map(function (s) { return s.id; }).concat(PS.PLACES.map(function (p) { return p.id; }), PS.STEEP.map(function (p) { return p.id; }));
   function num(x) { x = Math.floor(+x); return isFinite(x) && x > 0 ? Math.min(x, 1e6) : 0; }
   // Make any stored progress safe: unknown heroes and places are dropped, numbers are clamped, a bad team goes back
   // to the start team. A save without progress gets the start.
@@ -44,7 +44,7 @@
     if (p.heroes && typeof p.heroes === 'object') for (var id in p.heroes) if (PS.HEROES[id]) o.heroes[id] = Math.max(1, Math.min(3, p.heroes[id] | 0 || 1));
     PS.START.forEach(function (id) { if (!o.heroes[id]) o.heroes[id] = 1; });
     var ok = function (a) { return Array.isArray(a) ? a.filter(function (x, i) { return PLACE_IDS.indexOf(x) >= 0 && a.indexOf(x) === i; }) : []; };
-    o.first = ok(p.first); o.built = ok(p.built).filter(function (x) { return !PS.isStage(x); }); o.today = ok(p.today);
+    o.first = ok(p.first); o.built = ok(p.built).filter(function (x) { return !PS.isStage(x) && !PS.place(x).steep; }); o.today = ok(p.today);
     if (Array.isArray(p.today) && p.today.indexOf('qday') >= 0) o.today.push('qday');
     if (p.stars && typeof p.stars === 'object') PS.STAGES.forEach(function (s) { var n = p.stars[s.id] | 0; if (n > 0) o.stars[s.id] = Math.min(3, n); });
     if (p.best && typeof p.best === 'object') PLACE_IDS.forEach(function (id) { var n = num(p.best[id]); if (n) o.best[id] = Math.min(n, 99); });
@@ -72,8 +72,11 @@
   // Can you play it? A stage opens with the one before; a place must be built (its plot opens with a stage).
   function stageOpen(p, i) { return i === 0 || p.first.indexOf(PS.STAGES[i - 1].id) >= 0; }
   function plotOpen(p, id) { var P = PS.place(id); return !!P && !PS.isStage(id) && p.first.indexOf(P.after) >= 0; }
+  // A Steep path ('s4h') opens with 3 stars on its stage.
+  function steepOpen(p, id) { var P = PS.place(id); return !!(P && P.steep) && (p.stars[P.steep] || 0) >= 3; }
   function isOpen(p, id) {
     if (PS.isStage(id)) return stageOpen(p, +id.slice(1) - 1);
+    if (/h$/.test(id)) return steepOpen(p, id);
     return p.built.indexOf(id) >= 0;
   }
   function afford(p, cost) { for (var k in cost) if ((p.sh[k] || 0) < cost[k]) return false; return true; }
@@ -166,7 +169,7 @@
   var api = { SHNAME: SHNAME, SAVE_V: SAVE_V, COST: COST, RECRUIT: RECRUIT, FIRST: FIRST, NEW_STAR: NEW_STAR, COMBO8: COMBO8, REPEAT: REPEAT, QUEST: QUEST, QDAY: QDAY,
     shardOf: shardOf, today: today, week: week, weekRule: weekRule, fresh: fresh, fix: fix, load: load, newDay: newDay, has: has,
     stageOpen: stageOpen, plotOpen: plotOpen, isOpen: isOpen, afford: afford, canBuild: canBuild, build: build, recruitCost: recruitCost,
-    canRecruit: canRecruit, recruit: recruit, lvCost: lvCost, levelUp: levelUp, teamFor: teamFor, setTeam: setTeam, win: win, questWin: questWin,
+    canRecruit: canRecruit, steepOpen: steepOpen, recruit: recruit, lvCost: lvCost, levelUp: levelUp, teamFor: teamFor, setTeam: setTeam, win: win, questWin: questWin,
     packDone: packDone, preview: preview, heroCount: heroCount, starTotal: starTotal, earnText: earnText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PSProg = api;
 })(this);

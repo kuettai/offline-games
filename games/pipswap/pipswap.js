@@ -98,7 +98,7 @@
       mask: L.mask, felt: L.felt, lint: L.lint, mold: L.mold, eyes: L.eyes, p: [], rs: seed >>> 0, seed: seed >>> 0,
       moves: def.m, used: 0, score: 0, ml: def.s.slice(), chain: 0, shuffles: 0, made: 0, left: 0, why: null,
       goals: def.goals.map(function (g) { var o = { t: g.t, k: g.k == null ? -1 : g.k, n: goalTotal(g, L), got: 0 }; if (g.sp) o.sp = g.sp; return o; }),
-      thOut: 0, thMade: L.th.length, bobT: def.bob || 10, bobMade: L.bob.length, moldCut: 0, over: null, stars: 0, finish: 0, bought: 0
+      thOut: 0, thMade: L.th.length, bobT: def.bob || 10, bobMade: L.bob.length, moldCut: 0, over: null, stars: 0, finish: 0
     };
     for (var tries = 0; tries < 200; tries++) {
       fill(S, L);
@@ -464,15 +464,11 @@
     }
     S.moves = 0;
     S.over = 'won';
-    S.stars = starsFor(starLeft(S), S.ml);
+    S.stars = starsFor(S.left, S.ml);
     steps.push({ type: 'end', over: 'won', stars: S.stars, score: S.score });
   }
   // Stars from the moves left when the goal was met: 1 for the goal, 2 and 3 at the level's marks.
   function starsFor(left, ml) { return left >= ml[1] ? 3 : left >= ml[0] ? 2 : 1; }
-  // v1.184.0 items: moves an item added never count for stars, so stars count from the level's own moves.
-  // m: the moves to count (default the moves left now, or S.left once won).
-  function starLeft(S, m) { if (m == null) m = S.over === 'won' ? S.left : S.moves; return Math.max(0, m - (S.bought || 0)); }
-
 
   // No swap left: mix the pieces that can move (not knots, not thimbles) until a swap works and no line is ready.
   function shuffle(S) {
@@ -664,15 +660,13 @@
     if (typeof g.left !== 'number') g.left = 0;
     if (!g.bobT) g.bobT = 10;
     if (typeof g.bobMade !== 'number') g.bobMade = 0;
-    if (!(g.bought >= 0)) g.bought = 0;
     return g;
   }
 
   // ---- save: og.pipswap.v1 ----
-  // { v: 1, best: { "<n>": { st, sc, lf } }, days: { "<yyyy-mm-dd>": { st, sc } }, cur: <game> | null, hint: bool, tries: n,
-  //   items: { "<item id>": n } } (v1.184.0; read and checked by items.js PipSwapItems.readBag, not here)
+  // { v: 1, best: { "<n>": { st, sc } }, days: { "<yyyy-mm-dd>": { st, sc } }, cur: <game> | null, hint: bool, tries: n }
   var KEY = 'og.pipswap.v1';
-  function blankSave() { return { v: 1, best: {}, days: {}, cur: null, hint: true, tries: 0, items: {} }; }
+  function blankSave() { return { v: 1, best: {}, days: {}, cur: null, hint: true, tries: 0 }; }
   function okGame(g) {
     return g && g.v === 1 && Array.isArray(g.p) && g.p.length === 64 && Array.isArray(g.mask) && g.mask.length === 64 &&
       Array.isArray(g.felt) && Array.isArray(g.lint) && Array.isArray(g.goals) && typeof g.moves === 'number' &&
@@ -712,7 +706,7 @@
     runs: runs, groups: groups, hasRuns: hasRuns, canSwap: canSwap, legalMoves: legalMoves, move: move, fall: fall,
     shuffle: shuffle, exits: exits, met: met, starsFor: starsFor, goalLeft: goalLeft, goalText: goalText, pieceName: pieceName,
     botPick: botPick, botRun: botRun, hint: hint, dayKey: dayKey, daily: daily, rc: rc, adjacent: adjacent,
-    readSave: readSave, blankSave: blankSave, starLeft: starLeft, unlocked: unlocked, totalStars: totalStars, dailyStreak: dailyStreak,
+    readSave: readSave, blankSave: blankSave, unlocked: unlocked, totalStars: totalStars, dailyStreak: dailyStreak,
     STATS: {
       id: 'pipswap', name: 'Pip Swap', href: 'games/pipswap/',
       fields: [{ id: 'played', label: 'Levels played' }, { id: 'won', label: 'Levels won' }, 'winPct', 'streak', 'bestStreak'],

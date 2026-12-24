@@ -203,7 +203,8 @@ test('skills: each changes the board, the time, the dials or HP; ready at 0, the
   st = mk('dusk'); const dd = st.foes.map((f) => f.d); PS.useSkill(st, 0); assert.deepEqual(st.foes.map((f) => f.d), dd.map((d) => d + 1));
   st = mk('moss'); st.hp = 10; PS.useSkill(st, 0); assert.equal(st.hp, 10 + Math.round(st.hpMax * 0.3));
   st = mk('lumen'); PS.useSkill(st, 0); assert.equal(st.spark, 1);
-  st = mk('flint'); PS.useSkill(st, 0); assert.equal(st.foes[0].hp, 5000 - Math.round(33 * 6 * 0.5 * 1.2), 'Flint leads x1.2 (Ember), Ember on Wave x1/2, the aimed Toad');
+  st = mk('flint'); PS.setAim(st, 0); PS.useSkill(st, 0); assert.equal(st.foes[0].hp, 5000 - Math.round(33 * 6 * 0.5 * 1.2), 'Flint leads x1.2 (Ember), Ember on Wave x1/2, the aimed Toad');
+  st = mk('flint'); PS.useSkill(st, 0); assert.equal(st.foes[0].hp, 5000); assert.equal(st.foes[1].hp, 5000 - Math.round(33 * 6 * 1.2), 'no tap: the blast picks the foe it hurts most (Moth, not the Toad)');
   st = mk('hollow'); PS.useSkill(st, 0); assert.ok(st.foes.every((f) => f.hp === 5000 - Math.round(30 * 5)), 'Moon blast on every foe');
   // a blast that beats the wave brings the next one
   st = mk('hollow', [['toad', 10]]); const r = PS.useSkill(st, 0); assert.equal(r.wave, 'next'); assert.equal(st.wave, 1);
@@ -522,4 +523,121 @@ test('team skills: each effect, and its cap', () => {
   // a saved fight with team skills survives JSON and plays on the same
   const a = nb(['cinder', 'ripple', 'sprout', 'glint']), b = JSON.parse(JSON.stringify(a)); assert.ok(PS.valid(b));
   const path = Bot.route(a, { K: 3, rand: Bot.rng(2) }); PS.turn(a, path, 'timer'); PS.turn(b, path, 'timer'); assert.deepEqual(b, a);
+});
+
+// ---- v1.184.0: Gleam, smart aim, Danger, Steep paths, Burr / Prism / Bubble / Hurry, the Brook retune ----
+test('Gleam: a set of 5+ leaves one Gleam orb of its kind on its last cell; a Gleam counts as 2 orbs; quests make none', () => {
+  // 5 Ember in row 0 from one swap: Cinder hits both foes; a Gleam stays on the set's last cell (index 4)
+  let st = rig('s2', ['cinder'], ['EEWEES', 'LSEHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['moth', 900], ['toad', 900]]);
+  let log = PS.turn(st, [2, 8], 'timer');
+  assert.deepEqual(log.sets.map((s) => [s.k, s.n, s.gleam]), [['E', 5, 4]]);
+  assert.equal(st.b.c[4], 'E'); assert.equal(st.b.g[4], 1); assert.equal(st.b.g.filter(Boolean).length, 1);
+  // a set of 3 with that Gleam hits like 4
+  st = rig('s2', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['toad', 900]]);
+  st.b.g = st.b.c.map(() => 0); st.b.g[3] = 1;
+  log = PS.turn(st, [1, 0], 'timer');
+  assert.deepEqual(log.sets.map((s) => [s.k, s.n, s.gm]), [['E', 3, 1]]);
+  assert.equal(log.hits[0].dmg, Math.round(30 * 4 / 3 * 0.5 * 1.3), 'share 4/3: Cinder x1.3, Ember on Wave x1/2');
+  assert.equal(st.b.g.filter(Boolean).length, 0, 'a popped Gleam is gone');
+  // the Gleam moves with its orb (a swap) and falls with it
+  const b = B(['EWLSMH', 'WLSMHE', 'LSMHEW', 'SMHEWL', 'MHEWLS']); b.g = b.c.map(() => 0); b.g[0] = 1; PS.swap(b, 0, 7); assert.equal(b.g[7], 1); assert.equal(b.g[0], 0);
+  // an old saved board without b.g still plays
+  st = rig('s2', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['toad', 900]]); delete st.b.g;
+  assert.ok(PS.turn(st, [1, 0], 'timer')); assert.equal(st.b.g.length, 30);
+  // quests: no Gleam (no new orbs drop in)
+  const q = PS.quest('c6'), qs = PS.newQuest(q), path = Bot.solveQuest(q);
+  const r = PS.questTurn(qs, q, path, 'calm'); assert.ok(r.ok); assert.equal(qs.b.g.filter(Boolean).length, 0);
+});
+
+test('smart aim: no tap, single hits go to a foe this turn beats, else the lowest dial; a tap wins; tap again: smart', () => {
+  const rows = ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS']; // one Ember set of 3
+  // the Moth (dial 1) strikes next: it takes the hit, not the first foe
+  let st = rig('s2', ['cinder'], rows, [['toad', 900, 3], ['moth', 900, 1]]);
+  let log = PS.turn(st, [1, 0], 'timer'); assert.equal(log.hits[0].foe, 1); assert.equal(log.auto, 1);
+  // a foe this turn can beat comes first (here the Toad with 20 HP, dial 3)
+  st = rig('s2', ['cinder'], rows, [['moth', 900, 1], ['toad', 20, 3]]);
+  log = PS.turn(st, [1, 0], 'timer'); assert.equal(log.hits[0].foe, 1); assert.equal(st.foes[1].hp, 0);
+  // a tapped foe wins; tapping it again goes back to smart aim
+  st = rig('s2', ['cinder'], rows, [['toad', 900, 3], ['moth', 900, 1]]);
+  PS.setAim(st, 0); assert.equal(st.aimSet, 1);
+  log = PS.turn(st, [1, 0], 'timer'); assert.equal(log.hits[0].foe, 0); assert.equal(log.auto, -1);
+  PS.setAim(st, 0); assert.equal(st.aimSet, 0, 'tap again: smart aim');
+  // a Prism foe the turn cannot hurt is skipped
+  st = rig('s2', ['cinder'], rows, [['crab', 900, 1], ['toad', 900, 3]]);
+  log = PS.turn(st, [1, 0], 'timer'); assert.equal(log.hits[0].foe, 1);
+  // a new wave goes back to smart aim
+  st = rig('s2', ['cinder'], rows, [['toad', 1, 3]]); PS.setAim(st, 0); assert.equal(st.aimSet, 1);
+  PS.turn(st, [1, 0], 'timer'); assert.equal(st.wave, 1); assert.equal(st.aimSet, 0);
+});
+
+test('Danger: the foes at dial 1 whose hits together would knock the team out now', () => {
+  const st = rig('s2', ['cinder'], null, [['moth', 900, 1], ['toad', 900, 1], ['snail', 900, 2]]);
+  st.hp = 101; assert.deepEqual(PS.danger(st), [], '50 + 50 < 101');
+  st.hp = 100; assert.deepEqual(PS.danger(st), [0, 1]);
+  st.foes[1].hp = 0; assert.deepEqual(PS.danger(st), [], 'a beaten foe does not strike');
+  const g = rig('s2', ['brine'], null, [['moth', 900, 1], ['toad', 900, 1]]); g.hp = 95; assert.deepEqual(PS.danger(g), [], 'Brine leads: foe hits x0.9 (45 + 45 < 95)');
+});
+
+test('Burr Beetle: each strike puts burrs on 2 orbs; a burr ends the drag; burr orbs stay, cannot be picked up, pop away', () => {
+  let st = rig('s2', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['beetle', 900, 1]]);
+  let log = PS.turn(st, [6, 7], 'timer');
+  assert.equal(log.strikes[0].trick, 'burr'); assert.equal(log.burrs.length, 2); assert.equal(st.b.f.filter((x) => x === 2).length, 2);
+  const at = st.b.f.indexOf(2); assert.equal(PS.canPick(st, at), false, 'a burr orb cannot be picked up');
+  // the drag stops on the burr cell (that swap counts); burrs stay after the drag; Fog lifts
+  st = rig('s2', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['toad', 900, 5]]);
+  st.b.f[1] = 2; st.b.f[20] = 1;
+  log = PS.turn(st, [0, 1, 2, 3], 'timer');
+  assert.deepEqual(log.path, [0, 1]); assert.equal(log.burr, 1);
+  assert.equal(st.b.f[0], 2, 'the burr moved with its orb'); assert.equal(st.b.f[20], 0, 'hidden orbs show again');
+  // Brine washes burrs off
+  st = rig('s2', ['brine'], null, [['toad', 900, 5]]); st.b.f[3] = 2; st.team[0].cd = 0; PS.useSkill(st, 0); assert.equal(st.b.f[3], 0); assert.equal(st.b.c[3], 'W');
+});
+
+test('Prism Crab: drags hurt it only with sets of 3+ kinds (Hearts do not count); skills always do', () => {
+  let st = rig('s2', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['crab', 900, 5]]);
+  let log = PS.turn(st, [1, 0], 'timer'); assert.equal(log.hits[0].dmg, 0); assert.equal(st.foes[0].hp, 900); assert.deepEqual(log.shielded, [0]);
+  // 2 kinds of attack sets: still 0; 3 kinds: the full hit
+  const cf = st.foes[0]; st.k3 = 2; assert.equal(PS.shield(st, cf, 77), 0); st.k3 = 3; assert.equal(PS.shield(st, cf, 77), 77);
+  st = rig('s2', ['flint'], null, [['crab', 900, 5]]); st.team[0].cd = 0; PS.useSkill(st, 0); assert.ok(st.foes[0].hp < 900, 'a skill blast hurts it');
+});
+
+test('Foam Frog: the first 4 hits only pop its bubble; Tick Cricket: drags 1 s shorter (Calm, Tap: 4 steps) while it stands', () => {
+  const st = rig('s2', ['ripple'], null, [['frog', 900, 9]]);
+  const f = st.foes[0];
+  for (let i = 0; i < 4; i++) assert.equal(PS.shield(st, f, 100), 0);
+  assert.equal(PS.shield(st, f, 100), 100); assert.equal(f.pops, 4);
+  const c = rig('s2', ['cinder'], null, [['cricket', 900, 9]]);
+  assert.deepEqual(PS.limits(c), { secs: 4, steps: 16 }); assert.equal(PS.hurry(c), true);
+  c.foes[0].hp = 0; assert.deepEqual(PS.limits(c), { secs: 5, steps: 20 });
+  const sp = rig('s2', [{ id: 'sprout', lv: 3 }], null, [['cricket', 900, 9]]); assert.deepEqual(PS.limits(sp), { secs: 7, steps: 24 });
+});
+
+test('Steep paths: one per stage, harder, a trick foe in wave 2; open at 3 stars; Crest first, +4 daily, no stars; saves keep them', () => {
+  assert.equal(PS.STEEP.length, 8);
+  const tricks = { s1: 'beetle', s2: 'frog', s3: 'beetle', s4: 'crab', s5: 'cricket', s6: 'frog', s7: 'crab', s8: 'cricket' };
+  PS.STEEP.forEach((h) => {
+    const s = PS.place(h.steep);
+    assert.equal(h.id, s.id + 'h'); assert.ok(h.hpf > s.hpf && h.hitf >= s.hitf, h.id); assert.equal(h.waves.length, 3);
+    assert.ok(h.waves[1].indexOf(tricks[s.id]) >= 0, h.id); assert.equal(PS.isStage(h.id), false);
+    const st = PS.newBattle({ place: h.id, team: [{ id: 'cinder' }], seed: 3 }); assert.ok(PS.valid(JSON.parse(JSON.stringify(st))));
+  });
+  const p = P.fresh(); p.first = ['s1', 's2', 's3', 's4']; p.stars = { s4: 2 };
+  assert.equal(P.isOpen(p, 's4h'), false); p.stars.s4 = 3; assert.equal(P.isOpen(p, 's4h'), true); assert.equal(P.isOpen(p, 's3h'), false);
+  let out = P.win(p, 's4h', { stars: 1 }, '2026-12-24');
+  assert.equal(out.cr, 1); assert.deepEqual(out.sh, { L: 4 }); assert.equal(p.stars.s4h, undefined);
+  out = P.win(p, 's4h', { stars: 1 }, '2026-12-24'); assert.equal(out.cr, 0); assert.deepEqual(out.sh, { L: 1 });
+  const s = P.load(JSON.parse(JSON.stringify({ v: 1, prog: p }))); assert.deepEqual(s.prog.first, p.first); assert.ok(s.prog.today.indexOf('s4h') >= 0);
+  assert.deepEqual(P.load({ v: 1, prog: { built: ['s4h', 'trialL'] } }).prog.built, ['trialL'], 'a Steep path is never a building');
+  // an old save from v1.183 loads with all progress
+  const old = { v: 1, mode: 'calm', prog: { sh: { E: 12, W: 3, L: 40, G: 7 }, cr: 3, heroes: { cinder: 3, ripple: 2, sprout: 1, glint: 1, dusk: 2 }, team: ['dusk', 'glint', 'cinder', 'ripple'],
+    first: ['s1', 's2', 's3', 'trialL'], stars: { s1: 3, s2: 2, s3: 1 }, best: { s1: 8 }, built: ['trialL', 'board'], quests: ['a1', 'a2'], day: '2026-12-23', today: ['s1'], week: '2026-W52', weekWon: false, pick: 'W' } };
+  const l = P.load(JSON.parse(JSON.stringify(old)));
+  for (const k of ['sh', 'cr', 'heroes', 'team', 'first', 'stars', 'best', 'built', 'quests', 'day', 'today', 'week', 'pick']) assert.deepEqual(l.prog[k], old.prog[k], k);
+  assert.equal(P.isOpen(l.prog, 's1h'), true, '3 stars on Meadow: its Steep path is open');
+});
+
+test('balance v1.184.0: Brook with only the 3 start heroes 85%+ casual (100 seeds); Steep paths are hard for a casual player', () => {
+  const rate = (place, team, prof, n, lv) => { let w = 0; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place, team: team.map((id) => ({ id, lv: lv || 1 })), seed: 9000 + i * 17 }); w += Bot.playHuman(st, prof, i + 1).won; } return 100 * w / n; };
+  const brook = rate('s2', ['cinder', 'ripple', 'sprout'], 'casual', 100); assert.ok(brook >= 85, 'Brook start team ' + brook);
+  const steep = rate('s4h', ['cinder', 'ripple', 'sprout', 'glint'], 'casual', 60); assert.ok(steep <= 30, 'Bramble Steep casual ' + steep);
 });
