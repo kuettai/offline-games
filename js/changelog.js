@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.175.1', date: '2026-12-24', items: [
+      'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
+      'Pip Parade: worlds you had reached stay open at their first stage.',
+      'Pip Parade: your heroes, levels, gear, dust, party and Captain are kept. A note says so once.'
+    ] },
     { version: 'v1.175.0', date: '2026-12-24', items: [
       'Pip Parade: the 5 rooms are 5 worlds now, 5 stages each (1.1 to 5.5). Stage 5 is the world\u2019s own boss, each with its own trick.',
       'Pip Parade: each world asks a question; your party is the answer. Tin Cans shrug off Physical (bring Zap), Jam Jars shrug off Spell. Peg hits the back row harder.',
@@ -57,12 +62,7 @@
       'Back is at the top now: on a game\u2019s Library, How to play, tree or stats page, the top-left button says Back and takes you to the game\u2019s start.',
       'Esc and your phone\u2019s back button do the same. On a game\u2019s start page the button is still Exit.',
       'Pip Climb: the On / Off switches in Your perks look like real switches now, with the part in use filled in.'
-    ] },
-    { version: 'v1.169.0', date: '2026-12-23', items: [
-      'Bug Path: Home is a house now. Each world is a room: the Roof on top, then the Attic, the Desk, the Kitchen, the Garage and the Garden outside.',
-      'Bug Path: a kid walks the house. Tap a stage to walk there, then tap it again to play. Stairs join the rooms.',
-      'Bug Path: every stage still shows its stars, marks, star crumbs and challenge flag. Arrow keys walk the kid too, and Enter plays.'
-    ] },
+    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

@@ -36,7 +36,7 @@
   }
 
   // ---- what is open
-  function heroOpen(ctx, id) { return ctx.stars >= PQ.UNLOCK[id]; }
+  function heroOpen(ctx, id) { return ctx.stars >= PQ.UNLOCK[id] || (ctx.met || []).indexOf(id) >= 0; }
   function foeOpen(ctx, k) { for (var i = 0; i < ST.length; i++) if (ctx.stageOpen(i) && ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return true; return false; }
   // v1.175.0: a foe's worlds (stage names are per stage, world names are the rooms)
   function firstRoom(k) { for (var i = 0; i < ST.length; i++) if (ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return PQ.WORLDS[ST[i].w].name + ' (' + (ST[i].w + 1) + '.' + ST[i].n + ')'; return ''; }

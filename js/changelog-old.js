@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.169.0', date: '2026-12-23', items: [
+      'Bug Path: Home is a house now. Each world is a room: the Roof on top, then the Attic, the Desk, the Kitchen, the Garage and the Garden outside.',
+      'Bug Path: a kid walks the house. Tap a stage to walk there, then tap it again to play. Stairs join the rooms.',
+      'Bug Path: every stage still shows its stars, marks, star crumbs and challenge flag. Arrow keys walk the kid too, and Enter plays.'
+    ] },
     { version: 'v1.168.2', date: '2026-12-23', items: [
       'Pip Climb: a fight now fits your screen. All your gear shows without scrolling, on small phones and with the phone on its side.',
       'Pip Climb: one Pause button in a fight, at the top as on the map. Exit to menu is in Pause now.',

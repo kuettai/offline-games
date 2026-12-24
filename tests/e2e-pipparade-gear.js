@@ -17,7 +17,8 @@ let failures = 0, passes = 0;
 function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL ' + msg); } if (process.env.VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg); }
 const today = (() => { const d = new Date(), p = (n) => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
 // A save from v1.162 (no gear field): stars, XP, party, skills, a Captain.
-const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light', heroes: { pip: { xp: 160 }, peg: { xp: 150 }, brew: { xp: 120 }, tuff: { xp: 0 }, nip: { xp: 0 }, zap: { xp: 40 } },
+// a v1.175.0 save (wv: 2 made fresh, so its stars are real) from before the bag; v1.175.1 keeps its stars
+const OLD = { v: 1, wv: 2, run: null, stars: Object.fromEntries([...Array(20).keys()].map((i) => [i, i < 10 ? 3 : 2])), charm: 'light', heroes: { pip: { xp: 160 }, peg: { xp: 150 }, brew: { xp: 120 }, tuff: { xp: 0 }, nip: { xp: 0 }, zap: { xp: 40 } },
   party: ['pip', 'peg', 'brew'], skills: { pip: 0, peg: 0, brew: 0 }, captain: 'pip' };
 
 (async () => {
@@ -63,7 +64,7 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     // old save
     let s = await sv(page);
     check(s.gear && Object.keys(s.gear.own).length === 0 && s.gear.dust === 0 && s.gear.day === today, `${tag}: an old save gets an empty bag and today`);
-    check(s.wv === 2 && s.stars[19] === 2 && s.stars[0] === 3 && s.heroes.pip.xp === 160 && s.captain === 'pip' && s.party.join() === 'pip,peg,brew', `${tag}: an old save keeps stars (moved to worlds), XP, party and Captain`);
+    check(s.wv === 3 && s.stars[19] === 2 && s.stars[0] === 3 && !s.wopen && s.heroes.pip.xp === 160 && s.captain === 'pip' && s.party.join() === 'pip,peg,brew', `${tag}: a fresh v1.175.0 save keeps its stars, XP, party and Captain`);
     check(await page.textContent('#bag-n') === '0/29', `${tag}: Bag 0/29`);
     await openW(page, 0);
     check(await page.locator('#gears .gs').count() === 6 && await page.locator('#gears .gt.empty').count() === 6, `${tag}: gear row: 3 heroes x 2 empty slots`);

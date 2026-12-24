@@ -473,16 +473,29 @@
     }
     check(S);
   }
-  // v1.175.0 an old save (no wv: 5 rooms) to worlds: each old room's stars go to all 5 stages of its world (every world it
-  // had open stays open, star totals only grow), today's wins and plays move to that world's boss stage, a fight in
-  // progress ends (its waves are gone). Hero XP, the party, skills, the Captain, charm and gear stay as they are.
+  // v1.175.1 the save to worlds (wv: 3). v1.175.0 (wv: 2) copied each old room's stars to all 5 stages of its world, so
+  // the stars were wrong. Now an old save (no wv) and a save that went through that move both lose their stage stars and
+  // today's wins, keep every world they had reached open at its x.1 (wopen), and keep every hero they had opened (met).
+  // Hero XP, the party, skills, the Captain, charm, gear and dust stay. save.reset = 1: the page shows a note once.
+  // A fresh v1.175.0 save (real stars) is only marked wv: 3.
+  // shortcut: a moved v1.175.0 save is told from a fresh one by key order (a fresh save is { v, wv, run, ... }; the move
+  // added wv last). Good while no other code rebuilds the save object.
   function toWorlds(save) {
-    if (!save || save.wv === 2) return save;
-    var os = save.stars || {}, ns = {}, k, i, q;
-    for (k in os) { i = +k; if (i >= 0 && i < 5 && os[k] > 0) for (q = 0; q < 5; q++) ns[i * 5 + q] = Math.min(3, os[k] | 0); }
-    save.stars = ns;
-    if (save.gear) ['won', 'played'].forEach(function (x) { if (Array.isArray(save.gear[x])) save.gear[x] = save.gear[x].filter(function (s) { return s === (s | 0) && s >= 0 && s < 5; }).map(function (s) { return s * 5 + 4; }); });
-    save.run = null; save.wv = 2;
+    if (!save || save.wv === 3) return save;
+    var os = save.stars || {}, keys = Object.keys(save), moved = save.wv === 2 && keys.indexOf('wv') > keys.indexOf('run') && keys.indexOf('run') >= 0;
+    if (save.wv === 2 && !moved) { save.wv = 3; return save; }
+    var open = [0], tot = 0, k, w, i;
+    for (k in os) tot += os[k] | 0;
+    for (w = 1; w < 5; w++) {
+      var got = false;
+      if (save.wv === 2) { for (i = w * 5 - 1; i < w * 5 + 5; i++) if (os[i] > 0) got = true; } // its own stages or the last world's boss
+      else got = os[w - 1] > 0 || os[w] > 0; // an old room was open when the room before had stars
+      if (got) open.push(w);
+    }
+    save.met = ALL.filter(function (id) { return UNLOCK[id] <= tot; });
+    save.wopen = open; save.stars = {};
+    if (save.gear) { save.gear.won = []; save.gear.played = []; }
+    save.run = null; save.wv = 3; save.reset = 1;
     return save;
   }
   // Moves time on by dt seconds in 0.1 s steps; returns how many steps ran.
