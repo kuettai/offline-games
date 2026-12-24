@@ -15,6 +15,7 @@
   // v1.123.0 a crumb (a small brown nugget) for the star Crumbs hints
   var CRUMB = '<svg class="crm" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4-2.5 4.5 2L10 9l-5 1.5L1.5 8z" fill="#b8863b" stroke="#3d2a10" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var BACK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
   var PLAY = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   // Worlds still to come: shown locked, 'Coming soon' (no stages yet). Not in BP.WORLDS, so no rule sees them.
   var SOON = [
@@ -77,33 +78,47 @@
   }
   UI.worldRules = rules;
   function rulesBox(w) { return '<details class="wrules"><summary>World rules</summary><ul>' + rules(w).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
-  // v1.169.0 the room's scene (ui/house.js paints it): its art, then its stage spots on the path
-  function scene(w, btns) { return '<div class="scene" data-scene="' + w.id + '"><div class="sart" aria-hidden="true"></div>' + btns + '</div>'; }
+  // ---- v1.170.0 (design bug-path-2/world-map) two screens, the PvZ2 way: Worlds (a card a world, in play order, in a
+  // sideways carousel) and a world's map (its 5 stages on one road, ui/house.js). Cards are .world, maps are .wmap.
+  function cnext(w) {
+    var nx = nextOf(w);
+    if (nx) return 'Next: <b>' + (w.stages.indexOf(nx) + 1) + ' ' + esc(BP.MAPS[nx].name) + '</b>';
+    return have(w) >= w.stages.length * 3 ? 'All ' + w.stages.length * 3 + ' stars' : 'All won \u00b7 replay for stars';
+  }
   function card(w, k) {
     var head = '<div class="wtop"><span class="wn">' + w.id + '</span><div class="wt"><b>' + esc(w.name) + '</b><small>' + esc(w.about) + '</small></div>';
+    var art = '<span class="wart" data-art="' + w.id + '" aria-hidden="true"></span>';
     if (!isOpen(w)) {
       var L = lockNote(w), soon = !w.stages.length;
       return '<section class="world wc-' + w.id + ' locked' + (soon ? ' soon' : '') + '" data-w="' + w.id + '" style="--i:' + k + '" tabindex="0" role="button" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + (soon ? 'coming soon. ' : 'locked. ') + L.text + ', ' + L.n + ' of ' + BP.STARS_TO_OPEN + '.">' +
-        '<span class="lockb" aria-hidden="true">' + LOCK + '</span>' +
+        art + '<span class="lockb" aria-hidden="true">' + LOCK + '</span>' +
         '<div class="wb">' + head + '</div>' + (soon ? '<p class="soonl">Coming soon</p>' : '') +
-        '<div class="lockl wst off"><b>' + L.text + '</b><span class="nn">' + L.n + '/' + BP.STARS_TO_OPEN + '</span><span class="pbar"><i data-to="' + (L.n / BP.STARS_TO_OPEN) + '"></i></span></div>' + tags(w) + '</div>' + scene(w, '') + '</section>';
+        '<div class="lockl wst off"><b>' + L.text + '</b><span class="nn">' + L.n + '/' + BP.STARS_TO_OPEN + '</span><span class="pbar"><i data-to="' + (L.n / BP.STARS_TO_OPEN) + '"></i></span></div>' + tags(w) + '</div></section>';
     }
-    var hv = have(w), max = w.stages.length * 3, nx = nextOf(w), mo = BP.marksOpen(UI.save, w.id), bm = function (m) { return (UI.save.mk && UI.save.mk[m]) || 0; };   // v1.129.0 marks
-    var mks = w.stages.reduce(function (a, m) { return a + bm(m); }, 0);
-    var btns = w.stages.map(function (m, i) {
-      var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0;
-      var chb = UI.chBadge ? UI.chBadge(m) : { html: '', say: '' };   // v1.140.0 the challenge flag (Desk)
-      var at = House.spotAt(w.id, i);   // v1.169.0 its spot on the room's path
-      return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + (i === 4 ? ' boss' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') + ' style="left:' + (at[0] * 100).toFixed(1) + '%;top:' + (at[1] * 100).toFixed(1) + '%"' +
-        ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm(m) + (bm(m) === 1 ? ' mark' : ' marks') : '') + (ok ? chb.say : '') + (ok && bansText(m) ? ', bans: ' + esc(bansText(m)) : '') + '">' +
-        '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm(m)) : '') + (ok ? chb.html : '') + '</button>';
-    }).join('');
-    return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
-      '<div class="wb">' + head +
-      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span>' +
-      (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') +
-      markChip(w, mo, mks) + '</div></div></div>' +
-      scene(w, btns) + '<div class="wf"><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + rulesBox(w) + '</div></section>';
+    var hv = have(w), max = w.stages.length * 3;
+    return '<section class="world wc-' + w.id + '" data-w="' + w.id + '" style="--i:' + k + '" tabindex="0" role="button" aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars. Open its map.">' +
+      art + '<div class="wb">' + head +
+      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + '<span class="wbar"><i data-to="' + (hv / max) + '"></i></span></div></div>' +
+      '<p class="cnext">' + cnext(w) + '</p></div></section>';
+  }
+  function nextWorld(w) { var all = worlds(); for (var i = 0; i < all.length; i++) if (all[i].id === w.id) return all[i + 1] || null; return null; }
+  function stageBtn(w, m, i) {
+    var b = UI.save.best[m], ok = BP.unlocked(UI.save, m), won = !!(b && b.won), n = stars(m), sc = ok && n < 3 ? BP.starCr(m, 3 - n) : 0, nx = nextOf(w), mo = BP.marksOpen(UI.save, w.id), bm = (UI.save.mk && UI.save.mk[m]) || 0;
+    var chb = UI.chBadge ? UI.chBadge(m) : { html: '', say: '' };   // v1.140.0 the challenge flag
+    return '<button class="btn mapb stg' + (won ? ' won' : '') + (m === nx ? ' next' : '') + (i === 4 ? ' boss' : '') + '" type="button" data-map="' + m + '"' + (ok ? '' : ' disabled') +
+      ' aria-label="Stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + (i === 4 ? ', the boss' : '') + (ok ? won ? ', won, ' + n + (n === 1 ? ' star' : ' stars') : ', not won yet' : ', locked') + (sc ? ', ' + sc + ' star crumbs left' : '') + (mo ? ', best ' + bm + (bm === 1 ? ' mark' : ' marks') : '') + (ok ? chb.say : '') + (ok && bansText(m) ? ', bans: ' + esc(bansText(m)) : '') + '">' +
+      '<span class="n">' + (ok ? i + 1 : LOCK.replace('<svg', '<svg class="ic"')) + '</span>' + (i === 4 ? '<span class="bt" aria-hidden="true">Boss</span>' : '') + starRow(n) + (sc ? '<span class="scr" aria-hidden="true">' + CRUMB + '+' + sc + '</span>' : '') + (mo && ok ? UI.markBadge(bm) : '') + (ok ? chb.html : '') + '</button>';
+  }
+  function mapSection(w) {
+    var hv = have(w), max = w.stages.length * 3, mo = BP.marksOpen(UI.save, w.id), mks = w.stages.reduce(function (a, m) { return a + ((UI.save.mk && UI.save.mk[m]) || 0); }, 0), nw = nextWorld(w);
+    return '<section class="wmap wc-' + w.id + '" data-w="' + w.id + '" hidden aria-label="World ' + w.id + ', ' + esc(w.name) + ', ' + hv + ' of ' + max + ' stars">' +
+      '<div class="mhead"><button class="btn wback" type="button" aria-label="All worlds">' + BACK + '<span>Worlds</span></button><h2 class="mt"><span class="wn">' + w.id + '</span> ' + esc(short(w.name)) + '</h2>' +
+      '<div class="wst"><span class="sv">' + STAR + '</span> <span class="hv" data-to="' + hv + '">' + hv + '</span>/' + max + (hv < max ? '<span class="wcl">+' + BP.worldStarCrLeft(UI.save, w) + ' crumbs left</span>' : '') + '</div></div>' +
+      '<div class="mrow">' + markChip(w, mo, mks) + '</div>' +
+      '<div class="scene" data-scene="' + w.id + '"><div class="sart" aria-hidden="true"></div>' + w.stages.map(function (m, i) { return stageBtn(w, m, i); }).join('') + '<div class="walker" aria-hidden="true">' + House.KID + '</div></div>' +
+      '<div class="scard" aria-live="polite"></div>' +
+      (nw && isOpen(nw) ? '<button class="btn nextw" type="button" data-to="' + nw.id + '">Next world: ' + nw.id + ' ' + esc(nw.name) + ' \u203a</button>' : '') +
+      '<div class="wf"><p class="nextl">' + nextLine(w) + '</p>' + (UI.chLine ? UI.chLine(w) : '') + tags(w) + rulesBox(w) + '</div></section>';
   }
   // v1.158.1 (rain-marks) the marks chip says what it counts, and a tap opens the marks sheet (#mksheet): 5 marks x
   // 5 stages = 25 (each stage counts its best). Before stage 5 is won it says how to open them, and opens the sheet too.
@@ -217,44 +232,125 @@
   // ---- render
   var shown = null;   // stars per world at the last render: a gain (a win) fills the stars again
   function total() { return worlds().map(have).join(','); }
+  var view = 'map', cw = 0;   // which screen Home shows, and the world whose map it is
   function renderHome(opts) {
     opts = opts || {};
     var body = $('home-body'), all = worlds();
     $('crumbs-n').textContent = UI.save.crumbs;
-    body.innerHTML = contCard() + '<div class="house" id="house"><div class="hwalls" aria-hidden="true"></div>' + all.map(card).join('') + '<div class="walker" aria-hidden="true">' + House.KID + '</div></div>' +
-      '<p class="foot">Tap a spot: the kid walks there. Tap the kid\u2019s spot to play.</p>';
+    body.innerHTML = contCard() +
+      '<section class="wpick" id="wpick" hidden aria-labelledby="wpick-h"><h2 id="wpick-h">Worlds</h2>' +
+      '<div class="wcar" id="wcar">' + all.map(card).join('') + '</div>' +
+      '<div class="wdots" aria-hidden="true">' + all.map(function (w) { return '<i data-w="' + w.id + '"' + (isOpen(w) ? '' : ' class="off"') + '>' + w.id + '</i>'; }).join('') + '</div>' +
+      '<p class="foot">Swipe for the next world. Tap one to open its map.</p></section>' +
+      '<div class="wmaps" id="wmaps">' + all.filter(isOpen).map(mapSection).join('') + '</div>';
     body.querySelectorAll('.mapb').forEach(function (b) {
       b.onclick = function (e) { tapSpot(+b.dataset.map, e.detail === 0); };
       b.onkeydown = function (e) { stepKey(e, +b.dataset.map); };
     });
     body.querySelectorAll('.wmk[data-mkw]').forEach(function (b) { b.onclick = function () { openMarks(+b.dataset.mkw); }; });
-    body.querySelectorAll('.world.locked').forEach(function (c) {
-      c.onclick = function () { tapLocked(c); };
-      c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapLocked(c); } };
+    body.querySelectorAll('.wcar .world').forEach(function (c) {
+      var go = function () { if (c.classList.contains('locked')) tapLocked(c); else showWorld(+c.dataset.w, true); };
+      c.onclick = go;
+      c.onkeydown = function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); return; }
+        var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        var to = d > 0 ? c.nextElementSibling : d < 0 ? c.previousElementSibling : null;
+        if (e.key === 'Home') to = c.parentNode.firstElementChild; else if (e.key === 'End') to = c.parentNode.lastElementChild;
+        if (!d && e.key !== 'Home' && e.key !== 'End') return;
+        e.preventDefault(); if (to) { to.focus({ preventScroll: true }); carTo(to); }
+      };
     });
+    body.querySelectorAll('.wback').forEach(function (b) { b.onclick = function () { showWorlds(); }; });
+    body.querySelectorAll('.nextw').forEach(function (b) { b.onclick = function () { showWorld(+b.dataset.to, true); }; });
+    $('wcar').addEventListener('scroll', dotsNow, { passive: true });
     if ($('cont-go')) $('cont-go').onclick = function () { UI.last = 0; UI.setMode('play'); };
     var now = total(), gain = shown === null || now.split(',').some(function (v, i) { return +v > +(shown.split(',')[i] || 0); });
     var first = shown === null;
     shown = now;
     paintArts();
     var spot = startSpot();
-    House.mount($('house'), { stages: stagesBy(), spot: spot, onArrive: arrived });
+    cw = BP.worldOf(spot).id; view = 'map';
+    showWorld(cw, false, spot, opts);
     startMotion(gain);
-    // v1.169.0 a win opened the next stage: the kid walks on to it
+    // a win opened the next stage of this world: the kid walks on to it
     var on = gain && !first && UI.save.best[spot] && UI.save.best[spot].won ? stepFrom(spot, 1) : 0;
-    if (on && !(UI.save.best[on] && UI.save.best[on].won)) setTimeout(function () { if (!$('home').hidden && House.here === spot && !House.walking) House.go(on); }, reduced() ? 0 : 450);
-    // Where Home opens: the Continue card when a run is saved, else the kid's room (Q3; v1.169.0).
+    if (on && !(UI.save.best[on] && UI.save.best[on].won)) setTimeout(function () { if (!$('home').hidden && view === 'map' && House.here === spot && !House.walking) House.go(on); }, reduced() ? 0 : 450);
+  }
+  function worldById(id) { return worlds().filter(function (x) { return x.id === id; })[0]; }
+  // the stage the kid stands on in world w: the saved spot when it is in w, else its next stage, else its last open one
+  function spotIn(w) {
+    var hs = UI.save.hs, op = w.stages.filter(open);
+    if (hs && op.indexOf(hs) >= 0) return hs;
+    if (UI.hasRun && UI.hasRun() && op.indexOf(UI.s.map) >= 0) return UI.s.map;
+    return nextOf(w) || op[op.length - 1] || w.stages[0];
+  }
+  function wonRun(w) { var n = 0; while (n < w.stages.length && UI.save.best[w.stages[n]] && UI.save.best[w.stages[n]].won) n++; return n; }
+  // Show world wid's map: the kid on spot (or spotIn); user = a tap from Worlds / Next world (hs follows it, focus, top)
+  function showWorld(wid, user, spot, opts) {
+    opts = opts || {};
+    var w = worldById(wid), sec = document.querySelector('#home .wmap[data-w="' + wid + '"]'); if (!w || !sec) return;
+    view = 'map'; cw = wid;
+    $('wpick').hidden = true;
+    document.querySelectorAll('#home .wmap').forEach(function (x) { x.hidden = x !== sec; });
+    var m = spot || spotIn(w);
+    House.mount(sec.querySelector('.scene'), { wid: wid, stages: w.stages, spot: m, done: wonRun(w), onArrive: arrived });
+    fillCard(House.here);
+    if (user && UI.save.hs !== House.here) { UI.save.hs = House.here; UI.write(); }
     if (!opts.keepScroll) {
-      var here = body.querySelector('.mapb[data-map="' + spot + '"]');
-      if ($('cont') || !here) window.scrollTo(0, 0); else here.scrollIntoView({ block: 'center' });
+      var here = sec.querySelector('.mapb.here');
+      window.scrollTo(0, 0);
+      if (!$('cont') && here) {   // the kid's stage below the fold: scroll it to the middle of the free strip (under the bar, over the stage card)
+        var r = here.getBoundingClientRect(), c = sec.querySelector('.scard').getBoundingClientRect(), top = document.querySelector('#home .htop').getBoundingClientRect().bottom, low = innerHeight - c.height - 8;
+        if (r.bottom + 24 > low) window.scrollBy(0, Math.round(r.top + r.height / 2 - (top + low) / 2));
+      }
     }
     if (!opts.noFocus) {
-      var f = $('cont-go') || body.querySelector('.mapb.here') || body.querySelector('.mapb.next') || body.querySelector('.mapb:not([disabled])');
+      var f = (!user && $('cont-go')) || sec.querySelector('.mapb.here') || sec.querySelector('.mapb:not([disabled])');
       if (f) f.focus({ preventScroll: true });
     }
   }
-  // ---- v1.169.0 the house map: which spot the kid stands on, taps, arrows
-  function stagesBy() { var o = {}; BP.WORLDS.forEach(function (w) { o[w.id] = w.stages; }); return o; }
+  function showWorlds() {
+    view = 'worlds'; House.unmount();
+    document.querySelectorAll('#home .wmap').forEach(function (x) { x.hidden = true; });
+    $('wpick').hidden = false;
+    paintCards();
+    document.querySelectorAll('#home .wcar .world').forEach(function (c) { c.classList.toggle('here', +c.dataset.w === cw); });
+    var c = document.querySelector('#home .wcar .world[data-w="' + cw + '"]') || document.querySelector('#home .wcar .world');
+    window.scrollTo(0, 0); carTo(c, true); c.focus({ preventScroll: true }); dotsNow();
+  }
+  UI.homeView = function () { return { view: view, world: cw }; };
+  UI.showWorld = function (wid) { showWorld(wid, true); }; UI.showWorlds = showWorlds;
+  // the carousel: centre a card (a smooth scroll unless reduced motion or now)
+  function carTo(c, now) {
+    var car = $('wcar'); if (!c || !car) return;
+    var x = c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2;
+    if (car.scrollTo) car.scrollTo({ left: Math.max(0, x), behavior: now || reduced() ? 'auto' : 'smooth' }); else car.scrollLeft = x;
+  }
+  function dotsNow() {
+    var car = $('wcar'); if (!car) return;
+    var mid = car.scrollLeft + car.clientWidth / 2, best = 0, bd = 1e9;
+    car.querySelectorAll('.world').forEach(function (c) { var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = +c.dataset.w; } });
+    document.querySelectorAll('#home .wdots i').forEach(function (i) { i.classList.toggle('on', +i.dataset.w === best); });
+  }
+  // the world cards' art: each card's room scene (house.js room()), built when Worlds shows, once a size
+  function paintCards() {
+    if (!window.BugPathBG || !BugPathBG.kit) return;
+    document.querySelectorAll('#home .wcar .wart').forEach(function (a) {
+      var W = a.clientWidth, Hh = a.clientHeight, key = W + 'x' + Hh; if (!W || !Hh || a.dataset.k === key) return;
+      a.dataset.k = key; a.innerHTML = House.room(+a.dataset.art, W, Hh, null, null);
+    });
+  }
+  // the stage card under the map: the kid's stage, its about line, stars, bans, Play
+  function fillCard(m) {
+    var sec = document.querySelector('#home .wmap:not([hidden])'), c = sec && sec.querySelector('.scard'); if (!c || !BP.MAPS[m]) return;
+    var w = BP.worldOf(m), i = w.stages.indexOf(m), t = bansText(m), b = UI.save.best[m], won = !!(b && b.won);
+    c.dataset.map = m;
+    c.innerHTML = '<div class="sct"><b>' + (i === 4 ? 'Boss \u00b7 ' : 'Stage ' + (i + 1) + ' \u00b7 ') + esc(BP.MAPS[m].name) + '</b>' + starRow(stars(m)) +
+      '<small>' + esc(BP.MAPS[m].about) + (t ? ' \u00b7 Bans: ' + esc(t) : '') + '</small></div>' +
+      '<button class="btn primary sgo" type="button" aria-label="Play stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + '">' + PLAY + (won ? 'Again' : 'Play') + '</button>';
+    c.querySelector('.sgo').onclick = function () { tapStage(m); };
+  }
+  // ---- which spot the kid stands on, taps, arrows
   function order() { var o = []; BP.WORLDS.forEach(function (w) { o = o.concat(w.stages); }); return o; }
   function open(m) { return BP.unlocked(UI.save, m) && BP.worldOpen(UI.save, BP.worldOf(m).id); }
   // the saved spot; else the run's stage; else the newest open stage not won yet; else the last open one
@@ -265,31 +361,36 @@
     for (var i = all.length - 1; i >= 0; i--) if (!(UI.save.best[all[i]] && UI.save.best[all[i]].won)) return all[i];
     return all[all.length - 1] || 1;
   }
-  // the next (d = 1) or last (d = -1) open stage from m, in play order; 0 if none
-  function stepFrom(m, d) { var all = order(), i = all.indexOf(m) + d; for (; i >= 0 && i < all.length; i += d) if (open(all[i])) return all[i]; return 0; }
-  function arrived(m) { if (UI.save.hs !== m) { UI.save.hs = m; UI.write(); } }
-  // A tap walks the kid to the spot; a tap on the kid's own spot opens the stage. A key (Enter, Space) opens at once.
+  // the next (d = 1) or last (d = -1) open stage from m in its world; 0 if none
+  function stepFrom(m, d) { var all = BP.worldOf(m).stages, i = all.indexOf(m) + d; for (; i >= 0 && i < all.length; i += d) if (open(all[i])) return all[i]; return 0; }
+  function arrived(m) { fillCard(m); if (UI.save.hs !== m) { UI.save.hs = m; UI.write(); } }
+  // A tap walks the kid to the stage (the stage card shows it); a tap on the kid's own stage opens it. A key opens at once.
   function tapSpot(m, key) {
     if (!open(m)) return;
     if (key) { House.go(m, null, true); tapStage(m); return; }
-    if (House.walking) { if (House.target === m) { House.finish(); tapStage(m); } else House.go(m, walked); return; }
+    if (House.walking) { if (House.target === m) { House.finish(); tapStage(m); } else House.go(m); return; }
     if (House.here === m) { tapStage(m); return; }
-    House.go(m, walked);
+    House.go(m);
   }
-  function walked(m) { homeToast(BP.MAPS[m].name + ': tap again to play.', 2000); }
-  // Arrows: the kid walks to the next or last open stage, and focus goes with it. Home / End: the first / last.
+  // Arrows: the kid walks to the next or last open stage of this world, and focus goes with it. Home / End: the first / last.
   function stepKey(e, m) {
-    var k = e.key, to = 0;
+    var k = e.key, to = 0, op = BP.worldOf(m).stages.filter(open);
     if (k === 'ArrowRight' || k === 'ArrowDown') to = stepFrom(m, 1);
     else if (k === 'ArrowLeft' || k === 'ArrowUp') to = stepFrom(m, -1);
-    else if (k === 'Home') to = order().filter(open)[0];
-    else if (k === 'End') { var a = order().filter(open); to = a[a.length - 1]; }
+    else if (k === 'Home') to = op[0];
+    else if (k === 'End') to = op[op.length - 1];
     else return;
     e.preventDefault();
     if (!to || to === m) return;
     var b = document.querySelector('#home .mapb[data-map="' + to + '"]'); if (b) b.focus();
     House.go(to);
   }
+  // Esc on a world's map: back to Worlds (sheets and asks catch Esc first)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || $('home').hidden || UI.mode !== 'pick' || view !== 'map') return;
+    if (!$('leave').hidden || !$('help').hidden || !$('mksheet').hidden || document.querySelector('.hsheet:not([hidden]), [role="dialog"]:not([hidden])')) return;
+    e.preventDefault(); showWorlds();
+  });
   // A stage tap: with a run saved, ask first (Q2).
   var leaveTo = 0;
   function tapStage(m) {
@@ -342,7 +443,7 @@
   $('treeb').onclick = function () { UI.setMode('tree'); };
   $('libb').onclick = function () { if (window.BugPathLib) BugPathLib.open({}); };
   $('home-back').onclick = function () { UI.setMode('pick'); };
-  window.addEventListener('resize', function () { if (!$('home').hidden && UI.mode === 'pick') { paintArts(); frameAt(reduced() || !raf ? ANT_T + 1 : 0); House.relayout(); } });
+  window.addEventListener('resize', function () { if (!$('home').hidden && UI.mode === 'pick') { paintArts(); frameAt(reduced() || !raf ? ANT_T + 1 : 0); if (view === 'map') House.relayout(); else { paintCards(); dotsNow(); } } });
 
   // Home, the tree and the loadout share the home shell; the tree and the loadout use the board's panel, moved in.
   function showHome(m) {
@@ -358,7 +459,7 @@
     $('home-h').textContent = m === 'tree' ? 'Tower tree' : m === 'kit' ? 'Pick your towers' : 'Bug Path';
     if (sub) { if (panel.parentNode !== $('home-body')) { $('home-body').innerHTML = ''; $('home-body').appendChild(panel); } panel.classList.add('page'); window.scrollTo(0, 0); }
     else if (panel.parentNode !== wrap) { wrap.insertBefore(panel, $('toast')); panel.classList.remove('page'); }
-    if (!on) { closeLeave(); if (raf) cancelAnimationFrame(raf); raf = 0; if (was && UI.fit) { window.scrollTo(0, 0); UI.fit(); if (m === 'play') $('board').focus({ preventScroll: true }); } }
+    if (!on) { closeLeave(); House.unmount(); if (raf) cancelAnimationFrame(raf); raf = 0; if (was && UI.fit) { window.scrollTo(0, 0); UI.fit(); if (m === 'play') $('board').focus({ preventScroll: true }); } }
   }
   UI.renderHome = renderHome; UI.showHome = showHome;
   UI.homeTest = { get frames() { return frames; }, get animating() { return !!raf; }, get taps() { return taps; }, lockText: lockText, frameAt: frameAt };

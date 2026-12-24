@@ -2,25 +2,31 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
-## The house map (v1.169.0)
+## Worlds and world maps (v1.170.0)
 
-The user: "Make this into a house type of layout, then a character on the map, then we move around the house. Now it
-is row by row." Design: `offline-apps-design/bug-path-2/house-map/README.md`. No game numbers change.
+The user: "the world exploration is not as I expected. Can you review how Plants vs. Zombies 2 does its planet
+selection? Also now our Bug Path starts with a random stage sequence too." Design (the PvZ2 review, what looked
+shuffled in the v1.169.0 house, the redo): `offline-apps-design/bug-path-2/world-map/README.md`. No game numbers change.
 
-- **The house** (`ui/house.js` `BugPathHouse`): Home's 6 world cards are rooms, drawn top to bottom Roof, Attic, Desk
-  (a study), Kitchen, Garage, Garden (the yard) by CSS `order`; the DOM keeps play order 1-6. Each room keeps its
-  name, about, stars and bar, crumbs left, marks chip, Next line, challenge line, tags and World rules; its 5 stage
-  buttons (`.mapb.stg`, the same labels) sit as spots on a dashed path in a 210 px scene. Stage 5 is the boss spot
-  (double ring, its v1.165.0 boss touch behind it). Stairs in 18 px side shafts switch sides each floor, so all 30
-  spots lie on one path (`at[m]`, its length up to stage m).
-- **The kid** walks the path to the spot you tap, at 300 px/s, any walk 0.28-1.5 s, facing the way it moves. A tap on
-  its own spot opens the stage (Leave? first with a run saved). A tap on the spot it walks to ends the walk and opens
-  it. Arrows walk it to the next / last open stage with focus; Home / End; Enter or Space opens at once. The kid's
-  spot has `aria-current="location"`. Reduced motion: it jumps. Its loop stops when it stands.
-- **Drawing:** each room's scene is one SVG (`ui/house.js` `room`, with the board pages' palette and props from `ui/bg.js` `BugPathBG.kit`), the
-  walls one more, built once a render and size; only the kid's transform changes.
-- **Save:** `hs` = the spot it last stood on (else the saved run's stage, else the newest open stage not won). Back
-  on Home after a win that opened the next stage, the kid walks on to it.
+- **Two screens on Home.** A world's map (Home opens on it) and Worlds (`< Worlds` on the map; Esc on the map goes
+  there too). The Continue card stays on top when a run is saved.
+- **Worlds** (`#wpick`): 6 cards (`.world.wc-N`, play order 1-6) in a sideways scroll-snap carousel (`#wcar`), one
+  card in the middle (82%), the next one peeking; 1-6 dots under it. Each card: its room art (`ui/house.js` `room`),
+  number, name, about, stars and bar, "Next: 3 Pond Edge". Locked: greyed art, a lock, "10 Garden stars to open" and
+  n/10 (a tap shakes it and toasts what opens it). The world you are in has a ring. Arrows / Home / End move along the
+  cards, Enter or a tap opens one.
+- **A world's map** (`.wmap.wc-N`, one shown): `< Worlds`, the world's name, stars and crumbs left, the marks chip;
+  the scene (`ui/house.js` `BugPathHouse`): its 5 stage buttons (`.mapb.stg`, the same labels) on one road in order,
+  portrait top to bottom (stage 1 top left, the boss at the bottom), a wide scene left to right. The road is inked up
+  to the last stage won in a row. The next stage glows, the boss node is bigger with a Boss tag. Under it the stage
+  card (`.scard`, sticky at the bottom: the stage, stars, about, bans, Play), "Next world" when it is open, then the
+  Next line, challenge line, tags and World rules.
+- **The kid** walks the road to the stage you tap (320 px/s, 0.28-1 s, eased, facing its way) and the stage card shows
+  it; a tap on its own stage or Play opens it (Leave? first with a run saved). Arrows walk it with focus; Home / End;
+  Enter or Space opens at once. Reduced motion: it jumps, no glow, no fade. Its loop stops when it stands.
+- **Save:** `hs` = the stage the kid stands on; its world is the map Home opens (else the saved run's stage, else the
+  newest open stage not won). Opening a world from Worlds puts the kid on its `hs`, else its next stage. After a win
+  that opened the next stage of the world, the kid walks on to it.
 - Tests: `tests/e2e-bugpath-house.js`.
 
 ## Themed backgrounds and board squares (v1.165.0)
