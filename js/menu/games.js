@@ -141,7 +141,7 @@
         var s = get('og.rollbrick.v1'), c = s && s.cur;
         return c && typeof c.path === 'string' && c.path.length ? { code: c.lv === 'daily' ? 'Daily' : 'Level ' + c.lv, time: c.path.length + (c.path.length === 1 ? ' move' : ' moves') } : null;
       } },
-    { id: 'pipswap', name: 'Pip Swap', sub: 'Swap buttons to make 3 in a line. 40 levels.', group: 'quick', daily: true,
+    { id: 'pipswap', name: 'Pip Swap', sub: 'Swap buttons to make 3 in a line. 140 levels.', group: 'quick', daily: true,
       open: function (get) {
         var s = get('og.pipswap.v1'), c = s && s.cur;
         return c && !c.over && c.used > 0 ? { code: c.id === 'daily' ? 'Daily' : 'Level ' + c.id, time: c.moves + (c.moves === 1 ? ' move left' : ' moves left') } : null;

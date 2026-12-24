@@ -98,11 +98,15 @@
       <tr><th scope="row">Mildew</th><td>A damp green patch. A match next to it, or a blast on it, clears it. After a move that clears none, it grows onto a button next to it.</td></tr>
       <tr><th scope="row">Bobbin</th><td>A button with a count. Each move takes 1 off. Clear it before it hits 0, or the level is lost.</td></tr>
       <tr><th scope="row">Needle eye</th><td>Buttons fall into an eye at the bottom of a square and come out of the eye of the same colour.</td></tr>
+      <tr><th scope="row">Thread</th><td>A path of stitches from a pin to a gold form. After each move the thread runs along it. Lint, mildew and knots on the path stop it; mildew that grows onto it pushes it back. Clear them so the thread reaches the form.</td></tr>
+      <tr><th scope="row">Needle</th><td>Never matches and never falls; buttons stop on it like on lint. Swipe it onto any plain button next to it (1 move, no line needed). Walk it onto the pincushion.</td></tr>
+      <tr><th scope="row">Indigo cloth</th><td>Pale cloth under squares. Clear a blue button on it, or hit it with any blast, to dye it. Other lines do nothing. Dye every square.</td></tr>
+      <tr><th scope="row">Combo order</th><td>Swap a special into another special that many times.</td></tr>
     </table>
     <p><b>Stars</b> come from the moves you have left when the goal is met: 1 star for the goal; 2 and 3 when you have the level&rsquo;s count left or more (the level card says, like &ldquo;2 stars: 4 left, 3 stars: 8 left&rdquo;). The stars under the moves go grey when one is out of reach. Then every move left becomes a Zip that fires, for score.</p>
     <h3>Items</h3>
     <p><b>+3 Moves</b> adds 3 moves to a level. Tap it by the goals any time, or use it when the moves run out. Moves it adds never count for stars: stars still count from the level&rsquo;s own moves. Items are for levels, not the Daily. Get them in <b>Pip Farm</b> (Trade, 1 a day).</p>
-    <p class="muted">No lives and no timers: Again is free. No swap left? The board shuffles itself. Wait 5 seconds and a hint glows (turn Hints off on the map). 80 levels in 4 worlds, each with new things to learn; win a world to open the next. A new Daily level each day.</p>
+    <p class="muted">No lives and no timers: Again is free. No swap left? The board shuffles itself. Wait 5 seconds and a hint glows (turn Hints off on the map). 140 levels in 7 worlds, each with new things to learn; win a world to open the next. A new Daily level each day.</p>
     <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
   </section>
 
@@ -127,9 +131,13 @@
   <script src="ps-art.js"></script>
   <script src="levels.js"></script>
   <script src="ps-fall.js"></script>
+  <script src="ps-thread.js"></script>
+  <script src="ps-needle.js"></script>
+  <script src="ps-indigo.js"></script>
   <script src="pipswap.js"></script>
   <script src="items.js"></script>
   <script src="items-ui.js"></script>
+  <script src="ps-types-ui.js"></script>
   <script src="pipswap-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

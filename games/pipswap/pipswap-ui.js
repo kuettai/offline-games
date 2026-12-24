@@ -6,7 +6,7 @@
 // Reduced motion or the Effects switch off: each step lands at once; the words still say it.
 (function () {
   'use strict';
-  var E = window.PipSwap, A = window.PSArt, FX = window.FX || null, N = E.N;
+  var E = window.PipSwap, A = window.PSArt, FX = window.FX || null, N = E.N, TU = window.PSTypesUI;   // TU: Worlds 5-7 (ps-types-ui.js)
   var $ = function (id) { return document.getElementById(id); };
   var vMap = $('v-map'), vPlay = $('v-play'), vHow = $('v-how'), cv = $('cv'), gridEl = $('grid'), boardEl = $('board');
   var sayEl = $('say'), tagEl = $('tag'), ov = $('overlay'), toastEl = $('toast');
@@ -53,7 +53,7 @@
       else if (t === 'mold') A.mold(x, s / 2, s / 2, s);
       else if (t === 'bobbin') { A.button(x, 3, s / 2, s / 2, s * 0.9, {}); A.bobbin(x, s / 2, s / 2, s * 0.9, 5); }
       else if (t === 'make') { if (k === 'spool') A.spool(x, s / 2, s / 2, s * 0.9); else A.button(x, 1, s / 2, s / 2, s * 0.9, { sp: k === 'snap' ? 'snap' : 'zh' }); }
-      else { x.fillStyle = '#b8860b'; x.font = '700 ' + Math.round(s * 0.8) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\u2605', s / 2, s / 2 + 1); }
+      else if (!TU.icon(x, t, s)) { x.fillStyle = '#b8860b'; x.font = '700 ' + Math.round(s * 0.8) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\u2605', s / 2, s / 2 + 1); }
     };
   }
 
@@ -92,7 +92,7 @@
   // the world to start on: the one with the next level to play
   function curWorld() { var w = E.worldOf(Math.min(E.unlocked(sv), E.LEVELS.length)); return E.worldOpen(sv, w) ? w : 0; }
   function worldArt(wi) {
-    var BG = ['#c9b48a', '#d9a77a', '#9fc3dc', '#b89a7a'];
+    var BG = ['#c9b48a', '#d9a77a', '#9fc3dc', '#b89a7a'].concat(TU.BG);
     return function (x, W, H) {
       x.fillStyle = BG[wi]; x.fillRect(0, 0, W, H);
       x.fillStyle = 'rgba(255,255,255,.18)'; for (var i = 1; i < 6; i++) x.fillRect(0, i * H / 6, W, 1);
@@ -101,6 +101,7 @@
       if (wi === 1) A.thimble(x, W * 0.9, H * 0.22, 26);
       if (wi === 2) A.mold(x, W * 0.92, H * 0.8, 26);
       if (wi === 3) { A.eye(x, W * 0.5, H * 0.94, 40, false, 0); }
+      TU.worldArt(x, wi, W, H);
     };
   }
   function buildMap() {
@@ -242,7 +243,7 @@
   function resume(st) { def = st.id === 'daily' ? dailyDef(st.day) : E.level(st.id); begin(E.upgradeGame(st, def), true); }
   function begin(st, resumed) {
     finishAnim(); S = st; sel = -1; hintPair = null; fxs = []; ov.classList.remove('show');
-    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() };
+    view = TU.view({ p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() }, { dye: S.dye, thr: TU.fronts(S) });
     shownScore = S.score; shownGot = S.goals.map(function (q) { return q.got; }); starCap = capOf(S.moves);
     rowsTxt = { rows: [] };
     for (var r = 0; r < N; r++) { var row = ''; for (var c = 0; c < N; c++) row += S.mask[r * N + c] ? '#' : '.'; rowsTxt.rows.push(row); }
@@ -269,9 +270,10 @@
     if (q.t === 'make') return 'make ' + q.n + ' ' + (q.sp === 'spool' ? 'Spool' : q.sp === 'snap' ? 'Snap' : 'Zip') + (q.n === 1 ? '' : 's');
     if (q.t === 'mold') return 'all mildew';
     if (q.t === 'bobbin') return q.n + ' bobbins';
+    var tw = TU.words(q); if (tw) return tw;
     return q.t === 'score' ? 'score ' + fmt(q.n) : q.t === 'collect' ? q.n + ' ' + KIND[q.k].toLowerCase() + ' ' + E.SHAPES[q.k] + 's' : q.t === 'felt' ? q.n + ' felt' : q.t === 'lint' ? q.n + ' lint' : q.t === 'knot' ? q.n + ' knots' : q.n + ' thimbles';
   }
-  function leftWords(q, l) { return q.t === 'collect' ? l + ' ' + KIND[q.k].toLowerCase() : q.t === 'make' ? l + ' ' + (q.sp === 'spool' ? 'Spool' : q.sp === 'snap' ? 'Snap' : 'Zip') + (l === 1 ? '' : 's') + ' to make' : l + ' ' + ({ felt: 'felt', lint: 'lint', knot: 'knots', thimble: 'thimbles', mold: 'mildew', bobbin: 'bobbins' })[q.t]; }
+  function leftWords(q, l) { var tw = TU.left(q, l); if (tw) return tw; return q.t === 'collect' ? l + ' ' + KIND[q.k].toLowerCase() : q.t === 'make' ? l + ' ' + (q.sp === 'spool' ? 'Spool' : q.sp === 'snap' ? 'Snap' : 'Zip') + (l === 1 ? '' : 's') + ' to make' : l + ' ' + ({ felt: 'felt', lint: 'lint', knot: 'knots', thimble: 'thimbles', mold: 'mildew', bobbin: 'bobbins' })[q.t]; }
   function firstOpen() { for (var i = 0; i < N * N; i++) if (S.mask[i]) return i; return 0; }
 
   // ---- HUD ----
@@ -280,7 +282,7 @@
     S.goals.forEach(function (q, j) {
       var d = document.createElement('div'); d.className = 'goal'; d.setAttribute('role', 'listitem'); d.id = 'goal' + j;
       d.appendChild(canvasIcon(goalIcon(q.t, q.t === 'make' ? q.sp : q.k), 30));
-      d.insertAdjacentHTML('beforeend', '<span>' + (q.t === 'score' ? 'Score' : q.t === 'collect' ? KIND[q.k] : q.t === 'knot' ? 'Knots' : q.t === 'thimble' ? 'Thimbles' : q.t === 'mold' ? 'Mildew' : q.t === 'bobbin' ? 'Bobbins' : q.t === 'make' ? (q.sp === 'spool' ? 'Spools' : q.sp === 'snap' ? 'Snaps' : 'Zips') : q.t[0].toUpperCase() + q.t.slice(1)) + '</span><b></b>');
+      d.insertAdjacentHTML('beforeend', '<span>' + (q.t === 'score' ? 'Score' : q.t === 'collect' ? KIND[q.k] : q.t === 'knot' ? 'Knots' : q.t === 'thimble' ? 'Thimbles' : q.t === 'mold' ? 'Mildew' : q.t === 'bobbin' ? 'Bobbins' : q.t === 'make' ? (q.sp === 'spool' ? 'Spools' : q.sp === 'snap' ? 'Snaps' : 'Zips') : E.GOAL_NAMES[q.t] || q.t[0].toUpperCase() + q.t.slice(1)) + '</span><b></b>');
       el.appendChild(d);
     });
   }
@@ -319,6 +321,7 @@
         else if (q.t === 'make') shownGot[j] += ev.made.filter(function (m) { return E.makeKind(m.v) === q.sp; }).length;
       });
     } else if (ev.type === 'exit') S.goals.forEach(function (q, j) { if (q.t === 'thimble') shownGot[j] += ev.cells.length; });
+    S.goals.forEach(function (q, j) { shownGot[j] += TU.count(S, ev, q); });
   }
   function say(t) { sayEl.textContent = t; }
   function tag(t) { if (!t) return; tagEl.textContent = t; tagEl.className = 'on'; clearTimeout(tag.t); tag.t = setTimeout(function () { tagEl.className = ''; }, 900); }
@@ -330,8 +333,9 @@
     var top = boardEl.getBoundingClientRect().top + window.scrollY;
     if (land) { avW = innerWidth - 300 - 40; avH = innerHeight - top - 12; }
     else { avW = Math.min(innerWidth, 560) - 20; avH = innerHeight - top - (innerHeight < 640 ? 50 : 72); }
-    cell = Math.max(28, Math.min(56, Math.floor(Math.min((avW - 8) / N, (avH - 14) / N))));
-    W = cell * N + 8; H = cell * N + 16;
+    var pad = TU.pad(S);   // a level with threads: a frame of half a square round the board for the pins and forms
+    cell = Math.max(28, Math.min(56, Math.floor(Math.min((avW - 8) / (N + 2 * pad), (avH - 14) / (N + 2 * pad)))));
+    ox = oy = 4 + Math.round(pad * cell); W = cell * N + 2 * ox; H = cell * N + 2 * oy + 8;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
     boardEl.style.width = W + 'px'; boardEl.style.height = H + 'px';
@@ -372,6 +376,7 @@
     if (S.felt[i]) bits.push('on ' + (S.felt[i] > 1 ? '2-layer ' : '') + 'felt');
     if (E.exits(S).indexOf(i) >= 0 && S.goals.some(function (q) { return q.t === 'thimble'; })) bits.push('exit below');
     S.eyes.forEach(function (e, k) { if (e[0] === i) bits.push('needle eye ' + (k + 1) + ' below'); if (e[1] === i) bits.push('needle eye ' + (k + 1) + ' above'); });
+    TU.cell(S, i, bits);
     return head + bits.join(', ');
   }
   function labelAll() {
@@ -465,7 +470,7 @@
     var x = S.p[a], y = S.p[b];
     if (x < 0 || y < 0 || E.knotted(x) || E.knotted(y)) { say(E.knotted(x) || E.knotted(y) ? 'A knot cannot be swapped.' : 'Nothing to swap there.'); labelAll(); draw(); armHint(); return; }
     var o = E.move(S, a, b);
-    if (!o.ok) { say('No line there. The swap slides back; no move spent.'); play(o.steps, null); return; }
+    if (!o.ok) { say(TU.why(S, a, b) || 'No line there. The swap slides back; no move spent.'); play(o.steps, null); return; }
     save();
     if (S.over && !IT.holdLoss()) recordEnd();   // a loss an item can undo is counted when the panel is left (items-ui.js)
     play(o.steps, summary(o.steps));
@@ -485,6 +490,7 @@
     }
     made.forEach(function (v) { var sp = E.spec(v); words.push(sp === 4 ? 'A Spool!' : sp === E.SNAP ? 'A Snap!' : 'A Zip!'); });
     if (chain > 1) words.push('Chain \u00d7' + chain + '.');
+    words = words.concat(TU.summary(steps));
     if (S.over === 'won') words.push('Goal met with ' + S.left + (S.left === 1 ? ' move' : ' moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star.' : ' stars.') + (S.bought ? ' Stars count ' + E.starLeft(S) + ' of them: added moves do not count.' : '') + (S.finish ? ' ' + S.finish + ' moves left became Zips.' : ''));
     else if (S.over === 'lost') words.push(S.why === 'bobbin' ? 'A bobbin ran out.' : 'Out of moves.');
     else {
@@ -529,10 +535,11 @@
     else if (s.type === 'grow') tag('Mildew grew');
     else if (s.type === 'tick' && s.zero.length) tag('Bobbin out!');
     else if (s.type === 'finish') tag('Sewing finish');
+    else if (TU.tag(s)) tag(TU.tag(s));
   }
   // the board after a step
   function land(s) {
-    if (s.board) view = { p: s.board.p.slice(), felt: s.board.felt.slice(), lint: s.board.lint.slice(), mold: s.board.mold.slice() };
+    if (s.board) view = TU.view({ p: s.board.p.slice(), felt: s.board.felt.slice(), lint: s.board.lint.slice(), mold: s.board.mold.slice() }, s.board);
     countShown(s);
     if (s.type === 'swap' || s.type === 'finish') $('moves').textContent = s.type === 'finish' ? s.left : +$('moves').textContent - 1;
     hudShown();
@@ -542,7 +549,7 @@
   }
   function done(words) {
     busy = false; cur = null;
-    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() };
+    view = TU.view({ p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() }, { dye: S.dye, thr: TU.fronts(S) });
     shownScore = S.score; shownGot = S.goals.map(function (q) { return q.got; });
     hud(); starsHud(S.moves); labelAll(); draw();
     if (words) say(words);
@@ -658,7 +665,7 @@
       spr.push({ v: s.v, keys: [key(0, p2[0], p2[1], { s: 0.6 }), key(0.16, p2[0], p2[1], { s: 1.28, e: 'out' }), key(0.3, p2[0], p2[1], { e: 'in' })] });
       fx('gleam', 0, s.i, { life: 0.4 });
       dur = 0.3;
-    } else dur = 0;
+    } else { dur = Math.max(0, TU.build(s, fx)); swapFelt = 0; }
   }
   function fx(type, t, i, o) { var f = { type: type, t: performance.now() / 1000 + t, i: i }; for (var x in o) f[x] = o[x]; fxs.push(f); }
   function loop() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -694,7 +701,8 @@
   function piece(v, x, y, s, sc, al) {
     if (v < 0 || al <= 0.01) return;
     g.save(); g.globalAlpha = al; g.translate(x, y); g.scale(sc, sc);
-    if (E.isThimble(v)) A.thimble(g, 0, 0, s);
+    if (E.isNeedle(v)) TU.art.needle(g, 0, 0, s);
+    else if (E.isThimble(v)) A.thimble(g, 0, 0, s);
     else if (E.isSpool(v)) A.spool(g, 0, 0, s);
     else {
       var sp = E.spec(v);
@@ -713,6 +721,7 @@
     var after = cur && cur.board && T >= swapFelt ? cur.board : view;
     for (i = 0; i < N * N; i++) if (S.mask[i] && after.felt[i]) A.felt(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell, after.felt[i]);
     if (S.goals.some(function (q) { return q.t === 'thimble'; })) E.exits(S).forEach(function (j) { A.exit(g, ox + (j % N) * cell + cell / 2, oy + Math.floor(j / N) * cell + cell + 3, cell); });
+    TU.under(g, S, after, ox, oy, cell);
     S.eyes.forEach(function (e, k) { A.eye(g, ox + (e[0] % N) * cell + cell / 2, oy + Math.floor(e[0] / N) * cell + cell / 2, cell, false, k); A.eye(g, ox + (e[1] % N) * cell + cell / 2, oy + Math.floor(e[1] / N) * cell + cell / 2, cell, true, k); });
     // the hint: two squares outlined in gold, a slow pulse (still with reduced motion)
     if (hintPair && !cur) {
@@ -735,6 +744,7 @@
     g.restore();
     var lb = cur && cur.board && T >= swapFelt ? cur.board : view, lint = lb.lint, mold = lb.mold || [];
     for (i = 0; i < N * N; i++) if (S.mask[i] && lint[i]) { if (mold[i]) A.mold(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell); else A.lint(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell, lint[i]); }
+    TU.over(g, S, lb, ox, oy, cell);
     if (sel >= 0 && !cur) {
       g.save(); g.strokeStyle = '#24548a'; g.lineWidth = 3; g.beginPath();
       A.roundRect(g, ox + (sel % N) * cell + 2, oy + Math.floor(sel / N) * cell + 2, cell - 4, cell - 4, cell * 0.2); g.stroke(); g.restore();

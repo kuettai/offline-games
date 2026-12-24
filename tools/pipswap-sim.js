@@ -1,6 +1,6 @@
 // Pip Swap level sim (not shipped). A human-like bot (PipSwap.botRun human: it sees only some swaps and sometimes
 // takes a worse one, PipSwap.HUMAN) plays every level on many seeds. It finds how many moves the bot needs and sets m
-// so it wins at the band's rate (a level that brings something new: 85%; 1-10: 90%, 11-20: 70%, 21-80: 55%). World 1
+// so it wins at the band's rate (a level that brings something new: 85%; 1-10: 90%, 11-20: 70%, 21-80: 55%; 81-140 the world's 2-5: 70%). World 1
 // (1-20) is played by the first-time bot (human: 'casual', PipSwap.CASUAL) at 85% for 1-10 and 75% for 11-20. Then it
 // plays with m and sets the star marks from the moves it had left: 2 stars at the middle of its wins, 3 at the top
 // quarter (PipSwap.starMarks), and prints the win %.
@@ -14,7 +14,8 @@ const args = process.argv.slice(2);
 const SEEDS = +(args.find((a) => /^\d+$/.test(a)) || 200);
 const span = (args.find((a) => /^\d+-\d+$/.test(a)) || '1-' + E.LEVELS.length).split('-').map(Number);
 const WRITE = args.includes('--write');
-const RATE = (def) => (def.tip || def.n <= 10 ? 0.85 : def.n <= 20 ? 0.75 : 0.55);
+// Worlds 5-7 (81-140, v1.193.0): a teach level (tip) 85%, the world's levels 2-5 70%, the rest 55%.
+const RATE = (def) => (def.tip || def.n <= 10 ? 0.85 : def.n <= 20 ? 0.75 : def.n > 80 && (def.n - 81) % 20 < 5 ? 0.7 : 0.55);
 const FAIR = 1.5;
 const BOT = (def) => (def.n <= 20 ? 'casual' : true);
 const pct = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.ceil(p * a.length) - 1))];
@@ -51,7 +52,8 @@ if (WRITE) {
   for (const o of out) {
     const re = new RegExp(`(\\{ n: ${o.n}, [\\s\\S]*?\\], m: )\\d+, s: \\[\\d+, \\d+\\]`);
     if (!re.test(src)) throw new Error('level ' + o.n + ' not found');
-    src = src.replace(re, `$1${o.m}, s: [${o.s[0]}, ${o.s[1]}]`);
+    const keep = E.level(o.n).hs ? E.level(o.n).s : o.s;   // hs: stars set by hand (the needle levels)
+    src = src.replace(re, `$1${o.m}, s: [${keep[0]}, ${keep[1]}]`);
   }
   fs.writeFileSync(file, src);
   console.log('wrote ' + out.length + ' levels to games/pipswap/levels.js');

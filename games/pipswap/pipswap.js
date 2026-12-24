@@ -13,10 +13,16 @@
 //
 // A piece is one number: -1 empty; else base (bits 0-5) + 64 when knotted (+128 a second knot) + 256 a bobbin, its
 // count in bits 9 and up.
-//   base 0-5 a plain button of that kind; +8 row Zip, +16 column Zip, +24 Snap; 40 Spool; 48 thimble.
+//   base 0-5 a plain button of that kind; +8 row Zip, +16 column Zip, +24 Snap; 40 Spool; 48 thimble; 56 needle.
+// v1.193.0 level types (Worlds 5-7) live in their own files and plug in through HK (hooks): ps-thread.js (thread
+// paths), ps-needle.js (needle walk), ps-indigo.js (indigo cloth and combo orders). Each file is a function (E, HK).
 (function (root) {
   'use strict';
-  var N = 8, EMPTY = -1, SPOOL = 40, THIMBLE = 48, KNOT = 64, KNOT2 = 128, BOB = 256;
+  var N = 8, EMPTY = -1, SPOOL = 40, THIMBLE = 48, NEEDLE = 56, KNOT = 64, KNOT2 = 128, BOB = 256;
+  // Hooks the level-type files add to: start(S, def), ready(S) once filled, fillAt(S, i) -> piece, canSwap(S, a, b, x, y) -> bool, hit(S, i, v,
+  // ev, line), count(S, ev, g), afterMove(S, steps), afterGrow(S, steps), combo(S, ev) a swapped combo, clone(S, C), value(S, ev, a, b, x, y) -> n, snap(S, o).
+  var HK = { start: [], ready: [], fillAt: [], canSwap: [], hit: [], count: [], afterMove: [], afterGrow: [], combo: [], clone: [], value: [], snap: [] };
+  function hook(name) { var a = HK[name], r, args = Array.prototype.slice.call(arguments, 1); for (var k = 0; k < a.length; k++) { var o = a[k].apply(null, args); if (o !== undefined) r = typeof o === 'number' && typeof r === 'number' ? r + o : o; } return r; }
   var ZH = 1, ZV = 2, SNAP = 3;
   var PSFall = root.PSFall || (typeof require === 'function' && typeof module === 'object' ? require('./ps-fall.js') : null);
 
@@ -42,6 +48,7 @@
   function fires(v) { var sp = spec(v); return sp >= 1 && sp <= 3; }   // a Zip or Snap: fires on any swap
   function isThimble(v) { return base(v) === THIMBLE; }
   function isSpool(v) { return base(v) === SPOOL; }
+  function isNeedle(v) { return base(v) === NEEDLE; }
   function special(v) { return spec(v) > 0; }
   function make(k, sp) { return sp === 4 ? SPOOL : k + 8 * (sp || 0); }
 
@@ -49,7 +56,7 @@
   // 8 rows of 8: '#' square, '.' hole, 'f' felt, 'F' 2-layer felt, 'l' lint, 'L' 2-layer lint, 'k' knot,
   // 'K' knot on felt, 'd' double knot, 't' thimble at the start, 'm' mildew, 'b' bobbin, 'z' row Zip, 'v' column
   // Zip, 's' Snap, 'o' Spool at the start. def.eyes: [[r, c, r2, c2]] buttons fall out of (r, c) into (r2, c2).
-  var CH = /^[#.fFlLkKtdmbzvso]{8}$/;
+  var CH = /^[#.fFlLkKtdmbzvsony]{8}$/;   // v1.193.0: 'n' needle (ps-needle.js), 'y' indigo cloth (ps-indigo.js)
   var PRE = { z: ZH, v: ZV, s: SNAP, o: 4 };
   function parse(def) {
     var L = { mask: [], felt: [], lint: [], mold: [], knot: [], th: [], bob: [], pre: {}, eyes: [] }, r, c;
@@ -98,13 +105,15 @@
       v: 1, id: def.day ? 'daily' : def.n, day: def.day || null, K: kindsOf(def),
       mask: L.mask, felt: L.felt, lint: L.lint, mold: L.mold, eyes: L.eyes, p: [], rs: seed >>> 0, seed: seed >>> 0,
       moves: def.m, used: 0, score: 0, ml: def.s.slice(), chain: 0, shuffles: 0, made: 0, left: 0, why: null,
-      goals: def.goals.map(function (g) { var o = { t: g.t, k: g.k == null ? -1 : g.k, n: goalTotal(g, L), got: 0 }; if (g.sp) o.sp = g.sp; return o; }),
+      goals: def.goals.map(function (g) { var o = { t: g.t, k: g.k == null ? -1 : g.k, n: goalTotal(g, L), got: 0 }; if (g.sp) o.sp = g.sp; if (g.c) o.c = g.c; return o; }),
       thOut: 0, thMade: L.th.length, bobT: def.bob || 10, bobMade: L.bob.length, moldCut: 0, over: null, stars: 0, finish: 0, bought: 0
     };
+    hook('start', S, def);
     for (var tries = 0; tries < 200; tries++) {
       fill(S, L);
       if (!hasRuns(S) && legalMoves(S).length) break;
     }
+    hook('ready', S);
     return S;
   }
   function fill(S, L) {
@@ -112,6 +121,7 @@
       S.p[i] = EMPTY;
       if (!S.mask[i] || S.lint[i]) continue;
       if (L.th.indexOf(i) >= 0) { S.p[i] = THIMBLE; continue; }
+      var hv = hook('fillAt', S, i); if (hv != null) { S.p[i] = hv; continue; }
       var k, n = 0;
       do { k = Math.floor(rnd(S) * S.K); n++; } while (n < 30 && wouldRun(S, i, k));
       if (L.pre[i]) { S.p[i] = make(k, L.pre[i]); continue; }
@@ -189,6 +199,7 @@
     if (S.over || a === b || !adjacent(a, b) || !S.mask[a] || !S.mask[b]) return false;
     var x = S.p[a], y = S.p[b];
     if (!movable(x) || !movable(y)) return false;
+    var hs = hook('canSwap', S, a, b, x, y); if (hs !== undefined) return hs;
     if (combo(x, y) || fires(x) || fires(y)) return true;
     S.p[a] = y; S.p[b] = x;
     var ok = runAt(S, a) || runAt(S, b);
@@ -227,11 +238,11 @@
   // For the bot (dry: true) nothing outside S.p/felt/lint is touched and goals are counted in ev only.
   function hitStep(S, hits, blast, spots, step, matched, dry) {
     var ev = { type: 'clear', step: step, cleared: [], fired: [], knots: [], felt: [], lint: [], mold: [], made: [], bob: 0, gain: 0, kinds: [0, 0, 0, 0, 0, 0] };
-    var seen = {}, gone = {}, q = [], keep = {}, feltDone = {}, lintDone = {};
+    var seen = {}, gone = {}, q = [], keep = {}, feltDone = {}, lintDone = {}, line = {};
     spots.forEach(function (s) { keep[s.i] = 1; });
-    hits.forEach(function (i) { q.push(i); });
+    hits.forEach(function (i) { q.push(i); line[i] = 1; });
     blast.forEach(function (i) { q.push(i); });
-    function felt(i) { if (S.felt[i] && !feltDone[i]) { feltDone[i] = 1; S.felt[i]--; ev.felt.push(i); } }
+    function felt(i) { if (feltDone[i]) return; feltDone[i] = 1; if (S.felt[i]) { S.felt[i]--; ev.felt.push(i); } if (HK.hit.length) hook('hit', S, i, S.p[i], ev, !!line[i]); }
     function lint(i) {
       if (!S.lint[i] || lintDone[i]) return;
       lintDone[i] = 1; S.lint[i]--;
@@ -242,7 +253,7 @@
       if (seen[i]) continue; seen[i] = 1;
       var v = S.p[i];
       if (v < 0) { lint(i); continue; }
-      if (isThimble(v)) continue;
+      if (isThimble(v) || isNeedle(v)) continue;
       if (knotted(v)) { S.p[i] = v & KNOT2 ? v & ~KNOT2 : v & ~KNOT; ev.knots.push(i); felt(i); continue; }
       felt(i);
       if (keep[i]) continue;
@@ -270,6 +281,7 @@
       else if (g.t === 'lint') g.got += ev.lint.length;
       else if (g.t === 'knot') g.got += ev.knots.length;
       else if (g.t === 'collect') g.got += ev.kinds[g.k];
+      else hook('count', S, ev, g);
     });
   }
 
@@ -303,7 +315,7 @@
   // ---- a move ----
   // Returns { ok, steps } where each step is an event and its board after: swap, back (a swap with no line),
   // clear, fall, exit, shuffle, finish (leftover moves become Zips), end. Mutates S.
-  function snap(S) { return { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: (S.mold || []).slice() }; }
+  function snap(S) { var o = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: (S.mold || []).slice() }; hook('snap', S, o); return o; }
   function move(S, a, b) {
     var steps = [];
     if (S.over || !S.mask[a] || !S.mask[b] || !adjacent(a, b) || !movable(S.p[a]) || !movable(S.p[b])) return { ok: false, steps: steps };
@@ -314,9 +326,10 @@
     steps.push({ type: 'swap', a: a, b: b, board: snap(S) });
     var step = 1, fire = null;
     S.moldCut0 = S.moldCut;
-    if (combo(x, y)) { steps.push(withBoard(S, comboStep(S, a, b, x, y))); step = 2; settle(S, steps); }
+    if (combo(x, y)) { var cev = comboStep(S, a, b, x, y); hook('combo', S, cev); steps.push(withBoard(S, cev)); step = 2; settle(S, steps); }
     else if (fires(x) || fires(y)) fire = fires(x) ? [b] : [a];   // the swiped special fires where it lands
     resolve(S, steps, step, [a, b], fire);
+    hook('afterMove', S, steps);
     after(S, steps);
     return { ok: true, steps: steps };
   }
@@ -395,7 +408,7 @@
       if (zero.length) { S.over = 'lost'; S.why = 'bobbin'; S.stars = 0; steps.push({ type: 'end', over: 'lost', why: 'bobbin' }); return; }
     }
     if (S.moves <= 0) { S.over = 'lost'; S.stars = 0; steps.push({ type: 'end', over: 'lost' }); return; }
-    if (S.moldCut === S.moldCut0) { var gr = grow(S); if (gr) steps.push(withBoard(S, gr)); }
+    if (S.moldCut === S.moldCut0) { var gr = grow(S); if (gr) { steps.push(withBoard(S, gr)); hook('afterGrow', S, steps); } }
     if (!legalMoves(S).length) { shuffle(S); steps.push(withBoard(S, { type: 'shuffle' })); }
   }
   // Mildew: after a move that took none, one patch grows onto a plain button next to it.
@@ -444,7 +457,7 @@
   function shuffle(S) {
     S.shuffles++;
     var at = [], i, t;
-    for (i = 0; i < N * N; i++) if (S.mask[i] && movable(S.p[i]) && !isThimble(S.p[i])) at.push(i);
+    for (i = 0; i < N * N; i++) if (S.mask[i] && movable(S.p[i]) && !isThimble(S.p[i]) && !isNeedle(S.p[i])) at.push(i);
     for (t = 0; t < 80; t++) {
       var vals = at.map(function (j) { return S.p[j]; });
       for (i = vals.length - 1; i > 0; i--) { var j = Math.floor(rnd(S) * (i + 1)), x = vals[i]; vals[i] = vals[j]; vals[j] = x; }
@@ -462,7 +475,8 @@
   // of moves any swap it sees, and misjudges the rest (fuzz: up to 8 points of noise on each swap's value).
   var HUMAN = { see: 0.6, seeSp: 0.85, slip: 0.08 }, CASUAL = { see: 0.35, seeSp: 0.6, slip: 0.25, fuzz: 8 };
   function clone(S) {
-    return { mask: S.mask, felt: S.felt.slice(), lint: S.lint.slice(), mold: (S.mold || []).slice(), p: S.p.slice(), K: S.K, goals: S.goals, rs: 1 };
+    var C = { mask: S.mask, felt: S.felt.slice(), lint: S.lint.slice(), mold: (S.mold || []).slice(), p: S.p.slice(), K: S.K, goals: S.goals, rs: 1 };
+    hook('clone', S, C); return C;
   }
   function value(S, a, b) {
     var C = clone(S), x = C.p[a], y = C.p[b], ev, v = 0, i;
@@ -496,6 +510,7 @@
     });
     // a bobbin about to run out: clear it now
     bobs(S).forEach(function (i) { if (bobN(S.p[i]) <= 2 && ev.cleared.indexOf(i) >= 0) v += 30; });
+    if (HK.value.length) v += hook('value', S, ev, a, b, x, y) || 0;
     return v + (Math.max(a, b) >= 40 ? 0.5 : 0);
   }
   // H: { rs } a person's eye (HUMAN): sees some swaps, sometimes takes a worse one. No H: the best swap.
@@ -503,7 +518,7 @@
     ms = ms || legalMoves(S);
     if (H && ms.length) {
       var P = H.P || HUMAN;
-      var seen = ms.filter(function (m) { return rnd(H) < (special(S.p[m[0]]) || special(S.p[m[1]]) ? P.seeSp : P.see); });
+      var seen = ms.filter(function (m) { return rnd(H) < (special(S.p[m[0]]) || special(S.p[m[1]]) || isNeedle(S.p[m[0]]) || isNeedle(S.p[m[1]]) ? P.seeSp : P.see); });
       ms = seen.length ? seen : [ms[Math.floor(rnd(H) * ms.length)]];
       if (rnd(H) < P.slip) return ms[Math.floor(rnd(H) * ms.length)];
     }
@@ -543,12 +558,14 @@
     if (g.t === 'score') return 'Score ' + g.n.toLocaleString('en');
     if (g.t === 'collect') return KIND_NAMES[g.k][0].toUpperCase() + KIND_NAMES[g.k].slice(1) + ' ' + g.n;
     if (g.t === 'make') return MAKE_NAMES[g.sp] + ' ' + g.n;
-    return { felt: 'Felt', lint: 'Lint', knot: 'Knots', thimble: 'Thimbles', mold: 'Mildew', bobbin: 'Bobbins' }[g.t] + ' ' + g.n;
+    return GOAL_NAMES[g.t] + ' ' + g.n;
   }
+  var GOAL_NAMES = { felt: 'Felt', lint: 'Lint', knot: 'Knots', thimble: 'Thimbles', mold: 'Mildew', bobbin: 'Bobbins' };   // level-type files add theirs
   var MAKE_NAMES = { zip: 'Make Zips', snap: 'Make Snaps', spool: 'Make Spools' };
   function pieceName(v) {
     if (v < 0) return '';
     if (isThimble(v)) return 'thimble';
+    if (isNeedle(v)) return 'needle';
     if (isSpool(v)) return 'spool';
     var k = kind(v), sp = spec(v), name = KIND_NAMES[k] + ' ' + SHAPES[k] + ' button';
     if (sp === ZH) name = KIND_NAMES[k] + ' row Zip'; else if (sp === ZV) name = KIND_NAMES[k] + ' column Zip'; else if (sp === SNAP) name = KIND_NAMES[k] + ' Snap';
@@ -612,7 +629,10 @@
     { name: 'The Sewing Tin', from: 1, to: 20, about: 'Lines of 3, Zips, Snaps, Spools and felt.', teaches: ['Zip', 'Snap', 'Spool', 'felt'] },
     { name: 'The Quilt Basket', from: 21, to: 40, about: '6 kinds. Thimbles, lint, knots and combos.', teaches: ['6 kinds', 'thimbles', 'lint', 'knots', 'combos'] },
     { name: 'The Button Jar', from: 41, to: 60, about: 'Orders, double knots and mildew that grows.', teaches: ['orders', 'double knots', 'mildew'] },
-    { name: 'The Tailor\u2019s Bench', from: 61, to: 80, about: 'Bobbins that count down and needle eyes.', teaches: ['bobbins', 'needle eyes'] }
+    { name: 'The Tailor\u2019s Bench', from: 61, to: 80, about: 'Bobbins that count down and needle eyes.', teaches: ['bobbins', 'needle eyes'] },
+    { name: 'The Embroidery Hoop', from: 81, to: 100, about: 'Run the thread from the pin to the gold form.', teaches: ['thread paths', 'mildew on a path'] },
+    { name: 'The Pincushion', from: 101, to: 120, about: 'Walk the needle to the pincushion.', teaches: ['needles', 'two needles'] },
+    { name: 'The Dye Pot', from: 121, to: 140, about: 'Indigo cloth and combo orders.', teaches: ['indigo cloth', 'combo orders'] }
   ];
   function level(n) { return LEVELS[n - 1] || null; }
   function worldOf(n) { for (var w = 0; w < WORLDS.length; w++) if (n >= WORLDS[w].from && n <= WORLDS[w].to) return w; return 0; }
@@ -670,11 +690,11 @@
   function dayBefore(key) { var p = key.split('-'); return dayKey(new Date(+p[0], +p[1] - 1, +p[2] - 1)); }
 
   var E = {
-    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN, CASUAL: CASUAL,
+    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, NEEDLE: NEEDLE, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN, CASUAL: CASUAL, HK: HK, GOAL_NAMES: GOAL_NAMES,
     LEVELS: LEVELS, WORLDS: WORLDS, KEY: KEY, KIND_NAMES: KIND_NAMES, SHAPES: SHAPES, CH: CH, MAKE_NAMES: MAKE_NAMES,
     level: level, parse: parse, kindsOf: kindsOf, start: start, rnd: rnd, fnv: fnv, worldOf: worldOf, worldOpen: worldOpen, levelOpen: levelOpen,
     upgradeGame: upgradeGame, starMarks: starMarks, bob: bob, bobN: bobN, bobs: bobs, fires: fires, makeKind: makeKind, comboMove: comboMove, grow: grow,
-    base: base, kind: kind, spec: spec, knotted: knotted, isThimble: isThimble, isSpool: isSpool, special: special, make: make, combo: combo,
+    base: base, kind: kind, spec: spec, knotted: knotted, isThimble: isThimble, isSpool: isSpool, isNeedle: isNeedle, movable: movable, nbrs: nbrs, goalOf: goalOf, settle: settle, resolve: resolve, withBoard: withBoard, special: special, make: make, combo: combo,
     runs: runs, groups: groups, hasRuns: hasRuns, canSwap: canSwap, legalMoves: legalMoves, move: move, fall: fall, spawners: function (S) { return PSFall.spawners(S); },
     shuffle: shuffle, exits: exits, met: met, starsFor: starsFor, goalLeft: goalLeft, goalText: goalText, pieceName: pieceName,
     botPick: botPick, botRun: botRun, hint: hint, dayKey: dayKey, daily: daily, rc: rc, adjacent: adjacent,
@@ -687,6 +707,9 @@
       dist: { key: 'stars', max: 3, label: 'Stars' }
     }
   };
+  // the level-type files: in the page they load before this file and wait in root.PSTypes; in Node they are required here
+  var TYPES = root.PSTypes || (typeof require === 'function' && typeof module === 'object' ? ['./ps-thread.js', './ps-needle.js', './ps-indigo.js'].map(function (p) { return require(p); }) : []);
+  TYPES.forEach(function (t) { t(E, HK); });
   if (typeof module === 'object' && module.exports) module.exports = E;
   else root.PipSwap = E;
 })(typeof window !== 'undefined' ? window : this);
