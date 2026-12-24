@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   // Node (tests, tools/bugpath-sim.js): the data files first; in the page index.html loads them before this file.
-  if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/effects.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/tree.js'); }
+  if (typeof module !== 'undefined' && module.exports && !(root.BugPathData && root.BugPathData.TREE)) { require('./data/towers.js'); require('./data/effects.js'); require('./data/bugs.js'); require('./data/worlds.js'); require('./data/themes.js'); require('./data/tree.js'); }
   var DATA = root.BugPathData = root.BugPathData || {};
   var FORKS = DATA.FORKS, FORK_TODAY = DATA.FORK_TODAY, TOWERS = DATA.TOWERS, ORDER = DATA.ORDER, NEEDLE_HIT = DATA.NEEDLE_HIT, NEEDLE_RATE = DATA.NEEDLE_RATE, NEEDLE_AIR = DATA.NEEDLE_AIR, BUGS = DATA.BUGS, WORLDS = DATA.WORLDS, STARS_TO_OPEN = DATA.STARS_TO_OPEN, TOWER_WORLD = DATA.TOWER_WORLD, REQUIRED = DATA.REQUIRED, KIT = DATA.KIT, MAPS = DATA.MAPS, MAP_IDS = DATA.MAP_IDS, BRANCHES = DATA.BRANCHES, TREE = DATA.TREE, LAMP_BIG = DATA.LAMP_BIG, STATUS = DATA.STATUS, AIMED = DATA.AIMED, COMBO = DATA.COMBO, BIG_X = DATA.BIG_X, AURAS = DATA.AURAS, WATER_T = DATA.WATER_T, WATER_BONUS = DATA.WATER_BONUS, GLUE_MARK = DATA.GLUE_MARK, BASES = DATA.BASES, BASE_ORDER = DATA.BASE_ORDER, ROW_COST = DATA.ROW_COST, RESPEC = DATA.RESPEC;
   DATA.sideOk = sideOk; DATA.upAt = upAt; DATA.worldOf = worldOf; DATA.treeKey = treeKey; DATA.worldOpen = worldOpen; DATA.crumbsOf = crumbsOf; DATA.newGame = newGame; DATA.canBuild = canBuild; DATA.treeSideOk = treeSideOk;
@@ -253,7 +253,7 @@
   // ---- game
   function newGame(mapId, opts) {
     opts = opts || {};
-    var m = MAPS[mapId], cols = m.cols || COLS, rows = m.rows || ROWS, tiles = {}, water = {};
+    var m = opts.ch && MAPS[mapId].chOld ? Object.assign({}, MAPS[mapId], MAPS[mapId].chOld) : MAPS[mapId], cols = m.cols || COLS, rows = m.rows || ROWS, tiles = {}, water = {};   // combo-balance: a Challenge on a split stage plays its old roads (chOld)
     var paths = m.paths.map(function (p) { return buildPath(p, cols, rows, m); });
     (m.water || []).forEach(function (q) { water[q[0] + ',' + q[1]] = 1; });
     var split = {}, laneQ = {}, lanes = [];
@@ -279,7 +279,7 @@
     var mk = (opts.mk | 0) & 31;
     if (mk) { var MS = markSize(worldOf(mapId).id); g.mk = mk; g.mkS = MS; if (mk & 8) g.mkSp = 1 + MS.sp; if (mk & 16) g.mkGold = MS.gold; g.gAcc = 0; }
     return g;
-    function newState() { return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
+    function newState() { return { map: mapId, dark: !!m.dark, oil: oil, wetSq: wetSq, gutter: gutter, tiers: m.tiers || null, theme: (DATA.THEMES && DATA.THEMES[mapId]) || [], rain: m.rain || null, tierCr: 0, routes: m.routes || null, paths: paths, pathTiles: tiles, water: water, split: split, laneQ: laneQ, lanes: lanes, air: m.tunnels ? air : null, swap: !!m.swap, roads: m.paths.length, cols: cols, rows: rows, waves: opts.waves || m.waves.length,
              gold: opts.gold != null ? opts.gold : GOLD + (mods.startGold || 0), lives: opts.lives != null ? opts.lives : LIVES + (mods.startLives || 0),
              wave: 0, running: false, over: false, won: false, time: 0, waveTime: 0,
              towers: [], bugs: [], queue: [], fx: [], nextId: 1, leaked: 0, bites: {}, kills: 0, bases: {}, grass: grass, win: win, ink: ink, ring: ring, bsq: bsq, wind: m.wind ? { t: ENVX.windEvery / 2, n: 0 } : null,
@@ -635,7 +635,8 @@
     var pk = packsOf(s.map, w);
     function put(g, n0, road0, pid) {   // one group's bugs from time `at`: Swarm extras, roads (road0: all on that road)
       var extra = 0; if (MS && (s.mk & 2) && !BUGS[g[0]].boss) { acc += g[1] * MS.more; extra = Math.max(0, Math.round(acc)); acc -= extra; }   // (rounded, the rest carried to the next group)   // Swarm: +more of each group (not bosses)
-      var cnt = g[1] + extra, ev = extra ? cnt / extra : 0, pu = 0, out = [];
+      var tf = BUGS[g[0]].fly && !BUGS[g[0]].boss && themeAt(s, w, 'fly') ? Math.round(g[1] * DATA.THEME_FLY) - g[1] : 0;   // combo-balance: a Flyers theme, x1.3 flyers
+      var cnt = g[1] + tf + extra, ev = extra ? cnt / extra : 0, pu = 0, out = [];
       for (var i = 0; i < cnt; i++) {
         var nog = extra && pu < extra && Math.floor((i + 1) / ev) > pu; if (nog) pu++;   // a Swarm extra: no gold, and it takes the road of the bug before it,
         var road = road0 != null ? road0 : nog && last != null ? last : pick ? pick() : n++ % np;   // so the other bugs keep their roads
@@ -672,6 +673,7 @@
     if (s.tiers && w >= s.tiers.from) tierUp(s, Q, w, s.tiers.per20);
     if (MS && (s.mk & 4) && w >= 6) tierUp(s, Q, w, [MS.e, MS.l], 1);   // Elite Call: more, at plain gold, from wave 6 (its sheet line; the stage's own tiers may start later)
     hideUp(s, Q, w);
+    themeUp(s, Q, w);
     return Q;
   }
   // v1.149.0 the trouble bugs that walk with a stage's bosses (DATA.RIDE_N each): every one whose world is this one or before
@@ -699,6 +701,34 @@
       if (k++ % R[1] === R[1] - 1) q.hid = 1;
     });
   }
+  // combo-balance (design bug-path-2/combo-balance, data/themes.js): a stage's theme parts (a Challenge: its own, CH[m].theme).
+  // themeAt: the part of kind k on at wave w. themeUp: every `every`-th plain bug of the wave's queue takes the part's
+  // mark (a colour, a shield, hidden); from the part's `el` wave, THEME_EL Elites per 20 of the theme's own bugs.
+  function themesOf(s) { return s.theme || []; }
+  function partAt(P, w) { return w >= P.from && (P.to == null || w <= P.to); }
+  function themeAt(s, w, k) { var T = themesOf(s); for (var i = 0; i < T.length; i++) if (T[i].k === k && partAt(T[i], w)) return T[i]; return null; }
+  function TINTX(col, kind) { var T = DATA.TINTS[col]; if (!T || !T.x) return 1; return (T.el === 'fire' && kind === 'fire') || (T.el === 'zap' && (kind === 'spark' || kind === 'bolt')) ? T.x : 1; }
+  function themeUp(s, Q, w) {
+    var DW = DATA.DIS_WORLD || {};
+    themesOf(s).forEach(function (P) {
+      if (!partAt(P, w)) return;
+      var mine = [];
+      if (P.k === 'fly') mine = Q.filter(function (q) { return BUGS[q.t].fly && !BUGS[q.t].boss; });
+      else {
+        // seeded by stage and wave, 1 in `every` (not every n-th: bugs take gates and forks in turns, so an n-th pick
+        // would put all of them on one road)
+        var ev = P.every || 1, seed = (s.map * 7177 + w * 389 + P.from * 31) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        Q.forEach(function (q) {
+          var B = BUGS[q.t]; if (B.boss || DW[q.t] || q.col || q.sh) return;
+          if (DATA.TINTS[P.k] ? !DATA.TINT_BUGS[q.t] : P.k === 'hide' && (B.hide || q.hid)) return;
+          if (ev > 1 && rnd() >= 1 / ev) return;
+          if (DATA.TINTS[P.k]) q.col = P.k; else if (P.k === 'shield') q.sh = 1; else if (P.k === 'hide') q.hid = 1;
+          mine.push(q);
+        });
+      }
+      if (P.el && w >= P.el && mine.length) { var fresh = mine.filter(function (q) { return !q.tier; }); tierUp(s, fresh, w, [DATA.THEME_EL, 0]); fresh.forEach(function (q) { if (q.tier) q.thEl = 1; }); }   // (real Elites: Elite gold and Crumbs; thEl: the theme's, not in tierPlan)
+    });
+  }
   // The next-wave list (v1.116.0, design bug-path-2/next-wave option A): a row a bug kind, boss rows last, each with
   // its count, Elites (e) and Leaders (l); gates [{ g, n }] when bugs come in at 2 or more gates. Before a wave: the
   // next wave's whole queue; during it: what is still to come (s.queue). Bugs a split or a call makes are not in it.
@@ -706,7 +736,7 @@
     var live = !!s.running, Q = live ? s.queue : s.wave < s.waves ? queueOf(s, s.wave + 1) : [];
     var by = {}, rows = [], gn = {}, gates = [];
     Q.forEach(function (q) {
-      var hk = q.t + (q.hid ? ':h' : '') + (q.elder ? ':e' : ''), r = by[hk]; if (!r) { r = by[hk] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly, hid: q.hid || BUGS[q.t].hide ? 1 : 0 }; if (q.elder) r.elder = 1; rows.push(r); }   // v1.130.0 an Elder: its own row   // v1.126.0 hidden ones: a row of their own
+      var hk = q.t + (q.hid ? ':h' : '') + (q.elder ? ':e' : '') + (q.col ? ':' + q.col : '') + (q.sh ? ':s' : ''), r = by[hk]; if (!r) { r = by[hk] = { k: q.t, n: 0, e: 0, l: 0, boss: !!BUGS[q.t].boss, fly: !!BUGS[q.t].fly, hid: q.hid || BUGS[q.t].hide ? 1 : 0 }; if (q.elder) r.elder = 1; if (q.col) r.col = q.col; if (q.sh) r.sh = 1; rows.push(r); }   // v1.130.0 an Elder: its own row   // v1.126.0 hidden ones: a row of their own
       r.n++; if (q.tier === 2) r.e++; if (q.tier === 3) r.l++;
       if (q.pk && !r.pk) r.pk = q.pk;   // v1.139.0 a pack's rows
       var g = s.routes && s.routes[q.path] ? s.routes[q.path].gate : '';
@@ -952,7 +982,7 @@
   }
   // an Elite's or Leader's trouble number (DATA.ELITE_DIS), else the bug's own
   function disNum(b, k) { return b.tier && DATA.ELITE_DIS && DATA.ELITE_DIS[k] != null ? DATA.ELITE_DIS[k] : BUGS[b.t][k]; }
-  function wetBug(b, t) { if (BUGS[b.t].noWet) return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off
+  function wetBug(b, t) { if (BUGS[b.t].noWet || b.col === 'b') return; b.wetT = Math.max(b.wetT || 0, t); b.oilT = 0; }   // Wet washes oil off (combo-balance: a blue bug is never Wet)
   function hit(s, bug, dmg, kind, lvl, small, pierce, fork) {
     if (dmg <= 0 || bug.hp <= 0) return 0;
     var B = BUGS[bug.t], m = s.mods || {}, shell = (B.shell || bug.curlT > 0) && !bug.cracked;   // a curled Pill Bug has a shell   // v1.144.0 Crack: gone for good
@@ -983,6 +1013,8 @@
     if (B.big) x *= kind === 'spark' ? (flies(bug) ? 1 : LAMP_BIG) : BIG_X[kind] || 1;   // the Lamp is support: half on big bugs (Mirror bounces too); v1.147.1 full on big flyers
     var wx = (kind === 'spark' || kind === 'bolt') && bug.wetT > 0;   // v1.158.1 the mark says it was the rain
     if (wx) x *= COMBO.wetSpark;
+    if (bug.col && TINTX(bug.col, kind) < 1 && !(kind === 'fire' && m.torWhite)) x *= TINTX(bug.col, kind);   // combo-balance: a red bug x0.25 from fire (White Heat: full), a yellow one from lightning
+    if (kind === 'bolt' && m.rodDry && !(bug.wetT > 0)) x *= m.rodDry;   // combo-balance Dry Bolt
     if (kind === 'fire') x *= bug.wetT > 0 && !m.torRain ? COMBO.wetFire : bug.oilT > 0 ? m.torHot || COMBO.oilFire : 1;
     if (kind === 'fire' && s.ring && s.ring[Math.floor(bug.pos[0]) + ',' + Math.floor(bug.pos[1])]) x *= ENVX.ringFire;   // v1.127.0 fire on a stove ring
     if (kind === 'crush' && shell && bug.inkT > 0) x *= COMBO.inkStamp;
@@ -1024,7 +1056,7 @@
   var CUBE_GAP = 0.4;
   function segDist(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return dist(p, [a[0] + u * dx, a[1] + u * dy]); }
   // v1.132.2 damage over time (acid, a burn, a pepper cloud, a Sour Cube, a Silk Link share): a kill is `by`'s (a Coin Dish pays)
-  function dot(b, dmg, by) { b.hp -= dmg; if (b.hp <= 0 && !b.killer && by) b.killer = by; }
+  function dot(b, dmg, by) { if (b.col && TINTX(b.col, 'fire') < 1) dmg *= TINTX(b.col, 'fire'); b.hp -= dmg; if (b.hp <= 0 && !b.killer && by) b.killer = by; }
   function candleOn(s, t, a, b) { if (!s.candles || !s.candles.length) return null; for (var i = 0; i < s.candles.length; i++) if (s.candles[i][3] !== t && segDist(s.candles[i][0], a, b) <= s.candles[i][1]) return s.candles[i][2]; return null; }
   // A Candle burn: burn a second for burnT s (bosses half); a new one resets it, never adds; Wet halves it as it burns.
   function burnIt(s, b, cs) {
@@ -1244,7 +1276,7 @@
       s.fx.push({ k: 'gust', dir: wd, t: 0.8 });
     }
     // spawn
-    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(), nb = addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); if (q.nog) nb.nog = 1; if (q.plain) nb.plain = 1; if (q.elder) nb.elder = 1; }
+    while (s.queue.length && s.queue[0].at <= s.waveTime) { var q = s.queue.shift(), nb = addBug(s, q.t, 0, q.scale, q.path, q.tier, q.hid); if (q.nog) nb.nog = 1; if (q.plain) nb.plain = 1; if (q.elder) nb.elder = 1; if (q.col) nb.col = q.col; if (q.sh) { nb.sh = 1; nb.shGot = 1; } }
     if (!s.queue.length && s.outAt == null) s.outAt = s.waveTime;   // review fix 12: the wave's last bug is out (call early from now)
     auras(s, dt);   // v1.130.0 boss auras: which bugs are in which ring this step
     // Leader auras (worked out once a step): live Leaders not under ground (Rinse: not while Wet)
@@ -1721,7 +1753,7 @@
       if (D.spray) spray(s, d);   // v1.149.0 a Bombardier sprays as it dies (not Wet, not eaten)
       s.fx.push({ k: 'pop', x: d.pos[0], y: d.pos[1], t: 0.3, boss: D.boss });
       if (d.killer && s.towers.indexOf(d.killer) >= 0) { var kb = d.killer.q == null ? baseAt(s, d.killer.c, d.killer.r) : null; if (kb && kb.k === 'coin' && !d.nog) { earn(s, BASES.coin.gold); s.fx.push({ k: 'coinPlus', x: d.pos[0], y: d.pos[1], v: BASES.coin.gold, t: 0.6 }); } }   // v1.128.0 a Coin Dish (v1.132.2: a +1 pop)
-      (d.eaten ? [] : D.split || []).forEach(function (c, ci) { var kid = addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); if (d.nog) kid.nog = 1; });   // a Swarm extra's kids pay nothing too   // (an eaten bug leaves no kids)   // hidden kids stay hidden
+      (d.eaten ? [] : D.split || []).forEach(function (c, ci) { var kid = addBug(s, c, d.d - 0.18 * ci, d.scale, d.path, 0, d.hid); if (d.nog) kid.nog = 1; if (d.col && DATA.TINT_BUGS[c]) kid.col = d.col; });   // a Swarm extra's kids pay nothing too   // (an eaten bug leaves no kids)   // hidden kids stay hidden
     }
     if (s.lives <= 0) { s.lives = 0; s.over = true; s.running = false; return; }
     if (!s.queue.length && !s.bugs.length) {
@@ -1771,6 +1803,7 @@
     newGame: newGame, stats: stats, towerAt: towerAt, canBuild: canBuild, build: build, upCost: upCost,
     gone: gone, hideAt: hideAt, auraKind: auraKind, auraR: auraR, auras: auras, elderOn: elderOn, AURAS: AURAS, ELDER: DATA.ELDER, sparkReach: sparkReach, upgrade: upgrade, atCap: atCap, sellValue: sellValue, sell: sell, startWave: startWave, cloneRun: cloneRun, queueOf: queueOf, packsOf: packsOf, packList: packList, PACK_FROM: PACK_FROM, GLUE_MARK: GLUE_MARK, waveList: waveList, step: step, posAt: posAt,
     dist: dist, seen: seen, waveBonus: waveBonus, bossOf: bossOf, newKinds: newKinds,
+    wetBug: wetBug, TINTS: DATA.TINTS, TINT_BUGS: DATA.TINT_BUGS, THEMES: DATA.THEMES, THEME_INFO: DATA.THEME_INFO, themeAt: themeAt, tintX: TINTX,
     MARKS: DATA.MARKS, MARK_K: DATA.MARK_K, MARK_CR: DATA.MARK_CR, markCount: markCount, markSize: markSize, marksOpen: marksOpen, hasMark: hasMark, earn: earn, tierUp: tierUp
   };
   root.BugPath = BugPath;

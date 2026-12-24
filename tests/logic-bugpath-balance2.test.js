@@ -112,6 +112,8 @@ test('fix 6: a new best mark level pays 5 Crumbs x the world once, and old saves
 
 test('review-balance health: the retuned stages, and each keeps its old health for its Challenge (chHp)', () => {
   const F = { 1: 2.76, 2: 0.99, 9: 1.35, 13: 0.9, 14: 1.55, 15: 1.08, 16: 1.2, 17: 1.14, 18: 1.05, 19: 1.075, 20: 1.02, 21: 1.09, 22: 1.12, 23: 1.13, 24: 1.15, 25: 0.854, 26: 1.16, 27: 1.06, 28: 1.13, 29: 1.09, 30: 1.04 };
+  // combo-balance retune (design bug-path-2/combo-balance): on top, and Pond Edge's first (its Challenge keeps the old health)
+  const CB = { 8: 1.2, 16: 0.68, 19: 0.9, 23: 0.95, 27: 0.72, 29: 0.97, 30: 0.92 }; Object.keys(CB).forEach((m) => { F[m] = (F[m] || 1) * CB[m]; });
   for (const m of BP.MAP_IDS) {
     const M = BP.MAPS[m];
     if (!F[m]) { assert.equal(M.chHp, undefined, M.name + ': not retuned'); continue; }

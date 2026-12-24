@@ -626,7 +626,8 @@
     body.innerHTML = BP.WORLDS.map(function (W) {
       var ks = keys.filter(function (k) { return wOf(k) === W.id; }); if (!ks.length) return '';
       var on = open(W.id);
-      var extra = tab === 'bugs' && W.id === 3 && on ? '<button class="btn ti" type="button" data-kind="tiers" data-k="tiers" aria-label="Elite and Leader"><span class="cmark" aria-hidden="true">\u2605</span><span><b>Elite and Leader</b><small>2x / 3x health</small></span></button>' : '';
+      var extra = tab === 'bugs' && W.id === 2 && on ? '<button class="btn ti" type="button" data-kind="tints" data-k="tints" aria-label="Red, yellow and blue bugs"><span class="cmark tints" aria-hidden="true">' + ['r', 'y', 'b'].map(function (c) { return UI0().tintChip(c); }).join('') + '</span><span><b>Coloured bugs</b><small>fire / lightning x\u00bc, never Wet</small></span></button>' : '';   // combo-balance
+      extra += tab === 'bugs' && W.id === 3 && on ? '<button class="btn ti" type="button" data-kind="tiers" data-k="tiers" aria-label="Elite and Leader"><span class="cmark" aria-hidden="true">\u2605</span><span><b>Elite and Leader</b><small>2x / 3x health</small></span></button>' : '';
       return '<h3 class="wl">' + esc(W.name) + (on ? '' : ' · open it to see') + '</h3><div class="tl">' +
         ks.map(function (k) { return on ? tile(tab === 'towers' ? 'tower' : 'bug', k) : lockTile(W); }).join('') + extra + '</div>';
     }).join('');
@@ -635,15 +636,23 @@
   function wire() {
     body.querySelectorAll('canvas[data-icon]').forEach(function (c) { var p = c.dataset.icon.split(':'); iconCanvas(c, p[0], p[1]); });
     body.querySelectorAll('button.ti').forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : b.dataset.kind === 'place' ? 'place' : b.dataset.kind === 'base' ? 'base' : b.dataset.kind === 'tiers' ? 'tiers' : 'bug', k); };
+      b.onclick = function () { var k = b.dataset.k.split(':')[0]; if (b.dataset.kind === 'tower') { tab = 'towers'; card('tower', k); } else card(b.dataset.kind === 'combo' ? 'combo' : b.dataset.kind === 'place' ? 'place' : b.dataset.kind === 'base' ? 'base' : b.dataset.kind === 'tiers' ? 'tiers' : b.dataset.kind === 'tints' ? 'tints' : 'bug', k); };
     });
     body.querySelectorAll('button.combo').forEach(function (b) { b.onclick = function () { card('combo', b.dataset.k); }; });
   }
+  // combo-balance: the UI part with the next-wave chips (ui/screens.js); the stages a colour comes on (stage names)
+  function UI0() { return window.BugPathUI; }
+  function tintStages(c) { return BP.MAP_IDS.filter(function (m) { return (BP.THEMES[m] || []).some(function (P) { return P.k === c; }); }).map(function (m) { return BP.MAPS[m].name; }); }
   function statBoxes(a) { return '<div class="lstats">' + a.map(function (x) { return '<div><small>' + (SI && STAT_IC[x[0]] ? '<span aria-hidden="true">' + SI.icon(STAT_IC[x[0]], 14) + '</span> ' : '') + x[0] + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
   function card(kind, k) {
     stop(); view = { card: kind, k: k }; tab = kind === 'tower' ? 'towers' : kind === 'combo' ? 'combos' : kind === 'place' ? 'places' : kind === 'base' ? 'bases' : 'bugs'; tabs();   // (kind 'tiers' sits in Bugs)
     var h;
-    if (kind === 'tiers') {
+    if (kind === 'tints') {   // combo-balance (design bug-path-2/combo-balance): the 3 colours, where they come, the stage themes
+      h = '<h3 class="lh">Coloured bugs <small>\u00b7 From the Garden \u00b7 themed stages</small></h3>' +
+        '<div class="gb"><div class="g wide"><b>What they do</b>Plain bugs (Ants, Mites, Beetles, Moths, Roaches, Grubs, Nurse Ants, Snails, Wasps) can come in a colour. A split keeps it: a red Roach breaks into red Ants. The next-wave list shows it with a badge.</div></div>' +
+        ['r', 'y', 'b'].map(function (c) { var T = BP.TINTS[c], st = tintStages(c); return '<div class="gb tint" data-c="' + c + '"><div class="g wide"><b>' + UI0().tintChip(c) + ' ' + esc(T.name) + '</b> ' + esc(T.text) + (st.length ? ' <small>Stages: ' + esc(st.join(', ')) + '.</small>' : '') + '</div></div>'; }).join('') +
+        '<p class="forkh">Stage themes</p><div class="gb"><div class="g wide">Some stages lean on one kind of bug, and their late waves bring Elites of that kind: ' + Object.keys(BP.THEME_INFO).filter(function (k) { return !BP.TINTS[k]; }).map(function (k) { return '<b>' + esc(BP.THEME_INFO[k].name) + '</b> (' + esc(BP.THEME_INFO[k].text) + ')'; }).join(' ') + ' The stage card says the theme.</div></div>';
+    } else if (kind === 'tiers') {
       h = '<h3 class="lh">Elite and Leader <small>· From the Kitchen · stages 3-5</small></h3>' + animBox() +
         statBoxes([['Elite health', 'x' + BP.TIER_HP[2]], ['Elite gold', 'x' + BP.TIER_GOLD[2]], ['Leader health', 'x' + BP.TIER_HP[3]], ['Leader gold', 'x' + BP.TIER_GOLD[3]]]) +
         '<div class="gb"><div class="g wide"><b>What they do</b>Any bug but a boss can come as an Elite (a gold ring and a star) or a Leader (a thick red ring and a crown). Bugs within ' + BP.AURA_R + ' squares of a Leader walk ' + Math.round(BP.AURA * 100) + '% faster until it dies (no stacking, not bosses). They pay +' + BP.TIER_CR[2] + ' / +' + BP.TIER_CR[3] + ' Crumbs a kill. Set a tower to Leader to shoot them first.</div><div class="g wide"><b>Where</b>Stages 3-5 of each world from the Kitchen on. The Kitchen: a few Elites from wave 8. The Attic: more Elites from wave 7. The Garage: Elites and Leaders from wave 6 (Paint Shelf: wave 11). The Roof: the most, from wave 6.</div></div>';
@@ -687,7 +696,7 @@
           return '<button class="btn ti" type="button" data-kind="tower" data-k="' + x + '" aria-label="' + esc(nm + ', ' + sub) + '"><canvas width="60" height="60" data-icon="tower:' + p[0] + '"></canvas><span><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small></span></button>';
         }).join('') + '</div>' + comboLine(bugCombos(B));
     }
-    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : kind === 'place' ? placeOf(k).name : kind === 'base' ? BP.BASES[k].name : kind === 'tiers' ? 'Elite and Leader' : BP.BUGS[k].name) + '">' + h + '</article>';
+    body.innerHTML = '<article class="lcard" aria-label="' + esc(kind === 'tower' ? BP.TOWERS[k].name : kind === 'combo' ? comboOf(k).name : kind === 'place' ? placeOf(k).name : kind === 'base' ? BP.BASES[k].name : kind === 'tiers' ? 'Elite and Leader' : kind === 'tints' ? 'Coloured bugs' : BP.BUGS[k].name) + '">' + h + '</article>';
     wire();
     if (window.BugPathUI && BugPathUI.drawRange) BugPathUI.drawRange(body);
     start(kind, k);

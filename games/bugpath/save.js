@@ -66,7 +66,8 @@
       if (a.length > 6 && a[6] !== -1 && q == null) continue;
       var fork = lvl === 2 ? (a.length > 7 && a[7] != null ? a[7] : FORK_TODAY[a[0]]) : null;   // an 8th slot: the fork side (v1.101.0); old level 3 or null: 'today'
       if (lvl === 2 && !sideOk(fork)) continue;
-      if (c == null || r == null || lvl == null || !canBuild(s, c, r, q, a[0])) continue;   // (a Snap Trap: a road square)
+      if (c == null || r == null || lvl == null) continue;
+      if (!canBuild(s, c, r, q, a[0])) { s.gold += int(a[4], 0, 1e6) || 0; continue; }   // (a Snap Trap: a road square) combo-balance: a tower whose square is road now (a split stage's new roads) pays back what it cost
       var min = 0;   // tree discounts and the free Pin can make spent less than the list price
       var full = TOWERS[a[0]].cost;
       for (var u = 0; u < lvl; u++) full += upAt({ k: a[0], fork: fork }, u).cost;

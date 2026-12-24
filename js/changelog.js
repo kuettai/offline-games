@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.182.0', date: '2026-12-24', items: [
+      'Bug Path: coloured bugs. Red bugs take a quarter from fire, yellow bugs a quarter from lightning, and blue bugs never get wet. Each has a small badge, and the next-wave list shows it.',
+      'Bug Path: many stages now have a theme, like flyers, shields, hidden bugs or one colour. Late waves bring Elites of that kind. The stage card names the theme.',
+      'Bug Path: Pond Edge, Trunk Room, Car Bay and Skylight have two roads far apart, so one tower cannot guard both.',
+      'Bug Path: 7 challenges now use your tree rows for their towers. Lose once, and the sheet shows the row that helps, with a free Use it switch.',
+      'Bug Path: new tree picks Dry Bolt (Storm Rod) and White Heat (Torch), and Fire and Lightning filters on Pick your towers.'
+    ] },
     { version: 'v1.181.0', date: '2026-12-24', items: [
       'Pip Swap: 2 new worlds, 40 new levels. The Button Jar brings orders (make Zips or Snaps), double knots and mildew that grows. The Tailor\u2019s Bench brings bobbins that count down and needle eyes.',
       'Pip Swap: swipe a Zip or Snap any way and it fires, even with no line. It costs one move.',
@@ -55,13 +62,6 @@
       'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
       'Pip Parade: worlds you had reached stay open at their first stage.',
       'Pip Parade: your heroes, levels, gear, dust, party and Captain are kept. A note says so once.'
-    ] },
-    { version: 'v1.175.0', date: '2026-12-24', items: [
-      'Pip Parade: the 5 rooms are 5 worlds now, 5 stages each (1.1 to 5.5). Stage 5 is the world\u2019s own boss, each with its own trick.',
-      'Pip Parade: each world asks a question; your party is the answer. Tin Cans shrug off Physical (bring Zap), Jam Jars shrug off Spell. Peg hits the back row harder.',
-      'Pip Parade: Burn and Grime hurt every second, Wet slows, Daze stops a hero. Brew cleans them, so does the Warm Bottle. A shield adds a bit of resist.',
-      'Pip Parade: 7 world gear. The Oven Mitt, Shower Cap, Rubber Boot and Dust Mask give the party resist. Bench heroes get half XP; heroes go up to level 7.',
-      'Pip Parade: your stars carry over. A room you had won counts for all 5 stages of its world.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

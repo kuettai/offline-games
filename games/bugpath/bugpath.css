@@ -187,6 +187,9 @@ html.lib-open body { overflow: hidden; }
 .bp-lib .tl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .bp-lib .ti { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; min-height: 52px; padding: 6px 8px; line-height: 1.2; }
 .bp-lib .ti canvas { flex: 0 0 30px; width: 30px; height: 30px; }
+/* combo-balance: the Coloured bugs tile (3 chips) and the chips in its card */
+.bp-lib .cmark.tints { display: inline-flex; gap: 1px; flex: 0 0 auto; }
+.bp-lib .cmark.tints svg, .bp-lib .gb.tint svg { width: 16px; height: 16px; vertical-align: -3px; }
 .bp-lib .ti span { min-width: 0; }
 .bp-lib .ti b { display: block; font-family: var(--serif); font-size: .92rem; }
 .bp-lib .ti small { display: block; font-weight: 400; font-size: .74rem; color: var(--muted); }
@@ -414,6 +417,9 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 /* v1.126.0 a hidden row: a dashed ring round the icon and a crossed eye */
 .nw-row.hid .nw-ic canvas { border: 1.5px dashed #111; border-radius: 50%; opacity: .75; }
 .nw-ic .ey { position: absolute; left: -4px; bottom: -3px; width: 14px; height: 14px; }
+/* combo-balance: a coloured row's chip (bottom right) and a Shields row's shield (top left) */
+.nw-ic .nw-tint { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; }
+.nw-ic .nw-sh { position: absolute; left: -3px; top: -2px; width: 12px; height: 12px; }
 .nw-cr { width: 16px; height: 16px; flex: none; margin-right: -2px; }
 .nw-t { display: inline-flex; align-items: center; gap: 1px; font-size: .74rem; margin-left: 2px; }
 .nw-t i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; box-sizing: border-box; }
@@ -618,6 +624,10 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 #chs-r span { padding: 3px 8px; border-radius: 12px; background: #ecece6; font-size: .78rem; }
 .chrow { display: flex; gap: 8px; font-size: .88rem; padding: 5px 0; border-top: 1px solid var(--line); text-align: left; }
 .chrow b { min-width: 46px; }
+/* combo-balance: the key-row tip (after the first loss) and its free switch */
+.chtip { align-items: center; flex-wrap: wrap; }
+.chtip span { flex: 1 1 160px; }
+.chtip .btn { min-height: 44px; padding: 0 12px; }
 .chgoal { font-weight: 600; }
 .chsheet .pn-row { margin-top: 10px; }
 .chsheet .pn-row .btn { flex: 1; min-height: 46px; }

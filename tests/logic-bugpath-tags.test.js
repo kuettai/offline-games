@@ -18,12 +18,14 @@ const WANT = {
   heal: 'ink flytrap factory pepper',
   far: 'lamp sling sniper rod',
   wet: 'lamp sprinkler sling mirror rod barrel',
+  fire: 'candle torch',
+  zap: 'lamp mirror rod',
   gold: 'honey'
 };
 
 test('bugpath tags: 6-10 tags, each with a word, an icon and words to say', () => {
   const IC = require('../games/bugpath/ui/icons.js');
-  assert.ok(BP.TAGS.length >= 6 && BP.TAGS.length <= 10);
+  assert.ok(BP.TAGS.length >= 6 && BP.TAGS.length <= 12);   // (combo-balance: + Fire, Lightning)
   for (const t of BP.TAGS) assert.ok(t.id && t.name && t.say && IC.I[t.ic], 'tag ' + t.id);
   assert.deepStrictEqual(BP.TAGS.map((t) => t.id), Object.keys(WANT));
 });

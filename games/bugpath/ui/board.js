@@ -214,11 +214,11 @@
   var ROOF = { ground: '#a9b4ba', seam: '#8d999f', fill: '#d9d0bf', edge: '#232c33', dash: '#6c7178' };
   function MAPS_ROW() { return BP.MAPS[UI.s.map].gutter; }
   function rainRects(g, z) {
-    (BP.MAPS[UI.s.map].rain || []).forEach(function (q, n) { drawPlace(g, 'rain', q[0] * z, q[1] * z, z, { w: q[2], h: q[3], n: n }); });   // v1.140.2 the shared drawer
+    (UI.s.rain || BP.MAPS[UI.s.map].rain || []).forEach(function (q, n) { drawPlace(g, 'rain', q[0] * z, q[1] * z, z, { w: q[2], h: q[3], n: n }); });   // v1.140.2 the shared drawer
   }
   // moving rain: about 12 streaks a zone (60 at most), none under reduced motion
   function rainNow() {
-    var Rr = BP.MAPS[UI.s.map].rain; UI.rainDrawn = 0; if (!Rr || reduced()) return;
+    var Rr = UI.s.rain || BP.MAPS[UI.s.map].rain; UI.rainDrawn = 0; if (!Rr || reduced()) return;
     var z = UI.tile, n = 0; UI.ctx.strokeStyle = 'rgba(30,80,150,.5)'; UI.ctx.lineWidth = 1.2; UI.ctx.beginPath();
     Rr.forEach(function (q, zi) { for (var i = 0; i < 12 && n < 60; i++, n++) { var ph = (UI.T * 1.6 + rnd(i + zi * 13)) % 1, x = (q[0] + rnd(i * 7 + zi) * q[2]) * z, y = (q[1] + ph * q[3]) * z; UI.ctx.moveTo(x, y); UI.ctx.lineTo(x - z * 0.07, y + z * 0.22); } });
     UI.ctx.stroke(); UI.rainDrawn = n;
@@ -630,7 +630,7 @@
     if (slowed && !rm) { var w = Math.sin(UI.T * 26 + b.id); pose = [w * 0.14, 1 + w * 0.05, 1 - w * 0.05]; }
     UI.ctx.save(); UI.ctx.translate(x, y); UI.ctx.rotate(ang + (pose ? pose[0] : 0)); if (pose) UI.ctx.scale(pose[1], pose[2]);
     if (slowed) glueStrings(0, 0, z, clamp((2 - b.slowT) / 2));
-    UI.ctx.strokeStyle = C.fg; UI.ctx.fillStyle = acid ? CHAR : C.fg; UI.ctx.lineWidth = Math.max(1, z * 0.08); UI.ctx.lineCap = 'round';
+    UI.ctx.strokeStyle = C.fg; UI.ctx.fillStyle = acid ? CHAR : b.col ? BP.TINTS[b.col].col : C.fg; UI.ctx.lineWidth = Math.max(1, z * 0.08); UI.ctx.lineCap = 'round';   // combo-balance: a coloured bug's body
     if (hid) UI.ctx.globalAlpha = hid.a;
     if (k === 'beetle' || k === 'stag') {       // shell: one oval with a seam, cracks as it loses health
       legs(z, 0.5, ph);
@@ -799,7 +799,8 @@
     }
     if (B.boss) { UI.ctx.fillStyle = C.spot; for (var c = -1; c <= 1; c++) { UI.ctx.beginPath(); UI.ctx.arc(x + c * z * 0.25, y - z * 0.78, z * 0.08, 0, 7); UI.ctx.fill(); } }
     if (b.elder) elderCrown(x, y - z * 1.05, Math.max(10, UI.tile * 0.34));   // v1.130.0 an Elder: a gold crown with a red gem
-    if (b.aur || b.war) auraIcons(b, x, y, z, hid);
+    if (b.aur || b.war || b.sh) auraIcons(b, x, y, z, hid);   // (combo-balance: a Shields theme bug shows its shield badge too)
+    if (b.col && !(hid && !hid.seen)) tintBadge(b.col, x - Math.max(z * 0.8, UI.tile * 0.3), y - Math.max(z * 0.7, UI.tile * 0.28), Math.max(5, UI.tile * 0.14));
     if (B.heal && !B.aura) { UI.ctx.strokeStyle = C.ok; UI.ctx.globalAlpha = 0.35; UI.ctx.lineWidth = 1; UI.ctx.beginPath(); UI.ctx.arc(x, y, P(1.2), 0, 7); UI.ctx.stroke(); UI.ctx.globalAlpha = 1; }
     if (b.tier) tierMark(b, x, y, z);
     if (b.netT > 0) {                             // v1.123.0 a Net Shot flyer: a brown net over it while it walks
@@ -854,6 +855,18 @@
     ks.slice(0, 3).forEach(function (k, i) { auraBadge(k, bx + i * r * 2.1, by, r); });
     UI.auraIconsDrawn = (UI.auraIconsDrawn || 0) + Math.min(3, ks.length);
   }
+  // combo-balance: a coloured bug's badge (never colour only): a white disc with an edge in its colour and its glyph,
+  // a flame (red: fire x1/4), a bolt (yellow: lightning x1/4), a drop with a slash (blue: never Wet). Also the Library's.
+  function tintBadge(col, x, y, r, gg) {
+    var g = gg || UI.ctx, T = BP.TINTS[col], s = r * 0.62;
+    g.save(); g.fillStyle = '#fff'; g.strokeStyle = T.col; g.lineWidth = Math.max(1.4, r * 0.22); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
+    g.translate(x, y); g.fillStyle = T.col; g.strokeStyle = T.col; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(1.2, r * 0.22);
+    if (T.ic === 'flame') { g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(s * 0.9, -s * 0.1, s * 0.55, s * 0.55); g.quadraticCurveTo(0, s * 1.05, -s * 0.55, s * 0.55); g.quadraticCurveTo(-s * 0.8, 0, -s * 0.15, -s * 0.3); g.closePath(); g.fill(); }
+    else if (T.ic === 'bolt') { g.beginPath(); g.moveTo(s * 0.25, -s); g.lineTo(-s * 0.55, s * 0.15); g.lineTo(-s * 0.02, s * 0.15); g.lineTo(-s * 0.25, s); g.lineTo(s * 0.55, -s * 0.2); g.lineTo(s * 0.02, -s * 0.2); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(s * 0.75, 0, s * 0.55, s * 0.4); g.arc(0, s * 0.35, s * 0.55, 0, Math.PI); g.quadraticCurveTo(-s * 0.75, 0, 0, -s); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.6, r * 0.3); g.beginPath(); g.moveTo(-s, s); g.lineTo(s, -s); g.stroke(); g.strokeStyle = T.col; g.lineWidth = Math.max(1, r * 0.16); g.beginPath(); g.moveTo(-s, s); g.lineTo(s, -s); g.stroke(); }
+    g.restore(); UI.tintDrawn = (UI.tintDrawn || 0) + 1;
+  }
+  UI.tintBadge = tintBadge;
   // a white disc with a dark edge and the kind's icon in its colour
   function auraBadge(k, x, y, r, gg) {
     var g = gg || UI.ctx, col = AURA_COL[k] || C.fg;

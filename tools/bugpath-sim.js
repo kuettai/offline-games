@@ -13,11 +13,17 @@ const BP = require('../games/bugpath/bugpath.js');
 function rngOf(seed) { let x = seed * 2654435761 >>> 0 || 1; return () => ((x = (x ^= x << 13, x ^= x >>> 17, x ^= x << 5) >>> 0) / 4294967296); }
 
 function cover(s, k, c, r) {
-  const range = BP.TOWERS[k].range, tp = [c + 0.5, r + 0.5];
+  const range = BP.TOWERS[k].range, tp = [c + 0.5, r + 0.5], far = FAR[s.map];
   let n = 0;
-  for (const p of s.paths) if (!p.air) for (let d = 0; d < p.len; d += 0.25) if (!BP.hideAt(p, d) && BP.dist(BP.posAt(p, d), tp) <= range) n++;   // routes v2: not the flyers' copy, not in a tunnel
+  for (const p of s.paths) if (!p.air) {
+    let np = 0; for (let d = 0; d < p.len; d += 0.25) if (!BP.hideAt(p, d) && BP.dist(BP.posAt(p, d), tp) <= range) np++;   // routes v2: not the flyers' copy, not in a tunnel
+    // combo-balance split paths (FAR): a road already covered by more towers counts less, so the bot builds by both roads
+    n += far ? np / (1 + s.towers.filter((t) => BP.TOWERS[t.k].range > 0.5 && roadNear(p, BP.towerPos(t), BP.TOWERS[t.k].range)).length) : np;
+  }
   return n;
 }
+const FAR = { 27: 1 };   // (tried on 8, 16, 23 too: Trunk Room's Lamps then miss the dark middle, full 74 -> 19)
+function roadNear(p, tp, range) { for (let d = 0; d < p.len; d += 0.5) if (!BP.hideAt(p, d) && BP.dist(BP.posAt(p, d), tp) <= range) return true; return false; }
 // Snap Trap (scratch): a road square, scored by how many Pin-range towers cover it (bugs slow there less often: keep simple).
 function roadCover(s, c, r) { return s.towers.filter((t) => BP.dist(BP.towerPos(t), [c + 0.5, r + 0.5]) <= 2).length + 0.01 * (c + r); }
 const LAMP_NEAR = process.env.LAMP_NEAR != null ? +process.env.LAMP_NEAR : 0.25;   // Warm Glow placement weight
@@ -53,8 +59,15 @@ const BOTS = {
   random: (rnd) => Array.from({ length: 80 }, () => (rnd() < 0.35 ? 'up ' : '') + BP.ORDER[Math.floor(rnd() * 5)]),
   pinOnly: () => Array(40).fill(['pin', 'up pin', 'up pin']).flat(),
   noUpgrades: () => SMART.filter((x) => !x.startsWith('up')).concat(['ink', 'stamp', 'lamp', 'pin'].flatMap((x) => Array(8).fill(x))),
-  noLamp: () => SMART.concat(LOOP, LOOP, LOOP).filter((x) => !x.includes('lamp'))
+  noLamp: () => SMART.concat(LOOP, LOOP, LOOP).filter((x) => !x.includes('lamp')),
+  // combo-balance (bug-path-2/combo-balance): CORE=a,b builds only those 2 towers (a the hitter, b the helper), KIT=a,b
+  core: () => coreOf((process.env.CORE || 'rod,barrel').split(','))
 };
+function coreOf(c) {
+  const [a, b] = c, out = [a, b, 'up ' + a, 'up ' + b, a, 'up ' + a, 'up ' + a, 'up ' + a, 'up ' + b, 'up ' + b];
+  for (let i = 0; i < 12; i++) out.push(a, 'up ' + a, 'up ' + a, 'up ' + a, i % 2 ? b : a, 'up ' + (i % 2 ? b : a), 'up ' + (i % 2 ? b : a), 'up ' + (i % 2 ? b : a));
+  return out;
+}
 
 // Forks (v1.101.0): the side the bot takes at the last upgrade. BOT_FORKS per world (unlisted: the 'today' side).
 // FORK env (or setFork) overrides: today | a | b | pin:a,ink:b (unlisted towers: today).
@@ -196,7 +209,7 @@ function run(bot, seed, map, tree) {
   return { won: s.won, wave: s.wave, lives: s.lives, time: s.time, towers: s.towers, early: s.early || 0 };
 }
 
-module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_SIDES2, BOT_FORKS, KITS };
+module.exports = { setFork, run, BOTS, treeOf, BOT_SIDES, BOT_SIDES2, BOT_FORKS, KITS, bestTile, rngOf };
 
 if (require.main === module) {
   const RUNS = +(process.argv[2] || 200);

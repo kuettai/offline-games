@@ -33,6 +33,12 @@
       has: function (k) { return T[k].rate > 0 && any(lv(k), function (s) { return s.range >= 2.4; }); } },
     { id: 'wet', name: 'Wet', ic: 'wet', say: 'makes bugs wet, or hits wet bugs harder',
       has: function (k) { return !!DATA.WATER_T[k] || DATA.COMBOS.some(function (c) { return c.status === 'wet' && !(c.x < 1) && c.towers.indexOf(k) >= 0; }); } },
+    // combo-balance (design bug-path-2/combo-balance): the elements coloured bugs resist (red: fire x1/4, yellow:
+    // lightning x1/4). Fire: a fire hit or burn (Torch, Candle); Lightning: a spark or bolt (Lamp, Mirror, Storm Rod).
+    { id: 'fire', name: 'Fire', ic: 'flame', say: 'fire: red bugs take a quarter',
+      has: function (k) { return T[k].kind === 'flame' || T[k].kind === 'candle'; } },
+    { id: 'zap', name: 'Lightning', ic: 'jolt', say: 'lightning: yellow bugs take a quarter',
+      has: function (k) { return T[k].kind === 'spark' || T[k].kind === 'bolt' || T[k].kind === 'mirror'; } },
     { id: 'gold', name: 'Gold', ic: 'coin', say: 'makes gold',
       has: function (k) { return T[k].kind === 'honey' || any(sides(k), function (f) { return f.keeper; }); } }
   ];

@@ -956,8 +956,18 @@
     crown: '<path d="M3 18h18l-1.5-10-5 4L12 4l-2.5 8-5-4z" fill="#f2c230" stroke="#111" stroke-width="2" stroke-linejoin="round"/>',
     star: '<path d="M12 3l2.6 6 6.4.6-4.9 4.2 1.5 6.3L12 16.8 6.4 20.1l1.5-6.3L3 9.6 9.4 9z" fill="#e0a800" stroke="#5a3d00" stroke-width="1.6" stroke-linejoin="round"/>',
     down: '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
-    up: '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    up: '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    // combo-balance: a coloured bug's glyph (its colour comes from BP.TINTS) and the Shields theme's shield
+    flame: '<path d="M12 3c4 4 6 7 4.5 11.5A5 5 0 0 1 7.3 15C6 12 8.5 10 10 8c.5 2 1.5 3 2.5 3 .5-3-.5-5-.5-8z"/>',
+    bolt: '<path d="M14 2L5 14h6l-2 8 9-12h-6z"/>',
+    drop: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M5 20L19 5" stroke="#fff" stroke-width="3.2"/><path d="M5 20L19 5" stroke="currentColor" stroke-width="1.6"/>',
+    shield: '<path d="M12 3l7 3c0 7-3 12-7 15C8 18 5 13 5 6z" fill="#24548a"/>'
   };
+  UI.NW_SVG = NW_SVG;
+  // the chip on a coloured row: a white disc, an edge and glyph in the colour (never colour only)
+  function tintChip(col) { var T = BP.TINTS[col]; return '<svg class="nw-tint" viewBox="0 0 24 24" aria-hidden="true" style="color:' + T.col + '"><circle cx="12" cy="12" r="11" fill="#fff" stroke="currentColor" stroke-width="2.4"/><g transform="translate(4.8 4.8) scale(0.6)" fill="currentColor" stroke-linecap="round">' + NW_SVG[T.ic] + '</g></svg>'; }
+  UI.tintChip = tintChip;
+  var TINT_SAY = { r: 'red: fire does a quarter', y: 'yellow: lightning does a quarter', b: 'blue: never Wet' };
   // 'Crane Fly' -> 'Crane Flies', 'Silverfish' stays, 'Roach' -> 'Roaches'.
   function plural(nm, n) { return n === 1 || /s$|fish$/.test(nm) ? nm : /[^aeiou]y$/.test(nm) ? nm.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(nm) ? nm + 'es' : nm + 's'; }
   UI.plural = plural;
@@ -965,6 +975,8 @@
     var B = BP.BUGS[r.k], a = (r.pack === 'top' ? 'Together, in one pack: ' : '') + (B.boss ? 'Boss: ' : '') + r.n + ' ' + (r.elder ? 'Elder ' : '') + plural(B.name, r.n);
     if (r.fly) a += ', flying';
     if (r.hid) a += ', hidden';
+    if (r.col) a += ', ' + TINT_SAY[r.col];
+    if (r.sh) a += ', with a shield';
     if (r.e) a += ', ' + r.e + (r.e === 1 ? ' Elite' : ' Elites');
     if (r.l) a += ', ' + r.l + (r.l === 1 ? ' Leader' : ' Leaders');
     return a;
@@ -974,9 +986,9 @@
       (L.gates.length ? ' (' + L.gates.map(function (g) { return g.n + ' at gate ' + g.g; }).join(', ') + ')' : '') + '. ' + L.rows.map(rowSay).join('; ') + '.';
   }
   function nwRow(r) {
-    return '<div class="nw-row' + (r.hid ? ' hid' : '') + (r.pack ? ' pk ' + r.pack : '') + '" role="listitem" data-k="' + r.k + '" data-h="' + (r.hid ? 1 : 0) + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
+    return '<div class="nw-row' + (r.hid ? ' hid' : '') + (r.pack ? ' pk ' + r.pack : '') + '" role="listitem" data-k="' + r.k + '" data-h="' + (r.hid ? 1 : 0) + '" data-c="' + (r.col || '') + (r.sh ? 's' : '') + '" data-n="' + r.n + '" data-e="' + r.e + '" data-l="' + r.l + '" aria-label="' + rowSay(r) + '">' +
       '<span class="n">' + r.n + 'x</span>' + (r.boss ? '<svg class="nw-cr" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.crown + '</svg>' : '') +
-      '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + (r.hid ? '<svg class="ey" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.eye + '</svg>' : '') + '</span>' +
+      '<span class="nw-ic"><canvas data-k="' + r.k + '" width="60" height="60"></canvas>' + (r.fly ? '<svg class="wg" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.wing + '</svg>' : '') + (r.hid ? '<svg class="ey" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.eye + '</svg>' : '') + (r.col ? tintChip(r.col) : '') + (r.sh ? '<svg class="nw-sh" viewBox="0 0 24 24" aria-hidden="true">' + NW_SVG.shield + '</svg>' : '') + '</span>' +
       (r.e ? '<span class="nw-t e"><i><svg viewBox="0 0 24 24">' + NW_SVG.star + '</svg></i>' + r.e + '</span>' : '') +
       (r.l ? '<span class="nw-t l"><i>L</i>' + r.l + '</span>' : '') + (r.pack === 'top' ? '<span class="nw-pk" aria-hidden="true">TOGETHER</span>' : '') + '</div>';
   }
@@ -1012,8 +1024,8 @@
     nwEl.querySelector('.nw-x').onclick = function () { UI.nwMin = !UI.nwMin; nextList(); };
     nwEl.querySelectorAll('canvas[data-k]').forEach(function (c) { if (window.BugPathLib && BugPathLib.icon) BugPathLib.icon(c, 'bug', c.dataset.k); });
     // a row whose count went down flashes once (no flash under reduced motion: the CSS turns it off)
-    if (!fresh) nwEl.querySelectorAll('.nw-row').forEach(function (el) { if (nwPrev[el.dataset.k + ':' + el.dataset.h] > +el.dataset.n) el.classList.add('drop'); });
-    nwPrev = {}; L.rows.forEach(function (r) { nwPrev[r.k + ':' + (r.hid ? 1 : 0)] = r.n; });
+    if (!fresh) nwEl.querySelectorAll('.nw-row').forEach(function (el) { if (nwPrev[el.dataset.k + ':' + el.dataset.h + el.dataset.c] > +el.dataset.n) el.classList.add('drop'); });
+    nwPrev = {}; L.rows.forEach(function (r) { nwPrev[r.k + ':' + (r.hid ? 1 : 0) + (r.col || '') + (r.sh ? 's' : '')] = r.n; });
     if (fresh && !L.live) { nwEl.classList.remove('enter'); void nwEl.offsetWidth; nwEl.classList.add('enter'); }
     // the spot: measured at build time, at full size (the live list is smaller and only loses rows, so it still fits)
     if (!L.live) {

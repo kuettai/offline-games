@@ -45,6 +45,7 @@
       '<p class="chw">' + (lock ? LOCK + ' ' : '') + esc(w) + '</p>' +
       '<button class="btn chgo" id="chgo" type="button"' + (lock ? ' disabled' : '') + '>' + (st === 'gold' || st === 'silver' ? 'Play again' : 'Play challenge') + '</button></div>';
   };
+  UI.chSheet = openSheet;   // combo-balance: the e2e and shots open it directly
   UI.chWire = function () { var b = $('chgo'); if (b) b.onclick = function () { openSheet(UI.kitFor); }; };
   // ---- the intro sheet
   var sheetFor = 0;
@@ -55,13 +56,22 @@
     $('chs-h').textContent = C.name;
     $('chs-g').innerHTML = C.kit.map(function (k) { return '<div class="cht">' + icons([k], 34) + '<b>' + esc(BP.TOWERS[k].name) + '</b><small>' + esc(C.job[k]) + '</small></div>'; }).join('');
     $('chs-bs').textContent = C.bases.length ? (C.bases.length > 1 ? '+ bases: ' : '+ base: ') + names(C.bases).join(', ') : '';
-    $('chs-r').innerHTML = [BP.CH_GOLD + ' gold', '20 lives', (BP.MAPS[m].chWaves || BP.MAPS[m].waves).length + ' waves', 'Max ' + C.cap + ' towers', 'Tree off'].concat(C.lean ? [BP.chLeanSay(C)] : []).map(function (t) { return '<span>' + t + '</span>'; }).join('');
+    $('chs-r').innerHTML = [BP.CH_GOLD + ' gold', '20 lives', (BP.MAPS[m].chWaves || BP.MAPS[m].waves).length + ' waves', 'Max ' + C.cap + ' towers', C.key ? 'Tree: these towers' : 'Tree off'].concat(C.theme && C.theme.length ? [BP.chThemeSay(C)] : []).concat(C.lean ? [BP.chLeanSay(C)] : []).map(function (t) { return '<span>' + t + '</span>'; }).join('');
     var f = BP.chFlag(UI.save, m), h = BP.chHints(UI.save, m);
     $('chs-goal').textContent = 'Win: silver. Win with all 20 lives: gold.';
     $('chs-prize').textContent = f >= 2 ? 'Both flags won.' : f ? 'Gold: +' + BP.CH_CR + ' crumbs, once.' : BP.CH_CR + ' crumbs a flag, once each.';
     $('chs-hints').textContent = h + ' open. 1 more after each loss.';
+    tipRow(m);
     if (UI.drawIcs) UI.drawIcs($('chsheet'));
     $('chsheet').hidden = false; $('chs-go').focus({ preventScroll: true });
+  }
+  // combo-balance (design bug-path-2/combo-balance part 2): the challenge's key tree row, shown after the first loss
+  // (or once won). Bought on the other side: 'Use it' switches it for free (as on the tree screen).
+  function tipRow(m) {
+    var T = BP.chTip(UI.save, m), row = $('chs-tiprow'), use = $('chs-use');
+    row.hidden = !T; use.hidden = true; if (!T) return;
+    $('chs-tip').textContent = T.text + (T.have ? ' You have it.' : T.bought ? ' Yours is on ' + T.now + '.' : ' Buy it in the tree (' + T.cost + ' crumbs).');
+    if (T.bought && !T.have) { use.hidden = false; use.setAttribute('aria-label', 'Use ' + T.name + ' (free)'); use.onclick = function () { BP.pickSide(UI.save, T.br, T.row, T.side); if (UI.write) UI.write(); tipRow(m); }; }
   }
   function closeSheet(back) { $('chsheet').hidden = true; if (back) { var b = $('chgo'); if (b) b.focus({ preventScroll: true }); } }
   UI.chOpenSheet = openSheet; UI.chCloseSheet = closeSheet;

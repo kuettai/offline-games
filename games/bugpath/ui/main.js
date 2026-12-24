@@ -66,7 +66,8 @@
     if (!BP.chOpen(UI.save, m)) return;
     abandon();
     var grid = UI.s ? UI.s.cols : 0;
-    UI.s = BP.newChallenge(m); UI.sel = null; UI.cursor = null; UI.acc = 0; UI.last = 0; UI.chReset();
+    UI.s = BP.newChallenge(m, UI.save.tree); UI.sel = null;   // combo-balance: the kit towers' own tree rows count
+    UI.cursor = null; UI.acc = 0; UI.last = 0; UI.chReset();
     if (UI.s.cols !== grid) fit();
     setMode('play');
     toast(BP.MAPS[m].name + ' challenge: ' + BP.CHALLENGES[m].name + '.'); tell(BP.MAPS[m].name + ' challenge. ' + BP.CHALLENGES[m].name + '. Tap Hint for the first step.');
