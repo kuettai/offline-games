@@ -19,7 +19,7 @@ Plain scripts, no modules and no build step. `index.html` loads them in this ord
 | `cues.js`, `cues.css` | `PQCues` (v1.187.0): the fight's Relay cue (a bar over the lane, lit blocks with the size they fire at, `rup` tags), each foe's big-hit clock (`.clk`, `clockSays` for the scene's words), the "+n s" pop, and the hero cards' status icons (`status`, moved from ui.js). Design: `offline-apps-design/pipparade/cq-mechanics/`. |
 | `errands.js` | `PQErr` (v1.187.0): Errands rules, no DOM: `fix`, `fill`, `count(err, S, won)`, `take`, `skip`, `text`. |
 | `errandsui.js`, `errands.css` | `PQErrUI` (v1.187.0): the Errands panel under Start on the world screen, Take and New, the end panel's note. |
-| `ui.js` | Home (stage, party, skills, charm), the fight (scene, party, lane, charm), pause, end, How to play, Library views and clicks, save. Test hooks `window.PQUI`. |
+| `ui.js`, `ui-world.js`, `ui-fight.js`, `ui-feel.js`, `ui-end.js` | The page, split by screen in v1.188.0 (was one 82.5 KB ui.js; no change in play). `ui.js`: the save, page state, helpers, views. `ui-world.js`: Home, world cards and map, party, Captain, gear, skills, charm, Start, How to play and Library views. `ui-fight.js`: the fight, its room and the lane. `ui-feel.js`: fight feel. `ui-end.js`: end panel, pause, menu, keys, test hooks `window.PQUI`, boot. Each an IIFE on `window.PipParadeUI` (CODE-STRUCTURE.md 2): part 1 makes it; functions from other parts are called through it, fixed values are copied at the top. |
 | `pipparade.css`, `gear.css`, `index.html` | The page. Light and dark from the app theme; reduced motion turns movement off. |
 
 ## Rules in short (v1.141.0)
