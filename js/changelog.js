@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.192.0', date: '2026-12-25', items: [
+      'Pip Swirl: Bloom. A hero at Lv 3 can Bloom to Lv 4: pay 30 shards of its kind and 2 Crests, then win its Bloom fight alone.',
+      'Pip Swirl: a Bloomed hero keeps its Lv 3 numbers and adds one passive, like Brine\u2019s Hold Fast: once a fight, a knockout hit leaves 1 HP.',
+      'Pip Swirl: small messages at the bottom no longer block a tap on a button under them.'
+    ] },
     { version: 'v1.191.1', date: '2026-12-25', items: [
       'Bug Path, Sea Battle, Kingdoms, Shape Area and the home page load in smaller parts. Nothing about play changed.'
     ] },
@@ -49,13 +54,6 @@
       'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
       'Pip Swap: level 1.17 (Two islands): buttons that leave the left side drop into the right side. Your stars stay.'
     ] },
-    { version: 'v1.185.0', date: '2026-12-24', items: [
-      'Pip Swirl: smart aim. With no foe tapped, your heroes hit a foe they can beat, else the next one to strike. Tap a foe to aim yourself; tap it again for smart aim.',
-      'Pip Swirl: a red cracked heart and a red HP bar warn you when the next strikes can knock your team out.',
-      'Pip Swirl: a set of 5 or more leaves a Gleam orb. A Gleam counts as 2 orbs in a set.',
-      'Pip Swirl: win a stage with 3 stars to open its Steep path: tougher foes and a trick foe. 4 new foes: Burr Beetle, Prism Crab, Foam Frog and Tick Cricket.',
-      'Pip Swirl: Brook (stage 2) is easier with only the 3 start heroes.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

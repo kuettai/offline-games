@@ -1,4 +1,4 @@
-/* Pip Swirl team parts: the Duo move button between two cards (fight), Duo and kin lines. Light only. */
+/* Pip Swirl team parts: the Duo move button between two cards (fight), Duo and kin lines, the Bloom card part. Light only. */
 /* It sits on the top-left of the 2nd card (over the face, not the name) and takes no width: -6 + 22 - 21 + the 5 px gap = 0. */
 .team .duo-b { flex: none; align-self: flex-start; width: 22px; height: 22px; margin: -4px -21px 0 -6px; z-index: 2; border-radius: 11px; border: 2px solid #b88a1a; background: #fff1c9; color: #6b4b00;
   font: 700 .8rem/1 var(--font); padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -6,3 +6,8 @@
 .duo-h { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .duol { color: #6b4b00; font-weight: 700; }
 .tsl.kin { border-color: #b88a1a; }
+.bloom { border: 1px solid #b3266a; background: #fdeef4; border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
+.bloom p { margin: 3px 0; font-size: .85rem; }
+.bloom .bh { color: #7c1a48; }
+.bloom .btn { margin-top: 4px; }
+.bdone, .bloomL { color: #7c1a48; }

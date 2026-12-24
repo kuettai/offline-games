@@ -16,6 +16,7 @@
       '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Beat every wave to win.</td></tr>' +
       '<tr><th scope="row">Aim</th><td><b>Smart aim</b> is on: each turn your heroes pick the best foe, one they can beat, else the next to strike (a dashed ring and Auto show the pick). Tap a foe to aim at it yourself; tap it again for smart aim.</td></tr>' +
       '<tr><th scope="row">Danger</th><td>' + A.tag('danger', 18) + ' A cracked red heart by a dial, and a red HP bar: the next strikes can knock your team out. Heal, or use a skill.</td></tr>' +
+      '<tr><th scope="row">Bloom</th><td>A hero at Lv 3 can Bloom to Lv 4: pay 30 shards of its kind and 2 Crests, then win its Bloom fight alone. Lv 4 keeps the Lv 3 numbers and adds one passive, like Brine\u2019s Hold Fast (once a fight, a knockout hit leaves 1 HP).</td></tr>' +
       '<tr><th scope="row">Duo move</th><td>Two partners side by side (Cinder + Coalby, Ripple + Brine, Sprout + Moss, Glint + Goldie, Dusk + Sable), both skills ready: tap the \u2726 between their cards. Both skills fire, plus a bonus.</td></tr>' +
       '<tr><th scope="row">Kin</th><td>Every hero is Fur, Wing or Hardy. 3 of one kin on the team turn on a kin bond: Warm Coats (team HP +5%), Flock (+1 s drag) or Hard Hides (foe hits \u00d70.95).</td></tr>' +
       '<tr><th scope="row">Helper</th><td>Lost a fight twice in a row? On the next try a friend offers help: only the friend\u2019s leader skill joins, as one more leader. The friend does not fight. Stars and drops stay the same.</td></tr>' +
@@ -55,7 +56,7 @@
   }
   // The next level for a hero you have: 'Next: Lv 3 for 20 + 1 Crest (you have 12 and 0)', or 'Top level'.
   function nextLv(prog, id) {
-    var c = P.lvCost(prog, id); if (!c) return '<p class="nextlv">Top level: Lv 3.</p>';
+    var c = P.lvCost(prog, id); if (!c) return '<p class="nextlv">' + (prog.heroes[id] >= 4 ? 'Top level: Lv 4, Bloomed.' : 'Lv 3: the top level with shards. Next: Bloom (Lv 4).') + '</p>';
     return '<p class="nextlv">Next: <b>Lv ' + (prog.heroes[id] + 1) + '</b> for ' + A.tag('shard:' + c.sh, 14) + c.n + (c.cr ? ' + ' + A.tag('crest', 14) + c.cr : '') +
       ' <small>(you have ' + (prog.sh[c.sh] || 0) + (c.cr ? ' and ' + prog.cr + ' Crest' + (prog.cr === 1 ? '' : 's') : '') + ')</small></p>';
   }
@@ -64,6 +65,7 @@
     var dz = window.PSDuo ? PSDuo.DUOS.filter(function (d) { return d.a === id || d.b === id; })[0] : null;
     return '<div class="lrow">' + A.tag('hero:' + id + (prog && !own ? ':off' : ''), 40) + '<div><b>' + esc(h.name) + '</b> <small>' + esc(h.animal) + ', ' + PS.NAME[h.k] + ', ' + PS.Kin.NAMES[PS.Kin.KIN[id]] + ', attack ' + h.atk + ', HP ' + h.hp + (own ? ', Lv ' + lv : '') + '</small>' +
       (dz ? '<p class="duol">\u2726 Duo: ' + esc(dz.name) + ' with ' + esc(PS.HEROES[dz.a === id ? dz.b : dz.a].name) + '</p>' : '') +
+      (window.PSBloom ? '<p class="bloomL">\u273f Bloom (Lv 4): ' + esc(PSBloom.passive(id).name) + ': ' + esc(PSBloom.passive(id).says) + (lv >= PSBloom.LV ? ' <b>(Bloomed)</b>' : '') + '</p>' : '') +
       '<p>\u265b ' + esc(PS.leadText(id, lv || 1)) + '</p>' +
       '<p>Skill: ' + esc(h.act[2]) + '</p>' + lvTable(id, lv) + (own ? nextLv(prog, id) : '') +
       '<p class="earn">' + (own ? 'In your roster' : 'Get it: ' + esc(h.earn)) + '</p></div></div>';
