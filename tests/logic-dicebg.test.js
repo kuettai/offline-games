@@ -36,9 +36,9 @@ test('dice bg: same input = same picture; stop time by hit size', () => {
   assert.deepEqual([B.stopMs(3), B.stopMs(9), B.stopMs(10), B.stopMs(19), B.stopMs(20), B.stopMs(40)], [40, 40, 70, 70, 120, 120]);
 });
 
-test('dice bg: size budget, loaded before dice-ui.js, precached', () => {
+test('dice bg: size budget, loaded before the screens (ui/), precached', () => {
   assert.ok(fs.statSync(FILE).size <= 8192, 'fight-bg.js is ' + fs.statSync(FILE).size + ' B (budget 8 KB)');
   const html = fs.readFileSync(path.join(__dirname, '..', 'games', 'dice', 'index.html'), 'utf8');
-  assert.ok(html.indexOf('src="fight-bg.js"') > 0 && html.indexOf('src="fight-bg.js"') < html.indexOf('src="dice-ui.js"'), 'script order');
+  assert.ok(html.indexOf('src="fight-bg.js"') > 0 && html.indexOf('src="fight-bg.js"') < html.indexOf('src="ui/base.js"'), 'script order');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./games/dice/fight-bg.js'"), 'precached');
 });

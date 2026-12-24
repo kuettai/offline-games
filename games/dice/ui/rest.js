@@ -1,1110 +1,40 @@
-// Pip Climb screens: cover, floor map, fight (drag or tap-tap dice onto gear), pick,
-// run over (share, paste a result), the guided practice fight, pause and save.
-// Rules live in dice.js (window.Dice); run codes and the results table in js/run.js.
+// Pip Climb screens, the parts not moved yet (a step of the split; see CODE-STRUCTURE.md).
 (function () {
   'use strict';
-  var D = window.Dice, R = window.Run, Mt = window.DiceMeta;
-  var KEY = 'og.dice.v2', OLD_KEY = 'og.dice.v1', TUT_KEY = 'og.dice.tut.v1', LEVEL_KEY = 'og.dice.level.v1', TIP_A_KEY = 'og.dice.tipA.v1', TIP_M_KEY = 'og.dice.tipM.v1', TIP_G_KEY = 'og.dice.tipG.v1';
-  var $ = function (id) { return document.getElementById(id); };
-  var dd = $('dd');
-
-  var S = null;        // the run (saved)
-  var T = null;        // the practice fight (never saved)
-  var tutStep = 0, tutRolled = false, tutThen = null;  // tutThen: code to start after, or null
-  var sel = -1;        // lifted die
-  var rr = null;       // re-roll mode: the picked dice, or null
-  var mapSel = -1;     // picked room on the map
-  var pickSel = -1, dropSel = -1;
-  var gearOpen = false, gearDrag = null;   // the Gear order screen (v1.24.0), a drag in it
-  var lastTick = 0, clock = 0;
-
-  // ---- storage ----
-  function save() {
-    if (!S) return;
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ }
-    recSync();
-    seenSync(S);   // v1.80.0 the Library's '?' rows
-  }
-  // ---- Record stats (v1.27.0, games/dice/dice-stats.js): off by default; only reads the run ----
-  var DS = window.DiceStats, REC = DS ? DS.load(localStorage) : null;
-  // v1.154.0 Record stats is on for a new player (no Pip Climb save of any kind yet; review rank 14). A phone that has
-  // played keeps its switch as it was. It stays on this phone; Stats says so.
-  try {
-    if (REC && localStorage.getItem('og.dice.rec.v1') == null && ['og.dice.meta.v1', 'og.dice.level.v1', 'og.dice.tut.v1', 'og.dice.v2'].every(function (k) { return localStorage.getItem(k) == null; })) { DS.setOn(REC, true); DS.save(localStorage, REC); }
-  } catch (e) { /* storage blocked */ }
-  function recSave() { if (REC) DS.save(localStorage, REC); }
-  function recSync() { if (REC && REC.on && DS.sync(REC, S, window.Changelog ? Changelog.current : '')) recSave(); }
-  function recHook(fn) { if (REC && REC.on && fn()) recSave(); }
-  // v1.19.0 changed the rules (and what codes make): a run saved before it cannot carry on.
-  // It is dropped once with a note; its code can be played again from the start.
-  var oldNote = '';
-  function load() {
-    try { S = D.restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; }
-    // v1.40.0: a run saved on the old map starts its floor again (D.restore); say so once.
-    if (S && S.mapReset) { delete S.mapReset; oldNote = 'Pip Climb has new floor maps. Your run ' + S.code + ' starts floor ' + S.floor + ' again from the first room, with all you had.'; }
-    try {
-      var old = JSON.parse(localStorage.getItem(OLD_KEY));
-      if (old && old.code && old.phase && old.phase !== 'over') oldNote = 'Pip Climb has new rules. Your run ' + old.code + ' could not carry on. Type its code to play it again from the start.';
-      localStorage.removeItem(OLD_KEY);
-    } catch (e) { /* none */ }
-  }
-  // Danger levels on this phone: { won: best level won (-1 none), pick: the level picked }.
-  // v1.89.0 levels 0-3: an old best of 4 or 5 (won, wonA ...) is 3; a picked 4 or 5 is 3 (D.lvFix).
-  function lvRead() {
-    try { var o = JSON.parse(localStorage.getItem(LEVEL_KEY)); if (o && typeof o.won === 'number') return lvFix(o); } catch (e) { /* none */ }
-    return { won: -1, pick: 0 };
-  }
-  function lvFix(o) {
-    ['won', 'wonA', 'wonM', 'wonG', 'wonD', 'wonK'].forEach(function (k) { if (typeof o[k] === 'number' && o[k] > D.TOP) o[k] = D.TOP; });
-    if (o.pick != null) o.pick = D.lvFix(o.pick);
-    return o;
-  }
-  function lvWrite(o) { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
-  // v1.29.0 meta: Pips, hero tree nodes, classes played, the threat pick (dice-meta.js). Kept across updates.
-  function metaRead() {
-    var st;
-    try { st = Mt.clean(JSON.parse(localStorage.getItem(Mt.KEY))); } catch (e) { st = Mt.blank(); }
-    // v1.88.0 won before: read the old saves into st.won once (class best levels, Stats wins, Record runs, first wins).
-    if (!st.wonV) {
-      var sums = {};
-      try { sums = (window.Stats && Stats.summary('dice').sums) || {}; } catch (e) { /* none */ }
-      Mt.winFill(st, { lv: lvRead(), sums: sums, runs: REC ? REC.runs : [] });
-      metaWrite(st);
-    }
-    return st;
-  }
-  // v1.34.0 (#2): Short text (the pause screen): cards, rewards and the replace step show one line. Full text: tap / long-press.
-  var SHORT_KEY = 'og.dice.short.v1';
-  function shortOn() { try { return localStorage.getItem(SHORT_KEY) === '1'; } catch (e) { return false; } }
-  function setShort(on) { try { localStorage.setItem(SHORT_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
-  // The first clause, without 'damage': 'Deal {v}, block 5-{v}. A 1: throw it...' -> 'Deal {v}, block 5-{v}'.
-  // v1.35.0 (#6): asides in brackets go too ('Block 3 (Thorns 1)' -> 'Block 3').
-  // v1.75.0: texts whose first sentence alone would tell half the story (Shift Step does one of two things).
-  var SHORT_OF = { 'Grove resting: end the rest now. Grove open: add 4 to it': 'Rest: end it. Open: +4', 'Grove resting: end the rest now. Grove open: add 6 to it': 'Rest: end it. Open: +6' };
-  function shortOf(t) { if (SHORT_OF[t]) return SHORT_OF[t]; t = String(t || '').replace(/ \([^)]*\)/g, ''); var i = t.search(/\. |; /); if (i > 0) t = t.slice(0, i); return t.replace(/ damage\b/g, '').replace(/\.$/, ''); }
-  function brief(t) { return shortOn() ? shortOf(t) : t; }
-  // v1.137.0 Icon text (offline-apps-design/pip-wording/README.md; on unless switched off on Pause): a text with a short
-  // icon line (dice-words.js) shows it; the long text stays in the title, the aria-label, the Library and How to play.
-  // Lookup: the text, with X read as the die ({v}); a text of several sentences that each have one (split cards).
-  var ICON_KEY = 'og.dice.icons.v1';
-  function iconsOn() { try { return localStorage.getItem(ICON_KEY) !== 'off'; } catch (e) { return true; } }
-  function setIcons(on) { try { localStorage.setItem(ICON_KEY, on ? 'on' : 'off'); } catch (e) { /* ignore */ } }
-  // The lookup is DiceIcons.find (v1.137.1): the text, a text the game built with other numbers (Long Trap, the Long
-  // Sword's tree, Quest 2/9), a card + its quest / weapon mod / notch lines, the reward wrappers.
-  function wordsOf(t) { return window.DiceIcons && DiceIcons.find(window.DiceWords, t); }
-  // The icon line as HTML (v: the die's number, or the ? die), or null (Icon text off, or no short line).
-  function wH(t, v) {
-    if (!iconsOn() || !window.DiceIcons) return null;
-    var w = wordsOf(t); if (!w) return null;
-    var s = cur(), cls = s && s.cls ? D.cls(s.cls).name : '';
-    return '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w, { v: v, cls: cls }) + '</span>';
-  }
-  function bH(t) { return wH(t) || esc(brief(t)); }
-  // v1.137.1 a short line the game builds itself (a Magician zone), long text t in the title, or null (Icon text off)
-  function sH(w, t) { return iconsOn() && window.DiceIcons && w ? '<span class="words" title="' + esc(t) + '">' + DiceIcons.text(w) + '</span>' : null; }
-  // v1.137.2 a line the game builds (the foe's next move, a foe die's sheet, a pact's Up / But): the icon line w when it
-  // keeps every number of long text t (DiceIcons.fits), else null. A screen reader reads t (sr-only); a tap says it.
-  function lH(w, t, o) {
-    if (!iconsOn() || !window.DiceIcons || !w || (!(o && o.any) && !DiceIcons.fits(t, w))) return null;
-    return '<span class="sr-only">' + esc(t) + '</span><span class="words" aria-hidden="true" title="' + esc(t) + '">' + DiceIcons.text(w) + '</span>';
-  }
-  // v1.137.1 a quest done toast: each quest's done line as icons, your weapon's name in it ({w}); null: Icon text off.
-  function qToast(list) {
-    if (!iconsOn() || !window.DiceIcons || !window.DiceWords) return null;
-    return list.map(function (x) {
-      var q = D.QUESTS.filter(function (y) { return y.id === x.id; })[0], w = q && q.done && DiceWords[q.done], cut = q && q.done ? q.done.split('{w}') : [];
-      if (!w) return esc(x.msg);
-      var name = cut.length === 2 ? x.msg.slice(cut[0].length, x.msg.length - cut[1].length) : '';
-      return '<span class="words" title="' + esc(x.msg) + '">' + DiceIcons.text(w).replace(/\{w\}/g, esc(name)) + '</span>';
-    }).join(' ');
-  }
-  function metaWrite(o) { try { localStorage.setItem(Mt.KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
-  // A new run gets the tree (once it is open, always on) and, on level 3, the threats (once open).
-  function applyMeta(s) {
-    var st = metaRead(), lv = lvRead();
-    var own = Mt.treeOpen(lv) ? Mt.runOwn(st) : [];   // v1.88.2 pacts switched off stay out; v1.168.0 trees switched off too
-    Mt.apply(s, own, Mt.threatsOpen(lv) ? st.threats : null);
-    var off = Mt.treeOpen(lv) ? Mt.offKinds(st, s.cls, s.weapon) : [];
-    if (off.length) s.toff = off; else delete s.toff;   // the run's tag (toffTxt)
-    s.perkOwn = own.slice();   // v1.74.0 Your perks: the boxes this run started with (v1.88.2: its pacts stay, whatever you switch)
-    if (Mt.carry(st, s)) metaWrite(st);   // v1.85.0 the Pip shop's items go on the belt (not the tutorial or Zen)
-  }
-  // 'R3S-48213 \u00b7 L3+4': the code and the threat points, so the run can be played the same way again.
-  // v1.168.0 the trees a run plays without: 'Off: Class', 'Off: Common+Class', 'Off: all trees'; '' for none.
-  var TOFF_NAME = { common: 'Common', 'class': 'Class', sub: 'Subclass' };
-  function toffTxt(s) { var k = (s && s.toff) || []; return !k.length ? '' : k.length === 3 ? 'Off: all trees' : 'Off: ' + k.map(function (x) { return TOFF_NAME[x]; }).join('+'); }
-  function toffLong(s) { var k = (s && s.toff) || [], n = { common: 'Common', 'class': D.cls(s.cls).name, sub: D.weapon(s.weapon).name }; return k.map(function (x) { return n[x]; }).join(', ') + (k.length > 1 ? ' trees' : ' tree') + ' off this run'; }
-  function toffTag(el, s) { var t = toffTxt(s); el.hidden = !t; el.textContent = t; if (t) { el.title = toffLong(s); el.setAttribute('aria-label', toffLong(s)); } }
-  function codeLabel(s) { var t = Mt.threatLabel(s); return s.code + (t ? ' \u00b7 ' + t : ''); }
-  // Level n opens when level n-1 is won; Zen is always open.
-  function lvOpen(n) { return n === D.ZEN || n <= lvRead().won + 1; }
-  function lvPick() { var p = lvRead().pick; return lvOpen(p) ? p : 0; }
-  // Classes (v1.23.0): Warrior always; Archer opens with a run won (D.CLASSES[].open). Kept as `cls`.
-  // v1.28.0: a class with openCls opens with a run won as that class (the Guardian: a Mage win).
-  function clsOpen(k) { return k.open < 0 || (k.openCls ? wonFor(k.openCls) : lvRead().won) >= k.open; }
-  function clsPick() { var k = D.cls(lvRead().cls || 'warrior'); return clsOpen(k) ? k.id : 'warrior'; }
-  // Starting weapons (v1.21.0): Sword always; the others open with a win (D.WEAPONS[].open).
-  // The Warrior's pick is kept as `wpn`, the Archer's bow as `bow`.
-  // Bows (v1.23.0) count Archer wins only: `wonA` is the best level won as the Archer.
-  // v1.26.0 staffs count Mage wins only: `wonM`; the Mage's pick is kept as `staff`.
-  // v1.28.0 shields count Guardian wins only: `wonG`; the Guardian's pick is kept as `shield`.
-  var WON_KEY = { archer: 'wonA', mage: 'wonM', guardian: 'wonG', druid: 'wonD', magician: 'wonK' }, PICK_KEY = { warrior: 'wpn', archer: 'bow', mage: 'staff', guardian: 'shield', druid: 'beast', magician: 'hands' };   // v1.58.0 the Druid: wonD, beast
-  function wonFor(cls) { var lv = lvRead(), k = WON_KEY[cls]; return k ? (lv[k] == null ? -1 : lv[k]) : lv.won; }
-  function wpOpen(w) { return clsOpen(D.cls(w.cls)) && (w.open < 0 || wonFor(w.cls) >= w.open) && (!w.secret || Mt.armsCheck(metaRead())); }   // v1.94.0 the Armsmaster: 16 weapon wins
-  // v1.94.0 the secret Armsmaster: the weapons still to win with, by name.
-  function armsMissing() { return Mt.armsMissing(metaRead()).map(function (id) { return D.weapon(id).name; }); }
-  var ARMS_HINT = 'Win with all 16 weapons of the Warrior, Archer, Guardian and Mage';
-  function wpWhy(w) { var as = w.cls !== 'warrior' ? ' as the ' + D.cls(w.cls).name : ''; return (w.open === 0 ? 'win a run' : 'win level ' + w.open) + as; }
-  function clsWhy(k) { return (k.open === 0 ? 'win a run' : 'win level ' + k.open + ' or higher') + (k.openCls ? ' as the ' + D.cls(k.openCls).name : ''); }
-  function wpPick() {
-    var k = clsPick(), lv = lvRead(), w = D.weapon(lv[PICK_KEY[k]] || D.cls(k).weapons[0].id);
-    if (!w || w.cls !== k || !wpOpen(w)) w = D.cls(k).weapons[0];
-    return w.id;
-  }
-  function tipSeen() { try { return localStorage.getItem(TIP_A_KEY) === '1'; } catch (e) { return true; } }
-  function setTipSeen() { try { localStorage.setItem(TIP_A_KEY, '1'); } catch (e) { /* ignore */ } }
-  function tipMSeen() { try { return localStorage.getItem(TIP_M_KEY) === '1'; } catch (e) { return true; } }
-  function setTipMSeen() { try { localStorage.setItem(TIP_M_KEY, '1'); } catch (e) { /* ignore */ } }
-  function tipGSeen() { try { return localStorage.getItem(TIP_G_KEY) === '1'; } catch (e) { return true; } }
-  function setTipGSeen() { try { localStorage.setItem(TIP_G_KEY, '1'); } catch (e) { /* ignore */ } }
-  var MINUS_KEY = 'og.dice.tipminus.v1';   // v1.153.0 the Sword− line, once a phone
-  function minusSeen() { try { return localStorage.getItem(MINUS_KEY) === '1'; } catch (e) { return true; } }
-  function setMinusSeen() { try { localStorage.setItem(MINUS_KEY, '1'); } catch (e) { /* ignore */ } }
-  function tutDone() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
-  function setTutDone() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
-  function live() { return S && S.phase !== 'over'; }
-  function cur() { return T || S; }
-
-  // ---- clock: play time, not paused, page visible ----
-  function tick() {
-    var now = Date.now();
-    if (S && live() && !T && !S.paused && !document.hidden && dd.dataset.screen !== 'cover' && dd.dataset.screen !== 'stats' && dd.dataset.screen !== 'lib') S.elapsed += Math.min(now - lastTick, 5000);
-    lastTick = now;
-  }
-  function startClock() { lastTick = Date.now(); if (!clock) clock = setInterval(function () { tick(); }, 1000); }
-
-  // ---- small helpers ----
-  var PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function pips(v) {
-    var on = PIPS[v] || [], h = '';
-    for (var i = 0; i < 9; i++) h += '<i' + (on.indexOf(i) >= 0 ? ' class="p"' : '') + '></i>';
-    return h;
-  }
-  // v1.30.0: the Mage's d4, a triangle (a pyramid seen from the front) with 1-4 pips. Same square box to tap and drag.
-  var TRI = { 1: [[50, 66]], 2: [[37, 72], [63, 72]], 3: [[50, 46], [35, 74], [65, 74]], 4: [[50, 40], [31, 76], [50, 76], [69, 76]] };
-  function triFace(v) {
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="tri-sh" points="50,10 95,90 5,90" transform="translate(0 4)"/><polygon class="tri-f" points="50,10 95,90 5,90"/>' +
-      (TRI[v] || []).map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7.5"/>'; }).join('') + '</svg>';
-  }
-  // A die's face for run s (the Mage: a triangle) and its extra class.
-  // v1.33.0: by the die's own sides (x: the die; a d4 reward is a triangle in any class); a d4 past 4 (Whetstone) is square.
-  function isTri(v, s, x) { return !!s && (x ? D.dieSides(s, x) : D.sides(s)) === 4 && v <= 4; }
-  function face(v, s, x) { return isTri(v, s, x) ? triFace(v) : pips(v); }
-  function triCls(s, x, v) { return isTri(v == null ? (x ? x.v : 1) : v, s, x) ? ' tri' : ''; }
-  // k: a class id tints the icon in that class's colour (v1.23.0; dice.css --cls-*).
-  // v1.58.0: what stopped a status: an artifact, or the Druid's beast (Run Down, Far Sight, Fire Skin).
-  function wardBy(s, by) { return by === 'showman' ? 'Showman' : by === 'beast' ? 'The ' + D.weapon(s.weapon).name : D.ARTS[by].name; }
-  // v1.107.1 a fight chip that opens its Library row (data-lib: the row key; dice-lib.js); tests/logic-library.test.js checks each key.
-  function lb(key) { return ' data-lib="' + key + '" role="button" tabindex="0"'; }
-  function ic(name, k) { return '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (k ? ' data-tint="' + k + '"' : '') + '><use href="#i-' + name + '"/></svg>'; }
-  // Card types (v1.24.0): a coloured strip down the card's left side, one tag shape per type
-  // (attack a spike, defense a shield, utility a ring), split in two for a card that is both.
-  // v1.25.0: the strip is a thin 4px colour bar (no shapes); the shapes are a 12px mark after the name (tyMark).
-  function tyStrip(types) {
-    return '<span class="ty' + (types.length > 1 ? ' two' : '') + '" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"></i>'; }).join('') + '</span>';
-  }
-  function tyMark(types) {
-    return '<span class="tym" aria-hidden="true">' + types.map(function (t) { return '<i class="ty-' + t + '"><svg viewBox="0 0 12 12"><use href="#i-ty-' + t + '"/></svg></i>'; }).join('') + '</span>';
-  }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function toast(m, h) {
-    var t = $('toast');
-    if (h) t.innerHTML = h; else t.textContent = m;   // v1.137.1 h: the icon line (a quest done)
-    clearTimeout(toast.t);
-    toast.t = setTimeout(function () { t.textContent = ''; }, 2600);
-  }
-  // v1.38.0: a pact challenge done.
-  function achToast(ids) {
-    var sig = ids.filter(function (id) { return Mt.node(id).sig; }), pk = ids.filter(function (id) { return !Mt.node(id).sig; });
-    toast((pk.length ? pk.map(function (id) { return Mt.node(id).name; }).join(', ') + ': challenge done. ' + (pk.length > 1 ? 'Pacts' : 'Pact') + ' open in the hero tree.' : '') +
-      (sig.length ? (pk.length ? ' ' : '') + sig.map(function (id) { var n = Mt.node(id); return n.name + ': box open in the ' + D.cls(n.tree).name + ' tree.'; }).join(' ') : ''));   // v1.87.0 signature boxes
-  }
-  function say(text, cls) {
-    var m = $('msg');
-    m.className = 'msg ' + (cls || 'pencil');
-    m.textContent = text;
-  }
-  function shake(el) {
-    if (!el || still()) return;
-    el.classList.remove('shake');
-    void el.offsetWidth;
-    el.classList.add('shake');
-  }
-  function foeName(id) { return D.FOES[id].name; }
-  function theName(id) { var n = foeName(id); return /^The /.test(n) ? n : 'The ' + n; }   // v1.93.0 (The Pale Hour)
-
-  // ---- fight motion: short (< 400 ms), off with the Effects switch, no movement with reduced motion ----
-  // v1.68.0: and none with Speed Off; delays follow the Speed (dice-fx.js: PF.k() 1 Normal, .5 Fast, 0 Off).
-  function fxOn() { return !!(window.FX && FX.on()); }
-  function still() { return window.PF ? !PF.k() : !!(window.FX && FX.reduced && FX.reduced()); }
-  function play(el, frames, ms, delay) {
-    if (!el || !el.animate || !fxOn()) return null;
-    try { return el.animate(frames, { duration: ms, delay: (delay || 0) * (window.PF ? PF.k() : 1), easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (e) { return null; }
-  }
-  function move(el, frames, ms, delay) { return still() ? null : play(el, frames, ms, delay); }
-  // A number stamped on an element (v1.68.0 ink stamp, dice-fx.js).
-  function floatText(anchor, text, cls, delay) { if (window.PF) PF.num(anchor, text, cls, delay); }
-  function hitFoe(n, delay, small) {
-    var big = n >= PF.BIG, a = big ? 10 : 6;
-    floatText($('foe-art'), '\u2212' + n, 'hurt' + (big ? ' big' : small ? ' small' : ''), delay);
-    if (n >= PF.BANNER) PF.banner('Big hit!', delay);
-    PF.step('foe', -n, delay);
-    // v1.166.0 hit-stop (design pip-ux): the foe holds its knocked pose 40 / 70 / 120 ms by hit size, the backdrop bits hold too.
-    var hs = window.PCBack && !small ? PCBack.stopMs(n) : 0, dur = (big ? 340 : 280) + hs, h0 = hs / dur, k = 1 - h0;
-    var pose = 'translateX(' + -a + 'px) rotate(-3deg)';
-    if (move($('foe-art'), [{ transform: 'none' }, { transform: pose, offset: 0.2 * k * 0.4 }, { transform: pose, offset: 0.2 * k * 0.4 + h0 }, { transform: 'translateX(' + (a - 1) + 'px) rotate(2deg)', offset: h0 + 0.5 * k },
-      { transform: 'translateX(-2px)', offset: h0 + 0.8 * k }, { transform: 'none' }], dur, delay) && hs) {
-      var box = document.querySelector('#fight .foe');
-      if (delay && PF.k()) setTimeout(function () { PCBack.hold(box, hs); }, delay * PF.k()); else PCBack.hold(box, hs);
-    }
-    play($('foe-hpbox'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--spot)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360, delay);
-  }
-  function foeLean() {
-    move($('foe-art'), [{ transform: 'none' }, { transform: 'translateY(8px) rotate(-5deg) scale(1.06)', offset: 0.6 }, { transform: 'none' }], 200);
-  }
-  function hitMe(n, delay) {
-    floatText($('me-hp'), '\u2212' + n, 'hurt', delay);
-    PF.step('me', -n, delay); PF.edge(delay);
-    move($('fight'), [{ transform: 'none' }, { transform: 'translate(3px, 2px)', offset: 0.25 }, { transform: 'translate(-3px, -1px)', offset: 0.55 }, { transform: 'none' }], 200, delay);
-    play($('me-hpbox'), [{ backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }, { backgroundColor: 'color-mix(in srgb, var(--spot) 45%, var(--card))', boxShadow: '0 0 0 3px var(--spot)', offset: 0.25 },
-      { backgroundColor: 'var(--card)', boxShadow: '0 0 0 0 transparent' }], 380, delay);
-  }
-  function blockMe(n, delay) {
-    floatText($('me-hpbar'), n + ' blocked', 'block', delay);   // v1.166.0 over the bar, so it never sits on the hurt number by the health
-    move($('me-block'), [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.35 }, { transform: 'scale(1)' }], 260, delay);
-    play($('me-block'), [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px var(--pencil)', offset: 0.35 }, { boxShadow: '0 0 0 0 transparent' }], 320, delay);
-  }
-  // Dodge (v1.23.0): "Dodged!" floats up and you step aside.
-  function dodgeMe() {
-    floatText($('me-hp'), 'Dodged!', 'block', 60);
-    move($('me-row'), [{ transform: 'none' }, { transform: 'translateX(-14px) skewX(-6deg)', offset: 0.35 }, { transform: 'translateX(4px)', offset: 0.75 }, { transform: 'none' }], 320, 60);
-  }
-  function healMe(n, delay) { if (n > 0) { floatText($('me-hp'), '+' + n, 'heal', delay); PF.step('me', n, delay); } }
-  // The die you placed flies from where it was into the card's slot and clicks in.
-  function flyIn(c, from) {
-    if (!from) return;
-    var to = document.querySelector('.eq[data-c="' + c + '"] .slot');
-    if (!to) return;
-    var t = to.getBoundingClientRect(), dx = from.left + from.width / 2 - (t.left + t.width / 2), dy = from.top + from.height / 2 - (t.top + t.height / 2);
-    var el = to.querySelector('.die') || to;
-    if (still()) { play(el, [{ opacity: 0.4 }, { opacity: 1 }], 160); return; }
-    play(el, [{ transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(-8deg) scale(1.05)' }, { transform: 'translate(0, 0) scale(1.08)', offset: 0.72 },
-      { transform: 'scale(.92)', offset: 0.86 }, { transform: 'none' }], 300);
-  }
-
-  // ---- screens ----
-  // How to play per class (v1.23.0): shared basics always; a section[data-class] shows only for
-  // the class picked on the cover, or the run's class in a run. The link opens the others.
-  // A new class only needs its own <section data-class="id">.
-  var howtoAll = false, howtoCls = '';
-  function renderHowto(screen) {
-    if ($('howto-arms')) $('howto-arms').hidden = !Mt.armsCheck(metaRead());   // v1.94.0 the secret Armsmaster
-    var s = cur(), k = screen === 'cover' || !s ? clsPick() : T ? 'warrior' : s.cls || 'warrior';
-    if (k !== howtoCls) { howtoCls = k; howtoAll = false; }
-    var kh = $('howto-hands');   // v1.70.0 the Magician's hands (D.handRules: the numbers stay the game's)
-    if (kh && !kh.firstChild) kh.innerHTML = D.handRules().map(function (r) { return '<tr><th>' + esc(r[0]) + ' ' + DiceLib.exHtml(r[2]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');   // v1.82.0 an example in d10s
-    var secs = document.querySelectorAll('#howto section[data-class]'), others = [];
-    Array.prototype.forEach.call(secs, function (sec) {
-      var mine = sec.dataset.class === k;
-      sec.hidden = !mine && !howtoAll;
-      if (!mine) others.push(D.cls(sec.dataset.class));
-    });
-    var b = $('howto-other');
-    b.hidden = !others.length;
-    if (!others.length) return;
-    var name = others.length === 1 ? 'the ' + others[0].name : 'the other classes';
-    var locked = others.filter(function (x) { return !clsOpen(x); }).map(function (x) { return 'the ' + x.name + ' opens after ' + (x.open === 0 ? 'a ' + (x.openCls ? D.cls(x.openCls).name + ' ' : '') + 'win' : 'a level ' + x.open + ' win'); });
-    b.textContent = howtoAll ? 'Hide ' + name : 'Show ' + name + ' too' + (locked.length ? ' (' + locked.join('; ') + ')' : '');
-    b.setAttribute('aria-expanded', String(howtoAll));
-  }
-  // v1.153.0 keep keyboard focus where it was (review bug 7): renders rebuild buttons with innerHTML, so a focused die or card
-  // is gone and focus falls to <body>. After each DOM change, a keyboard user's focus goes back to the same control (its id,
-  // or the same data-* inside the same box), else the next die / the first button in that box, else the screen's heading.
-  var fk = { kbd: false, last: null };
-  function fkOf(a) {
-    var box = a.parentElement; while (box && !box.id) box = box.parentElement;
-    var data = [].filter.call(a.attributes, function (x) { return /^data-/.test(x.name); }).map(function (x) { return '[' + x.name + '="' + String(x.value).replace(/"/g, '\\"') + '"]'; }).join('');
-    return { el: a, id: a.id, tag: a.tagName.toLowerCase(), data: data, box: box ? box.id : '', die: a.classList.contains('die') };
-  }
-  function fkSeen(e) { return !!(e && e.isConnected && e.getClientRects().length && !e.disabled && !e.closest('[hidden]')); }
-  function fkBack() {
-    var a = document.activeElement, k = fk.last;
-    if (!fk.kbd || !k || (a && a !== document.body)) return;
-    if (fkSeen(k.el)) { k.el.focus(); return; }
-    var box = k.box && $(k.box), e = k.id && $(k.id);
-    if (!fkSeen(e) && box && k.data) e = box.querySelector(k.tag + k.data);
-    if (!fkSeen(e) && k.die) e = $('tray').querySelector('button.die') || $('end');
-    if (!fkSeen(e) && box && fkSeen(box)) e = box.querySelector('button:not([disabled]), [href], [tabindex="0"]');
-    if (!fkSeen(e)) { var sc = document.querySelector('.screen.on'); e = sc && sc.querySelector('h2, h3'); if (e && !e.hasAttribute('tabindex')) e.setAttribute('tabindex', '-1'); }
-    if (e && e.isConnected) { e.focus(); fk.last = fkOf(e); }
-  }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || /^\d$/.test(e.key) || e.key === 'Escape') fk.kbd = true; }, true);
-  document.addEventListener('pointerdown', function () { fk.kbd = false; }, true);
-  document.addEventListener('focusin', function (e) { if (e.target && e.target !== document.body && e.target.attributes) fk.last = fkOf(e.target); });
-  if (window.MutationObserver) new MutationObserver(fkBack).observe(dd, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
-  function show(id) {
-    if (id !== 'fight') rr = null;
-    if (id !== 'tree') { $('tsheet').hidden = true; $('tsh-back').hidden = true; treeOpenId = null; }   // v1.34.0
-    if (id !== 'map' && id !== 'fight') { $('asheet').hidden = true; $('ash-back').hidden = true; }
-    if (id !== 'cover' && !(S && S.paused)) { $('psheet').hidden = true; $('psh-back').hidden = true; }   // v1.74.0
-    dd.classList.toggle('short', shortOn());
-    renderHowto(id);
-    Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (s) { s.classList.toggle('on', s.id === id); });
-    dd.dataset.screen = id;
-    dd.classList.toggle('fighting', id === 'fight');
-    document.body.classList.toggle('pc-fight', id === 'fight' && !T);   // v1.168.2 no page header in a fight: Exit is in Pause
-    // v1.169.1 the sub-screens (Stats / Your progress, Library, Hero tree, Pip shop): the header's Exit is Back, as are Esc
-    // and the phone's back (js/app.js OGBack). Back = the screen's own Back / Done. Every other screen: Exit.
-    var bk = { stats: closeStats, lib: closeLib, tree: toCover, shop: toCover }[id];
-    if (window.OGBack) { if (bk) OGBack.set(bk); else OGBack.clear(); }
-    if (id !== 'fight') fitSet(0);
-    dd.classList.toggle('over', id === 'over');
-    $('status').hidden = !(id === 'map' || id === 'fight' || id === 'pick' || id === 'gearsheet' || id === 'gift' || id === 'event');
-    var paused = !!(S && S.paused && !T && id !== 'cover' && id !== 'over' && id !== 'stats' && id !== 'tree' && id !== 'shop' && id !== 'lib');   // v1.35.0: the Hero tree from the cover with a paused run
-    dd.classList.toggle('paused', paused);
-    $('pause-ov').hidden = !paused;
-    if (paused) {
-      $('pz-code').textContent = S.code;
-      $('pz-floor').textContent = S.floor === D.DEEP ? '4 (secret)' : S.floor + ' of ' + D.FLOORS;
-      $('pz-time').textContent = D.mmss(S.elapsed);
-      renderRestart();
-      $('pz-resign').hidden = !!D.cantResign(S);
-      $('pz-rask').hidden = true;
-      renderPauseExtras();
-    }
-    if (id === 'fight') fitFight();
-  }
-
-  // v1.87.0 a signature box task done in this run (dice.js s.sigNew): one pop at the top, then gone. The box opens when the run ends.
-  function sigPop(s) {
-    if (!s || T || !s.sigNew || !s.sigNew.length) return;
-    var ids = s.sigNew, el = $('sigpop'); s.sigNew = null; save();
-    el.innerHTML = ids.map(function (id) { var n = Mt.node(id); return '<b>Task done!</b> ' + esc(n.name) + ' (' + esc(D.cls(n.tree).name) + ' tree) opens when this run ends.'; }).join('<br>');
-    clearTimeout(sigPop.t);
-    sigPop.t = setTimeout(function () { el.textContent = ''; }, 4200);
-  }
-  // v1.153.0 a floor's boss is behind you: say the run is saved, a good place to stop (review rank 12)
-  var flSeen = { code: '', floor: 0 };
-  function floorCheck() {
-    if (!S || T) return;
-    if (flSeen.code === S.code && S.floor > flSeen.floor && S.phase !== 'over') {
-      var n = flSeen.floor;
-      if (window.PF) PF.banner('Floor ' + n + ' cleared', 0);
-      toast('Floor ' + n + ' cleared. Saved: you can stop now and carry on later.');
-    }
-    flSeen = { code: S.code, floor: S.floor };
-  }
-  function render() {
-    var s = cur();
-    floorCheck();
-    sigPop(s);
-    // v1.77.0: a save's Shift Step / Sudden Grove card moved to the belt (D.beltFix): say so once.
-    if (s && s.beltConv && !T) { delete s.beltConv; save(); toast((s.belt || []).map(function (b) { return D.card(b, s).name; }).join(' and ') + ': a belt item now. Tap it in a fight, once a fight. Its card slot is free.'); }
-    renderRec();
-    if (libOpen && !T) { renderLib(); show('lib'); return; }   // v1.80.0
-    libOpen = false;
-    if (statsOpen && !T && !(S && S.phase === 'fight')) { renderStats(); show('stats'); return; }
-    statsOpen = false;
-    if (!s) { renderCover(); show('cover'); return; }
-    if (s.phase === 'tutdone') { show('tutdone'); $('tut-go').textContent = tutThen ? 'Start my run' : 'Done'; return; }
-    renderStatus(s);
-    if (gearOpen && s === S && !D.cantMoveGear(s)) { renderGearSheet(); show('gearsheet'); return; }
-    gearOpen = false;
-    if (s.phase === 'map') { renderMap(); show('map'); }
-    else if (s.phase === 'fight') { renderFight(); show('fight'); }
-    else if (s.phase === 'over') { renderOver(); show('over'); }
-    else if (s.phase === 'gift') { renderGift(); show('gift'); }   // v1.63.0 Trail Gifts
-    else if (s.phase === 'event') { renderEvent(); show('event'); }   // v1.47.0 event rooms
-    else if (s.phase === 'stair') { renderStair(); show('event'); }   // foe dice round 2: the secret floor's stair
-    else { renderPick(); show('pick'); }
-  }
-  function toCover() { T = null; sel = -1; renderCover(); show('cover'); window.scrollTo(0, 0); }
-
-  function renderStatus(s) {
-    var lbl = $('st-lbl');
-    $('pause').hidden = !!T;
-    $('skip').hidden = !T;
-    $('st-short').hidden = !!T;   // v1.69.0: the Short text switch by Pause
-    $('st-short').setAttribute('aria-pressed', String(shortOn()));
-    $('st-short').title = 'Short text: ' + (shortOn() ? 'on' : 'off');
-    if (T) {
-      // A Daily waiting behind the practice fight keeps its tag.
-      $('daily-tag').hidden = !(tutThen && D.parseCode(tutThen).daily);
-      $('toff-tag').hidden = true;
-      lbl.textContent = 'Learn to play';
-      $('st-code').textContent = 'Practice';
-      $('st-k').textContent = 'Turn';
-      $('st-v').textContent = T.fight ? T.fight.turn : '';
-      return;
-    }
-    $('daily-tag').hidden = !s.daily;
-    toffTag($('toff-tag'), s);
-    var room = s.path[s.floor - 1].length;
-    $('st-code').textContent = codeLabel(s);
-    if (s.phase === 'map') {
-      lbl.textContent = 'Run';
-      $('st-k').textContent = 'Floor';
-      $('st-v').textContent = s.floor === D.DEEP ? '4' : s.floor + '/' + D.FLOORS;
-    } else {
-      lbl.textContent = 'Floor ' + s.floor + (s.floor === D.DEEP ? ' \u00b7 Secret' : '') + ' \u00b7 Room ' + room;
-      $('st-k').textContent = s.phase === 'fight' ? 'Turn' : 'Floor';
-      $('st-v').textContent = s.phase === 'fight' ? s.fight.turn : s.floor === D.DEEP ? '4' : s.floor + '/' + D.FLOORS;
-    }
-  }
-
-  // ---- cover ----
-  function renderLevels() {
-    var pick = lvPick(), wv = Mt.wonOf(metaRead(), 'w', wpPick()).lv;   // v1.88.0: levels won with the picked class + weapon
-    $('levels').innerHTML = D.LEVELS.map(function (l) {
-      var open = lvOpen(l.n), k = l.zen ? 'z' : String(l.n), won = open && wv.hasOwnProperty(k), pts = won && l.n === D.TOP ? wv[k] : 0;
-      return '<button type="button" role="radio" data-lv="' + l.n + '" aria-checked="' + (l.n === pick) + '"' + (open ? '' : ' disabled') + (won ? ' data-won="' + k + '"' : '') +
-        ' aria-label="' + esc(l.name + (open ? '' : ', locked: win level ' + (l.n - 1) + ' first') + (won ? ', won' + (pts ? ' with ' + pts + ' threat points' : '') : '')) + '">' + (open ? (l.zen ? 'Zen' : l.n) : ic('lock')) +
-        (won ? '<span class="won-tk" aria-hidden="true">' + ic('tick') + '</span>' : '') + (pts ? '<span class="won-thr" aria-hidden="true">' + ic('fire') + pts + '</span>' : '') + '</button>';
-    }).join('');
-    var l = D.lvl(pick);
-    $('level-rule').innerHTML = '<b>' + (l.zen ? 'Zen' : l.n ? 'Level ' + l.n : 'Level 0: Normal') + '.</b> ' + esc(l.rule) + (l.mult && l.mult !== 1 ? ' Points \u00d7' + l.mult + '.' : '') +
-      (l.n >= 2 && !l.zen ? ' <span class="muted">In all: ' + esc(D.levelSum(l.n).join(', ')) + '.</span>' : '');   // v1.25.0: the levels add up
-    var tp = pick === D.TOP && Mt.threatsOpen(lvRead()) ? Mt.threatPts(metaRead().threats) : 0;
-    $('new-sub').textContent = l.n ? l.name + (tp ? '+' + tp : '') + ' \u00b7 3 floors' : '3 floors \u00b7 about 20 min';
-    renderThreats(pick);
-  }
-  // v1.29.0 foe threats: level 3 only (v1.89.0; was 5), after a level 3 win. Each row: name, what it does, rank, minus and plus.
-  function renderThreats(pick) {
-    var box = $('threats'), on = pick === D.TOP && Mt.threatsOpen(lvRead());
-    box.hidden = !on;
-    if (!on) return;
-    var t = metaRead().threats, pts = Mt.threatPts(t);
-    box.innerHTML = '<p class="thr-h"><b>Threats</b> <span class="code" id="thr-lbl">L' + D.TOP + '+' + pts + '</span> <span class="muted">Pips +' + (pts * Mt.THREAT_PCT) + '%</span></p>' +
-      Mt.THREATS.map(function (x) {
-        var r = t[x.id] || 0;
-        return '<div class="thr-row' + (r ? ' on' : '') + '"><span class="thr-t"><b>' + esc(x.name) + '</b> <small>' + x.pts + (x.pts === 1 ? ' pt' : ' pts') + (x.ranks > 1 ? ' a rank' : '') + '</small><span>' + esc(x.text) + '</span></span>' +
-          '<span class="thr-step"><button type="button" class="btn" data-thr="' + x.id + '" data-d="-1"' + (r ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' down">\u2212</button>' +
-          '<b aria-label="' + esc(x.name) + ' rank ' + r + ' of ' + x.ranks + '">' + r + '/' + x.ranks + '</b>' +
-          '<button type="button" class="btn" data-thr="' + x.id + '" data-d="1"' + (r < x.ranks ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' up">+</button></span></div>';
-      }).join('') + '<p class="note">Threats make foes harder. Same code, same map, foes and dice. Your pick is kept.</p>';
-  }
-  // v1.88.0 won before (Mt.wonOf): a tick and the best level won ('L3'; 'Zen' when only Zen; no level when not known).
-  function wonLbl(wo) { return wo.best >= 0 ? 'L' + wo.best : wo.zen ? 'Zen' : ''; }
-  function wonAttr(wo) { return wo && wo.any ? ' data-won="' + (wonLbl(wo) || '?') + '"' : ''; }
-  function wonWords(wo) { return !wo || !wo.any ? '' : wo.best >= 0 ? ', won at level ' + wo.best : wo.zen ? ', won at Zen' : ', won before'; }
-  function wonMark(wo) { return wo && wo.any ? '<span class="won-mk" aria-hidden="true">' + ic('tick') + esc(wonLbl(wo)) + '</span>' : ''; }
-  function renderClasses() {
-    var pick = clsPick(), mst = metaRead();
-    $('classes').innerHTML = D.CLASSES.map(function (k) {
-      var open = clsOpen(k), wo = open ? Mt.wonOf(mst, 'c', k.id) : null;
-      return '<button type="button" role="radio" data-cls="' + k.id + '" aria-checked="' + (k.id === pick) + '"' + (open ? '' : ' disabled') + wonAttr(wo) +
-        ' aria-label="' + esc(k.name + (open ? '' : ', locked: ' + clsWhy(k) + ' first') + wonWords(wo)) + '">' + ic(open ? 'cls-' + k.id : 'lock', open ? k.id : '') + '<span>' + esc(k.name) + '</span>' + wonMark(wo) + '</button>';
-    }).join('');
-    var k = D.cls(pick);
-    $('class-rule').innerHTML = '<b>' + esc(k.name) + (k.tag ? ', ' + esc(k.tag) : '') + '.</b> ' + esc(k.rule) +
-      D.CLASSES.filter(function (x) { return !clsOpen(x); }).map(function (x) { return ' ' + esc(x.name) + ': ' + clsWhy(x) + ' to open.'; }).join('');
-  }
-  function renderWeapons() {
-    var pick = wpPick();
-    $('weapons').setAttribute('aria-label', { archer: 'Bow', mage: 'Well', guardian: 'Shield or mace', druid: 'Beast', magician: 'Subclass' }[clsPick()] || 'Starting weapon');
-    var mst = metaRead();
-    $('weapons').innerHTML = D.cls(clsPick()).weapons.map(function (w) {
-      var open = wpOpen(w), why = wpWhy(w) + ' first', wo = open ? Mt.wonOf(mst, 'w', w.id) : null;
-      if (w.secret && !open) {   // v1.94.0: a locked secret card: ? art, the hint and won n/16; a tap lists the weapons still to win
-        var nw = Mt.ARMS_NEED.length - Mt.armsMissing(mst).length;
-        return '<button type="button" role="radio" class="secret" data-wp="' + w.id + '" data-secret="1" aria-checked="false" aria-disabled="true" aria-label="' + esc('A secret subclass, locked. ' + ARMS_HINT + '. Won ' + nw + ' of 16. Tap to see the weapons still to win.') + '">' +
-          '<span class="qmark" aria-hidden="true">?</span><span>Secret</span><small class="won-n">won ' + nw + '/16</small></button>';
-      }
-      return '<button type="button" role="radio" data-wp="' + w.id + '" aria-checked="' + (w.id === pick) + '"' + (open ? '' : ' disabled') + wonAttr(wo) +
-        ' aria-label="' + esc(w.name + (open ? '' : ', locked: ' + why) + wonWords(wo)) + '">' + ic(open ? D.CARDS[w.id].icon : 'lock', open ? w.cls : '') + '<span>' + esc(w.name) + '</span>' + wonMark(wo) + '</button>';
-    }).join('');
-    var w = D.weapon(pick);
-    $('weapon-rule').innerHTML = '<b>' + esc(w.name) + '.</b> ' + (wH(w.rule) || esc(w.rule)) +   // v1.137.0 Icon text
-      D.cls(clsPick()).weapons.filter(function (x) { return !wpOpen(x); }).map(function (x) { return x.secret ? ' A secret subclass: ' + esc(ARMS_HINT.toLowerCase()) + '.' : ' ' + esc(x.name) + ': ' + wpWhy(x) + ' to open.'; }).join('');
-  }
-  var COVER_LINE = { warrior: 'Roll your dice. Put them on your gear. Beat one foe a room.', archer: 'Aim true. Keep a die for next turn.',
-    mage: 'Fill your wells. Cast your spells.', guardian: 'Raise your shield. Hit back.', druid: 'Fill the Grove. Become the beast.',
-    magician: 'Roll ten d10. Make two hands of five.' };
-  function renderCover() {
-    renderRec();
-    // v1.79.0: the sketch and the line under it follow the picked class and weapon (a locked pick falls back already).
-    // v1.81.0: the die shows the picked level.
-    if (window.DiceArt) DiceArt.cover($('art-cover'), wpPick(), true, lvPick());
-    $('cover-intro').textContent = COVER_LINE[clsPick()] || COVER_LINE.warrior;
-    renderLevels();
-    renderClasses();
-    renderWeapons();
-    renderPerksBtn();
-    renderHowto('cover');
-    var today = D.dailyCode(undefined, lvPick(), wpPick(), D.RULES_NOW), dt = D.codeDate(today);
-    $('daily-day').textContent = D.dayLabel(dt);
-    $('daily-code').textContent = today;
-    var mst = metaRead(), mopen = Mt.treeOpen(lvRead());
-    $('tree-sub').textContent = mst.pips + ' Pips' + (mopen ? '' : ' \u00b7 win a run to open');
-    var pw = 0; D.CLASSES.forEach(function (k) { k.weapons.forEach(function (w) { if (Mt.wonOf(mst, 'w', w.id).any) pw++; }); });   // v1.154.0
-    $('prog-sub').textContent = (mst.own || []).length + ' of ' + Mt.NODES.length + ' boxes \u00b7 ' + pw + ' weapons won';
-    $('prog-open').hidden = !REC;
-    $('shop-sub').textContent = !mopen ? 'win a run to open' : Mt.kitN(mst) ? kitWords(mst) : 'one-run items \u00b7 ' + mst.pips + ' Pips';
-    var c = $('continue');
-    c.hidden = !live();
-    if (live()) $('continue-sub').textContent = S.code + ' \u00b7 floor ' + S.floor;
-    $('new').classList.toggle('primary', !live());
-    $('old-note').textContent = oldNote;
-    var mine = R.results('dice', today).filter(function (r) { return r.who === 'You'; });
-    var best = mine.length ? R.sortRows(mine)[0] : null;
-    var sum = window.Stats ? Stats.summary('dice') : { played: 0, won: 0, best: {} };
-    var bs = sum.best && sum.best.all && sum.best.all.score;
-    $('myruns').innerHTML =
-      '<li><span>Today <span class="tag">Daily</span> <span class="code">' + today + '</span></span><span' + (best ? '' : ' class="muted"') + '>' +
-        (best ? (best.won ? 'won' : 'floor ' + best.reached) + ' \u00b7 <b>' + D.num(best.score) + '</b>' : 'not played') + '</span></li>' +
-      '<li><span>Best</span><span>' + (bs ? '<b>' + D.num(bs) + '</b>' : '<span class="muted">none yet</span>') + '</span></li>' +
-      '<li><span>Runs won</span><span>' + sum.won + ' of ' + sum.played + '</span></li>' +
-      '<li><span>Best level won</span><span>' + (lvRead().won >= 0 ? 'Level ' + lvRead().won : '<span class="muted">none yet</span>') + '</span></li>';
-  }
-
-  function startRun(code) {
-    var c = D.parseCode(code);
-    if (!c) return false;
-    if (c.weapon === 'arms' && !Mt.armsCheck(metaRead())) { toast('That code is for a secret subclass you have not opened yet.'); return false; }   // v1.94.0
-    if (live() && S.code !== c.code && !window.confirm('Start run ' + c.code + '? Your run ' + S.code + ' will be lost.')) return false;
-    if (live() && S.code === c.code) { S.paused = false; save(); render(); return true; }
-    if (!tutDone() && c.cls === 'warrior') { startTutorial(c.code); return true; }   // the practice fight is the Warrior's
-    if (live()) recHook(function () { return DS.quit(REC, S); });   // the run left behind counts as quit
-    S = D.newRun(c.code, Date.now());
-    applyMeta(S);   // v1.29.0: the hero tree and threats are the player's, never in the code
-    mapSel = 0;
-    save();
-    lastTick = Date.now();
-    render();
-    window.scrollTo(0, 0);
-    return true;
-  }
-
-  // ---- floor map ----
-  var TYPE_IC = { fight: 'sword', elite: 'skull', chest: 'chest', rest: 'fire', boss: 'crown', event: 'event', gold: 'gold' };   // gold: floor 4's Gold Camp
-  // Map art (map-art.js): one stage per floor, drawn once per floor and put back after each
-  // innerHTML write (renderMap runs on every tap). Static, light mode only, pointer-events none.
-  // v1.40.0: each floor has its own shape, so the art is kept per run seed and floor.
-  var ART_STAGE = { 1: '1', 2: '2', 3: '3b' }, artG = null, artFloor = '';
-  function mapArt(svg, floor, m, key) {
-    var st = ART_STAGE[floor];
-    if (!st || !window.MapArt) return;
-    if (artFloor !== key || !artG) { artG = MapArt.draw(svg, st, m.pos, m.edges, m.boss); artFloor = key; if (artG) artG.setAttribute('data-stage', st); }
-    else svg.insertBefore(artG, svg.firstChild);
-    var bossG = svg.querySelector('.node.boss');
-    if (artG && bossG) MapArt.gate(bossG, st);
-  }
-  // v1.153.0 the tapped map room, kept for this run, floor and step (a key of its own, not in the run save)
-  var MS_KEY = 'og.dice.mapsel.v1';
-  function msAt(s) { return s.code + '|' + s.floor + '|' + s.path[s.floor - 1].length; }
-  function msRead(s) { try { var o = JSON.parse(localStorage.getItem(MS_KEY)); return o && o.at === msAt(s) && typeof o.n === 'number' ? o.n : -1; } catch (e) { return -1; } }
-  function msWrite(s, n) { try { if (n >= 0) localStorage.setItem(MS_KEY, JSON.stringify({ at: msAt(s), n: n })); else localStorage.removeItem(MS_KEY); } catch (e) { /* ignore */ } }
-  function renderMap() {
-    var s = S, m = D.mapOf(s), path = s.path[s.floor - 1], ch = D.choices(s);
-    if (mapSel < 0) mapSel = msRead(s);   // v1.153.0 the room you tapped comes back after a reload (review bug 10)
-    if (ch.indexOf(mapSel) < 0) mapSel = ch.length === 1 ? ch[0] : -1;
-    msWrite(s, mapSel);
-    var h = '';
-    m.edges.forEach(function (e) {
-      var a = m.pos[e[0]], b = m.pos[e[1]], cls = 'edge';
-      var ia = path.indexOf(e[0]);
-      if (ia >= 0 && path[ia + 1] === e[1]) cls += ' done';
-      else if (e[0] === s.at && ch.indexOf(e[1]) >= 0) cls += ' next';
-      // Floor 4 (secret): the line is drawn as stairs.
-      var dy = (b[1] - a[1]) / 3;
-      h += '<path class="' + cls + '" d="M' + a[0] + ' ' + a[1] + (m.deep ? ' V' + (a[1] + dy) + ' H' + (a[0] + 22) + ' V' + (a[1] + 2 * dy) + ' H' + b[0] + ' V' + b[1] : ' L' + b[0] + ' ' + b[1]) + '"/>';
-    });
-    var dl = '';
-    if (m.deep) m.pos.forEach(function (p, n) { var t = m.types[n]; dl += '<text class="dlab" x="' + (p[0] + 32) + '" y="' + (p[1] - 2) + '">' + (t === 'gold' ? 'Gold Camp' : t === 'rest' ? 'Camp' : esc(foeName(m.foes[n]))) + '</text><text class="dsub" x="' + (p[0] + 32) + '" y="' + (p[1] + 14) + '">' + (t === 'gold' ? 'gold only' : t === 'rest' ? 'sleep or 1 upgrade' : 'the secret boss') + '</text>'; });   // drawn after the rooms (below)
-    m.pos.forEach(function (p, n) {
-      var t = m.types[n], boss = n === m.boss, w = boss ? 48 : 40, cls = 'node';
-      if (n === s.at) cls += ' here'; else if (path.indexOf(n) >= 0) cls += ' done';
-      var shut = D.shut(s, n);
-      if (ch.indexOf(n) >= 0) cls += ' can';
-      else if (shut) cls += ' shut';
-      if (n === mapSel) cls += ' sel';
-      if (boss) cls += ' boss';
-      if (t === 'elite') cls += ' elite';
-      var fog = D.fogHid(s, n);   // v1.63.0 Fog Path: a ? until you stand next to it
-      if (fog) cls += ' fog';
-      if (t === 'chest' && !D.chestOpen(s) && path.indexOf(n) < 0 && !fog) cls += ' locked';
-      var label = fog ? 'A room in the fog (Fog Path)' : roomLabel(m, n);
-      h += '<g class="' + cls + '" data-n="' + n + '"' + (ch.indexOf(n) >= 0 ? ' role="button" tabindex="0" aria-pressed="' + (n === mapSel) + '"' : shut ? ' role="button" tabindex="0" aria-disabled="true"' : ' role="img"') +
-        ' aria-label="' + esc(label + (n === s.at ? ', you are here' : path.indexOf(n) >= 0 ? ', done' : shut ? ', shut: ' + shut : '')) + '">' +
-        '<rect class="hit" x="' + (p[0] - 30) + '" y="' + (p[1] - 27) + '" width="60" height="54"/>' +   // v1.47.0: 54 tall, so rows 55+ apart (issue #12 offsets) never overlap
-        '<rect x="' + (p[0] - w / 2) + '" y="' + (p[1] - w / 2) + '" width="' + w + '" height="' + w + '" rx="4"/>' +
-        (fog ? '<text class="fogq" x="' + p[0] + '" y="' + (p[1] + 7) + '" aria-hidden="true">?</text>' : '<g class="g" transform="translate(' + (p[0] - 12) + ' ' + (p[1] - 12) + ')"><use href="#i-' + TYPE_IC[t] + '" width="24" height="24"/></g>') +
-        (m.keys[n] && path.indexOf(n) < 0 && !fog ? '<g class="kmark" transform="translate(' + (p[0] + w / 2 - 8) + ' ' + (p[1] - w / 2 - 8) + ')"><circle cx="8" cy="8" r="9"/><use href="#i-key" x="1" y="1" width="14" height="14"/></g>' : '') + '</g>';
-    });
-    if (!m.deep) h += '<text x="' + m.pos[0][0] + '" y="' + (m.pos[0][1] + 31) + '">' + (s.at === 0 ? '' : 'Start') + '</text>';   // v1.47.0: under the start room (issue #12 offsets)
-    // v1.86.0 XP (no boss door): the line over the boss says how far the next weapon step is.
-    var xn = D.xpNext(s);
-    if (m.deep) h = '<text class="dtitle" x="8" y="22">Floor 4 \u00b7 Secret</text><text class="dsub" x="8" y="40">A dark stair. One way down.</text>' + h;
-    else h += '<text class="gate open" id="gate" x="150" y="68">' + (s.at === m.boss || !xn ? 'Boss' : esc(xn.to) + ' at ' + xn.left + ' more XP') + '</text>';
-    h += dl;
-    if (s.at >= 0) { var y = m.pos[s.at]; h += '<text class="you" x="' + y[0] + '" y="' + (y[1] + (s.at === 0 ? 31 : 33)) + '">You</text>'; }
-    $('fmap').innerHTML = h;
-    $('fmap').classList.toggle('deep', !!m.deep);   // floor 4: dark ink paper
-    mapArt($('fmap'), s.floor, m, s.seed + ':' + s.floor);
-    $('fmap').setAttribute('aria-label', m.deep ? 'Floor 4, secret: Gold Camp, Camp, ' + foeName(m.foes[2]) : 'Floor ' + s.floor + ' map');
-    $('map-msg').textContent = s.at < 0 ? (s.floor === 1 ? 'Floor 1. Your first room is a fight.' : 'Floor ' + s.floor + '. Your Herbs grew back: ' + D.herbLeft(s) + ' uses.') : 'Pick the next room. Paths only go up.';
-    $('map-msg').textContent += ' Battles give XP: a fight ' + D.XP.fight + ', an elite or boss ' + D.XP.elite + '.';   // v1.86.0
-    if (m.deep) $('map-msg').textContent = 'Floor 4 \u00b7 Secret. The run is won already. Win here for +' + D.DEEP_PIPS + ' Pips and a Deep mark; lose and it still counts as won.';
-    renderMe('map');
-    $('map-bag').innerHTML = bag(s, true);
-    $('map-arts').innerHTML = artsRow(s);
-    $('map-gifts').innerHTML = giftsRow(s);
-    xpBar(s, 'map-xp');
-    $('gearline').innerHTML = D.gearOrder(s).map(function (i) { var g = s.gear[i], c = D.card(g); return '<span class="chip">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span>'; }).join('');
-    var go = $('go');
-    go.disabled = mapSel < 0;
-    go.innerHTML = mapSel < 0 ? 'Pick a room' : goLabel(m, mapSel);
-  }
-  // v1.86.0 the XP bar by the weapon (map and fight): 'Sword 5 / 8 XP -> Sword+'. Gone once no step is left.
-  function xpBar(s, id) {
-    var el = $(id); if (!el) return;
-    var x = D.xpNext(s);
-    el.hidden = !x;
-    if (!x) { el.innerHTML = ''; return; }
-    var g = s.gear[0], c = D.card(g), pc = Math.max(0, Math.min(100, Math.round(100 * (x.xp - x.prev) / (x.at - x.prev))));
-    el.setAttribute('aria-label', c.name + ': ' + x.xp + ' of ' + x.at + ' XP. At ' + x.at + ' XP it becomes ' + x.to + '.');
-    el.innerHTML = '<span class="xpw">' + ic(c.icon, D.cardCls(g.id)) + esc(c.name) + '</span><span class="xpt" aria-hidden="true"><b style="width:' + pc + '%"></b></span>' +
-      '<span class="xpv" aria-hidden="true"><b>' + x.xp + '</b> / ' + x.at + ' XP \u2192 ' + esc(x.to) + '</span>';
-  }
-  function artsRow(s) {
-    return (s.arts || []).map(function (id) {
-      var a = D.ARTS[id], used = id === 'bone' && s.boneUsed;
-      return '<button type="button" data-art="' + id + '"' + (used ? ' class="used"' : a.curse ? ' class="curse"' : '') + ' aria-label="' + esc(a.name + ': ' + a.text + (used ? ' Used.' : '')) + '" title="' + esc(a.name) + '">' + ic('art-' + id) + (a.curse ? '<i class="curse-mark" aria-hidden="true">\u2715</i>' : '') + '</button>';
-    }).join('');
-  }
-  // v1.63.0 Trail Gifts: their own row by the artifacts (a tag, not a round artifact slot); a tap opens the same sheet.
-  // v1.69.0: in a fight (fight true) the Flip Coin tag is where a lifted die flips: lit when it can (tap it, or drop the
-  // die on it), greyed while the coin rests. No die lifted: a tap opens the sheet, as every tag does.
-  // v1.75.0: only (an id) draws just that gift (the Flip Coin in the kit row's middle).
-  function giftsRow(s, fight, only) {
-    return D.giftList(s).filter(function (x) { return !only || x.id === only; }).map(function (x) {
-      var lab = 'Trail Gift ' + x.g.name + ': ' + x.up + (x.down ? ' But: ' + x.down : ''), cls = 'gtag', fl = '', tag = '';
-      if (fight && x.id === 'flip' && !T && s.fight) {
-        var f = s.fight, rest = f.flipT != null && f.turn - f.flipT <= D.FLIP_REST, can = sel >= 0 && !D.cantFlip(s, sel);
-        fl = ' data-flip="1"';
-        cls += ' flipslot' + (rest ? ' used' : '') + (can ? ' target' : sel >= 0 && !rest ? ' nofit' : '');
-        lab = can ? 'Flip Coin: turn the ' + f.dice[sel].v + ' over (it becomes a ' + (D.dieSides(s, f.dice[sel]) + 1 - f.dice[sel].v) + '). Then the coin rests 1 turn.' :
-          rest ? D.cantFlip(s, 0) + ' ' + lab : sel >= 0 ? 'Flip Coin: ' + D.cantFlip(s, sel) : lab + ' Lift a die, then tap here to flip it.';
-        if (rest) tag = '<i class="usetag" aria-hidden="true">rests</i>';
-      }
-      return '<button type="button" class="' + cls + '" data-gift="' + x.id + '"' + fl + ' aria-label="' + esc(lab) + '" title="' + esc(x.g.name) + '">' + ic(x.g.icon) + '<i class="gtag-bow" aria-hidden="true">' + ic('gift') + '</i>' + tag + '</button>';
-    }).join('');
-  }
-  // v1.75.0 the kit row's middle: the items you tap in a fight (Sly Die, Flip Coin). They light up for a lifted die
-  // (tap them or drop the die on them). The Magician uses them through its hand buttons, so it has none here.
-  function useRow(s) {
-    var f = s.fight, h = '';
-    if (T || !f || f.hands) return '';
-    if (D.has(s, 'sly')) {
-      var used = !!f.slyUsed, can = sel >= 0 && !D.cantSly(s, sel);
-      h += '<button type="button" class="useart slyslot' + (used ? ' used' : can ? ' target' : sel >= 0 ? ' nofit' : '') + '" data-sly="1" title="Sly Die" aria-label="' +
-        esc(used ? 'Sly Die: used this fight.' : can ? 'Sly Die: turn the ' + f.dice[sel].v + ' to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.' : 'Sly Die: lift a die, then tap here to turn it to ' + (D.sides(s) === 4 ? '4' : '6') + '. Once a fight.') + '">' +
-        ic('art-sly') + '<i class="usetag" aria-hidden="true">' + (used ? 'used' : '1\u00d7') + '</i></button>';
-    }
-    if (D.hasGift(s, 'flip')) h += giftsRow(s, true, 'flip');
-    return h;
-  }
-  function useItem(kind, id) { return kind === 'art' ? id === 'sly' : id === 'flip'; }
-  // Every artifact and gift you carry: the bag's count, the same as its sheet.
-  function bagCount(s) { return (s.arts || []).length + D.giftList(s).length; }
-  // v1.75.0: in a fight, a tap-to-use item's sheet line says where it is.
-  function whereLine(s, kind, id) { return s.fight && !s.fight.hands && s.phase === 'fight' && useItem(kind, id) ? '<small class="where">Tap it in the row by your bag.</small>' : ''; }
-  function giftItems(s) {
-    return D.giftList(s).map(function (x) {
-      return '<li class="gift" data-gift="' + x.id + '"><span class="gtag sm" aria-hidden="true">' + ic(x.g.icon) + '</span><span><b>' + esc(x.g.name) + '</b><br>' + bH(x.up) + (x.down ? '<br><em class="gdown">But: ' + bH(x.down) + '</em>' : '') + whereLine(s, 'gift', x.id) + '</span></li>';
-    }).join('');
-  }
-  // v1.34.0 (#2): tap the artifact row: a sheet with every artifact you carry and its text (the tapped one marked).
-  function artItems(s) {
-    return (s.arts || []).map(function (id) {
-      var a = D.ARTS[id], used = (id === 'bone' && s.boneUsed) || ((id === 'sly' || id === 'loose') && s.fight && s.fight[id + 'Used']);   // v1.95.0 Loose Knot
-      return '<li data-art="' + id + '"' + (a.curse ? ' class="curse"' : '') + '>' + ic('art-' + id) + '<span><b>' + esc(a.name) + '</b>' + (used ? ' <small>used</small>' : '') + '<br>' + bH(a.text) + whereLine(s, 'art', id) + '</span></li>';   // v1.35.0 (#6): Short text
-    }).join('');
-  }
-  var artFrom = null;
-  function openArts(id, from) {
-    var s = cur();
-    if (!s || !((s.arts || []).length || (s.gifts || []).length)) return;
-    $('ash-list').innerHTML = artItems(s);
-    $('ash-list').hidden = !(s.arts || []).length;
-    $('ash-h').hidden = !(s.arts || []).length;
-    $('ash-glist').innerHTML = giftItems(s);   // v1.63.0
-    $('ash-gifts').hidden = !(s.gifts || []).length;
-    var li = document.querySelector('#asheet [data-art="' + id + '"], #asheet [data-gift="' + id + '"]');
-    if (li) li.classList.add('on');
-    artFrom = from || null;
-    $('asheet').hidden = false; $('ash-back').hidden = false;
-    $('ash-close').focus();
-    if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
-  }
-  function closeArts() {
-    if ($('asheet').hidden) return;
-    $('asheet').hidden = true; $('ash-back').hidden = true;
-    if (artFrom && artFrom.isConnected) artFrom.focus();
-    artFrom = null;
-  }
-  function artTap(e) {
-    var b = e.target.closest('[data-art], [data-gift]');
-    if (b) openArts(b.dataset.art || b.dataset.gift, b);
-  }
-  // Pause screen (v1.34.0, #2): the Short text switch and the artifact list.
-  function renderPauseExtras() {
-    var on = shortOn(), b = $('pz-short');
-    $('pz-perks').hidden = !(S && Mt.treeOpen(lvRead()));   // v1.74.0
-    b.setAttribute('aria-pressed', String(on));
-    b.textContent = 'Short text: ' + (on ? 'on' : 'off');
-    var ib = $('pz-icons'); ib.setAttribute('aria-pressed', String(iconsOn())); ib.textContent = 'Icon text: ' + (iconsOn() ? 'on' : 'off');   // v1.137.0
-    $('pz-arts').hidden = !(S && (S.arts || []).length);
-    $('pz-alist').innerHTML = S ? artItems(S) : '';
-    $('pz-gifts').hidden = !(S && (S.gifts || []).length);   // v1.63.0 Trail Gifts
-    $('pz-glist').innerHTML = S ? giftItems(S) : '';
-    var ql = S ? D.questList(S) : [];   // v1.39.0 quests: open, done, failed
-    $('pz-quests').hidden = !ql.length;
-    $('pz-qlist').innerHTML = ql.map(function (x) { return '<li class="q-' + x.state + '">' + ic('quest') + '<span><b>' + esc(x.q.name) + '</b> <small>' + (x.state === 'open' ? 'Quest ' + x.n + '/' + x.of : x.state === 'done' ? 'Quest done' : 'Quest failed') + '</small><br>' + bH(x.q.goal) + '</span></li>'; }).join('');   // v1.137.1 icon line
-  }
-  // ---- v1.74.0 Your perks: the boxes a class + weapon gets, grouped, with the totals that add up ----
-  // In a run: the boxes it started with (s.perkOwn; an older save: what you own now). On the start screen: the class and
-  // weapon picked, with what you own now.
-  var perkFrom = null, perkRun = false;
-  // v1.88.2 a pact switch in Your perks (start screen): flip it, draw the sheet again, keep focus on the switch.
-  function perkSwitch(id) {
-    var st = metaRead(), on = !Mt.pactOn(st, id), why = Mt.cantSwitch(st, id, on);
-    if (perkRun) return;
-    if (why) { toast(why); return; }
-    Mt.pactSwitch(st, id, on); metaWrite(st);
-    perksHtml(Mt.activeOwn(st), clsPick(), wpPick(), st);
-    renderPerksBtn();
-    var b = document.querySelector('#psh-list [data-psw="' + id + '"]'); if (b) b.focus();
-    $('psh-live').textContent = Mt.node(id).name + (on ? ' on.' : ' off.');
-  }
-  // v1.168.0 a tree switch in Your perks (start screen): the tree's boxes stay bought; the next runs start without them.
-  function treeSwitch(tree) {
-    var st = metaRead(), on = !Mt.treeOn(st, tree);
-    if (perkRun) return;
-    Mt.treeSwitch(st, tree, on); metaWrite(st);
-    perksHtml(Mt.activeOwn(st), clsPick(), wpPick(), st);
-    renderPerksBtn();
-    var b = document.querySelector('#psh-list [data-tsw="' + tree + '"]'); if (b) b.focus();
-    $('psh-live').textContent = treeName(tree) + ' tree ' + (on ? 'on.' : 'off.');
-  }
-  // v1.169.1 the switch's face: On | Off, the part in use filled (dice.css .psw); aria-pressed carries the state.
-  var PSW_SEG = '<span class="psw-seg" aria-hidden="true"><span class="psw-on">On</span><span class="psw-off">Off</span></span>';
-  function tswBtn(st, tree) {
-    var on = Mt.treeOn(st, tree);
-    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-tsw="' + tree + '" aria-pressed="' + on + '" aria-label="' + esc(treeName(tree)) + ' tree: use in runs">' + PSW_SEG + '</button>';
-  }
-  function perkWho(cls, w) { return D.cls(cls).name + ' \u00b7 ' + D.weapon(w).name; }
-  // v1.88.2 st (the start screen, not a run): the Pacts group lists every held pact that fits, each with its switch.
-  function pswBtn(st, n) {
-    var on = Mt.pactOn(st, n.id), no = !on && Mt.cantSwitch(st, n.id, true);
-    return '<button type="button" class="psw' + (on ? ' on' : '') + '" data-psw="' + n.id + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + esc(no) + '"' : '') + ' aria-label="' + esc(n.name) + ': use in runs">' + PSW_SEG + '</button>';
-  }
-  function perksHtml(own, cls, w, st) {
-    var L = Mt.perkList(own, cls, w);
-    if (st) {
-      var held = Mt.NODES.filter(function (n) { return n.tree === 'pact' && Mt.owns(st, n.id) && Mt.pactFits(n, cls, w); });
-      L.groups = L.groups.filter(function (g) { return g.tree !== 'pact'; }).map(function (g) { g.tsw = true; g.off = !Mt.treeOn(st, g.tree); return g; }).concat(held.length ? [{ tree: 'pact', boxes: held, sw: true }] : []);
-      L.sums = Mt.perkList(Mt.dropTrees(own, st.toff), cls, w).sums;   // v1.168.0 the totals without the trees off
-    }
-    $('psh-sums').innerHTML = L.sums.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + (x[1] > 0 ? '+' : '\u2212') + Math.abs(x[1]) + '</dd>'; }).join('');
-    $('psh-sums').hidden = !L.sums.length;
-    $('psh-list').innerHTML = L.groups.length ? L.groups.map(function (g) {
-      var gi = g.tree === 'common' ? ic('heart') : g.tree === 'pact' ? ic('hex') : g.tree === cls ? ic('cls-' + cls, cls) : ic(D.CARDS[w].icon, cls);
-      var on = g.sw ? g.boxes.filter(function (n) { return Mt.pactOn(st, n.id); }).length : g.boxes.length;
-      if (g.tsw) return '<h4 class="psh-g tsw' + (g.off ? ' toff' : '') + '" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <span class="tsw-r"><small>' + g.boxes.length + (g.off ? ' \u00b7 off' : '') + '</small>' + tswBtn(st, g.tree) + '</span></h4><ul class="alist plist' + (g.off ? ' toff' : '') + '">' + g.boxes.map(function (n) {
-        return '<li data-node="' + n.id + '">' + gi + '<span><b>' + esc(n.name) + '</b><br>' + bH(n.text) + '</span></li>';
-      }).join('') + '</ul>';   // v1.168.0
-      return '<h4 class="psh-g" data-tree="' + g.tree + '">' + esc(treeName(g.tree)) + ' <small>' + (g.sw ? on + ' of ' + Mt.PACT_MAX + ' on' : g.boxes.length) + '</small></h4><ul class="alist plist">' + g.boxes.map(function (n) {
-        var off = g.sw && !Mt.pactOn(st, n.id);
-        return '<li data-node="' + n.id + '"' + (g.sw ? ' class="sw' + (off ? ' poff' : '') + '"' : '') + '>' + gi + '<span><b>' + esc(n.name) + '</b><br>' + bH(n.text) + '</span>' + (g.sw ? pswBtn(st, n) : '') + '</li>';
-      }).join('') + '</ul>' + (g.sw ? '<p class="note psh-swn">Switch a pact on or off for free. ' + Mt.PACT_MAX + ' on at most. Your next run gets the ones on.</p>' : '');
-    }).join('') + (st && L.groups.some(function (g) { return g.tsw; }) ? '<p class="note psh-tn" id="psh-tn">Switch a tree off to play runs without it. Its boxes stay bought. Pips and quests count the same.</p>' : '') : '<p class="note" id="psh-none">No boxes for this class and weapon yet. Buy them in the Hero tree.</p>';
-    return L;
-  }
-  function openPerks(from) {
-    var run = !!(from && from.id === 'pz-perks' && S), st = metaRead();
-    var cls = run ? S.cls : clsPick(), w = run ? S.weapon : wpPick(), own = run ? (S.perkOwn || st.own) : Mt.activeOwn(st);
-    $('psh-for').textContent = perkWho(cls, w) + (run ? ' \u00b7 this run' : '');
-    perksHtml(own, cls, w, run ? null : st);
-    perkFrom = from || null; perkRun = run;
-    $('psheet').hidden = false; $('psh-back').hidden = false;
-    $('psh-close').focus({ preventScroll: true });
-    $('psheet').scrollTop = 0;   // the totals and Common first
-  }
-  function closePerks() {
-    if ($('psheet').hidden) return;
-    $('psheet').hidden = true; $('psh-back').hidden = true;
-    if (perkFrom && perkFrom.isConnected && !perkFrom.hidden) perkFrom.focus();
-    perkFrom = null;
-  }
-  function renderPerksBtn() {
-    var st = metaRead(), on = Mt.treeOpen(lvRead()), cnt = function (o) { return Mt.perkList(o, clsPick(), wpPick()).groups.reduce(function (a, g) { return a + g.boxes.length; }, 0); };
-    var n = on ? cnt(Mt.activeOwn(st)) : 0, k = on ? Mt.offKinds(st, clsPick(), wpPick()).length : 0;
-    $('perks-btn').hidden = !on;
-    // v1.168.0 trees off: '22 of 36 boxes' and a tag
-    $('perks-sub').innerHTML = k ? cnt(Mt.runOwn(st)) + ' of ' + n + ' boxes \u00b7 <span class="tag toff" id="perks-toff">' + (k === 3 ? '3 trees off' : k + (k === 1 ? ' tree off' : ' trees off')) + '</span>'
-      : esc(n + (n === 1 ? ' box' : ' boxes') + ' for ' + perkWho(clsPick(), wpPick()));
-  }
-  // A long press on a fight card (v1.34.0): its full text in the message line; the tap after it does nothing.
-  function cardTip(c) { var s = cur(), g = s && s.gear[c]; if (!g) return; say(D.card(g, s).name + ': ' + D.cardText(g, null, s)); }
-  // v1.35.0 the Herbs potion: uses left this floor. tap: a button (map and fight), else a plain chip (pick screen).
-  function herbChip(s, tap) {
-    if (D.pperk(s, 'noHerb')) return '';   // v1.85.0 Packrat: no Herbs this run
-    var n = D.herbLeft(s), lbl = 'Herbs: ' + n + ' of ' + D.herbMax(s) + ' left this floor. A use heals ' + D.herbHeal(s) + '.';
-    if (!tap) return '<span class="chip herb" aria-label="' + lbl + '">' + ic('leaf') + n + '/' + D.herbMax(s) + '</span>';
-    return '<button type="button" class="chip herb' + (D.cantHerb(s) ? ' off' : '') + '" data-herb="1" aria-label="' + lbl + (D.cantHerb(s) ? ' ' + D.cantHerb(s) : ' Tap to use.') + '">' + ic('leaf') + '<b>' + n + '</b></button>';
-  }
-  function herbTap() {
-    var s = cur(), why = D.cantHerb(s), fight = s.phase === 'fight';
-    if (T) return;
-    if (why || (fight && rr)) { var m = why || 'Finish the re-roll first.'; if (fight) say(m); else toast(m); shake(document.querySelector(fight ? '#me-herb' : '#map-bag .herb')); return; }
-    var n = D.useHerb(s);
-    save();
-    render();
-    var txt = 'Herbs: healed ' + n + '. ' + D.herbLeft(s) + ' left this floor.';
-    if (fight) { say(txt); if (fxOn()) healMe(n, 0); } else toast(txt);
-  }
-  // v1.77.0 belt items (D.BELT: Shift Step, Sudden Grove): a button each on the fight's belt, after Herbs, then the
-  // empty slots (2 at 390, 1 at 360 and under, by CSS). Tap: use it now, once a fight (no die).
-  // v1.85.0 shop items (D.SHOP) ride on the belt too: a count tag (x2), each tap uses one up.
-  function itemIcon(id) { return D.isShop(id) ? D.SHOP[id].icon : D.CARDS[id].icon; }
-  function beltName(s, b) { return b.shop ? D.SHOP[b.id].name : D.card(b, s).name; }   // a belt card's name keeps its +
-  function itemText(s, b) { return b.shop ? D.SHOP[b.id].text.replace(/\.$/, '') : D.cardText(b, null, s); }
-  function itemLabel(s, b) {
-    if (b.shop) { var w = D.cantItem(s, b.id); return D.SHOP[b.id].name + ', shop item, ' + b.n + ' left this run: ' + itemText(s, b) + '.' + (w ? ' ' + w : ' Tap to use one.'); }
-    var cd = D.card(b, s), why = D.cantItem(s, b.id), f = s.fight, now = '';
-    if (!why && b.id === 'shiftstep') now = D.restLeft(f) ? ' Now: ends the rest, the Grove opens.' : ' Now: Grove +' + (4 + cd.add) + '.';
-    return cd.name + ', belt item, once a fight: ' + D.cardText(b, null, s) + '.' + (why ? ' ' + why : now + ' Tap to use.');
-  }
-  function itemChip(s, b) {
-    var f = s.fight, used = !b.shop && !!(f && f.bu && f.bu[b.id]), off = !!D.cantItem(s, b.id);
-    return '<button type="button" class="chip bitem' + (b.shop ? ' shop' : '') + (used ? ' used' : off ? ' off' : '') + '" data-item="' + b.id + '" title="' + esc(beltName(s, b)) + '" aria-label="' + esc(itemLabel(s, b)) + '">' +
-      ic(itemIcon(b.id), b.shop ? '' : 'druid') + '<i class="usetag" aria-hidden="true">' + (b.shop ? '\u00d7' + b.n : used ? 'used' : b.up ? '+' : '1\u00d7') + '</i></button>';
-  }
-  function beltRefresh(s) {
-    var kb = $('me-kbelt'), ae = document.activeElement, k = ae && kb.contains(ae) ? (ae.dataset.item ? '[data-item="' + ae.dataset.item + '"]' : '[data-herb]') : '';
-    var items = (s.belt || []).map(function (b) { return itemChip(s, b); }).join(''), ghosts = Math.max(0, 2 - (s.belt || []).length);
-    kb.innerHTML = herbChip(s, true).replace('<button type="button"', '<button type="button" id="me-herb"') + items +
-      (ghosts ? '<span class="bslot" aria-hidden="true">+</span>' : '') + (ghosts > 1 ? '<span class="bslot" aria-hidden="true"></span>' : '');
-    if (k) { var nb = kb.querySelector(k); if (nb) nb.focus(); }
-  }
-  function itemTap(id) {
-    var s = cur(); if (!s || T || s.phase !== 'fight') return;
-    var el = document.querySelector('#me-kbelt [data-item="' + id + '"]');
-    if (rr) { say('Finish the re-roll first.'); shake(el); return; }
-    var b0 = pre(s), name = beltName(s, D.beltOf(s, id)), r = D.useItem(s, id);
-    if (!r.ok) { say(r.msg, 'spot'); shake(el); return; }
-    var words = [name + '!'], heals = 0;
-    r.ev.forEach(function (e) {
-      if (e.k === 'grove') words.push('Grove +' + e.n + ': ' + e.total + ' of ' + e.need + '.');
-      else if (e.k === 'groveopen') words.push('The Grove is open again.');
-      else if (e.k === 'transform') words.push(formWords(s, e));
-      else if (e.k === 'block') words.push('Block ' + e.total + '.');
-      else if (e.k === 'heal') { words.push('You heal ' + e.n + '.'); heals += e.n; }
-      else if (e.k === 'corrode') words.push('Corrode ' + e.total + '.');
-      else if (e.k === 'burn') words.push('Burn +' + e.n + '.');
-      else if (e.k === 'aura') words.push('Aura ' + e.total + '.');
-      else if (e.k === 'dmg') words.push('The foe takes ' + e.n + '.');
-      else if (e.k === 'trap') words.push('The foe is Dazed ' + e.n + '.');
-      else if (e.k === 'slate') words.push(e.n ? 'Your statuses are gone.' : 'No statuses to clear.');
-      else if (e.k === 'immune') words.push('No Weak or Clumsy on you ' + (e.until >= 999 ? 'this fight.' : 'until the Grove opens.'));
-    });
-    if (id === 'soil') words.push('This turn, each attack also burns ' + D.SHOP_N.oil + '.');
-    if (id === 'scharm') words.push(D.SHOP_N.rr + ' more re-rolls this fight.');
-    if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
-    save();
-    renderFight();
-    post(s, b0, [], heals, 80);
-    say(words.join(' '));
-  }
-  function bag(s, tap) {
-    return herbChip(s, tap) + (s.belt || []).map(function (b) { var nm = beltName(s, b); return '<span class="chip bitem-m" aria-label="' + esc(nm + (b.shop ? ', shop item, ' + b.n + ' left: ' : ', belt item: ') + itemText(s, b) + (b.shop ? '.' : '. Once a fight.')) + '">' + ic(itemIcon(b.id), b.shop ? '' : 'druid') + esc(nm) + (b.shop ? ' \u00d7' + b.n : '') + '</span>'; }).join('') + '<span class="chip gold">' + ic('gold') + s.gold + ' gold</span><span class="chip">' + ic('key') + s.keys + (s.keys === 1 ? ' key' : ' keys') + '</span>' +
-      (function () {   // v1.153.0 every re-roll a fight starts with (D.fightRR); the Magician's free ones are a turn
-        var n = D.fightRR(s), mg = s.cls === 'magician' && !D.isArms(s);
-        return '<span class="chip pencil">' + ic('reroll') + (mg ? D.HAND.rr + ' re-rolls a turn' + (n ? ' + ' + n + ' a fight' : '') : n + (n === 1 ? ' re-roll' : ' re-rolls') + ' a fight') + '</span>';
-      })();
-  }
-  function roomLabel(m, n) {
-    var t = m.types[n], k = m.keys[n] ? ', carries a key' : '';
-    if (t === 'fight') return 'Fight: ' + foeName(m.foes[n]) + ', ' + D.XP.fight + ' XP' + k;   // v1.86.0 XP
-    if (t === 'elite') return 'Elite: ' + foeName(m.foes[n]) + ', ' + D.XP.elite + ' XP' + k;
-    if (t === 'boss') return 'Boss: ' + foeName(m.foes[n]) + ', ' + D.XP.boss + ' XP';
-    if (t === 'event') return 'Event (a choice, no fight)';
-    if (t === 'gold') return 'Gold Camp (spend gold only: no sleep)';
-    return t === 'chest' ? 'Chest (needs a key)' : 'Camp (sleep, train or upgrade)';
-  }
-  function goLabel(m, n) {
-    var t = m.types[n], s = S;
-    if (t === 'fight' || t === 'boss' || t === 'elite') {
-      var hp = D.foeHp(s.floor, m.foes[n], t === 'elite', s.level);
-      return (t === 'boss' ? 'Boss: ' : t === 'elite' ? 'Elite: ' : 'Fight: ') + esc(foeName(m.foes[n])) + ' <span class="sub">' + hp + ' health \u00b7 ' + D.XP[t] + ' XP' + (m.keys[n] ? ' \u00b7 key' : '') + '</span>';
-    }
-    if (t === 'chest' && s.freeChest === s.floor) return 'Open the chest <span class="sub">free: Fog Path</span>';   // v1.63.0
-    if (t === 'chest') return s.keys > 0 ? 'Open the chest <span class="sub">uses 1 key</span>' : 'Walk past a locked chest <span class="sub">no key</span>';
-    if (t === 'event') return 'See what is there <span class="sub">an event, no fight</span>';
-    if (t === 'gold') return 'Go to the Gold Camp <span class="sub">gold only</span>';
-    return 'Rest at the camp <span class="sub">sleep, train or upgrade</span>';
-  }
-  function renderMe(where) {
-    var s = cur(), pct = Math.round(100 * s.hp / s.maxHp) + '%';
-    if (where === 'map') {
-      $('map-hpbar').style.width = pct;
-      $('map-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
-      $('map-dice').innerHTML = ic('dice') + D.diceWords(s);   // v1.33.0: '4 dice' or '4 d6 + 1 d4'
-    } else {
-      $('me-hpbar').style.width = pct;
-      $('me-lag').style.width = pct;
-      $('me-hp').innerHTML = '<b>' + s.hp + '</b> / ' + s.maxHp;
-      var f = s.fight, mage = f.aura != null, bn = mage ? f.aura : f.pBlock;
-      // v1.75.0: block (the Mage: Aura) is drawn on your health bar (hatched, from the left) with a shield + number by
-      // it (faint at 0). Mana and the Guardian's Grudge are chips on the You row, with the other statuses.
-      var bl = mage ? 'Aura ' + f.aura + ' of ' + D.auraMax(s) + ': it soaks up hits and stays between turns' : 'Block ' + f.pBlock;
-      $('me-block').className = 'bk' + (mage ? ' aura' : '') + (bn > 0 ? '' : ' zero');
-      $('me-block-ic').setAttribute('href', mage ? '#i-aura' : '#i-shield');
-      $('me-block-n').textContent = bn;
-      $('me-block').setAttribute('aria-label', bl);
-      $('me-block').title = bl;
-      var mb = $('me-blk');
-      mb.hidden = !(bn > 0);
-      mb.className = 'blk' + (mage ? ' aura' : '');
-      mb.style.width = (100 * Math.min(bn, s.hp) / s.maxHp) + '%';
-      lastMe = [s.hp, s.maxHp];
-      $('me-fx').innerHTML = statusChips(s);
-      xpBar(s, 'me-xp');   // v1.86.0
-      // v1.75.0 the kit row: the bag (every artifact and gift) | the items you tap in a fight | the belt (Herbs).
-      $('me-belt').hidden = !!T;
-      if (!T) {
-        beltRefresh(s);
-        var bagN = bagCount(s), bb = $('me-bag');
-        $('me-bag-n').textContent = bagN;
-        bb.setAttribute('aria-label', bagN ? 'Your bag: ' + bagN + (bagN === 1 ? ' artifact or gift' : ' artifacts and gifts') + '. Tap to read them.' : 'Your bag is empty. Artifacts and gifts you find go here.');
-        bb.classList.toggle('empty', !bagN);
-        useRefresh(s);
-      }
-    }
-  }
-  function enterRoom(n) {
-    if (!D.enter(S, n)) return;
-    mapSel = -1;
-    sel = -1;
-    save();
-    if (S.phase === 'over') { finish(); return; }   // a run that ended on entering (guard)
-    render();
-    if (S.phase === 'fight') turnHello(true);
-    window.scrollTo(0, 0);
-  }
-
-  // Weak / Clumsy / Frozen next to your health: icon + turns left.
-  function statusChips(s) {
-    var f = s.fight, h = '';
-    if (!f) return '';
-    // v1.75.0: the Mage's mana and the Guardian's Grudge as chips (were bars under your health).
-    if (f.aura != null && f.mana != null) h += '<span' + lb('s:Mana') + ' class="st-chip mana" title="Mana: your well fills it; spells cost it" aria-label="Mana ' + f.mana + ' of ' + D.manaMax(f) + ': your well fills it; spells cost it">' + ic('mana') + 'Mana ' + f.mana + '/' + D.manaMax(f) + '</span>';
-    if (f.grudge != null) { var gx = D.grudgeMax(s); h += '<span' + lb('s:Grudge') + ' class="st-chip grudge" title="Grudge: each foe hit adds 1, 2 past your block" aria-label="Grudge ' + f.grudge + ' of ' + gx + ': each foe hit adds 1, 2 past your block; Spite Strike, Grudge Mace and Hit Back spend it">' + ic('grudge') + 'Grudge ' + f.grudge + '/' + gx + '</span>'; }
-    if (f.weak > 0) h += '<span' + lb('s:weak') + ' class="st-chip weak" title="' + esc(D.STATUS.weak.text) + '" aria-label="Weak ' + f.weak + ': your hits deal ' + D.weakCut(f.weak) + ' less. ' + esc(D.STATUS.weak.text) + '">' + ic('weak') + 'Weak ' + f.weak + ' <small>\u2212' + D.weakCut(f.weak) + '</small></span>';   // Weak bands: the cut shows
-    if (f.hole > 0) { var hl = D.holeLeft(f); if (hl > 0) h += '<span' + lb('s:hole') + ' class="st-chip weak" aria-label="Block \u2212' + hl + ': your first block fills it; the rest lands on the foe\u2019s first hit">' + ic('shield') + 'Block \u2212' + hl + '</span>'; }   // v1.47.0 Bone Dice Game
-    if (f.clumsy > 0) h += '<span' + lb('s:clumsy') + ' class="st-chip clumsy" title="' + esc(D.STATUS.clumsy.text) + '" aria-label="Clumsy, ' + f.clumsy + ' turns: ' + esc(D.STATUS.clumsy.text) + '">' + ic('clumsy') + 'Clumsy ' + f.clumsy + '</span>';
-    if (f.frozen >= 0 && s.gear[f.frozen]) h += '<span' + lb('s:freeze') + ' class="st-chip freeze" aria-label="Frozen: ' + esc(D.card(s.gear[f.frozen]).name) + ' takes no die this turn">' + ic('freeze') + 'Frozen 1</span>';
-    else if (f.freeze > 0) h += '<span' + lb('s:freeze') + ' class="st-chip freeze" aria-label="Frozen next turn">' + ic('freeze') + 'Frozen next</span>';
-    // v1.41.0: what your charms stopped on the foe's last move, and block the Snail Shell kept.
-    (f.warded || []).forEach(function (w) {
-      var nm = w.s === 'hex' ? 'Hex' : D.STATUS[w.s].name, by = wardBy(cur(), w.by);
-      h += '<span' + lb('s:ward') + ' class="st-chip good ward" title="' + esc(by + ' stopped ' + nm) + '" aria-label="' + esc(nm + ' blocked by ' + by) + '">' + ic('art-' + w.by) + nm + ' blocked</span>';
-    });
-    if (f.imm5) h += '<span' + lb('s:imm') + ' class="st-chip good imm" aria-label="' + esc(f.imm5 === 'next' ? 'Showman: the next status that would land on you is blocked, and that status cannot land on you for the rest of this fight' : 'Showman: immune to ' + (f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + ' for the rest of this fight') + '">' + ic('shield') + 'Immune: ' + (f.imm5 === 'next' ? 'next' : f.imm5 === 'hex' ? 'Hex' : D.STATUS[f.imm5].name) + '</span>';   // v1.82.0
-    if (f.shell > 0) h += '<span' + lb('s:shell') + ' class="st-chip good shell" aria-label="' + esc('Snail Shell: ' + f.shell + ' block kept from last turn') + '">' + ic('art-shell') + 'Shell +' + f.shell + '</span>';
-    if (f.nock) h += '<span' + lb('s:nock') + ' class="st-chip good" aria-label="Nock: your next bow shot this turn deals ' + f.nock.n + ' more">' + ic('nock') + 'Nock +' + f.nock.n + '</span>';
-    if (f.markX) h += '<span' + lb('s:mark') + ' class="st-chip good" aria-label="Mark: your next hit deals double">' + ic('mark') + 'Mark \u00d72</span>';   // v1.36.0
-    if (f.evade) h += '<span' + lb('s:duck') + ' class="st-chip good" aria-label="Duck ready: one hit of the foe\u2019s next move misses">' + ic('dodge') + 'Duck ready</span>';
-    // v1.26.0 Mute (one turn) and the Mage's Mirror.
-    if (f.mute > 0) h += '<span' + lb('s:mute') + ' class="st-chip mute" title="' + esc(muteText(s)) + '" aria-label="Mute this turn: ' + esc(muteText(s)) + '">' + ic('mute') + 'Mute 1</span>';
-    if (f.mirror) h += '<span' + lb('s:mirror') + ' class="st-chip good" aria-label="Mirror ready: the foe\u2019s next hit goes back at it">' + ic('mirror') + 'Mirror</span>';
-    // v1.28.0 Guardian: Thorns, Hold Fast, Unbreakable.
-    if (f.thorns > 0) h += '<span' + lb('s:Thorns') + ' class="st-chip good thorns" title="Thorns: each foe hit takes ' + f.thorns + '" aria-label="Thorns ' + f.thorns + ': each hit the foe makes on you costs it ' + f.thorns + (f.tkeep ? '. They stop fading this fight (Bramble Wall)' : '. Drops by ' + D.cls('guardian').thornsFade + ' at the end of each turn') + '">' + ic('thorn') + 'Thorns ' + f.thorns + '</span>';
-    if (f.hold) h += '<span' + lb('s:hold') + ' class="st-chip good" aria-label="Hold Fast: block you do not lose stays for next turn">' + ic('hold') + 'Hold</span>';
-    if (f.unb) h += '<span' + lb('s:unb') + ' class="st-chip good" aria-label="Unbreakable: each hit of the next move deals 1 at most">' + ic('unbreak') + 'Unbreakable</span>';
-    // v1.30.0 Shock (this turn: Arc hits for it) and Fire Coat burn to come if the foe attacks.
-    if (f.shock > 0) h += '<span' + lb('s:Shock') + ' class="st-chip shock" title="Shock: your Arc hits for it. Gone at the end of the turn." aria-label="Shock ' + f.shock + ': Arc hits twice for it, this turn only">' + ic('spark') + 'Shock ' + f.shock + '</span>';
-    if (f.flame > 0) h += '<span' + lb('s:flame') + ' class="st-chip good" aria-label="Fire Coat: if the foe attacks, burn +' + f.flame * D.flameBurn(s) + '">' + ic('fire') + 'Flame +' + f.flame * D.flameBurn(s) + '</span>';
-    // Fury (v1.25.0, Warrior): your next attack card deals this much more.
-    h += waneChip(s, f);
-    var fd = D.furyDmg(s);
-    if (fd > 0) h += '<span' + lb('s:Fury') + ' class="st-chip good fury" aria-label="Fury +' + fd + ': your next attack deals ' + fd + ' more">' + ic('up') + 'Fury +' + fd + '</span>';
-    return h;
-  }
-
-  // v1.93.0 bosses-3 chips on the foe: Scorn +N, Shrug hits left, the Fuse, Slick Hide hits left, the Wind-Up bar.
-  function b3Chips(s, f) {
-    var h = '', on = function (id) { return D.hasTrait(f, id); }, chip = function (cls, lk, label, text) { return '<span' + lk + ' class="fx-chip ' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + text + '</span>'; };
-    if (on('scorn') && f.scorn > 0) h += chip('scorn', lb('r:scorn'), 'Scorn +' + f.scorn + ': its next hits deal ' + f.scorn + ' more (block cards you played this turn; ' + f.scornCap + ' at most)', 'Scorn +' + f.scorn);
-    if (on('shrug')) { var sl = Math.max(0, f.shrugN - (f.shrN || 0)); h += chip('shrug' + (sl ? '' : ' out'), lb('r:shrug'), 'Shrug: ' + sl + ' of your ' + f.shrugN + ' hits this turn still hurt it', 'Shrug ' + sl + '/' + f.shrugN); }
-    if (on('fuse')) h += chip('fuse', lb('r:fuse'), 'Fuse ' + (f.fuse || 0) + ': you take it when it falls, past your block', ic('fire') + 'Fuse ' + (f.fuse || 0));
-    if (on('slick') && f.slick > 0) h += chip('slick', lb('r:slick'), 'Slick Hide: its next ' + f.slick + ' hits hurt it 1 at most', 'Slick ' + f.slick);
-    if (on('windup') && f.wind) { var wg = Math.min(D.B3.windNeed, Math.max(0, f.turnHp - f.hp)); h += chip('wind' + (wg >= D.B3.windNeed ? ' done' : ''), lb('r:windup'), 'Wind-Up: deal ' + D.B3.windNeed + ' this turn to stun it (' + wg + ' so far)', wg >= D.B3.windNeed ? 'Stunned!' : 'Wind-Up ' + wg + '/' + D.B3.windNeed); }
-    return h;
-  }
-  // v1.93.0 Wane (The Pale Hour) on you: the drain, and the End 99 warning.
-  function waneChip(s, f) {
-    if (!D.hasTrait(f, 'wane')) return '';
-    if (f.doomEnd) return '<span' + lb('r:wane') + ' class="st-chip wane end" aria-label="End: its every move is a hit of 99 now (you are at 1 health). Duck, Mirror or a thrown Long Sword stop one.">' + ic('skull') + 'End 99 next</span>';
-    return '<span' + lb('r:wane') + ' class="st-chip wane" aria-label="Wane: your max health drops ' + D.B3.wane + ' at each of its moves. At 1 health its every move is End: a hit of 99.">' + ic('heart') + 'Wane \u2212' + D.B3.wane + ' max' + (s.hp <= 3 ? ' <small>1 health: End 99</small>' : '') + '</span>';
-  }
-  function muteText(s) {
-    return s.cls === 'mage' ? 'your well gives half mana (round up)' : s.cls === 'archer' ? 'you cannot Aim (an aimed die is kept)' : s.cls === 'guardian' ? 'you get and spend no Grudge' : 'you get and use no Fury';
-  }
-  // v1.31.0: the foe's guard (a small shield and its number) and traits (small marks; tap or hover for the tip).
-  function foeMarks(f) {
-    var h = '';
-    if (f.guard > 0) h += '<button type="button" class="fmark guard" data-tip="guard" title="' + esc(guardTip(f)) + '" aria-label="' + esc(guardTip(f)) + '">' +
-      '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-shield"/></svg>' + f.guard + '</button>';
-    (f.traits || []).forEach(function (id) {
-      var x = D.TRAITS[id], off = f.off === id;   // v1.41.0 Trait Breaker: struck through
-      h += '<button type="button" class="fmark trait' + (x.boss ? ' boss' : '') + (off ? ' off' : '') + '" data-tip="' + id + '" title="' + esc(x.name + ': ' + x.text + (off ? ' Broken: it does nothing (Trait Breaker).' : '')) + '" aria-label="' + esc((x.boss ? 'Boss trait ' : 'Trait ') + x.name + (off ? ', broken by Trait Breaker: it does nothing' : ': ' + x.text)) + '">' + (off ? '<s>' + esc(x.name) + '</s>' : esc(x.name)) + '</button>';
-    });
-    if (f.crown) h += '<button type="button" class="fmark crown" data-tip="crown" title="' + esc(crownTip()) + '" aria-label="' + esc(crownTip()) + '">' + ic('crown') + 'Bitter Crown</button>';   // v1.41.0 threat
-    return h;
-  }
-  function crownTip() { return 'Bitter Crown (threat): this boss\u2019s statuses get past your charms (Steady Charm, Warm Coal, Clang Bell, Catch Knot).'; }
-  function guardTip(f) { return 'Guard ' + f.guard + ': it gets ' + f.guard + ' block back at the start of each of its turns. Your hits break it first; the Crossbow goes through.'; }
-  function foeTip(id) {
-    var f = cur().fight, tip = $('foe-tip');
-    if (!f || tip.dataset.on === id) { tip.hidden = true; tip.dataset.on = ''; return; }
-    var x = D.TRAITS[id];
-    tip.innerHTML = (id === 'guard' ? esc(guardTip(f)) : id === 'crown' ? esc(crownTip()) : '<b>' + esc(x.name) + '</b>' + (x.boss ? ' (boss trait)' : '') + ': ' + esc(x.text) + (f.off === id ? ' <i>Broken by your Trait Breaker: it does nothing.</i>' : '')) +
-      (T ? '' : ' <button type="button" class="btn lb-go" data-lib="' + (id === 'guard' ? 's:Guard' : id === 'crown' ? 't:crown' : 'r:' + id) + '">Library</button>');   // v1.107.1
-    tip.dataset.on = id;
-    tip.hidden = false;
-  }
-  // Words for a trait event (v1.31.0), or ''.
-  function traitWords(e, foe) {
-    var x = D.TRAITS[e.id];
-    if (!x) return '';
-    if (e.id === 'sting') return 'Sting: ' + e.n + (e.n === 1 ? ' die' : ' dice') + ' left, you lose ' + e.n + '.';
-    if (e.id === 'greedy') return 'Greedy: ' + foe + ' steals ' + e.n + ' gold.';
-    if (e.id === 'hextouch') return 'Hex Touch: you are Weak 1.';
-    if (e.id === 'hungry') return 'Hungry: ' + foe + ' heals ' + e.n + '.';
-    if (e.id === 'grows') return 'Grows: its hits deal 1 more.';
-    if (e.id === 'rage') return 'Rage: its hits deal ' + e.n + ' more.';
-    if (e.id === 'help') return 'Call Help: block ' + e.n + ', and its hits deal ' + D.HELP.rage + ' more.';
-    if (e.id === 'phase') return 'Two Phase: guard +' + e.n + ', and its hits deal ' + D.PHASE_T.rage + ' more.';
-    // v1.93.0 bosses-3
-    if (e.id === 'scorn') return 'Scorn: its hits deal ' + e.n + ' more on its next move.';
-    if (e.id === 'fuse') return e.up ? 'Fuse +' + e.up + ': ' + e.n + ' when it falls.' : 'BOOM! The fuse blows: you lose ' + e.n + '.';
-    if (e.id === 'wane') return e.end ? 'Wane: you are at 1 health. From now on its every move is End 99.' : 'Wane: your max health drops ' + e.n + ' (now ' + e.max + ').';
-    if (e.id === 'windup') return e.broke ? 'Stunned! ' + foe + ' loses its Blow.' : 'Wind-Up: deal ' + e.n + ' this turn, or it Blows.';
-    return x.name + ': you lose ' + e.n + '.';   // Spiked, Nettle Skin, Bitter End
-  }
-
+  var priv = window.DiceUI, ui = priv.st;   // names shared between the screen parts (CODE-STRUCTURE.md)
+  var $ = priv.$, ARMS_HINT = priv.ARMS_HINT, D = priv.D, DS = priv.DS, Mt = priv.Mt, PICK_KEY = priv.PICK_KEY,
+      R = priv.R, REC = priv.REC, achToast = priv.achToast, armsMissing = priv.armsMissing, artTap = priv.artTap,
+      b3Chips = priv.b3Chips, bH = priv.bH, bag = priv.bag, bagCount = priv.bagCount, blockMe = priv.blockMe,
+      brief = priv.brief, cardTip = priv.cardTip, closeArts = priv.closeArts, closePerks = priv.closePerks,
+      clsOpen = priv.clsOpen, clsPick = priv.clsPick, codeLabel = priv.codeLabel, cur = priv.cur, dd = priv.dd,
+      dodgeMe = priv.dodgeMe, enterRoom = priv.enterRoom, esc = priv.esc, face = priv.face,
+      floatText = priv.floatText, flyIn = priv.flyIn, foeLean = priv.foeLean, foeMarks = priv.foeMarks,
+      foeName = priv.foeName, foeTip = priv.foeTip, fxOn = priv.fxOn, healMe = priv.healMe, herbTap = priv.herbTap,
+      hitFoe = priv.hitFoe, hitMe = priv.hitMe, ic = priv.ic, iconsOn = priv.iconsOn, itemTap = priv.itemTap,
+      lH = priv.lH, lb = priv.lb, live = priv.live, load = priv.load, lvPick = priv.lvPick, lvRead = priv.lvRead,
+      lvWrite = priv.lvWrite, metaRead = priv.metaRead, metaWrite = priv.metaWrite, minusSeen = priv.minusSeen,
+      move = priv.move, muteText = priv.muteText, openArts = priv.openArts, openPerks = priv.openPerks,
+      perkSwitch = priv.perkSwitch, pips = priv.pips, play = priv.play, qToast = priv.qToast, recHook = priv.recHook,
+      recSave = priv.recSave, recSync = priv.recSync, render = priv.render, renderCover = priv.renderCover,
+      renderHowto = priv.renderHowto, renderLevels = priv.renderLevels, renderMap = priv.renderMap,
+      renderMe = priv.renderMe, renderPauseExtras = priv.renderPauseExtras, renderStatus = priv.renderStatus,
+      sH = priv.sH, save = priv.save, say = priv.say, setIcons = priv.setIcons, setMinusSeen = priv.setMinusSeen,
+      setShort = priv.setShort, setTipGSeen = priv.setTipGSeen, setTipMSeen = priv.setTipMSeen,
+      setTipSeen = priv.setTipSeen, setTutDone = priv.setTutDone, shake = priv.shake, shortOn = priv.shortOn,
+      show = priv.show, startClock = priv.startClock, startRun = priv.startRun, still = priv.still,
+      theName = priv.theName, tick = priv.tick, tipGSeen = priv.tipGSeen, tipMSeen = priv.tipMSeen,
+      tipSeen = priv.tipSeen, toCover = priv.toCover, toast = priv.toast, toffLong = priv.toffLong,
+      toffTag = priv.toffTag, traitWords = priv.traitWords, treeSwitch = priv.treeSwitch, triCls = priv.triCls,
+      triFace = priv.triFace, tyMark = priv.tyMark, tyStrip = priv.tyStrip, useRow = priv.useRow, wH = priv.wH,
+      wardBy = priv.wardBy, wordsOf = priv.wordsOf, wpOpen = priv.wpOpen, wpPick = priv.wpPick;
+  priv.closeLib = closeLib; priv.closeStats = closeStats; priv.finish = finish; priv.fitFight = fitFight;
+  priv.fitSet = fitSet; priv.formWords = formWords; priv.kitWords = kitWords; priv.post = post; priv.pre = pre;
+  priv.renderEvent = renderEvent; priv.renderFight = renderFight; priv.renderGearSheet = renderGearSheet;
+  priv.renderGift = renderGift; priv.renderLib = renderLib; priv.renderOver = renderOver;
+  priv.renderPick = renderPick; priv.renderRec = renderRec; priv.renderRestart = renderRestart;
+  priv.renderStair = renderStair; priv.renderStats = renderStats; priv.seenSync = seenSync;
+  priv.startTutorial = startTutorial; priv.treeName = treeName; priv.turnHello = turnHello;
+  priv.useRefresh = useRefresh; priv.won = won;
   // ---- fight ----
   var INTENT_IC = { hit: 'bite', guard: 'guard', rage: 'up', heal: 'heart', hex: 'hex', call: 'up', fester: 'hex' };
   // ---- foe dice (curse and summon dice): the "On you" strip, its tip, clearing (tap or drop a die on one) ----
@@ -1157,7 +87,7 @@
     $('trayrow').classList.toggle('has-fd', !w.hidden && !(f && f.hands));
     if (w.hidden) { tip.hidden = true; fdTipJ = -1; kFdJ = -1; return; }
     if (fdTipJ >= list.length) fdTipJ = -1;
-    var lift = !f.hands && sel >= 0 ? sel : -1;
+    var lift = !f.hands && ui.sel >= 0 ? ui.sel : -1;
     $('fdice').innerHTML = '<small>On you</small>' + list.map(function (o, j) {
       var x = D.FDICE[o.id], lf = sdSel ? D.SD : lift, can = lf !== -2 && (sdSel || lift >= 0) && !D.cantFd(s, lf, j), kt = f.hands && f.kt && f.ktj === j && f.hn < 2;
       return '<button type="button" class="fdie ' + x.k + (o.damp ? ' damp' : '') + (fdTipJ === j || kFdJ === j || kt ? ' target' : '') + (can ? ' can' : '') + '" data-fd="' + j + '" aria-pressed="' + (fdTipJ === j || kFdJ === j || !!kt) + '" aria-label="' +
@@ -1171,10 +101,10 @@
   // A tap on foe die j: with a die lifted, drop it there; the Magician picks it, then a hand die; else its tip.
   function fdTap(j) {
     var s = cur(), f = s && s.fight;
-    if (!f || T || PF.busy()) return;
+    if (!f || ui.T || PF.busy()) return;
     var o = f.fd && f.fd[j];
     if (!o) return;
-    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (ui.rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
     if (sdSel) { fdPlace(D.SD, j); return; }   // the Sentry Die
     if (f.hands) {   // v1.82.0: with a zone marked to clear, a tap aims it at this foe die; else its tip
       if (f.kt && f.hn < 2 && f.ktj !== j) { D.kTrade(s, f.kt, j); save(); renderHand(); renderFd(); say('Zone ' + f.kt + ' clears the ' + fdName(o.id) + ' ' + o.v + ' now.'); return; }
@@ -1182,7 +112,7 @@
       if (fdTipJ >= 0 && f.hn < 2 && !f.kt) say(fdName(o.id) + ' ' + o.v + ': tap Clear a foe die on a zone to go for it. That zone plays at half.');
       return;
     }
-    if (sel >= 0) { fdPlace(sel, j); return; }
+    if (ui.sel >= 0) { fdPlace(ui.sel, j); return; }
     fdTipJ = fdTipJ === j ? -1 : j;
     renderFd();
     if (fdTipJ >= 0) say(fdName(o.id) + ' ' + o.v + ': lift a die, then tap the foe die to clear it.');
@@ -1194,7 +124,7 @@
     var rect = tile && tile.getBoundingClientRect(), html = tile && tile.outerHTML, dv = d === D.SD ? f.sd && f.sd.v : f.dice[d] && f.dice[d].v;
     var r = D.fdHit(s, d, j);
     if (!r.ok) { say(r.msg, 'spot'); shake(tile); return; }
-    sel = -1; sdSel = false; kMode = null; kFdJ = -1; fdTipJ = -1;
+    ui.sel = -1; sdSel = false; kMode = null; kFdJ = -1; fdTipJ = -1;
     var words = [], last = r.ev[r.ev.length - 1];
     r.ev.forEach(function (e) {
       if (e.k === 'lancet') words.push('Lancet: your ' + dv + ' counts ' + (dv + e.n) + '.');
@@ -1247,7 +177,7 @@
     if (!window.PCBack) return;
     var row = document.querySelector('#fight .foe');
     if (row && !row.clientWidth) { requestAnimationFrame(function () { if (row.clientWidth && cur() && cur().fight) fightBg(cur(), D.FOES[cur().fight.foe]); }); return; }   // drawn before the screen shows
-    PCBack.paint(document.querySelector('#fight .foe'), T ? 1 : Math.max(1, Math.min(4, s.floor || 1)), { boss: !T && !!foe.boss, seed: s.floor || 1 });
+    PCBack.paint(document.querySelector('#fight .foe'), ui.T ? 1 : Math.max(1, Math.min(4, s.floor || 1)), { boss: !ui.T && !!foe.boss, seed: s.floor || 1 });
   }
   // v1.168.2 fight fit (offline-apps-design/pip-layout): the fight never scrolls the page. Too tall: 1 tighter cards,
   // 2 card rows (the slot left, the name and words right; CSS only, the same card), 3 a tighter head (You and your bar on one line, smaller hint). Only steps up within a fight; a resize or leaving the fight starts at 0.
@@ -1273,7 +203,7 @@
     fightBg(s, foe);
     $('foe-name').textContent = foe.name;
     $('foe-marks').innerHTML = foeMarks(f);
-    $('foe-where').innerHTML = T ? 'Practice' : foe.boss ? 'Boss' : f.elite ? '<span class="tag">Elite</span> Floor ' + s.floor : 'Floor ' + s.floor;
+    $('foe-where').innerHTML = ui.T ? 'Practice' : foe.boss ? 'Boss' : f.elite ? '<span class="tag">Elite</span> Floor ' + s.floor : 'Floor ' + s.floor;
     art.classList.toggle('elite', !!f.elite);
     $('foe-hpbar').style.width = (100 * f.hp / f.max) + '%';
     $('foe-lag').style.width = (100 * f.hp / f.max) + '%';
@@ -1308,12 +238,12 @@
     var nh = ns && lH('Next: ' + ns + (dg ? ' ({dodge})' : ''), nt);   // v1.137.2 icon line ('Next: 3 {fist} ×2'); a tap says it long
     if (nh) $('intent-t').innerHTML = nh; else $('intent-t').textContent = nt;
     iel.dataset.long = nh ? nt : '';
-    var spy = !T && D.has(s, 'spyglass');
+    var spy = !ui.T && D.has(s, 'spyglass');
     $('intent-then').hidden = !spy;
     if (spy) $('intent-then').textContent = 'Spyglass, then: ' + D.intentAfterText(f);
     renderMe('fight');
     var tk = $('tut-key');   // v1.153.0 the icon key, in the practice fight only
-    tk.hidden = !T || !iconsOn() || !window.DiceIcons;
+    tk.hidden = !ui.T || !iconsOn() || !window.DiceIcons;
     if (!tk.hidden && !tk.firstChild) tk.innerHTML = '<b>Card icons:</b> ' + [['v', 'your die'], ['fist', 'damage'], ['shield', 'block'], ['heart', 'health']].map(function (x) { return '<span class="tk">' + DiceIcons.html('{' + x[0] + '}') + ' ' + x[1] + '</span>'; }).join(' ');
     var kh = !!f.hands;   // v1.70.0 the Magician: the hand, not gear and a tray
     $('gear').hidden = kh; $('trayrow').hidden = kh; $('hand').hidden = !kh;
@@ -1327,26 +257,26 @@
   }
   // The re-roll button and, in re-roll mode, End turn as "Roll N".
   function renderReroll() {
-    var s = cur(), f = s.fight, b = $('reroll'), end = $('end'), step = T ? TUT[tutStep] : null;
+    var s = cur(), f = s.fight, b = $('reroll'), end = $('end'), step = ui.T ? TUT[ui.tutStep] : null;
     if (!f) return;
     // v1.33.0 All to Well (the Mage): shown while the well can take a die.
-    $('allwell').hidden = !!T || s.cls !== 'mage' || !!rr || !D.canAllWell(s);
-    if ((T && !tutRolled) || D.isArms(s)) { b.hidden = true; return; }   // v1.94.0 the Armsmaster: no re-roll
+    $('allwell').hidden = !!ui.T || s.cls !== 'mage' || !!ui.rr || !D.canAllWell(s);
+    if ((ui.T && !ui.tutRolled) || D.isArms(s)) { b.hidden = true; return; }   // v1.94.0 the Armsmaster: no re-roll
     b.hidden = false;
-    b.classList.toggle('tut-on', !!(step && step.need === 'reroll' && !rr));
-    if (rr) {
+    b.classList.toggle('tut-on', !!(step && step.need === 'reroll' && !ui.rr));
+    if (ui.rr) {
       b.innerHTML = 'Cancel';
       b.disabled = false;
-      end.textContent = rr.length ? 'Roll ' + rr.length : 'Pick dice';
-      end.disabled = !rr.length;
-      end.classList.toggle('tut-on', !!(step && step.need === 'reroll' && rr.length === 2));
+      end.textContent = ui.rr.length ? 'Roll ' + ui.rr.length : 'Pick dice';
+      end.disabled = !ui.rr.length;
+      end.classList.toggle('tut-on', !!(step && step.need === 'reroll' && ui.rr.length === 2));
     } else {
       var rn = f.rrLeft + (f.trr || 0);   // v1.29.0: + the tree's Lucky Roll
       b.innerHTML = ic('reroll') + 'Re-roll <b>' + rn + '</b>';
       b.disabled = !D.canReroll(s);
       b.setAttribute('aria-label', 'Re-roll dice, ' + rn + ' left this fight');
       end.disabled = false;
-      if (!T) end.classList.toggle('tut-on', !D.canAct(s));   // v1.30.1: nothing else to do: End turn is lit
+      if (!ui.T) end.classList.toggle('tut-on', !D.canAct(s));   // v1.30.1: nothing else to do: End turn is lit
     }
   }
 
@@ -1380,7 +310,7 @@
     var nx = armsNext(s), f = s.fight, at = armsPage;
     if (nx === at) return;
     if (still()) { armsGo(nx, 1); return; }
-    setTimeout(function () { if (S === s && s.fight === f && s.phase === 'fight' && armsPage === at) armsGo(nx, 1); }, Math.round(420 * PF.k()));
+    setTimeout(function () { if (ui.S === s && s.fight === f && s.phase === 'fight' && armsPage === at) armsGo(nx, 1); }, Math.round(420 * PF.k()));
   }
   function armsTitle(s, bx) { return ARMS_PG[bx] + ', page ' + (bx + 1) + ' of 4, ' + (4 - D.armsLeft(s, bx)) + ' of 4 used'; }
   // The bar (big Left, the page name, big Right) and the strip (each page: the value placed there this turn, its cycle dots).
@@ -1404,7 +334,7 @@
   function renderGear() {
     if (cur().fight && cur().fight.hands) return;   // v1.70.0 the Magician has no gear
     var s = cur(), f = s.fight, h = '', am = D.isArms(s);
-    var step = T ? TUT[tutStep] : null;
+    var step = ui.T ? TUT[ui.tutStep] : null;
     if (am) h = armsHead(s) + '<div class="apage' + (armsSlide ? ' sl' + (armsSlide > 0 ? 'r' : 'l') : '') + '">';
     (am ? D.armsForms(s, armsCur(s)) : D.gearOrder(s)).forEach(function (c) {
       var g = s.gear[c], cd = D.card(g, s), uses = f.uses[c] || 0, rest = D.coolLeft(f, c), spent = (cd.once && f.spent[c]) || uses >= cd.per || rest > 0;
@@ -1425,13 +355,13 @@
       if (grv) cls += ' grove' + (rl ? ' resting spent' : '') + (f.owl ? ' owlon spent' : '');
       if (bo) cls += ' boosted';
       // v1.153.0 a screen reader hears what the eye sees: fits / does not fit the lifted die (review rank 11)
-      var nofit = sel >= 0 && D.why(s, sel, c), fitT = sel >= 0 ? (nofit ? ', does not fit the ' + f.dice[sel].v + ': ' + String(nofit).replace(/\.$/, '') : ', fits the ' + f.dice[sel].v) : '';
-      if (sel >= 0) cls += nofit ? ' nofit' : ' target';
-      var pv = sel >= 0 && !T ? D.preview(s, sel, c) : cd.spell && !noCast && sel < 0 ? D.castPreview(s, c) : '';
+      var nofit = ui.sel >= 0 && D.why(s, ui.sel, c), fitT = ui.sel >= 0 ? (nofit ? ', does not fit the ' + f.dice[ui.sel].v + ': ' + String(nofit).replace(/\.$/, '') : ', fits the ' + f.dice[ui.sel].v) : '';
+      if (ui.sel >= 0) cls += nofit ? ' nofit' : ' target';
+      var pv = ui.sel >= 0 && !ui.T ? D.preview(s, ui.sel, c) : cd.spell && !noCast && ui.sel < 0 ? D.castPreview(s, c) : '';
       // v1.75.0 Shift Step: say which of its two it does now.
-      if (g.id === 'shiftstep' && sel >= 0 && !T && f.grove != null && !D.why(s, sel, c)) pv = D.restLeft(f) ? 'Ends the rest: the Grove opens now' : 'Grove +' + (4 + cd.add);
+      if (g.id === 'shiftstep' && ui.sel >= 0 && !ui.T && f.grove != null && !D.why(s, ui.sel, c)) pv = D.restLeft(f) ? 'Ends the rest: the Grove opens now' : 'Grove +' + (4 + cd.add);
       if (cd.spell && pv === cd.text) pv = '';   // only when it says more than the card (Weak, Blood Price, a kill...)
-      if (step && step.card === g.id && tutRolled) cls += ' tut-on';
+      if (step && step.card === g.id && ui.tutRolled) cls += ' tut-on';
       var slot;
       if (g.id === 'cleaver' || g.id === 'split') {
         var kids = f.dice.filter(function (x) { return x.from != null && on && f.dice[x.from] === on; });
@@ -1468,12 +398,12 @@
       var body = '<p>' + text + '</p>';
       // v1.33.0 split cards: two short lines; the line the lifted (or placed) die picks is lit.
       if (cd.lines) {
-        var lv0 = sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0, pick = lv0 ? D.splitLine(g.id, lv0) : -1;
+        var lv0 = ui.sel >= 0 && f.dice[ui.sel] ? f.dice[ui.sel].v : on ? on.v : 0, pick = lv0 ? D.splitLine(g.id, lv0) : -1;
         // v1.35.0 (#6): Short text: only one line (the lit one, or the first).
         var one = shortOn() ? (pick >= 0 ? pick : 0) : -1;
         body = '<ul class="mq split' + (one >= 0 ? ' one' : '') + '" aria-hidden="true">' + cd.lines.map(function (t, i) { if (one >= 0 && i !== one) return ''; return '<li' + (i === pick ? ' class="on"' : '') + '><span>' + (wH(t, lv0 && i === pick ? lv0 : null) || esc(t).replace(/\{v\}/g, lv0 && i === pick ? '<b>' + lv0 + '</b>' : 'X')) + '</span></li>'; }).join('') + '</ul>';
       }
-      if (g.id === 'magic') body = magicRows(cd, sel >= 0 && f.dice[sel] ? f.dice[sel].v : on ? on.v : 0);
+      if (g.id === 'magic') body = magicRows(cd, ui.sel >= 0 && f.dice[ui.sel] ? f.dice[ui.sel].v : on ? on.v : 0);
       if (g.id === 'shiftstep' && f.grove != null && !spent) body = shiftRows(f, cd);
       body += qLine(s, g);   // v1.39.0 quest line, weapon mod
       if (am && !aUsed && !aBox && D.armsLeft(s, g.box) === 1) body += '<span class="afin">Finale +' + D.ARMS.finale + '</span>';   // v1.108.0 the last form of the cycle
@@ -1481,7 +411,7 @@
       var x2 = grv && D.groveX2(s);
       if (x2) { var x2u = !!f.ripeUsed || (x2 === 'first' && f.gdAll > 0); body += '<span class="qline x2' + (x2u ? ' used' : '') + '" aria-label="' + (x2 === 'ripe' ? 'Ripe Grove' : 'First Grove die') + ' counts double: ' + (x2u ? 'used this fight' : 'ready') + '">\u00d72 ' + (x2u ? 'used' : 'ready') + '</span>'; }
       // v1.166.0 (F8) a bow's hidden extras for its next shot ('+4 this shot': Opening Shot +2, Nock +2), while no die is lifted.
-      var bx = sel < 0 && !T && !spent ? D.bowParts(s, c) : null;
+      var bx = ui.sel < 0 && !ui.T && !spent ? D.bowParts(s, c) : null;
       if (bx && bx.add) { var bxw = bx.parts.map(function (p) { return p[0] + ' ' + (p[1] < 0 ? '\u2212' : '+') + Math.abs(p[1]); }).join(', '), bxo = bx.parts.some(function (p) { return p[2]; });
         body += '<span class="qline bowx" title="' + esc(bxw) + '" aria-label="Next shot ' + (bx.add < 0 ? '\u2212' : '+') + Math.abs(bx.add) + ': ' + esc(bxw) + '">' + (bx.add < 0 ? '\u2212' : '+') + Math.abs(bx.add) + (shortOn() ? '' : bxo ? ' this shot' : ' each shot') + '</span>'; }
       if (bo) body += '<span class="bline">' + ic(D.CARDS[s.weapon].icon, 'druid') + esc(D.weapon(s.weapon).name + ' boost' + (f.boost[c] > 1 ? ' \u00d7' + f.boost[c] : '')) + '</span>';
@@ -1547,8 +477,8 @@
   function renderTray(rolled) {
     if (cur().fight && cur().fight.hands) { renderHand(rolled); return; }   // v1.70.0
     var s = cur(), f = s.fight, items = [], tray = $('tray');
-    var step = T ? TUT[tutStep] : null, endBtn = $('end');
-    if (T && !tutRolled) {
+    var step = ui.T ? TUT[ui.tutStep] : null, endBtn = $('end');
+    if (ui.T && !ui.tutRolled) {
       for (var g = 0; g < f.dice.length; g++) items.push('<span class="die-gap"></span>');
       tray.innerHTML = items.join('');
       endBtn.textContent = 'Roll';
@@ -1561,12 +491,12 @@
     var gaps = [];
     f.dice.forEach(function (x, d) {
       if (x.on >= 0) { if (x.from == null) gaps.push(items.length); items.push('gap'); return; }
-      var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (rr && step.need === 'reroll' && x.v === 1));
-      var marked = rr && rr.indexOf(d) >= 0;
+      var tut = step && (step.die === x.v && firstDie(f, step.die) === d || (ui.rr && step.need === 'reroll' && x.v === 1));
+      var marked = ui.rr && ui.rr.indexOf(d) >= 0;
       var pc = D.prismChoices(s, d);
-      var db = '<button type="button" class="die' + triCls(s, x) + (d === sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + (x.flip ? ' flip' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.flip ? ', turned over by the Flip Coin' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + (x.frost ? ', Hoarfrost: ' + x.frost + ' less' : '') + '">' + face(x.v, s, x) + (x.frost ? '<span class="fminus" aria-hidden="true">\u2212' + x.frost + '</span>' : '') + '</button>';
+      var db = '<button type="button" class="die' + triCls(s, x) + (d === ui.sel ? ' lift' : '') + (marked ? ' mark' : '') + (tut ? ' tut-on' : '') + (x.aim ? ' aimed' : '') + (pc.length ? ' prism' : '') + (x.stuck ? ' stuck' : '') + (x.sly ? ' sly' : '') + (x.flip ? ' flip' : '') + '" data-d="' + d + '" aria-pressed="' + (d === ui.sel || !!marked) + '" aria-label="' + (D.dieSides(s, x) === 4 && D.sides(s) !== 4 ? 'd4 ' : '') + 'Die ' + x.v + (x.sly ? ', set by the Sly Die' : '') + (x.flip ? ', turned over by the Flip Coin' : '') + (x.stuck ? ', ' + D.STUCK[x.stuck] + ' this turn' : '') + (x.aim ? ', aimed last turn: use it this turn' : '') + (pc.length ? '. Prism Quiver: lift it to make it ' + pc.join(', ') : '') + (marked ? ', to re-roll' : '') + (x.frost ? ', Hoarfrost: ' + x.frost + ' less' : '') + '">' + face(x.v, s, x) + (x.frost ? '<span class="fminus" aria-hidden="true">\u2212' + x.frost + '</span>' : '') + '</button>';
       // v1.25.0 Prism Quiver: a lifted aimed die opens 3 small numbers above it (1 down, its own, 1 up).
-      if (pc.length && d === sel && !rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
+      if (pc.length && d === ui.sel && !ui.rr) db = '<span class="prism-wrap">' + db + '<span class="prism-pick" role="group" aria-label="Prism Quiver: pick its number">' +
         pc.map(function (v) { return '<button type="button" class="pv-b' + (v === x.v ? ' on' : '') + '" data-pv="' + v + '" aria-pressed="' + (v === x.v) + '" aria-label="Make it a ' + v + '">' + v + '</button>'; }).join('') + '</span></span>';
       items.push(db);
     });
@@ -1583,13 +513,13 @@
     var pk = tray.querySelector('.prism-pick');
     if (pk) { var pr = pk.getBoundingClientRect(), vw = document.documentElement.clientWidth, sh = pr.left < 6 ? 6 - pr.left : pr.right > vw - 6 ? vw - 6 - pr.right : 0; if (sh) pk.style.setProperty('--px', Math.round(sh) + 'px'); }
     tray.classList.toggle('rolled', !!rolled && fxOn());
-    tray.classList.toggle('rr', !!rr);
+    tray.classList.toggle('rr', !!ui.rr);
     renderReroll();
   }
   // Foe dice round 2: the Sentry Die, last in the row (a d4, hatched, a shield badge); foe dice only. Tap it, then a foe die.
   function sdHtml(s) {
     var f = s.fight, x = f && f.sd;
-    if (T || !x) return '';
+    if (ui.T || !x) return '';
     if (x.on >= 0) return '<span class="die-gap" aria-hidden="true"></span>';
     var none = !fdList(s).length;
     if (none && sdSel) sdSel = false;
@@ -1599,24 +529,24 @@
   }
   function tapSd() {
     var s = cur(), f = s && s.fight;
-    if (!f || !f.sd || rr) return;
+    if (!f || !f.sd || ui.rr) return;
     if (!fdList(s).length) { say('The Sentry Die only goes on foe dice. None are on you now.'); return; }
-    sdSel = !sdSel; sel = -1; fdTipJ = -1;
+    sdSel = !sdSel; ui.sel = -1; fdTipJ = -1;
     if (sdSel) say('Sentry Die ' + f.sd.v + ': tap a foe die to clear it.');
     renderGear(); renderTray(); renderFd();
   }
   // The Archer's Aim slot (v1.23.0): first in the tray. Holds the die kept for next turn.
   function aimSlot(s) {
-    if (T || !D.cls(s.cls).aim) return '';
-    var f = s.fight, can = sel >= 0 && !D.cantAim(s, sel), held = f.aimed && f.aimV != null;
-    return '<button type="button" class="aimslot' + (held ? ' held' : '') + (can ? ' target' : sel >= 0 ? ' nofit' : '') + '" data-aim="1" aria-label="' +
+    if (ui.T || !D.cls(s.cls).aim) return '';
+    var f = s.fight, can = ui.sel >= 0 && !D.cantAim(s, ui.sel), held = f.aimed && f.aimV != null;
+    return '<button type="button" class="aimslot' + (held ? ' held' : '') + (can ? ' target' : ui.sel >= 0 ? ' nofit' : '') + '" data-aim="1" aria-label="' +
       esc(held ? 'Aim: a ' + f.aimV + ' kept for next turn. Tap to take it back.' : 'Aim: keep one die for next turn. ' + (f.aimed ? 'Used this turn.' : 'Lift a die, then tap here.')) + '">' +
       (held ? '<span class="die sm" aria-hidden="true">' + pips(f.aimV) + '</span>' : ic('aim')) + '<small>' + (held ? 'next turn' : 'Aim') + '</small></button>';
   }
   // v1.75.0: redraw the kit row's middle (Sly Die, Flip Coin; v1.41.0 the Sly Die was a slot in the tray). Focus
   // on one of its buttons stays on it.
   function useRefresh(s) {
-    var u = $('me-use'); if (!u || T) return;
+    var u = $('me-use'); if (!u || ui.T) return;
     var ae = document.activeElement, k = ae && u.contains(ae) ? (ae.dataset.sly ? '[data-sly]' : '[data-flip]') : '';
     u.innerHTML = useRow(s);
     if (k) { var nb = u.querySelector(k); if (nb) nb.focus(); }
@@ -1624,37 +554,37 @@
   // v1.63.0 Flip Coin (Trail Gift): lift a die and tap the coin's tag by your bag (v1.69.0; was a slot in the tray).
   function tapFlip() {
     var s = cur();
-    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
-    if (sel < 0) { say(D.cantFlip(s, 0) && /rests|used/.test(D.cantFlip(s, 0)) ? D.cantFlip(s, 0) : 'Flip Coin: lift a die, then tap the coin. It turns over: a 2 becomes a 5. Then the coin rests 1 turn.'); return; }
-    var was = s.fight.dice[sel].v, why = D.cantFlip(s, sel);
+    if (ui.rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (ui.sel < 0) { say(D.cantFlip(s, 0) && /rests|used/.test(D.cantFlip(s, 0)) ? D.cantFlip(s, 0) : 'Flip Coin: lift a die, then tap the coin. It turns over: a 2 becomes a 5. Then the coin rests 1 turn.'); return; }
+    var was = s.fight.dice[ui.sel].v, why = D.cantFlip(s, ui.sel);
     if (why) { say(why, 'spot'); shake(document.querySelector('#me-use .flipslot')); return; }
-    D.flip(s, sel);
+    D.flip(s, ui.sel);
     save();
     renderGear(); renderTray();
-    var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    var v = s.fight.dice[ui.sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, ui.sel, c); }).length;
     say('Flip Coin: the ' + was + ' is now a ' + v + '. ' + (fit ? 'Tap a card that fits: it lights up.' : 'No card takes a ' + v + ' now.'));
   }
   function tapSly() {
     var s = cur();
-    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
-    if (sel < 0) { say(s.fight.slyUsed ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap Sly. It turns to its top face. Once a fight.'); return; }
-    var why = D.cantSly(s, sel);
+    if (ui.rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (ui.sel < 0) { say(s.fight.slyUsed ? 'Sly Die: used this fight.' : 'Sly Die: lift a die, then tap Sly. It turns to its top face. Once a fight.'); return; }
+    var why = D.cantSly(s, ui.sel);
     if (why) { say(why, 'spot'); shake(document.querySelector('.slyslot')); return; }
-    D.sly(s, sel);
+    D.sly(s, ui.sel);
     save();
     renderGear(); renderTray();
-    var v = s.fight.dice[sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    var v = s.fight.dice[ui.sel].v, fit = s.gear.filter(function (g, c) { return !D.why(s, ui.sel, c); }).length;
     say('Sly Die: now a ' + v + '. ' + (fit ? 'Tap a card that fits: it lights up.' : 'No card takes a ' + v + ' now.'));
   }
   function tapAim() {
     var s = cur();
-    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
-    if (sel >= 0) {
-      var why = D.cantAim(s, sel);
+    if (ui.rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (ui.sel >= 0) {
+      var why = D.cantAim(s, ui.sel);
       if (why) { say(why, 'spot'); shake(document.querySelector('.aimslot')); return; }
-      var v = s.fight.dice[sel].v;
-      D.aim(s, sel);
-      sel = -1;
+      var v = s.fight.dice[ui.sel].v;
+      D.aim(s, ui.sel);
+      ui.sel = -1;
       save();
       renderGear(); renderTray();
       say('Aimed: the ' + v + ' waits for next turn. Use it then, or it is lost.');
@@ -1911,7 +841,7 @@
   }
   function turnHello(first) {
     var s = cur(), f = s.fight;
-    if (T) return;
+    if (ui.T) return;
     var n = f.dice.length;
     if (first && D.hasTrait(f, 'swift')) {
       // v1.91.1 Swift (issue #16): half your dice this turn (was: the foe moved first).
@@ -1937,8 +867,8 @@
     // v1.153.0 the first real fight: say why the start weapon has a − and that XP lifts it (once a phone).
     var g0 = s.gear && s.gear[0];
     if (first && g0 && g0.dn && D.minusText(g0.id) && !minusSeen()) { setMinusSeen(); say($('msg').textContent + ' Your ' + D.card(g0, s).name + ' is a step down (' + D.minusText(g0.id).replace(/\.$/, '') + '). At ' + D.XP_AT[0] + ' XP it is back to plain.'); }
-    if (f.looseT === f.turn && f.looseHow && !T) say($('msg').textContent + ' Loose Knot: ' + freeWords(f.looseHow));
-    if (first && f.fdStart && f.fdStart.length && !T) { var fw = []; f.fdStart.forEach(function (e) { fdWords(e, foeName(f.foe), fw, []); }); say($('msg').textContent + ' Foe Dice: ' + fw.join(' ')); }
+    if (f.looseT === f.turn && f.looseHow && !ui.T) say($('msg').textContent + ' Loose Knot: ' + freeWords(f.looseHow));
+    if (first && f.fdStart && f.fdStart.length && !ui.T) { var fw = []; f.fdStart.forEach(function (e) { fdWords(e, foeName(f.foe), fw, []); }); say($('msg').textContent + ' Foe Dice: ' + fw.join(' ')); }
     renderTray(true);
   }
 
@@ -1946,29 +876,29 @@
   // Prism Quiver: the lifted aimed die becomes the number tapped; it stays lifted, ready to place.
   function prismPick(v) {
     var s = cur();
-    if (sel < 0 || !D.prismSet(s, sel, v)) return;
+    if (ui.sel < 0 || !D.prismSet(s, ui.sel, v)) return;
     save();
     renderGear();
     renderTray();
-    var fit = s.gear.filter(function (g, c) { return !D.why(s, sel, c); }).length;
+    var fit = s.gear.filter(function (g, c) { return !D.why(s, ui.sel, c); }).length;
     say('Prism Quiver: now a ' + v + '. ' + (fit ? 'Tap a card that fits, or drag it.' : 'No card takes a ' + v + ' now.'));
   }
   function tapDie(d) {
-    if (T && !tutRolled) return;
+    if (ui.T && !ui.tutRolled) return;
     var sd = cur().fight.dice[d];
     if (sd && sd.stuck) { say('That ' + sd.v + ' is ' + D.STUCK[sd.stuck] + ' this turn.', 'spot'); return; }   // v1.31.0 traits
-    if (rr) {
-      if (T && cur().fight.dice[d].v !== 1) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
-      var k = rr.indexOf(d);
-      if (k >= 0) rr.splice(k, 1); else rr.push(d);
-      if (!T) say(rr.length ? rr.length + (rr.length === 1 ? ' die' : ' dice') + ' to roll again. Tap Roll ' + rr.length + '.' : 'Tap the dice to roll again. The rest stay.');
+    if (ui.rr) {
+      if (ui.T && cur().fight.dice[d].v !== 1) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
+      var k = ui.rr.indexOf(d);
+      if (k >= 0) ui.rr.splice(k, 1); else ui.rr.push(d);
+      if (!ui.T) say(ui.rr.length ? ui.rr.length + (ui.rr.length === 1 ? ' die' : ' dice') + ' to roll again. Tap Roll ' + ui.rr.length + '.' : 'Tap the dice to roll again. The rest stay.');
       renderTray();
       return;
     }
-    sel = sel === d ? -1 : d;
+    ui.sel = ui.sel === d ? -1 : d;
     sdSel = false;
     fdTipJ = -1;
-    if (sel >= 0 && !T) {
+    if (ui.sel >= 0 && !ui.T) {
       var v = cur().fight.dice[d].v, fit = cur().gear.filter(function (g, c) { return !D.why(cur(), d, c); }).length, fdl = fdList(cur()).length;
       say((fit ? 'A ' + v + ': tap a card that fits.' : 'No card takes this ' + v + ' now.') + (fdl ? ' Or tap a foe die to clear it.' : ''));
     }
@@ -1978,15 +908,15 @@
   }
   function tapCard(c) {
     var s = cur();
-    if (rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
+    if (ui.rr) { say('Pick dice to roll again, then Roll. Or Cancel.'); return; }
     var tc = D.card(s.gear[c]);
     if (tc.spell) {
       // v1.26.0: a spell takes no die. With a die lifted, the first tap only drops the die.
-      if (sel >= 0) { sel = -1; renderGear(); renderTray(); say(tc.name + ' is a spell: it takes no die. Tap it again to cast.'); return; }
+      if (ui.sel >= 0) { ui.sel = -1; renderGear(); renderTray(); say(tc.name + ' is a spell: it takes no die. Tap it again to cast.'); return; }
       cast(c);
       return;
     }
-    if (sel < 0 && D.waiting(s.fight, c) >= 0) {
+    if (ui.sel < 0 && D.waiting(s.fight, c) >= 0) {
       // v1.33.0: take back the die waiting on a two-dice card.
       var wv = s.fight.dice[D.waiting(s.fight, c)].v;
       D.unwait(s, c);
@@ -1994,18 +924,18 @@
       say('Took back the ' + wv + '.');
       return;
     }
-    if (sel < 0) {
+    if (ui.sel < 0) {
       var cd = D.card(s.gear[c], s);
       if (cd.duo) { say(cd.name + ' takes 2 dice: ' + D.duoWords(cd.duo) + '. ' + cd.text + '. Lift a die first.'); return; }
       say(cd.name + ' takes ' + D.needText(D.needOf(s, c)) + ': ' + cd.text.replace(/\{v\}/g, 'X') + '. Lift a die first.');
       return;
     }
-    place(sel, c);
+    place(ui.sel, c);
   }
   function place(d, c) {
     var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]');
-    if (T) {
-      var st = TUT[tutStep];
+    if (ui.T) {
+      var st = TUT[ui.tutStep];
       if (!st || st.need || s.gear[c].id !== st.card || s.fight.dice[d].v !== st.die) {
         say('Follow the hint: ' + (st ? st.msg : ''), 'tut');
         shake(cardEl);
@@ -2020,25 +950,25 @@
     // v1.69.0: the card as it was. A win that finishes a quest uses its item up (questReward splices s.gear), so
     // s.gear[c] can be another card or gone after D.place; reading it threw and the reward never showed.
     var pg = s.gear[c], pname = pg && D.card(pg).name;
-    var bpp = s.fight && dv != null && !T ? D.bowParts(s, c, dv) : null;   // v1.166.0 (F8) the shot's parts, read before it is made
+    var bpp = s.fight && dv != null && !ui.T ? D.bowParts(s, c, dv) : null;   // v1.166.0 (F8) the shot's parts, read before it is made
     if (bpp && !bpp.parts.length) bpp = null;
     var r = D.place(s, d, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
     // v1.75.0: a die that fills the Grove: its count reads full (12/12, Ripe Grove's double too) for a moment, then the rest.
     r.ev.forEach(function (e) { if (e.k === 'grove' && e.n > 0 && !e.rest && e.total >= e.need) {
       var gf = groveFull = { c: c, n: e.total, need: e.need };
-      setTimeout(function () { if (groveFull === gf) { groveFull = null; if (S && S.fight && S.phase === 'fight') renderGear(); } }, 900 * Math.max(PF.k(), 0.5));
+      setTimeout(function () { if (groveFull === gf) { groveFull = null; if (ui.S && ui.S.fight && ui.S.phase === 'fight') renderGear(); } }, 900 * Math.max(PF.k(), 0.5));
     } });
     if (r.wait) {
       // v1.33.0 two-dice card: the 1st die waits.
-      sel = -1;
+      ui.sel = -1;
       save(); renderFight(); flyIn(c, from);
       var wc = D.card(s.gear[c], s);
       say('The ' + dv + ' waits on ' + wc.name + '. Add a 2nd die: ' + D.duoWords(wc.duo) + '. Or tap the card to take it back.');
       return;
     }
-    if (!T) recHook(function () { return DS.played(REC, S, c); });
-    sel = -1;
+    if (!ui.T) recHook(function () { return DS.played(REC, ui.S, c); });
+    ui.sel = -1;
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'dmg') {
@@ -2107,13 +1037,13 @@
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
-    if (T) tutStep++;
+    if (ui.T) ui.tutStep++;
     save();
     renderFight();
     flyIn(c, from);
     post(s, b0, hits, heals, 120);
-    if (!T && D.isArms(s)) armsAuto(s);   // v1.108.0 on to the next page with a move
-    if (T) tutHint(); else {
+    if (!ui.T && D.isArms(s)) armsAuto(s);   // v1.108.0 on to the next page with a move
+    if (ui.T) tutHint(); else {
       var left = s.fight.dice.some(function (x, i) { return x.on < 0 && s.gear.some(function (g, k) { return !D.why(s, i, k); }); });
       var canCast = s.gear.some(function (g, k) { return D.card(g).spell && !D.cantCast(s, k); });
       say(words.join(' ') + (left ? '' : canCast ? ' Tap a spell to cast it, or End turn.' : ' Nothing else fits: End turn.'));
@@ -2125,7 +1055,7 @@
   function cast(c) {
     var s = cur(), cardEl = document.querySelector('.eq[data-c="' + c + '"]'), b0 = pre(s), r = D.cast(s, c);
     if (!r.ok) { say(r.msg, 'spot'); shake(cardEl); return; }
-    if (!T) recHook(function () { return DS.played(REC, S, c); });
+    if (!ui.T) recHook(function () { return DS.played(REC, ui.S, c); });
     var words = [], hits = [], heals = 0;
     r.ev.forEach(function (e) {
       if (e.k === 'cast') words.push(e.name + (e.cost ? ' (' + e.cost + ' mana)' : '') + '.');
@@ -2163,51 +1093,51 @@
   // Re-roll: the button starts the mode (or cancels it); End turn becomes Roll N.
   function rerollTap() {
     var s = cur();
-    if (rr) { rr = null; if (T) tutHint(); else say('No re-roll. Put dice on your gear.'); renderTray(); return; }
+    if (ui.rr) { ui.rr = null; if (ui.T) tutHint(); else say('No re-roll. Put dice on your gear.'); renderTray(); return; }
     if (!D.canReroll(s)) return;
-    if (T && !(TUT[tutStep] && TUT[tutStep].need === 'reroll')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('reroll')); return; }
-    sel = -1;
-    rr = [];
-    if (T) say('Tap both 1s, then Roll 2.', 'tut'); else say('Tap the dice to roll again. The rest stay. ' + (s.fight.rrLeft + (s.fight.trr || 0)) + ' re-roll left this fight.');
+    if (ui.T && !(TUT[ui.tutStep] && TUT[ui.tutStep].need === 'reroll')) { say('Follow the hint: ' + TUT[ui.tutStep].msg, 'tut'); shake($('reroll')); return; }
+    ui.sel = -1;
+    ui.rr = [];
+    if (ui.T) say('Tap both 1s, then Roll 2.', 'tut'); else say('Tap the dice to roll again. The rest stay. ' + (s.fight.rrLeft + (s.fight.trr || 0)) + ' re-roll left this fight.');
     renderGear();
     renderTray();
   }
   function doReroll() {
-    var s = cur(), list = rr;
-    if (T && (list.length !== 2 || list.some(function (d) { return s.fight.dice[d].v !== 1; }))) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
+    var s = cur(), list = ui.rr;
+    if (ui.T && (list.length !== 2 || list.some(function (d) { return s.fight.dice[d].v !== 1; }))) { say('Follow the hint: tap the two 1s, then Roll.', 'tut'); return; }
     var out = D.reroll(s, list);
-    rr = null;
+    ui.rr = null;
     if (!out) { renderTray(); return; }
-    if (T) tutStep++;
+    if (ui.T) ui.tutStep++;
     save();
     renderFight();
     out.forEach(function (o) {
       var el = document.querySelector('#tray .die[data-d="' + o.d + '"]');
       move(el, [{ transform: 'translateY(-18px) rotate(-120deg)', opacity: 0.3 }, { transform: 'translateY(2px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320);
     });
-    if (T) tutHint();
+    if (ui.T) tutHint();
     else say('Rolled again: ' + out.map(function (o) { return o.from + ' \u2192 ' + o.v; }).join(', ') + '.' + (out.hurt ? ' Paid Rolls: \u2212' + out.hurt + ' health.' : '') + (s.fight.rrLeft || s.fight.trr ? '' : ' No re-roll left this fight.'));
   }
 
   function endTurn() {
     var s = cur();
-    if (rr) { doReroll(); return; }
-    if (T && !tutRolled) { tutRolled = true; tutStep++; renderFight(); renderTray(true); tutHint(); return; }
-    if (T && !(TUT[tutStep] && TUT[tutStep].need === 'end')) { say('Follow the hint: ' + TUT[tutStep].msg, 'tut'); shake($('end')); return; }
+    if (ui.rr) { doReroll(); return; }
+    if (ui.T && !ui.tutRolled) { ui.tutRolled = true; ui.tutStep++; renderFight(); renderTray(true); tutHint(); return; }
+    if (ui.T && !(TUT[ui.tutStep] && TUT[ui.tutStep].need === 'end')) { say('Follow the hint: ' + TUT[ui.tutStep].msg, 'tut'); shake($('end')); return; }
     var hp = { me: [s.hp, s.maxHp], foe: [s.fight.hp, s.fight.max] };
     PF.snap();
     var foe = foeName(s.fight.foe), ev = D.endTurn(s), words = [], fx = [];
-    sel = -1;
+    ui.sel = -1;
     foeWords(ev, foe, words, fx);
     if (ev.some(function (e) { return e.k === 'won'; })) { won(words.join(' ')); return; }
     if (s.phase === 'over') { finish(); return; }
-    if (T) tutStep++;
+    if (ui.T) ui.tutStep++;
     save();
     renderFight();
     // v1.68.0: the foe's move one step at a time (dice-fx.js); the dice roll in at the end.
     if (fx.length && PF.k()) PF.seq(fx, hp, function () { renderFight(); renderTray(true); });
     else { renderTray(true); PF.seq(fx); }
-    if (T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (s.fight && s.fight.looseT === s.fight.turn && s.fight.looseHow ? ' Loose Knot: ' + freeWords(s.fight.looseHow) : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
+    if (ui.T) tutHint(); else say(words.join(' ') + ' Your turn.' + (s.fight && s.fight.frozen >= 0 ? ' ' + D.card(s.gear[s.fight.frozen]).name + ' is frozen.' : '') + (s.fight && s.fight.looseT === s.fight.turn && s.fight.looseHow ? ' Loose Knot: ' + freeWords(s.fight.looseHow) : '') + (D.canAct(s) ? '' : ' Nothing fits now: tap End turn.'));
   }
   // v1.68.0 your own move: what the effects need from before it (health, the foe's guard, the status marks).
   function pre(s) { PF.snap(); return { hp: s.hp, fhp: s.fight.hp, g: s.fight.block || 0 }; }
@@ -2291,14 +1221,14 @@
   // A fight is won (s.won holds the foe, turns and points).
   function won(prefix) {
     var s = cur();
-    if (T) {
-      T.phase = 'tutdone';
+    if (ui.T) {
+      ui.T.phase = 'tutdone';
       setTutDone();
       if (window.FX) FX.confetti && FX.confetti();
       render();
       return;
     }
-    pickSel = -1; dropSel = -1;
+    ui.pickSel = -1; ui.dropSel = -1;
     save();
     var go = function (slide) {
       if (s.phase === 'over') finish();
@@ -2313,7 +1243,7 @@
   // the card goes grey; 'Beaten!' (a boss: 'Boss down!'); one tally line (turns, damage dealt, health left); then
   // the rewards slide up. 1.2 s at Normal, half at Fast; none at Speed Off or with reduced motion. A tap, Space,
   // Enter or Esc skips to the rewards (PF.seq in dice-fx.js). UI only: the win is already in the state and saved.
-  var groveFull = null, lastMe = null, wTrack = { key: '', hp: 0, dealt: 0, f: null };
+  var groveFull = null; ui.lastMe = null; var wTrack = { key: '', hp: 0, dealt: 0, f: null };
   // The damage you dealt this fight, from the foe's health drops between draws.
   // shortcut: a heal and a hit inside one move net out (counted short by the heal); a counter in the fight state would be exact.
   function trackFoe(s, f) {
@@ -2324,11 +1254,11 @@
   var XMARK = '<svg class="xmark" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 16 C 38 40, 60 62, 88 86"/><path d="M86 12 C 64 38, 40 60, 12 88"/></svg>';
   function winMoment(s, go) {
     var w = s.won, f = wTrack.f, scr = $('fight');
-    if (T || !window.PF || !PF.k() || !w || !f || f.foe !== w.foe || !scr.classList.contains('on')) return false;
-    var foe = D.FOES[w.foe], boss = !!foe.boss, from = Math.max(0, wTrack.hp), card = scr.querySelector('.foe'), me = lastMe || [s.hp, s.maxHp];
+    if (ui.T || !window.PF || !PF.k() || !w || !f || f.foe !== w.foe || !scr.classList.contains('on')) return false;
+    var foe = D.FOES[w.foe], boss = !!foe.boss, from = Math.max(0, wTrack.hp), card = scr.querySelector('.foe'), me = ui.lastMe || [s.hp, s.maxHp];
     var dealt = wTrack.dealt + from, word = boss ? 'Boss down!' : 'Beaten!';
     winClear();
-    sel = -1;
+    ui.sel = -1;
     scr.querySelectorAll('.lift, .target').forEach(function (e) { e.classList.remove('lift', 'target'); });
     var s1 = function () { if (from > 0) hitFoe(from, 0); };
     var s2 = function () { card.querySelector('.foe-pic').insertAdjacentHTML('beforeend', XMARK); card.classList.add('fallen'); };
@@ -2363,31 +1293,31 @@
   // ---- pick (reward, chest, rest) ----
   // v1.62.0 the notch screen (phase 'notch'): the notches (pickSel), then the card (dropSel); Cut, or Back to the picks.
   function renderNotch() {
-    var s = S, no = s.nOffer;
+    var s = ui.S, no = s.nOffer;
     $('pk-banner').innerHTML = 'Cut a notch<small>One lasting change to one card. ' + D.notchLeft(s) + ' of ' + D.NOTCH_MAX + ' left this run' + (no.cost ? '. Costs ' + no.cost + ' gold; you have ' + s.gold : '') + (no.hp ? '. Costs ' + no.hp + ' health (Cold Forge)' : '') + '.</small>';
     $('pk-h').textContent = 'Pick a notch';
     $('pk-sub').textContent = 'then a card';
     $('picks').innerHTML = no.list.map(function (id, i) {
       var n = D.NOTCHES[id], none = D.notchAny(s, id);
-      return '<button type="button" class="pick notchpick' + (none ? ' poor' : '') + (n.tw ? ' tw' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (none ? ' aria-disabled="true"' : '') + '>' +
+      return '<button type="button" class="pick notchpick' + (none ? ' poor' : '') + (n.tw ? ' tw' : '') + '" data-i="' + i + '" aria-pressed="' + (i === ui.pickSel) + '"' + (none ? ' aria-disabled="true"' : '') + '>' +
         '<span class="kind">' + (n.tw ? 'Twisted' : 'Notch') + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + (n.tw ? 'notch2' : 'notch') + '"/></svg>' +
         '<span><b>' + esc(n.name) + '</b><span>' + esc(none || n.text) + '</span></span></button>';
     }).join('');
-    $('drop').hidden = pickSel < 0;
+    $('drop').hidden = ui.pickSel < 0;
     $('drop-h').innerHTML = 'Pick a card <small>one notch a card</small>';
-    if (pickSel >= 0) {
+    if (ui.pickSel >= 0) {
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
-        var g = s.gear[i], c = D.card(g, s), why = D.notchWhy(s, i, no.list[pickSel]), on = i === dropSel, full = D.cardText(g, null, s);
+        var g = s.gear[i], c = D.card(g, s), why = D.notchWhy(s, i, no.list[ui.pickSel]), on = i === ui.dropSel, full = D.cardText(g, null, s);
         return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + (why ? ' nofit' : '') + '" data-drop="' + i + '" aria-pressed="' + on + '"' + (why ? ' aria-disabled="true"' : '') +
           ' aria-label="' + esc(c.name + ': ' + (why || full)) + '">' + cardHead(s, i) + '<p>' + (why ? esc(why) : on ? esc(full) : bH(full)) + '</p>' + notchChip(g) + '</button>';
       }).join('');
     }
     $('pk-note').textContent = 'A notch stays on its card for the run. Drop the card and the notch goes with it.';
     $('pk-bag').innerHTML = bag(s);
-    var take = $('take'), ok = pickSel >= 0 && dropSel >= 0 && !D.cantNotch(s, pickSel, dropSel);
+    var take = $('take'), ok = ui.pickSel >= 0 && ui.dropSel >= 0 && !D.cantNotch(s, ui.pickSel, ui.dropSel);
     take.hidden = false;
     take.disabled = !ok;
-    take.innerHTML = pickSel < 0 ? 'Pick a notch' : !ok ? 'Pick a card' : 'Cut ' + esc(D.NOTCHES[no.list[pickSel]].name) + ' into ' + esc(D.card(s.gear[dropSel], s).name) + (no.cost ? ' <span class="sub">' + no.cost + ' gold</span>' : '');
+    take.innerHTML = ui.pickSel < 0 ? 'Pick a notch' : !ok ? 'Pick a card' : 'Cut ' + esc(D.NOTCHES[no.list[ui.pickSel]].name) + ' into ' + esc(D.card(s.gear[ui.dropSel], s).name) + (no.cost ? ' <span class="sub">' + no.cost + ' gold</span>' : '');
     $('pk-gear').hidden = true;
     $('pass').textContent = 'Back';
     $('pass').classList.remove('primary');
@@ -2432,14 +1362,14 @@
   // v1.94.0 the Temper screen (phase 'temper', the Armsmaster): the 16 forms, each with what one step (a rare pick:
   // two) gives; Temper, or Back to the picks.
   function renderTemper() {
-    var s = S, to = s.tOffer, can = D.temperCan(s);
+    var s = ui.S, to = s.tOffer, can = D.temperCan(s);
     $('pk-banner').innerHTML = 'Temper a form<small>Each step grows the form\u2019s own thing (its line says what). Two steps at most: + then ++.' + (to.cost ? ' Costs ' + to.cost + ' gold; you have ' + s.gold + '.' : '') + '</small>';
     $('pk-h').textContent = 'Pick a form';
     $('pk-sub').textContent = to.n === 2 ? 'it gets two steps' : 'it gets one step';
     $('picks').classList.remove('paths');
     $('picks').innerHTML = D.gearOrder(s).map(function (i) {
       var g = s.gear[i], cd = D.card(g, s), ok = can.indexOf(i) >= 0, tt = D.temperText(s, i, to.n);
-      return '<button type="button" class="pick temperpick' + (ok ? '' : ' poor') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (ok ? '' : ' aria-disabled="true"') +
+      return '<button type="button" class="pick temperpick' + (ok ? '' : ' poor') + '" data-i="' + i + '" aria-pressed="' + (i === ui.pickSel) + '"' + (ok ? '' : ' aria-disabled="true"') +
         ' aria-label="' + esc(D.ARMS_BOXN[g.box] + ' box: ' + (ok ? tt.now + '. Tempered: ' + tt.name + ', ' + tt.next : D.armsName(g) + ' is ++ already')) + '">' +
         '<span class="kind">' + esc(D.ARMS_BOXN[g.box]) + '</span><svg viewBox="0 0 24 24" aria-hidden="true" data-tint="' + D.cardCls(g.id) + '"><use href="#i-' + cd.icon + '"/></svg>' +
         '<span><b>' + esc(ok ? D.armsName(g) + ' \u2192 ' + tt.name : D.armsName(g)) + '</b><span>' + esc(ok ? tt.next : 'Already ++.') + '</span></span></button>';
@@ -2447,26 +1377,26 @@
     $('drop').hidden = true;
     $('pk-note').textContent = 'A Temper stays on its form for the run.';
     $('pk-bag').innerHTML = bag(s);
-    var take = $('take'), ok = pickSel >= 0 && can.indexOf(pickSel) >= 0;
+    var take = $('take'), ok = ui.pickSel >= 0 && can.indexOf(ui.pickSel) >= 0;
     take.hidden = false;
     take.disabled = !ok;
-    take.innerHTML = !ok ? 'Pick a form' : 'Temper ' + esc(D.armsName(s.gear[pickSel])) + (to.cost ? ' <span class="sub">' + to.cost + ' gold</span>' : '');
+    take.innerHTML = !ok ? 'Pick a form' : 'Temper ' + esc(D.armsName(s.gear[ui.pickSel])) + (to.cost ? ' <span class="sub">' + to.cost + ' gold</span>' : '');
     $('pk-gear').hidden = true;
     $('pass').textContent = 'Back';
     $('pass').classList.remove('primary');
     $('pass').classList.add('ghost');
   }
   function temperGo() {
-    if (pickSel < 0 || !D.temperForm(S, pickSel)) return;
-    pickSel = -1; dropSel = -1; mapSel = -1;
+    if (ui.pickSel < 0 || !D.temperForm(ui.S, ui.pickSel)) return;
+    ui.pickSel = -1; ui.dropSel = -1; ui.mapSel = -1;
     save(); render(); window.scrollTo(0, 0);
   }
-  function temperBack() { if (!D.temperBack(S)) return; pickSel = -1; dropSel = -1; save(); render(); window.scrollTo(0, 0); }
+  function temperBack() { if (!D.temperBack(ui.S)) return; ui.pickSel = -1; ui.dropSel = -1; save(); render(); window.scrollTo(0, 0); }
   function renderPick() {
-    if (S.phase === 'notch') { renderNotch(); return; }
-    if (S.phase === 'temper') { renderTemper(); return; }
+    if (ui.S.phase === 'notch') { renderNotch(); return; }
+    if (ui.S.phase === 'temper') { renderTemper(); return; }
     $('drop-h').innerHTML = 'Drop one card <small>you carry up to ' + D.maxGear(s) + '</small>';
-    var s = S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
+    var s = ui.S, b = $('pk-banner'), locked = s.phase === 'chest' && s.locked;
     if (s.phase === 'path' && s.pathTo && s.xpUp) {   // v1.86.0 a ? event's XP made the weapon +: pick its path, then the map
       var xu = s.xpUp;
       b.innerHTML = 'Your weapon grows<small>+' + D.XP_EV + ' XP from the event</small><span class="wup" id="pk-wup">' + ic(D.CARDS[xu.id].icon, D.cardCls(xu.id)) + esc(xu.to) + ' !<span class="sr-only"> Your ' + esc(xu.from) + ' is now ' + esc(xu.to) + '.</span></span>';
@@ -2498,17 +1428,17 @@
       // v1.77.0 a belt item (Shift Step, Sudden Grove): no type or die strip (it takes no die); a belt tag instead.
       var bt = o.t === 'item' || o.t === 'itemup';
       if (bt) hn = { html: '<span class="hints"><span class="hk">' + ic('leaf') + 'Belt: no slot, no die</span></span>', say: '' };
-      return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
+      return '<button type="button" class="pick' + (no ? ' poor' : '') + (o.t === 'art' ? ' art' : '') + (card ? ' typed' : '') + '" data-i="' + i + '" aria-pressed="' + (i === ui.pickSel) + '"' + (no ? ' aria-disabled="true"' : '') +
         (card ? ' aria-label="' + esc(t.kind + ': ' + t.name + ' (' + D.typesText(card) + '). ' + (no || t.text) + (hn.say ? ' ' + hn.say : '')) + '"' : '') + '>' + (card ? tyStrip(D.cardTypes(card)) : '') + '<span class="kind">' + esc(t.kind) + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"' + ((o.t === 'gear' || o.t === 'up' || bt) && D.cardCls(o.id) ? ' data-tint="' + D.cardCls(o.id) + '"' : '') + '><use href="#i-' + (o.t === 'up' ? D.CARDS[o.id].icon : t.icon) + '"/></svg>' +
-        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + (no ? esc(no) : i === pickSel ? esc(t.text) : bH(t.text)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
+        '<span><b>' + esc(t.name) + (card ? tyMark(D.cardTypes(card)) : '') + '</b><span>' + (no ? esc(no) : i === ui.pickSel ? esc(t.text) : bH(t.text)) + '</span>' + (hn ? hn.html : '') + '</span></button>';
     }).join('');
-    var needDrop = pickSel >= 0 && D.needsDrop(s, pickSel);
+    var needDrop = ui.pickSel >= 0 && D.needsDrop(s, ui.pickSel);
     $('drop').hidden = !needDrop;
     if (needDrop) {
       // v1.34.0 (#2): your gear as the fight shows it (2 a row, the same order), each card with what it does.
       $('drop-list').innerHTML = D.gearOrder(s).map(function (i) {
-        var g = s.gear[i], c = D.card(g, s), full = D.cardText(g, null, s), on = i === dropSel;
+        var g = s.gear[i], c = D.card(g, s), full = D.cardText(g, null, s), on = i === ui.dropSel;
         // v1.25.0: the starting weapon cannot be dropped.
         if (D.locked(s, i)) return '<button type="button" class="eq gcard locked ty-' + c.types.join(' ty-') + '" disabled aria-label="' + esc(c.name + ': ' + full) + ', your starting weapon: locked">' + cardHead(s, i) + '<p>' + bH(full) + '</p><span class="tagline">' + ic('lock') + 'Locked</span></button>';
         return '<button type="button" class="eq gcard ty-' + c.types.join(' ty-') + '" data-drop="' + i + '" aria-pressed="' + on + '" aria-label="' + esc('Drop ' + c.name + ': ' + full) + '">' + cardHead(s, i) + '<p>' + (on ? esc(full) : bH(full)) + '</p></button>';
@@ -2519,10 +1449,10 @@
     var take = $('take'), boss = D.atBoss(s);
     var where = s.gc ? 'and stay' : boss ? 'on to floor ' + (s.floor + 1) : 'back to the map';
     take.hidden = locked;
-    if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick one'; }
+    if (ui.pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick one'; }
     else {
-      take.disabled = needDrop && dropSel < 0;
-      take.innerHTML = (needDrop && dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[pickSel], s).name)) + ' <span class="sub">' + where + '</span>';
+      take.disabled = needDrop && ui.dropSel < 0;
+      take.innerHTML = (needDrop && ui.dropSel < 0 ? 'Pick a card to drop' : 'Take ' + esc(D.offerText(s.offer[ui.pickSel], s).name)) + ' <span class="sub">' + where + '</span>';
     }
     $('pk-gear').hidden = s.phase !== 'rest';   // at a camp
     $('pass').textContent = locked || s.gc ? 'Walk on' : D.passGold(s) ? 'Take ' + D.PASS_GOLD + ' gold instead' : 'Take nothing';   // v1.39.0 (#11)
@@ -2541,7 +1471,7 @@
       var full = D.cardText(x.card, null, s), t = full.slice(x.name.length + 2), br = Mt && Mt.branchName ? Mt.branchName(g.id, x.k) : '';
       t = t.charAt(0).toUpperCase() + t.slice(1);
       var t2 = nf ? plusPlus(t, D.cardText({ id: g.id, up: 2, path: x.k }, null, s).slice(x.name.length + 2)) : '';
-      return '<button type="button" class="pick path" data-i="' + i + '" data-path="' + x.k + '" aria-pressed="' + (i === pickSel) + '" aria-label="' + esc('Path ' + x.k + (br ? ', ' + br : '') + ': ' + x.name + '. ' + cn + ': ' + t + '.' + (t2 ? ' ' + nf + ' ' + t2 + '.' : '')) + '">' +
+      return '<button type="button" class="pick path" data-i="' + i + '" data-path="' + x.k + '" aria-pressed="' + (i === ui.pickSel) + '" aria-label="' + esc('Path ' + x.k + (br ? ', ' + br : '') + ': ' + x.name + '. ' + cn + ': ' + t + '.' + (t2 ? ' ' + nf + ' ' + t2 + '.' : '')) + '">' +
         '<span class="kind">Path ' + x.k + (br ? ' \u00b7 ' + esc(br) : '') + '</span>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true" data-tint="' + D.cardCls(g.id) + '"><use href="#i-' + D.CARDS[g.id].icon + '"/></svg>' +
         '<span><b>' + esc(x.name) + '</b><span>' + esc(t) + '.</span>' +
@@ -2551,8 +1481,8 @@
     $('pk-note').hidden = true; $('pk-bag').hidden = true;
     var take = $('take');
     take.hidden = false;
-    if (pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick a path'; }
-    else { take.disabled = false; take.innerHTML = 'Take ' + esc(ch[pickSel].name) + ' <span class="sub">' + esc(cn) + '</span>'; }
+    if (ui.pickSel < 0) { take.disabled = true; take.innerHTML = 'Pick a path'; }
+    else { take.disabled = false; take.innerHTML = 'Take ' + esc(ch[ui.pickSel].name) + ' <span class="sub">' + esc(cn) + '</span>'; }
   }
   // A path's ++ text without the sentences it shares with the + text ('Deal X. A 6 deals 4 more' -> 'A 6 deals 4 more').
   function plusPlus(t1, t2) {
@@ -2563,19 +1493,19 @@
   }
   // v1.62.0 notches
   function cutNotch() {
-    var k = pickSel, c = dropSel, no = S.nOffer;
+    var k = ui.pickSel, c = ui.dropSel, no = ui.S.nOffer;
     if (!no || k < 0 || c < 0) return;
-    var id = no.list[k], nm = D.card(S.gear[c], S).name;
-    if (!D.cutNotch(S, k, c)) { toast(D.cantNotch(S, k, c)); return; }
-    pickSel = -1; dropSel = -1; mapSel = -1;
+    var id = no.list[k], nm = D.card(ui.S.gear[c], ui.S).name;
+    if (!D.cutNotch(ui.S, k, c)) { toast(D.cantNotch(ui.S, k, c)); return; }
+    ui.pickSel = -1; ui.dropSel = -1; ui.mapSel = -1;
     save();
     render();
     window.scrollTo(0, 0);
     toast(D.NOTCHES[id].name + ' is cut into your ' + nm + '.');
   }
   function notchBack() {
-    if (!D.notchBack(S)) return;
-    pickSel = -1; dropSel = -1;
+    if (!D.notchBack(ui.S)) return;
+    ui.pickSel = -1; ui.dropSel = -1;
     save();
     render();
     window.scrollTo(0, 0);
@@ -2583,7 +1513,7 @@
   // ---- Trail Gifts (v1.63.0): the pick at the start of floors 2 and 3 ----
   var giftSel = -1;
   function renderGift() {
-    var s = S, o = s.giftOffer || [];
+    var s = ui.S, o = s.giftOffer || [];
     if (giftSel >= o.length) giftSel = -1;
     $('gf-banner').innerHTML = 'Floor ' + s.floor + ': Trail Gifts<small>A gift on the trail. Pick one; it lasts the run.</small>';
     $('gifts-pick').innerHTML = o.map(function (id, i) {
@@ -2600,10 +1530,10 @@
   }
   var GIFT_KIND = { safe: 'Safe', strong: 'Strong', odd: 'Odd' };
   function takeGift() {
-    if (!S || giftSel < 0) return;
-    var id = S.giftOffer[giftSel];
-    if (!D.takeGift(S, giftSel)) return;
-    giftSel = -1; mapSel = -1;
+    if (!ui.S || giftSel < 0) return;
+    var id = ui.S.giftOffer[giftSel];
+    if (!D.takeGift(ui.S, giftSel)) return;
+    giftSel = -1; ui.mapSel = -1;
     save();
     render();
     window.scrollTo(0, 0);
@@ -2611,7 +1541,7 @@
   }
   // ---- event room (v1.47.0): the scene, then one button a choice (a card step: one a card, then Back) ----
   function renderEvent() {
-    var s = S, e = D.eventOf(s);
+    var s = ui.S, e = D.eventOf(s);
     $('ev-h').textContent = e.name;
     evArt(s.ev.id);
     $('ev-scene').textContent = D.eventAsk(s);
@@ -2626,7 +1556,7 @@
   }
   // v1.171.0 the event's picture (event-art.js) at the top of the card, on the floor's colours.
   function evArt(id) {
-    var ok = window.PCEvent && PCEvent.draw($('ev-art'), id, S.floor || 1);
+    var ok = window.PCEvent && PCEvent.draw($('ev-art'), id, ui.S.floor || 1);
     $('ev-artbox').hidden = !ok;
   }
   // Foe dice round 2: 'A dark stair' after the floor 3 boss (level 3 with a threat), on the event screen.
@@ -2636,46 +1566,46 @@
     $('ev-scene').textContent = 'The ' + foeName('king') + ' is beaten: the run is won. Behind its throne, steps go down into the dark. Go down?';
     var lines = [{ say: 'Go down', sub: 'Floor 4 \u00b7 Secret: a Gold Camp, a camp, then the ' + foeName(D.deepBoss(cur().seed)) + '. Win: +' + D.DEEP_PIPS + ' Pips and a Deep mark. Lose: still won.' }, { say: 'End the run', sub: 'Keep the win as it is.' }];
     $('ev-lines').innerHTML = lines.map(function (l, i) { return '<button type="button" class="pick" data-ev="' + i + '" aria-label="' + esc(l.say + ': ' + l.sub) + '"><span><b>' + esc(l.say) + '</b><span>' + esc(l.sub) + '</span></span></button>'; }).join('');
-    $('ev-bag').innerHTML = bag(S);
+    $('ev-bag').innerHTML = bag(ui.S);
   }
   function eventTap(i) {
-    if (S && S.phase === 'stair') { if (!D.stair(S, i === 0)) return; mapSel = -1; save(); if (S.phase === 'over') { finish(); return; } render(); window.scrollTo(0, 0); return; }
-    if (!S || S.phase !== 'event') return;
-    var l = D.eventLines(S)[i], b = document.querySelector('#ev-lines [data-ev="' + i + '"]');
+    if (ui.S && ui.S.phase === 'stair') { if (!D.stair(ui.S, i === 0)) return; ui.mapSel = -1; save(); if (ui.S.phase === 'over') { finish(); return; } render(); window.scrollTo(0, 0); return; }
+    if (!ui.S || ui.S.phase !== 'event') return;
+    var l = D.eventLines(ui.S)[i], b = document.querySelector('#ev-lines [data-ev="' + i + '"]');
     if (l && l.why) { toast(l.why); shake(b); return; }
-    var out = D.eventPick(S, i);
+    var out = D.eventPick(ui.S, i);
     if (out === false) return;
-    mapSel = -1;
+    ui.mapSel = -1;
     save();
-    if (S.phase === 'over') { finish(); return; }
+    if (ui.S.phase === 'over') { finish(); return; }
     render();
-    if (out) { if (S.phase === 'fight') say(out); else toast(out); }
-    if (S.phase === 'fight') turnHello(true);
+    if (out) { if (ui.S.phase === 'fight') say(out); else toast(out); }
+    if (ui.S.phase === 'fight') turnHello(true);
     window.scrollTo(0, 0);
   }
   function take(i) {
-    if (S && S.phase === 'path') {
-      if (i < 0 || !D.pickPath(S, i ? 'B' : 'A')) return;
-      pickSel = -1; save(); render(); window.scrollTo(0, 0);
+    if (ui.S && ui.S.phase === 'path') {
+      if (i < 0 || !D.pickPath(ui.S, i ? 'B' : 'A')) return;
+      ui.pickSel = -1; save(); render(); window.scrollTo(0, 0);
       return;
     }
-    if (!S || !D.take(S, i, dropSel)) return;
+    if (!ui.S || !D.take(ui.S, i, ui.dropSel)) return;
     recHook(function () { return DS.picked(REC, i); });
-    pickSel = -1; dropSel = -1; mapSel = -1;
+    ui.pickSel = -1; ui.dropSel = -1; ui.mapSel = -1;
     save();
     render();
     window.scrollTo(0, 0);
   }
 
   // ---- gear order (v1.24.0): a list of your cards; drag by the dots, or the up / down buttons ----
-  function openGear() { if (!S || D.cantMoveGear(S)) return; gearOpen = true; render(); window.scrollTo(0, 0); $('gs-done').focus(); }
+  function openGear() { if (!ui.S || D.cantMoveGear(ui.S)) return; ui.gearOpen = true; render(); window.scrollTo(0, 0); $('gs-done').focus(); }
   function closeGear() {
-    var back = S && S.phase === 'map' ? 'map-gear' : 'pk-gear';
-    gearOpen = false; gearDrag = null; render();
+    var back = ui.S && ui.S.phase === 'map' ? 'map-gear' : 'pk-gear';
+    ui.gearOpen = false; ui.gearDrag = null; render();
     if ($(back) && !$(back).hidden) $(back).focus();
   }
   function renderGearSheet() {
-    var s = S, o = D.gearOrder(s), n = o.length;
+    var s = ui.S, o = D.gearOrder(s), n = o.length;
     // v1.34.0 (#2): 2 a row, the order and look of the fight (1 2 / 3 4 / 5 6); arrows move a card earlier or later.
     $('gorder').innerHTML = o.map(function (c, p) {
       var g = s.gear[c], cd = D.card(g), nm = esc(cd.name), lock = D.locked(s, c), top = D.locked(s, 0) ? 1 : 0;
@@ -2684,7 +1614,7 @@
       // v1.25.0: the starting weapon is locked first: a lock instead of the dots, no move buttons.
       if (lock) return '<li class="gitem locked" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
         '<span class="gi-lock" aria-hidden="true">' + ic('lock') + '</span>' + head + '<span class="gi-mv"><span class="gi-lockt">Locked</span></span></li>';
-      return '<li class="gitem' + (gearDrag && gearDrag.p === p ? ' dragging' : '') + '" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
+      return '<li class="gitem' + (ui.gearDrag && ui.gearDrag.p === p ? ' dragging' : '') + '" data-p="' + p + '" data-id="' + g.id + '">' + tyStrip(cd.types) +
         '<span class="grip" data-grip="' + p + '" aria-hidden="true">' + ic('grip') + '</span>' + head +
         '<span class="gi-mv">' +
         '<button type="button" class="btn mv" data-mv="' + p + '" data-dir="up"' + (p <= top ? ' disabled' : '') + ' aria-label="Move ' + nm + ' earlier">' + ic('left') + '</button>' +
@@ -2694,12 +1624,12 @@
   }
   // Move the card at place `from` to `to`; dir: the button used (focus stays on it, or its pair at an end).
   function moveGear(from, to, dir) {
-    if (!D.moveGear(S, from, to)) return false;
+    if (!D.moveGear(ui.S, from, to)) return false;
     save();
-    if (gearDrag) gearDrag.p = to;
+    if (ui.gearDrag) ui.gearDrag.p = to;
     renderGearSheet();
-    var c = D.gearOrder(S)[to];
-    $('gorder-live').textContent = D.card(S.gear[c]).name + ': ' + (to + 1) + ' of ' + S.gear.length + '.';
+    var c = D.gearOrder(ui.S)[to];
+    $('gorder-live').textContent = D.card(ui.S.gear[c]).name + ': ' + (to + 1) + ' of ' + ui.S.gear.length + '.';
     if (dir) {
       var b = document.querySelector('#gorder [data-mv="' + to + '"][data-dir="' + dir + '"]');
       if (!b || b.disabled) b = document.querySelector('#gorder [data-mv="' + to + '"][data-dir="' + (dir === 'up' ? 'down' : 'up') + '"]');
@@ -2757,7 +1687,7 @@
 
   // ---- v1.85.0 the Pip shop (user): buy one-run items with Pips; the next run carries them on its belt ----
   function kitWords(st) { return Object.keys(st.kit || {}).map(function (id) { return D.SHOP[id].name + ' \u00d7' + st.kit[id]; }).join(', '); }
-  function openShop() { T = null; sel = -1; renderShop(); show('shop'); window.scrollTo(0, 0); }
+  function openShop() { ui.T = null; ui.sel = -1; renderShop(); show('shop'); window.scrollTo(0, 0); }
   function renderShop() {
     var st = metaRead(), open = Mt.treeOpen(lvRead()), kt = Mt.kitTypes(st), k = st.kit || {};
     $('sh-pips').textContent = st.pips + ' Pips';
@@ -2788,8 +1718,8 @@
   // ---- hero tree (v1.29.0) ----
   // v1.32.0: a class tab has a subtab row: its class tree and its 4 weapon trees (treeSub[class]: 'class' or a weapon id).
   // v1.34.0: the tree is a node map (the approved mock): tap a node for the buy sheet; buy only from the sheet.
-  var treeTab = 'common', treeSub = {}, treeOpenId = null, treeFrom = null, treeCls = '';   // treeCls: the class last shown (v1.58.0)
-  function openTree() { T = null; sel = -1; treeOpenId = null; renderTree(); show('tree'); window.scrollTo(0, 0); }
+  var treeTab = 'common', treeSub = {}; ui.treeOpenId = null; var treeFrom = null, treeCls = '';   // treeCls: the class last shown (v1.58.0)
+  function openTree() { ui.T = null; ui.sel = -1; ui.treeOpenId = null; renderTree(); show('tree'); window.scrollTo(0, 0); }
   // The tree shown now: 'common', a class id or a weapon id.
   function shownTree() { var sub = treeSub[treeTab]; return treeTab !== 'common' && sub && sub !== 'class' ? sub : treeTab; }
   // 'owned' | 'taken' | 'can' | 'locked' (locked: any cantBuy reason but Taken).
@@ -2849,7 +1779,7 @@
       var shut = n.sig && s !== 'owned' && !Mt.achDone(st, n.id);   // v1.87.0 a signature box still behind its task
       var pon = n.tree === 'pact' && s === 'owned' ? (Mt.pactOn(st, n.id) ? ' pon' : ' poff') : '';   // v1.88.2 the pact switch
       var say = n.name + '. ' + (pon ? (pon === ' pon' ? 'Held, on' : 'Held, off') : s === 'owned' ? 'Owned' : s === 'taken' ? 'Taken: ' + tk.name : shut ? 'Locked: ' + Mt.ach(n.id).text : s === 'can' ? n.cost + ' Pips, can buy' : n.cost + ' Pips, locked') + '.';
-      html += '<button type="button" class="tnode ' + s + pon + (n.id === L.cap ? ' cap' : '') + (n.sig ? ' sig' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
+      html += '<button type="button" class="tnode ' + s + pon + (n.id === L.cap ? ' cap' : '') + (n.sig ? ' sig' : '') + '" data-node="' + n.id + '" style="left:' + p[0] * 100 + '%;top:' + p[1] * TR_RH + 'px" aria-haspopup="dialog" aria-expanded="' + (ui.treeOpenId === n.id) + '" aria-label="' + esc(say) + '">' +
         '<span class="tnd ' + s + '" aria-hidden="true">' + (shut ? ic('lock') : s === 'can' || s === 'locked' ? n.cost : pon === ' poff' ? 'Off' : '') + '</span><span class="tnm" aria-hidden="true">' + esc(n.name) + '</span></button>';
     });
     return '<div class="tfield' + (L.narrow ? ' narrow' : '') + '" style="height:' + h + 'px;--lane:' + L.lane * 100 + '%"><svg class="tedges" aria-hidden="true">' + lines + '</svg>' + html + '</div>';
@@ -2927,7 +1857,7 @@
   // ---- the buy sheet (v1.34.0) ----
   function openTreeSheet(id, from) {
     var st = metaRead(), lv = lvRead(), n = Mt.node(id), s = nodeState(st, lv, n), tk = Mt.takenBy(st, id), why = Mt.cantBuy(st, lv, id);
-    treeOpenId = id; treeFrom = from || null;
+    ui.treeOpenId = id; treeFrom = from || null;
     var where = treeName(n.tree) + (n.br ? ' \u00b7 ' + Mt.branchName(n.tree, n.br) : '') + (n.tier === 2 ? ' \u00b7 pick one' : n.tier === 3 ? ' \u00b7 last box' : '');
     $('tsh-where').textContent = where;
     $('tsh-state').className = 'tsh-state ' + s;
@@ -2978,8 +1908,8 @@
   }
   function closeTreeSheet() {
     if ($('tsheet').hidden) return;
-    var id = treeOpenId;
-    treeOpenId = null; $('tsheet').hidden = true; $('tsh-back').hidden = true;
+    var id = ui.treeOpenId;
+    ui.treeOpenId = null; $('tsheet').hidden = true; $('tsh-back').hidden = true;
     renderTree();
     var el = document.querySelector('.tnode[data-node="' + id + '"]');
     if (el) el.focus(); else if (treeFrom && treeFrom.isConnected) treeFrom.focus();
@@ -3010,7 +1940,7 @@
 
   // ---- run over ----
   function finish() {
-    var s = S;
+    var s = ui.S;
     if (!s.recorded) {
       s.recorded = true;
       var o = s.over, today = D.dailyCode(), zen = s.level === D.ZEN;
@@ -3055,7 +1985,7 @@
     if (window.FX) { if (s.over.won) FX.confetti && FX.confetti(); }
   }
   function renderOver() {
-    var s = S, o = s.over, sc = D.score(s);
+    var s = ui.S, o = s.over, sc = D.score(s);
     var lvl = D.lvl(s.level || 0);
     $('ov-banner').innerHTML = o.deep === 'won' ? 'Deep!<small>' + esc(theName(D.deepBoss(s.seed))) + ' is beaten on the secret floor 4. +' + D.DEEP_PIPS + ' base Pips and a Deep mark.</small>'
       : o.deep === 'lost' ? 'Run won<small>' + esc(theName(D.deepBoss(s.seed))) + ' got you on the secret floor 4. The run still counts as won.</small>'
@@ -3065,7 +1995,7 @@
     toffTag($('ov-toff'), s);
     $('ov-next').hidden = !(o.won && s.lvUp);
     if (s.lvUp) $('ov-next').textContent = 'Play level ' + s.lvUp;
-    var rt = !T && !D.cantRetry(s);
+    var rt = !ui.T && !D.cantRetry(s);
     $('ov-retrybox').hidden = !rt;
     if (rt) $('ov-rnote').textContent = 'Back to the start of the fight you lost, with the same dice. No limit; each retry counts as a restart (so far: ' + (s.restarts || 0) + ').';
     $('ov-code').textContent = codeLabel(s);
@@ -3090,13 +2020,13 @@
     $('sharebox').textContent = D.shareText(s);
   }
   function renderVersus() {
-    var rows = R.sortRows(R.results('dice', S.code));
+    var rows = R.sortRows(R.results('dice', ui.S.code));
     $('versus').innerHTML = rows.length ? rows.map(function (r) {
       return '<tr' + (r.who === 'You' ? ' class="me"' : '') + '><td>' + esc(r.who) + '</td><td>' + (r.won ? 'won' : r.reached) + (r.restarts ? ' <small class="muted">' + r.restarts + (r.restarts === 1 ? ' restart' : ' restarts') + '</small>' : '') + '</td><td>' + D.num(r.score) + '</td><td>' + esc(r.time || '') + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="muted">No results yet.</td></tr>';
   }
   function share() {
-    var text = D.shareText(S);
+    var text = D.shareText(ui.S);
     if (navigator.share) { navigator.share({ text: text }).catch(function () { /* closed */ }); return; }
     copy(text);
   }
@@ -3118,10 +2048,10 @@
   function addPasted(text) {
     var r = D.parseResult(text), err = $('paste-err');
     if (!r) { err.textContent = 'That does not look like a Pip Climb result. It needs the Code line and the points line.'; return false; }
-    if (r.code !== S.code) { err.textContent = 'That result is for ' + r.code + ', not ' + S.code + '.'; return false; }
-    var n = R.results('dice', S.code).filter(function (x) { return x.who !== 'You'; }).length + 1;
+    if (r.code !== ui.S.code) { err.textContent = 'That result is for ' + r.code + ', not ' + ui.S.code + '.'; return false; }
+    var n = R.results('dice', ui.S.code).filter(function (x) { return x.who !== 'You'; }).length + 1;
     var row = { who: 'Pasted ' + n, won: r.won, reached: r.won ? D.FLOORS : r.floor, score: r.score, time: r.time, restarts: r.restarts || 0 };
-    if (R.hasResult('dice', S.code, row) || !R.addResult('dice', S.code, row)) { err.textContent = 'That result is in the table already.'; return false; }
+    if (R.hasResult('dice', ui.S.code, row) || !R.addResult('dice', ui.S.code, row)) { err.textContent = 'That result is in the table already.'; return false; }
     $('pastebox').hidden = true;
     renderVersus();
     toast('Added to the table.');
@@ -3141,25 +2071,25 @@
     { die: 5, card: 'sword', msg: 'Put the 5 on Sword to win.' }
   ];
   function startTutorial(then) {
-    T = D.tutorial();
-    tutStep = 0; tutRolled = false; tutThen = then || null; sel = -1; rr = null;
+    ui.T = D.tutorial();
+    ui.tutStep = 0; ui.tutRolled = false; ui.tutThen = then || null; ui.sel = -1; ui.rr = null;
     render();
     $('foe-art').dataset.foe = '';
     renderFight();
     tutHint();
     window.scrollTo(0, 0);
   }
-  function tutHint() { if (T && TUT[tutStep]) say(TUT[tutStep].msg, 'tut'); }
+  function tutHint() { if (ui.T && TUT[ui.tutStep]) say(TUT[ui.tutStep].msg, 'tut'); }
   function endTutorial() {
     setTutDone();
-    rr = null;
-    var then = tutThen;
-    T = null; tutThen = null;
+    ui.rr = null;
+    var then = ui.tutThen;
+    ui.T = null; ui.tutThen = null;
     if (then) startRun(then); else toCover();
   }
 
   // ---- Stats (v1.27.0): recorded runs as tables; Export (Save file, Copy), Import, Clear ----
-  var statsOpen = false, statsWho = '*', statsFrom = '';
+  ui.statsOpen = false; var statsWho = '*', statsFrom = '';
   function renderRec() {
     $('rec-toggle').setAttribute('aria-pressed', String(!!(REC && REC.on)));
     $('stats-open').hidden = !REC;
@@ -3256,22 +2186,22 @@
     $('sx-tables').innerHTML = h;
     $('sx-save').disabled = $('sx-copy').disabled = $('sx-clear').disabled = !all.length;
   }
-  function openStats() { if (!REC) return; statsFrom = dd.dataset.screen; statsOpen = true; sxMsg(''); render(); window.scrollTo(0, 0); }
-  function closeStats() { statsOpen = false; if (statsFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } $('stats-open').focus(); }
+  function openStats() { if (!REC) return; statsFrom = dd.dataset.screen; ui.statsOpen = true; sxMsg(''); render(); window.scrollTo(0, 0); }
+  function closeStats() { ui.statsOpen = false; if (statsFrom === 'cover' || !ui.S) toCover(); else { render(); window.scrollTo(0, 0); } $('stats-open').focus(); }
   // ---- v1.80.0 Library (dice-lib.js): every entry built from the game's tables; '?' for what you have not met ----
   // seen (cards and artifacts offered or held, gifts, foes fought, foe dice) and Show all live in the meta save.
-  var DL = window.DiceLib, libOpen = false, libFrom = '', libBtn = null, libTab = 'basics', libSeen = null;
+  var DL = window.DiceLib; ui.libOpen = false; var libFrom = '', libBtn = null, libTab = 'basics', libSeen = null;
   function seenGet() { if (!libSeen) libSeen = DL.cleanSeen(metaRead().seen); return libSeen; }
   function seenPut() { var st = metaRead(); st.seen = libSeen; metaWrite(st); }
-  function seenSync(s) { if (DL && s && s !== T && DL.mark(seenGet(), s)) seenPut(); }
-  function openLib(btn) { if (!DL) return; libFrom = dd.dataset.screen; libBtn = btn; libOpen = true; render(); window.scrollTo(0, 0); $('lib-q').focus(); }
-  function closeLib() { libOpen = false; if (libFrom === 'cover' || !S) toCover(); else { render(); window.scrollTo(0, 0); } var kb = libKey && document.querySelector('#fight [data-lib="' + libKey + '"]'); libKey = ''; if (libBtn && libBtn.offsetParent) libBtn.focus(); else if (kb && kb.offsetParent) kb.focus(); }
+  function seenSync(s) { if (DL && s && s !== ui.T && DL.mark(seenGet(), s)) seenPut(); }
+  function openLib(btn) { if (!DL) return; libFrom = dd.dataset.screen; libBtn = btn; ui.libOpen = true; render(); window.scrollTo(0, 0); $('lib-q').focus(); }
+  function closeLib() { ui.libOpen = false; if (libFrom === 'cover' || !ui.S) toCover(); else { render(); window.scrollTo(0, 0); } var kb = libKey && document.querySelector('#fight [data-lib="' + libKey + '"]'); libKey = ''; if (libBtn && libBtn.offsetParent) libBtn.focus(); else if (kb && kb.offsetParent) kb.focus(); }
   function libBuild() { return DL.build({ seen: seenGet(), all: !!metaRead().libAll, clsOpen: clsOpen, wpOpen: wpOpen, sigDone: function (id) { return Mt.achDone(metaRead(), id); } }); }
   // v1.107.1 a fight chip or the foe tip's Library button (data-lib: a row key) opens the Library at that row; Back
   // comes back to the fight. A key with no open row (a '?' row) opens nothing.
   var libKey = '';
   function libAt(key, btn) {
-    if (!DL || T) return;
+    if (!DL || ui.T) return;
     var t = libBuild().filter(function (x) { return x.groups.some(function (g) { return g.rows.some(function (r) { return r.key === key && !r.hid; }); }); })[0];
     if (!t) return;
     libTab = t.id; libKey = key; $('lib-q').value = '';
@@ -3344,15 +2274,15 @@
 
   // ---- pause ----
   function pause() {
-    if (!S || T || !live() || S.paused) return;
+    if (!ui.S || ui.T || !live() || ui.S.paused) return;
     tick();
-    S.paused = true;
+    ui.S.paused = true;
     save();
     if (dd.dataset.screen && dd.dataset.screen !== 'cover') { show(dd.dataset.screen); $('resume').focus(); }
   }
   // Restart turn / battle (Pause menu). Each asks first, and is counted.
   function renderRestart() {
-    var s = S, inFight = !!(s && !T && s.phase === 'fight');
+    var s = ui.S, inFight = !!(s && !ui.T && s.phase === 'fight');
     $('pz-restart').hidden = !inFight;
     $('pz-rnote').hidden = !inFight;
     if (!inFight) return;
@@ -3362,14 +2292,14 @@
     $('pz-rnote').textContent = 'Same dice come back. Restarts so far: ' + (s.restarts || 0) + ' (shown on your result).' + (t && b ? ' ' + t : '');
   }
   function restart(what) {
-    var s = S;
+    var s = ui.S;
     if (D.cantRestart(s, what)) return;
     if (!window.confirm(what === 'turn' ? 'Go back to the start of this turn? It counts as a restart.' : 'Go back to the start of this fight? It counts as a restart.')) return;
     if (what === 'turn') D.restartTurn(s); else D.restartFight(s);
     recHook(function () { return DS.restarted(REC, s, what); });
-    sel = -1; rr = null;
+    ui.sel = -1; ui.rr = null;
     s.paused = false;
-    lastTick = Date.now();
+    ui.lastTick = Date.now();
     save();
     render();
     say(what === 'turn' ? 'Back to the start of this turn. Same dice.' : 'Back to the start of this fight. Same dice.');
@@ -3377,11 +2307,11 @@
   // v1.33.0 All to Well: every unused die that fits goes in the well (as one by one).
   function allToWell() {
     var s = cur();
-    if (T || !D.canAllWell(s)) return;
+    if (ui.T || !D.canAllWell(s)) return;
     var r = D.allToWell(s);
     if (!r.ok) return;
-    sel = -1;
-    if (!T) recHook(function () { return DS.played(REC, S, D.wellCard(S)); });
+    ui.sel = -1;
+    if (!ui.T) recHook(function () { return DS.played(REC, ui.S, D.wellCard(ui.S)); });
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     save();
     renderFight();
@@ -3391,23 +2321,23 @@
   // v1.33.0 Retry fight (run-over screen, after a lost fight): back to that fight's start. The loss's Pips go back
   // (you earn them again when the run ends); Stats keep the lost run. Counted as a restart.
   function retryFight() {
-    var s = S;
+    var s = ui.S;
     if (!s || D.cantRetry(s)) return;
     if (!window.confirm('Go back to the start of this fight? It counts as a restart.')) return;
     if (s.recorded && (s.pipsGot || (s.achGot && s.achGot.length))) { var mst = metaRead(); mst.pips = Math.max(0, mst.pips - (s.pipsGot || 0)); mst.earned = Math.max(0, mst.earned - (s.pipsGot || 0)); Mt.achUndo(mst, s.achGot); metaWrite(mst); }
     D.retryFight(s);
     s.recorded = false; s.pipsGot = 0; s.achGot = null;
-    sel = -1; rr = null; s.paused = false;
-    lastTick = Date.now();
+    ui.sel = -1; ui.rr = null; s.paused = false;
+    ui.lastTick = Date.now();
     save();
     render();
     window.scrollTo(0, 0);
     say('Back to the start of this fight. Same dice. Restarts so far: ' + (s.restarts || 0) + '.');
   }
   function resume() {
-    if (!S || !S.paused) return;
-    S.paused = false;
-    lastTick = Date.now();
+    if (!ui.S || !ui.S.paused) return;
+    ui.S.paused = false;
+    ui.lastTick = Date.now();
     save();
     render();
   }
@@ -3421,7 +2351,7 @@
   }
   $('tray').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('.die[data-d]');
-    if (!b || e.button || rr || b.classList.contains('stuck')) return;
+    if (!b || e.button || ui.rr || b.classList.contains('stuck')) return;
     drag = { d: +b.dataset.d, x: e.clientX, y: e.clientY, el: b, on: false, id: e.pointerId };
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   });
@@ -3432,7 +2362,7 @@
     var g = $('ghost');
     if (!drag.on) {
       drag.on = true;
-      sel = drag.d;
+      ui.sel = drag.d;
       renderGear();
       useRefresh(cur());   // v1.69.0: lit as drop spots
       var dx = cur().fight.dice[drag.d];
@@ -3459,11 +2389,11 @@
     var ae = !cancel && document.elementFromPoint(e.clientX, e.clientY - 34);
     var fj = cancel ? -1 : overFd(e.clientX, e.clientY - 34);
     if (c < 0 && fj >= 0) { fdPlace(d.d, fj); return; }   // foe dice
-    if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { sel = d.d; tapAim(); return; }
-    if (c < 0 && ae && ae.closest && ae.closest('[data-sly]')) { sel = d.d; tapSly(); return; }   // v1.41.0
-    if (c < 0 && ae && ae.closest && ae.closest('[data-flip]')) { sel = d.d; tapFlip(); return; }   // v1.63.0
+    if (c < 0 && ae && ae.closest && ae.closest('[data-aim]')) { ui.sel = d.d; tapAim(); return; }
+    if (c < 0 && ae && ae.closest && ae.closest('[data-sly]')) { ui.sel = d.d; tapSly(); return; }   // v1.41.0
+    if (c < 0 && ae && ae.closest && ae.closest('[data-flip]')) { ui.sel = d.d; tapFlip(); return; }   // v1.63.0
     if (c >= 0) { drag0 = { left: e.clientX - 26, top: e.clientY - 60, width: 52, height: 52 }; place(d.d, c); }
-    else { sel = -1; renderGear(); renderTray(); }
+    else { ui.sel = -1; renderGear(); renderTray(); }
   }
   $('tray').addEventListener('pointerup', function (e) { endDrag(e, false); });
   $('tray').addEventListener('pointercancel', function (e) { endDrag(e, true); });
@@ -3535,20 +2465,20 @@
   $('pz-resign').addEventListener('click', function () { $('pz-rask').hidden = false; $('pz-resign').hidden = true; $('pz-ryes').focus(); });
   $('pz-rno').addEventListener('click', function () { $('pz-rask').hidden = true; $('pz-resign').hidden = false; $('pz-resign').focus(); });
   $('pz-ryes').addEventListener('click', function () {
-    if (!S || !D.resign(S)) return;
-    S.paused = false;
+    if (!ui.S || !D.resign(ui.S)) return;
+    ui.S.paused = false;
     finish();
   });
   // A shut room says why (the boss door, or a locked chest).
-  function shutTap(g) { var why = D.shut(S, +g.dataset.n); if (why) toast(why); }
+  function shutTap(g) { var why = D.shut(ui.S, +g.dataset.n); if (why) toast(why); }
   $('fmap').addEventListener('click', function (e) {
     var sh = e.target.closest('.node.shut');
     if (sh) { shutTap(sh); return; }
     var g = e.target.closest('.node.can');
     if (!g) return;
     var n = +g.dataset.n;
-    if (n === mapSel) { enterRoom(n); return; }
-    mapSel = n;
+    if (n === ui.mapSel) { enterRoom(n); return; }
+    ui.mapSel = n;
     renderMap();
   });
   $('fmap').addEventListener('keydown', function (e) {
@@ -3558,40 +2488,40 @@
     if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     var n = +g.dataset.n;
-    if (n === mapSel) enterRoom(n);
-    else { mapSel = n; renderMap(); var ng = document.querySelector('.node[data-n="' + n + '"]'); if (ng) ng.focus(); }
+    if (n === ui.mapSel) enterRoom(n);
+    else { ui.mapSel = n; renderMap(); var ng = document.querySelector('.node[data-n="' + n + '"]'); if (ng) ng.focus(); }
   });
-  $('go').addEventListener('click', function () { if (mapSel >= 0) enterRoom(mapSel); });
+  $('go').addEventListener('click', function () { if (ui.mapSel >= 0) enterRoom(ui.mapSel); });
   $('ev-lines').addEventListener('click', function (e) { var b = e.target.closest('[data-ev]'); if (b) eventTap(+b.dataset.ev); });
   $('picks').addEventListener('click', function (e) {
     var b = e.target.closest('.pick');
     if (!b) return;
-    if (S.phase === 'temper') {   // v1.94.0
-      if (D.temperCan(S).indexOf(+b.dataset.i) < 0) { toast('That form is ++ already.'); shake(b); return; }
-      pickSel = +b.dataset.i; renderPick(); return;
+    if (ui.S.phase === 'temper') {   // v1.94.0
+      if (D.temperCan(ui.S).indexOf(+b.dataset.i) < 0) { toast('That form is ++ already.'); shake(b); return; }
+      ui.pickSel = +b.dataset.i; renderPick(); return;
     }
-    if (S.phase === 'notch') {   // v1.62.0
-      var nn = D.notchAny(S, S.nOffer.list[+b.dataset.i]);
+    if (ui.S.phase === 'notch') {   // v1.62.0
+      var nn = D.notchAny(ui.S, ui.S.nOffer.list[+b.dataset.i]);
       if (nn) { toast(nn); shake(b); return; }
-      pickSel = +b.dataset.i;
-      if (dropSel >= 0 && D.notchWhy(S, dropSel, S.nOffer.list[pickSel])) dropSel = -1;
+      ui.pickSel = +b.dataset.i;
+      if (ui.dropSel >= 0 && D.notchWhy(ui.S, ui.dropSel, ui.S.nOffer.list[ui.pickSel])) ui.dropSel = -1;
       renderPick();
       return;
     }
-    var no = S.phase === 'path' ? '' : D.cantTake(S, +b.dataset.i);
+    var no = ui.S.phase === 'path' ? '' : D.cantTake(ui.S, +b.dataset.i);
     if (no) { toast(no); shake(b); return; }
-    pickSel = +b.dataset.i;
-    dropSel = -1;
+    ui.pickSel = +b.dataset.i;
+    ui.dropSel = -1;
     renderPick();
   });
   $('drop-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-drop]');
     if (!b) return;
-    if (S.phase === 'notch') { var nw = D.notchWhy(S, +b.dataset.drop, S.nOffer.list[pickSel]); if (nw) { toast(nw); shake(b); return; } }   // v1.62.0
-    dropSel = +b.dataset.drop;
+    if (ui.S.phase === 'notch') { var nw = D.notchWhy(ui.S, +b.dataset.drop, ui.S.nOffer.list[ui.pickSel]); if (nw) { toast(nw); shake(b); return; } }   // v1.62.0
+    ui.dropSel = +b.dataset.drop;
     renderPick();
   });
-  $('take').addEventListener('click', function () { if (S && S.phase === 'notch') cutNotch(); else if (S && S.phase === 'temper') temperGo(); else if (pickSel >= 0) take(pickSel); });
+  $('take').addEventListener('click', function () { if (ui.S && ui.S.phase === 'notch') cutNotch(); else if (ui.S && ui.S.phase === 'temper') temperGo(); else if (ui.pickSel >= 0) take(ui.pickSel); });
   $('gifts-pick').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; giftSel = +b.dataset.g; renderGift(); var nb = document.querySelector('#gifts-pick [data-g="' + giftSel + '"]'); if (nb) nb.focus(); });
   $('gf-take').addEventListener('click', takeGift);
   $('map-gear').addEventListener('click', openGear);
@@ -3606,25 +2536,25 @@
   // Drag by the dots: the card moves one place at a time under the finger (the list re-draws).
   $('gorder').addEventListener('pointerdown', function (e) {
     var g = e.target.closest('[data-grip]');
-    if (!g || gearDrag) return;
+    if (!g || ui.gearDrag) return;
     e.preventDefault();
-    gearDrag = { p: +g.dataset.grip, id: e.pointerId };
+    ui.gearDrag = { p: +g.dataset.grip, id: e.pointerId };
     renderGearSheet();
   });
   document.addEventListener('pointermove', function (e) {
-    if (!gearDrag || e.pointerId !== gearDrag.id) return;
+    if (!ui.gearDrag || e.pointerId !== ui.gearDrag.id) return;
     var to = gearAt(e.clientX, e.clientY);
-    if (to === 0 && D.locked(S, 0)) to = 1;   // v1.25.0: nothing goes above the locked weapon
-    if (to >= 0 && to !== gearDrag.p) moveGear(gearDrag.p, to);
+    if (to === 0 && D.locked(ui.S, 0)) to = 1;   // v1.25.0: nothing goes above the locked weapon
+    if (to >= 0 && to !== ui.gearDrag.p) moveGear(ui.gearDrag.p, to);
   });
   function gearDrop(e) {
-    if (!gearDrag || e.pointerId !== gearDrag.id) return;
-    gearDrag = null;
+    if (!ui.gearDrag || e.pointerId !== ui.gearDrag.id) return;
+    ui.gearDrag = null;
     renderGearSheet();
   }
   document.addEventListener('pointerup', gearDrop);
   document.addEventListener('pointercancel', gearDrop);
-  $('pass').addEventListener('click', function () { if (S && S.phase === 'notch') notchBack(); else if (S && S.phase === 'temper') temperBack(); else take(-1); });
+  $('pass').addEventListener('click', function () { if (ui.S && ui.S.phase === 'notch') notchBack(); else if (ui.S && ui.S.phase === 'temper') temperBack(); else take(-1); });
 
   // v1.26.0: new runs play rules 3 (Warrior and Archer codes get the N).
   $('new').addEventListener('click', function () { startRun(D.randomCode(null, lvPick(), wpPick(), D.RULES_NOW)); });
@@ -3669,8 +2599,8 @@
   $('tr-grid').addEventListener('click', function (e) { var b = e.target.closest('[data-node]'); if (b) openTreeSheet(b.dataset.node, b); });   // v1.34.0: the sheet, not a buy
   $('tsh-close').addEventListener('click', closeTreeSheet);
   $('tsh-back').addEventListener('click', closeTreeSheet);
-  $('tsh-buy').addEventListener('click', function () { if (treeOpenId) buyNode(treeOpenId); });
-  $('tsh-sw').addEventListener('click', function () { if (treeOpenId) switchPact(treeOpenId); });   // v1.88.2
+  $('tsh-buy').addEventListener('click', function () { if (ui.treeOpenId) buyNode(ui.treeOpenId); });
+  $('tsh-sw').addEventListener('click', function () { if (ui.treeOpenId) switchPact(ui.treeOpenId); });   // v1.88.2
   $('psh-list').addEventListener('click', function (e) { var b = e.target.closest('[data-psw]'); if (b && !b.disabled) perkSwitch(b.dataset.psw); var t = e.target.closest('[data-tsw]'); if (t) treeSwitch(t.dataset.tsw); });
   $('ash-close').addEventListener('click', closeArts);
   $('ash-back').addEventListener('click', closeArts);
@@ -3705,7 +2635,7 @@
   $('map-gifts').addEventListener('click', artTap);
   // v1.75.0 the kit row: the bag opens the sheet (every artifact and gift); the Sly Die and Flip Coin work a lifted die.
   $('me-bag').addEventListener('click', function (e) {
-    var s = cur(); if (!s || T) return;
+    var s = cur(); if (!s || ui.T) return;
     if (bagCount(s)) openArts(null, e.currentTarget); else say('Your bag is empty. Artifacts and gifts you find go here.');
   });
   $('me-use').addEventListener('click', function (e) {
@@ -3713,18 +2643,18 @@
     if (e.target.closest('[data-sly]')) { tapSly(); return; }
     // v1.69.0: a lifted die + the Flip Coin: flip it; else the sheet, at the coin.
     var fb = e.target.closest('[data-flip]');
-    if (fb && sel >= 0 && S && S.phase === 'fight' && !T) { tapFlip(); return; }
+    if (fb && ui.sel >= 0 && ui.S && ui.S.phase === 'fight' && !ui.T) { tapFlip(); return; }
     artTap(e);
   });
   $('me-kbelt').addEventListener('click', function (e) { var it = e.target.closest('[data-item]'); if (it) { itemTap(it.dataset.item); return; } if (e.target.closest('[data-herb]')) herbTap(); });
-  $('continue').addEventListener('click', function () { if (live()) { S.paused = false; lastTick = Date.now(); save(); render(); } });
+  $('continue').addEventListener('click', function () { if (live()) { ui.S.paused = false; ui.lastTick = Date.now(); save(); render(); } });
   $('codeform').addEventListener('submit', function (e) {
     e.preventDefault();
     var c = D.parseCode($('code-in').value);
     $('code-err').textContent = c ? '' : 'That is not a run code. A code looks like R-48213.';
     if (c) startRun(c.code);
   });
-  $('howto-other').addEventListener('click', function () { howtoAll = !howtoAll; renderHowto(dd.dataset.screen); });
+  $('howto-other').addEventListener('click', function () { ui.howtoAll = !ui.howtoAll; renderHowto(dd.dataset.screen); });
   $('practice').addEventListener('click', function () { $('howto').open = false; startTutorial(null); });
   $('skip').addEventListener('click', endTutorial);
   $('tut-go').addEventListener('click', endTutorial);
@@ -3737,9 +2667,9 @@
   $('paste').addEventListener('click', openPaste);
   $('paste-x').addEventListener('click', function () { $('pastebox').hidden = true; });
   $('pastebox').addEventListener('submit', function (e) { e.preventDefault(); addPasted($('paste-in').value); });
-  $('again').addEventListener('click', function () { var c = S.code; S = null; startRun(c); });
+  $('again').addEventListener('click', function () { var c = ui.S.code; ui.S = null; startRun(c); });
   $('tocover').addEventListener('click', toCover);
-  $('ov-next').addEventListener('click', function () { var n = S.lvUp; S = null; startRun(D.randomCode(null, n, wpPick(), D.RULES_NOW)); });   // v1.153.0
+  $('ov-next').addEventListener('click', function () { var n = ui.S.lvUp; ui.S = null; startRun(D.randomCode(null, n, wpPick(), D.RULES_NOW)); });   // v1.153.0
   // v1.27.0 Record stats and the Stats page.
   $('rec-toggle').addEventListener('click', function () {
     if (!REC) return;
@@ -3747,7 +2677,7 @@
     recSave();
     renderRec();
     toast(REC.on ? 'Record stats is on. It starts with your next new run.' : 'Record stats is off. Runs kept so far stay in Stats.');
-    if (statsOpen) renderStats();
+    if (ui.statsOpen) renderStats();
   });
   $('stats-open').addEventListener('click', openStats);
   $('prog-open').addEventListener('click', function () { openStats(); var h = $('prog-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } });   // v1.154.0
@@ -3781,15 +2711,15 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'p' || e.key === 'P') { if (S && S.paused) resume(); else pause(); return; }
+    if (e.key === 'p' || e.key === 'P') { if (ui.S && ui.S.paused) resume(); else pause(); return; }
     // v1.82.1 Escape on Pause: closes the Resign ask if it is open, else resumes (a sheet on top takes it first).
     if (e.key === 'Escape' && !e.defaultPrevented && !$('pause-ov').hidden) { e.preventDefault(); if (!$('pz-rask').hidden) $('pz-rno').click(); else resume(); return; }
-    if (gearOpen && e.key === 'Escape') { closeGear(); return; }
+    if (ui.gearOpen && e.key === 'Escape') { closeGear(); return; }
     var s = cur();
-    if (!s || s.phase !== 'fight' || (S && S.paused && !T)) return;
-    if (e.key === 'Escape' && rr) { rerollTap(); return; }
-    if (e.key === 'Escape' && sel >= 0) { sel = -1; renderGear(); renderTray(); return; }
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && D.isArms(s) && !T && !e.altKey && !e.ctrlKey && !e.metaKey && !libOpen) { e.preventDefault(); armsCur(s); armsGo(armsPage + (e.key === 'ArrowRight' ? 1 : -1), e.key === 'ArrowRight' ? 1 : -1); return; }   // v1.108.0
+    if (!s || s.phase !== 'fight' || (ui.S && ui.S.paused && !ui.T)) return;
+    if (e.key === 'Escape' && ui.rr) { rerollTap(); return; }
+    if (e.key === 'Escape' && ui.sel >= 0) { ui.sel = -1; renderGear(); renderTray(); return; }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && D.isArms(s) && !ui.T && !e.altKey && !e.ctrlKey && !e.metaKey && !ui.libOpen) { e.preventDefault(); armsCur(s); armsGo(armsPage + (e.key === 'ArrowRight' ? 1 : -1), e.key === 'ArrowRight' ? 1 : -1); return; }   // v1.108.0
     if (/^[1-9]$/.test(e.key)) {
       var free = [];
       s.fight.dice.forEach(function (x, i) { if (x.on < 0) free.push(i); });
@@ -3799,7 +2729,7 @@
   });
 
   // Hidden page, Exit, leaving: save and pause, as every game does.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else lastTick = Date.now(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else ui.lastTick = Date.now(); });
   window.addEventListener('pagehide', function () { pause(); save(); });
   document.addEventListener('og:exit', function () { pause(); save(); });
 
@@ -3822,14 +2752,14 @@
     if (sp) setTimeout(function () { toast('The hero trees have smaller steps now. You keep all your power: the new steps of your boxes are free.'); }, n ? 3200 : 300);
   })();
   // v1.80.0 Library: back-fill what was met from the saved run and the recorded runs (Record stats).
-  if (DL) { var nSeen = DL.mark(seenGet(), S) + DL.backfill(seenGet(), REC); if (nSeen) seenPut(); }
+  if (DL) { var nSeen = DL.mark(seenGet(), ui.S) + DL.backfill(seenGet(), REC); if (nSeen) seenPut(); }
   recSync();   // a recorded run that is gone (a new run in another tab, an old save) is kept as quit
   startClock();
   if (live()) {
     render();
-    if (S.phase === 'fight') turnHello(false);
+    if (ui.S.phase === 'fight') turnHello(false);
   } else toCover();
   if (window.FX) FX.bind();
   // Tests: a peek at the run (no effect on play).
-  window.__dice = { get: function () { return S; }, tut: function () { return T; }, step: function () { return tutStep; }, rec: function () { return REC; }, meta: metaRead };
+  window.__dice = { get: function () { return ui.S; }, tut: function () { return ui.T; }, step: function () { return ui.tutStep; }, rec: function () { return REC; }, meta: metaRead };
 })();

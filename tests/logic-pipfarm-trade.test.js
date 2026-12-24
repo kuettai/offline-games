@@ -82,7 +82,8 @@ test('mail: each game claims it into its own save code, and is in the precache',
   for (const g of ['pipfarm', 'dice', 'bugpath', 'pipparade']) {
     assert.ok(fs.readFileSync(path.join(R, 'games', g, 'index.html'), 'utf8').includes('../../js/mail.js'), g);
   }
-  assert.ok(fs.readFileSync(path.join(R, 'games/dice/dice-ui.js'), 'utf8').includes("OGMail.take(localStorage, 'dice')"));
+  const dui = path.join(R, 'games/dice/ui');
+  assert.ok(fs.readdirSync(dui).some((f) => fs.readFileSync(path.join(dui, f), 'utf8').includes("OGMail.take(localStorage, 'dice')")));
   assert.ok(fs.readFileSync(path.join(R, 'games/bugpath/ui/main.js'), 'utf8').includes("OGMail.take(localStorage, 'bugpath')"));
   assert.ok(fs.readFileSync(path.join(R, 'games/pipparade/ui.js'), 'utf8').includes("OGMail.take(localStorage, 'pipparade')"));
   assert.ok(!/https?:\/\//.test(fs.readFileSync(path.join(R, 'js/mail.js'), 'utf8')), 'no outside addresses');

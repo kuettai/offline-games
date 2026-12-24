@@ -34,9 +34,10 @@ test('map art draws nothing for an unknown stage or without rough.js', () => {
 
 test('map art is loaded after rough.js, precached, and floors 1/2/3 use stages 1/2/3b', () => {
   const html = fs.readFileSync(path.join(ROOT, 'games', 'dice', 'index.html'), 'utf8');
-  const r = html.indexOf('js/vendor/rough.min.js'), a = html.indexOf('<script src="map-art.js">'), u = html.indexOf('<script src="dice-ui.js">');
-  assert.ok(r >= 0 && a > r && u > a, 'rough.min.js, then map-art.js, then dice-ui.js');
+  const r = html.indexOf('js/vendor/rough.min.js'), a = html.indexOf('<script src="map-art.js">'), u = html.indexOf('<script src="ui/base.js">');
+  assert.ok(r >= 0 && a > r && u > a, 'rough.min.js, then map-art.js, then the screens (ui/)');
   assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./games/dice/map-art.js'"));
-  assert.match(fs.readFileSync(path.join(ROOT, 'games', 'dice', 'dice-ui.js'), 'utf8'), /ART_STAGE = \{ 1: '1', 2: '2', 3: '3b' \}/);
+  const ui = path.join(ROOT, 'games', 'dice', 'ui');
+  assert.match(fs.readdirSync(ui).map((f) => fs.readFileSync(path.join(ui, f), 'utf8')).join('\n'), /ART_STAGE = \{ 1: '1', 2: '2', 3: '3b' \}/);
   assert.match(fs.readFileSync(path.join(ROOT, 'games', 'dice', 'dice.css'), 'utf8'), /\.fmap \.bg, \.fmap \.gateface \{ pointer-events: none; \}/);
 });
