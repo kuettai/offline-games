@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.169.2', date: '2026-12-24', items: [
+      'Pip Climb Archer: Nock is the big shot now. Your next bow shot this turn deals the die more (a 6: +6). Nock+ adds 1.',
+      'Pip Climb: a first fight with the Short Bow takes about 5 turns, not 12.',
+      'Short Bow tree: Sidestep. A 4 shot has a 30% chance to Duck one hit of the next move. Barbs: a 1 or 2 shot has a 50% chance to add Corrode 1, and it stacks.',
+      'Short Bow Spill Shot: a 6 spills into hits of 1 and 2 (was 1 and 3).'
+    ] },
     { version: 'v1.169.1', date: '2026-12-23', items: [
       'Back is at the top now: on a game\u2019s Library, How to play, tree or stats page, the top-left button says Back and takes you to the game\u2019s start.',
       'Esc and your phone\u2019s back button do the same. On a game\u2019s start page the button is still Exit.',

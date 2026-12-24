@@ -716,6 +716,33 @@
   function banTry(b) { return b.t ? 'Try ' + BP.TOWERS[b.t].name + (b.why ? ': ' + b.why : '') + '.' : ''; }
   function banSay(b) { return BP.TOWERS[b.k].name + ' is banned on this stage.' + (b.t ? ' ' + banTry(b) : ''); }
   UI.banSay = banSay;
+  // v1.176.0 the tag filter (design bug-path-2/tower-filter): a chip a tag (BP.TAGS, tags.js) that a tower to take has;
+  // more than one = AND; a count, Clear; small tag icons on each card. Kept for this visit (UI.kitTags), not saved.
+  UI.kitTags = [];
+  function tagIcs(k) {
+    var ts = BP.towerTags(k), on = {};
+    BP.TAGS.forEach(function (t) { on[t.id] = t; });
+    return ts.length ? '<span class="ktg" aria-hidden="true">' + ts.map(function (id) { return '<i class="' + (UI.kitTags.indexOf(id) >= 0 ? 'on' : '') + '">' + ic('{' + on[id].ic + '}') + '</i>'; }).join('') + '</span>' +
+      '<span class="sr-only">, ' + ts.map(function (id) { return on[id].name; }).join(', ') + '</span>' : '';
+  }
+  function tagCount(n) { return n + (n === 1 ? ' tower' : ' towers'); }
+  function tagRow(pool, shown, hid) {
+    var ts = BP.TAGS.filter(function (t) { return pool.some(function (k) { return BP.towerTags(k).indexOf(t.id) >= 0; }); });
+    if (!ts.length) return '';
+    return '<div class="tfl"><p class="kith"><span>Filter</span><small id="tf-n">' + (UI.kitTags.length ? shown.length + ' of ' + pool.length + ' towers' : 'all ' + tagCount(pool.length)) + (hid ? ' \u00b7 ' + hid + ' picked hidden' : '') + '</small></p>' +
+      '<div class="tfr" role="group" aria-label="Filter towers by tag. Pick more than one: towers with all of them.">' + ts.map(function (t) {
+        var on = UI.kitTags.indexOf(t.id) >= 0;
+        return '<button class="btn tfc' + (on ? ' on' : '') + '" type="button" data-tag="' + t.id + '" aria-pressed="' + on + '" title="' + esc(t.say) + '">' + ic('{' + t.ic + '}') + '<b>' + t.name + '</b></button>';
+      }).join('') + (UI.kitTags.length ? '<button class="btn tfc tfx" type="button" data-clear="1" aria-label="Clear the filter">\u2715 Clear</button>' : '') + '</div></div>';
+  }
+  function tagTap(id) {
+    var i = UI.kitTags.indexOf(id);
+    if (!id) UI.kitTags = []; else if (i >= 0) UI.kitTags.splice(i, 1); else UI.kitTags.push(id);
+    kitView();
+    var f = mapsEl.querySelector(id ? '.tfc[data-tag="' + id + '"]' : '.tfc'); if (f) f.focus({ preventScroll: true });
+    var n = mapsEl.querySelectorAll('#kitg-pick .kitb').length, nm = UI.kitTags.map(function (x) { return BP.TAGS.filter(function (t) { return t.id === x; })[0].name; });
+    tell(nm.length ? tagCount(n) + ' with ' + nm.join(' and ') + '.' + (n ? '' : ' Clear a tag to see more.') : 'Filter cleared: all towers shown.');
+  }
   function kitView() {
     mapsEl.className = 'maps kit';
     var own = BP.owned(UI.save), bans = BP.bansOf(UI.save, UI.kitFor), bk = bans.map(function (b) { return b.k; });
@@ -723,21 +750,27 @@
     var btn = function (k) {
       var r = req.indexOf(k) >= 0, bn = bk.indexOf(k) >= 0, b = bans[bk.indexOf(k)];
       if (bn) return '<button class="btn kitb ban" type="button" data-k="' + k + '" aria-pressed="false" aria-disabled="true" aria-label="' + esc(BP.TOWERS[k].name + ': banned on this stage.' + (b.t ? ' Try ' + BP.TOWERS[b.t].name + '.' : '')) + '">' +
-        towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + BAN_LOCK + '<span class="bnt" aria-hidden="true">Banned</span></button>';
+        towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + tagIcs(k) + BAN_LOCK + '<span class="bnt" aria-hidden="true">Banned</span></button>';
       return '<button class="btn kitb' + (r ? ' req' : '') + '" type="button" data-k="' + k + '" aria-pressed="' + (r || UI.kitPick.indexOf(k) >= 0) + '"' +
-        (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
+        (r ? ' aria-disabled="true" aria-label="' + BP.TOWERS[k].name + ': must come"' : '') + '>' + towerIc(k) + '<span class="kn">' + BP.TOWERS[k].name + '</span>' + tagIcs(k) + (r ? '<span class="pinr" aria-hidden="true"></span>' : '') + '</button>';
     };
     var banBox = bans.length ? '<div class="bnn" role="note"><p class="bnh">' + BAN_LOCK + 'Banned on this stage <small>' + bans.length + (bans.length === 1 ? ' tower' : ' towers') + '</small></p>' +
       bans.map(function (b) { return '<p class="bnr" data-k="' + b.k + '"><b>' + BP.TOWERS[b.k].name + '.</b>' + (b.t ? ' ' + banTry(b) : '') + '</p>'; }).join('') + '</div>' : '';
     var picked = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }).length;
+    // the tag filter: the towers to take that have every picked tag (a tag no tower here has is dropped)
+    var pool = own.filter(function (k) { return req.indexOf(k) < 0; });
+    UI.kitTags = UI.kitTags.filter(function (id) { return pool.some(function (k) { return BP.towerTags(k).indexOf(id) >= 0; }); });
+    var shown = BP.filterTags(pool, UI.kitTags), hid = UI.kitPick.filter(function (k) { return req.indexOf(k) < 0 && shown.indexOf(k) < 0; }).length;
     // the pick rule (How to play said it until v1.151.0): when the loadout comes, what always comes, that the pick is kept
     var rule = '<p class="kitr">You own ' + own.length + ' towers, so you take ' + BP.KIT + ' into each stage.' + (req.length ? ' ' + BP.worldOf(UI.kitFor).name + '\u2019s own ' + (req.length === 1 ? 'tower' : 'towers') + ' always ' + (req.length === 1 ? 'comes' : 'come') + '.' : '') +
       ' Your pick is kept for the next stage.' + (bans.length ? ' A banned tower sits out; its Try tower takes its slot.' : '') + '</p>';
     mapsEl.innerHTML = (UI.chCard ? UI.chCard(UI.kitFor) : '') + rule + kitAidRow(req.concat(UI.kitPick.filter(function (k) { return req.indexOf(k) < 0; }))) + (req.length ? '<p class="kith">Must take <small>this world\u2019s towers</small></p><div class="kitg" role="group" aria-label="Towers that must come">' + req.map(btn).join('') + '</div>' +
       '<p class="kith">Pick ' + free + ' <small>' + picked + ' of ' + free + ' picked</small></p>' : '') +
-      banBox + '<div class="kitg" role="group" aria-label="Towers to take">' + own.filter(function (k) { return req.indexOf(k) < 0; }).map(btn).join('') + '</div>';
+      tagRow(pool, shown, hid) + banBox + '<div class="kitg" role="group" aria-label="Towers to take" id="kitg-pick">' + shown.map(btn).join('') + '</div>' +
+      (shown.length ? '' : '<p class="tf0">No tower has all of these. <button class="btn tfc tfx" type="button" data-clear="1">Clear</button></p>');
     drawIcs(mapsEl); if (UI.chWire) UI.chWire();   // v1.140.0 the Challenge card's button
     if ($('kafill')) $('kafill').onclick = fillGaps;
+    mapsEl.querySelectorAll('.tfc').forEach(function (b) { b.onclick = function () { tagTap(b.dataset.tag || ''); }; });
     pnText.textContent = 'Take ' + BP.KIT + ' towers into ' + BP.MAPS[UI.kitFor].name + (req.length ? ', ' + req.length + ' must come: ' + picked + ' of ' + free : ': ' + UI.kitPick.length + ' of ' + BP.KIT) + ' picked.' +
       (bans.length ? ' Banned here: ' + bans.map(function (b) { return BP.TOWERS[b.k].name; }).join(', ') + '.' : '');
     goBtn.disabled = !UI.kitPick.length || UI.kitPick.length > BP.KIT;

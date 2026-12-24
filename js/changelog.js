@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.176.0', date: '2026-12-24', items: [
+      'Bug Path: a filter on Pick your towers. Tap a tag like Slow, Flyers, Bosses or Shells to see only the towers that have it.',
+      'Bug Path: tap 2 tags to find towers with both, like Slow + Flyers (Fan, Rain Barrel) or Bosses + Flyers (Sniper, Storm Rod). Clear shows all again.',
+      'Bug Path: each tower card shows its tags as small icons, so you learn what each tower is good at.'
+    ] },
     { version: 'v1.175.2', date: '2026-12-24', items: [
       'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
       'Pip Parade: your party and Captain sit on top. Tap them to change the team.',
@@ -56,12 +61,6 @@
       'Bug Path: worlds work like Plants vs. Zombies 2 now. Home opens on one world\u2019s map, with its 5 stages on one road: 1 at the top, the boss at the end.',
       'Bug Path: the next stage glows. Tap a stage and the kid walks there; a card shows the stage with a Play button.',
       'Bug Path: tap Worlds to swipe through all 6 worlds in order: Desk, Garden, Kitchen, Attic, Garage, Roof. A locked world says how many stars open it.'
-    ] },
-    { version: 'v1.169.2', date: '2026-12-24', items: [
-      'Pip Climb Archer: Nock is the big shot now. Your next bow shot this turn deals the die more (a 6: +6). Nock+ adds 1.',
-      'Pip Climb: a first fight with the Short Bow takes about 5 turns, not 12.',
-      'Short Bow tree: Sidestep. A 4 shot has a 30% chance to Duck one hit of the next move. Barbs: a 1 or 2 shot has a 50% chance to add Corrode 1, and it stacks.',
-      'Short Bow Spill Shot: a 6 spills into hits of 1 and 2 (was 1 and 3).'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
