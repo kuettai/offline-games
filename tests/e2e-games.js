@@ -201,6 +201,10 @@ function startServer() {
   const panelTitle = async () => (await page.isVisible('#panel')) ? await page.textContent('#pn-title') : '';
   await page.goto(BASE + 'games/snake/');
   await page.waitForSelector('#board');
+  // Apples land at random. The wrap game below runs straight down column 3 for seconds and is recorded at its last
+  // speed (Fast); when it ate 2 apples, Best on Fast became 2 and the score-1 checks failed. Math.random 0 puts every
+  // new apple at [0, 0], off that column, so it eats at most the first one. A reload brings the real Math.random back.
+  await page.evaluate(() => { Math.random = () => 0; });
   check(await panelTitle() === 'Snake' && await page.textContent('#go-label') === 'Start' && await steps() === 0,
     'Snake opens ready, with a Start button');
   // Step rate: wrap edges, so a straight run never ends; measure Slow and Fast.
@@ -245,11 +249,15 @@ function startServer() {
   await page.evaluate((g) => localStorage.setItem('og.snake.v1', JSON.stringify(g)), { st: sn, set: { speed: 'fast', wrap: false, grow: false } });
   await page.reload();
   await page.waitForSelector('#board');
+  // The next apple is random: about 1 game in 25 it fell on the row ahead (x 6-16), the snake ate it too and scored 2.
+  // Math.random 0 puts it at [0, 0], off the row, so this game always scores 1. Restored after the game.
+  await page.evaluate(() => { window.__rnd = Math.random; Math.random = () => 0; });
   await page.click('#go');
   await page.waitForFunction(() => document.getElementById('pn-title').textContent === 'Game over' && !document.getElementById('panel').hidden, null, { timeout: 8000 });
+  await page.evaluate(() => { Math.random = window.__rnd; });
   const ssn = await stats('snake');
   check(await page.textContent('#score') === '1' && ssn && ssn.best.fast.score === 1 && ssn.sums.apples >= 1 && ssn.played >= 2 && await page.textContent('#best') === '1',
-    `Snake: game over records score 1 as best on Fast, apples ${ssn && ssn.sums.apples}, played ${ssn && ssn.played}`);
+    `Snake: game over records score 1 as best on Fast, score ${await page.textContent('#score')}, apples ${ssn && ssn.sums.apples}, played ${ssn && ssn.played}`);
   // Swipe on the board starts a new game and steers.
   await page.click('#go');
   await page.keyboard.press('p');

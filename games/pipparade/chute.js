@@ -10,7 +10,7 @@
   // waves. Tuned with tools/pipparade-casual-sim.js chute (CHUTE_TUNE=1): the best allowed set, casual, Lv 8.
   var F = [
     ['Lint Trap', 0, 2.74, 2.53, 2.57, 2.37, [['bunny', 'lid'], ['bunny', 'flicker', 'medic']]],
-    ['Sock Pile', 5, 2.02, 1.85, 1.83, 1.68, [['can', 'can'], ['can', 'lid', 'can']]], // armour, no back row: Spell
+    ['Sock Pile', 5, 2.02, 1.85, 1.74, 1.6, [['can', 'can'], ['can', 'lid', 'can']]], // armour, no back row: Spell; v1.196.1 no-Brew twin 1.74 / 1.6 (was 1.83 / 1.68): the good bot's best set 35 -> 52%
     ['Damp Towels', 10, 2.31, 2.12, 2.08, 1.91, [['jar', 'jar'], ['jar', 'lid', 'jar']]], // ward, no back row: Physical
     ['Static Sheets', 15, 2.85, 2.61, 2.91, 2.66, [['lid', 'mite', 'mite'], ['bunny', 'mite', 'medic']]],
     ['The Dryer Drum', 9, 2.17, 2.17, 1.82, 1.82, [['can', 'ember'], ['lid', 'ember', 'medic'], ['toast']]],
