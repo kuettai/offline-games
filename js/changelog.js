@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.196.1', date: '2026-12-25', items: [
+      'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.'
+    ] },
     { version: 'v1.196.0', date: '2026-12-25', items: [
       'Pip Swirl: Swirl Rush, an extra you can turn on in camp. Combos past 3 fill a meter; when it is full, tap groups of 3+ orbs for a bonus on your next drag.',
       'Pip Swirl: Swirl Rush is off unless you turn it on, and nothing changes when it is off. No clock gives 6 calm taps; with reduced motion, On is No clock.'
@@ -47,13 +50,6 @@
       'Pip Parade: Tricks. A hero at level 5 fills 8 silver pips from its blocks, then a silver block drops in: its skill as a 3-chain with the bonus.',
       'Pip Parade: 9 levels now, and they come a little slower, so later worlds still ask for the right party. Your heroes keep their levels. The Top Step and the Dust Throne hit a bit harder.',
       'Pip Parade: hero and Captain names no longer get cut on a small phone.'
-    ] },
-    { version: 'v1.189.0', date: '2026-12-25', items: [
-      'Pip Farm: farm events while you play: crows, a mole, weeds or a storm. Tap the plot (or the button) before time runs out. Nothing happens while you are away; turn them off in How to play.',
-      'Pip Farm: a storm can flatten one die a day. Rebuild it at half price. Guards (Scarecrow, Fence, Rain barrel) stop some events for you.',
-      'Pip Farm: the seed bag holds 60. Extra seeds, acorns and diary stamps make Gold seeds for perks at the Seed stall. Old farms keep every seed.',
-      'Pip Farm: Today has 3 small quests a day, a reroll, a chest and a diary stamp. Each day has weather, and there are 6 new goals.',
-      'Pip Farm Trade: the first trade of the day costs 100M; each more that day costs 5 times the one before. So you choose which games get a gift.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

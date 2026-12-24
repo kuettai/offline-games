@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.189.0', date: '2026-12-25', items: [
+      'Pip Farm: farm events while you play: crows, a mole, weeds or a storm. Tap the plot (or the button) before time runs out. Nothing happens while you are away; turn them off in How to play.',
+      'Pip Farm: a storm can flatten one die a day. Rebuild it at half price. Guards (Scarecrow, Fence, Rain barrel) stop some events for you.',
+      'Pip Farm: the seed bag holds 60. Extra seeds, acorns and diary stamps make Gold seeds for perks at the Seed stall. Old farms keep every seed.',
+      'Pip Farm: Today has 3 small quests a day, a reroll, a chest and a diary stamp. Each day has weather, and there are 6 new goals.',
+      'Pip Farm Trade: the first trade of the day costs 100M; each more that day costs 5 times the one before. So you choose which games get a gift.'
+    ] },
     { version: 'v1.188.1', date: '2026-12-24', items: [
       'Pip Climb loads in smaller parts. Nothing about play changed.'
     ] },
