@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.173.0', date: '2026-12-24', items: [
+      'Pip Climb: more real choices on the map. Most rooms now lead to 2 rooms, and the 2 are different kinds.',
+      'Pip Climb: each floor has a risky way, an elite with a chest right after it (its key opens the chest), and a safe way with a camp and no elite.',
+      'Pip Climb: floor 1 never starts with 3 fights in a row.',
+      'Pip Climb: a run you already started keeps its map. New runs get the new maps. On the new maps, elites have a bit more health.',
+      'Pip Climb Archer: Nock adds half the die now, rounded up (a 6: +3). Nock+ adds 1 more.'
+    ] },
     { version: 'v1.172.0', date: '2026-12-24', items: [
       'New game: Pip Flip (Card games). Push your luck with 2-4 players on one phone, or against Pip bots.',
       'Each go: Flip one card or Stay. A second card of a number you have is a Bust: 0 this round. Seven different numbers is a Seven row: +15, and the round ends for everyone.',
@@ -50,10 +57,6 @@
       'Pip Climb: switch a hero tree off for your runs. In Your perks on the start screen, Common, your class and your subclass each have an On/Off switch.',
       'Pip Climb: a tree that is off keeps its boxes (no refund). Your next runs start without them, so you can play a harder run or test a build.',
       'Pip Climb: a run with a tree off shows a dashed tag, like Off: Class, and earns the same Pips, XP and quests. Your progress counts wins with a tree off.'
-    ] },
-    { version: 'v1.167.0', date: '2026-12-23', items: [
-      'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
-      'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

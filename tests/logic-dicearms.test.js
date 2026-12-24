@@ -11,6 +11,7 @@ const S = require('../tools/dice-sim.js');
 // A fight in a fresh Armsmaster run (the first room), the foe at 99 health so nothing ends.
 function fight(code, own) {
   const s = D.newRun(code || 'RKA-48213');
+  s.mapV = 3;   // v1.173.0: the map-3 start foe these pins were made on (map 4: logic-mapforks)
   if (own) M.apply(s, own, null);
   D.enter(s, D.choices(s)[0]);
   assert.equal(s.phase, 'fight');

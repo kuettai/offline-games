@@ -53,6 +53,7 @@ const SECTIONS = [
   { id: 'traits', t: 9, w: 1, tags: ['traits', 'herbs', 'fight'] },
   { id: 'pacts', t: 30, w: 1, tags: ['pacts', 'tree', 'weapons', 'duo'] },
   { id: 'mapart', t: 4, tags: ['map', 'art'] },
+  { id: 'forks', t: 8, tags: ['map', 'forks', 'motion', '320'] },   // v1.173.0 map 4: richer forks
   { id: 'issue2', t: 7, tags: ['home', 'zoom', 'gear', 'shorttext', 'artifacts'] },
   { id: 'herbs', t: 15, w: 1, tags: ['herbs', 'shorttext', 'howto', 'elite'] },
   { id: 'quests', t: 14, w: 1, tags: ['quests', 'shorttext', 'pips', 'reward'] },
@@ -2727,6 +2728,62 @@ async function worker() {
   }
 
   });
+  sec('forks', async () => { const mapLS = await mapSnap();
+  // ---- v1.173.0 map 4 (richer forks): a new run is on map 4; at a fork both rooms are open and differ; pick one by
+  // keyboard (Enter picks, Enter again walks in) and by tap + Go, at 390x844, 320x568 and 844x390; reduced motion. ----
+  for (const [W, H, rm] of [[390, 844, 'no-preference'], [320, 568, 'reduce'], [844, 390, 'no-preference']]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, reducedMotion: rm });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    cx.on('request', (r) => requested.add(r.url()));
+    await p.goto(GAME);
+    await p.evaluate((ls) => { const o = JSON.parse(ls); for (const k in o) localStorage.setItem(k, o[k]); }, mapLS);
+    await p.reload();
+    if (await p.isVisible('#resume')) await p.click('#resume');
+    await p.waitForSelector('#map.on');
+    const tag = W + 'x' + H + (rm === 'reduce' ? ' reduced motion' : '');
+    check(await p.evaluate(() => window.__dice.get().mapV === Dice.MAP_V && Dice.MAP_V === 4), tag + ' forks: a new run is on map 4');
+    // The start fight won, a key in hand: every room the start leads to is open.
+    await p.evaluate(() => {
+      const s = window.__dice.get(), n = Dice.newRun('RSN-00042');   // a fixed code: its start leads to rooms of 2 kinds
+      Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, JSON.parse(JSON.stringify(n)));
+      s.phase = 'map'; s.fight = null; s.at = 0; s.path[0] = [0]; s.cleared[0] = [0]; s.keys = Math.max(1, s.keys || 0);
+      localStorage.setItem('og.dice.v2', JSON.stringify(s));
+    });
+    await p.reload();
+    if (await p.isVisible('#resume')) await p.click('#resume');
+    await p.waitForSelector('#map.on');
+    const f = await p.evaluate(() => {
+      const s = window.__dice.get(), m = Dice.mapOf(s), can = [...document.querySelectorAll('#fmap .node.can')].map((g) => +g.dataset.n);
+      return { can, next: Dice.next(m, 0), kinds: new Set(can.map((n) => m.types[n])).size, sw: document.documentElement.scrollWidth,
+        box: document.getElementById('fmap').getBoundingClientRect().right };
+    });
+    check(f.can.length >= 2 && f.can.join() === f.next.join() && f.kinds >= 2, tag + ' forks: ' + f.can.length + ' rooms open at the fork, ' + f.kinds + ' kinds ' + JSON.stringify(f));
+    check(f.sw <= W && f.box <= W + 0.5, tag + ' forks: the map fits, no sideways scroll');
+    if (rm === 'reduce') check(await p.evaluate(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#map'))), tag + ' forks: nothing on the map moves at the fork');
+    // Keyboard: focus a room, Enter picks it (aria-pressed), Enter again walks in.
+    const kn = f.can[f.can.length - 1];
+    await p.focus('#fmap .node[data-n="' + kn + '"]');
+    await p.keyboard.press('Enter');
+    check(await p.evaluate((n) => document.querySelector('#fmap .node[data-n="' + n + '"]').getAttribute('aria-pressed') === 'true' && document.activeElement.dataset.n === String(n), kn), tag + ' forks: Enter picks room ' + kn + ' and keeps focus');
+    check(!(await p.isDisabled('#go')) && (await p.textContent('#go')).trim() !== 'Pick a room', tag + ' forks: Go is ready for the picked room');
+    const keep = await p.evaluate(() => localStorage.getItem('og.dice.v2'));
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((n) => window.__dice.get().at === n, kn);
+    check(await p.evaluate((n) => { const s = window.__dice.get(); return s.path[0].join() === '0,' + n; }, kn), tag + ' forks: Enter again walks into room ' + kn);
+    // Tap + Go on the other room, from the same fork.
+    await p.evaluate((ls) => { const s = window.__dice.get(), o = JSON.parse(ls); Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, o); localStorage.setItem('og.dice.v2', ls); }, keep);   // the live run (the page saves it on the way out)
+    await p.reload();
+    if (await p.isVisible('#resume')) await p.click('#resume');
+    await p.waitForSelector('#map.on');
+    const tn = f.can[0];
+    await p.click('#fmap .node[data-n="' + tn + '"]');
+    await p.click('#go');
+    await p.waitForFunction((n) => window.__dice.get().at === n, tn);
+    check(true, tag + ' forks: tap room ' + tn + ' then Go walks in');
+    await cx.close();
+  }
+  });
   sec('issue2', async (SEC_W) => {
   // ---- v1.34.0 (issue #2): home never scrolls sideways; no zoom on game boards; Pip Climb gear grid, Short text,
   // the artifact sheet, the replace step as fight cards ----
@@ -3574,6 +3631,7 @@ async function worker() {
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
     // R-48213 floor 1: rows 3-2-3-3, an event in row 2 (room 5: Blue Toadstools since v1.64.0).
     await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await vset(`s.mapV = 3;`); await p.waitForSelector('#map.on');   // v1.173.0: these rooms are map 3's (a map-3 save keeps its map)
     const geo = await p.evaluate(() => { const svg = document.getElementById('fmap'), r = svg.getBoundingClientRect(), nodes = [...svg.querySelectorAll('.node rect.hit')].map((x) => x.getBoundingClientRect()); return { vb: svg.getAttribute('viewBox'), h: r.height, w: r.width, n: nodes.length, inside: nodes.every((b) => b.top >= r.top - 1 && b.bottom <= r.bottom + 1), tap: Math.min(...nodes.map((b) => b.width)), ev: svg.querySelectorAll('.node use[href="#i-event"]').length }; });
     check(geo.vb === '0 0 300 400' && geo.n === 13 && geo.inside && geo.ev === 1, W + ' px v1.47.0 the map: 300 x 400, 13 rooms (6 rows), all inside, one ? room: ' + JSON.stringify(geo));
     check(geo.tap >= 50 && await sw() <= W, W + ' px v1.47.0 the map fits, tap boxes ' + Math.round(geo.tap) + ' px');
