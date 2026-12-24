@@ -614,27 +614,35 @@
       if (s.combo) fx('ring', 0, s.cleared[s.cleared.length - 1], { life: 0.6, n: s.combo === 'snap+snap' ? 2.5 : 4 });
       if (s.fired.length || s.combo) { shake = 2.5; dur = Math.max(dur, 0.6); }
     } else if (s.type === 'fall') {
-      s.moves.forEach(function (m) {
-        var a = E.rc(m[0]), b = E.rc(m[1]), d2 = b[0] - a[0], du = 0.12 + 0.07 * Math.sqrt(Math.max(1, d2));
-        cover[m[0]] = 1; cover[m[1]] = 1;
-        if (a[1] !== b[1]) {   // through a needle eye: in at one, out at the other
-          var ei = S.eyes.filter(function (e) { return e[1] % N === b[1]; })[0], o = ei ? E.rc(ei[0]) : a, n2 = ei ? E.rc(ei[1]) : b;
-          spr.push({ v: view.p[m[0]], keys: [key(0, a[0], a[1]), key(du * 0.45, o[0] + 0.4, o[1], { s: 0.3, a: 0, e: 'in' }), key(du * 0.5, n2[0] - 0.4, n2[1], { s: 0.3, a: 0 }), key(du, b[0], b[1], { e: 'out' })] });
-          dur = Math.max(dur, du); return;
+      // a button's trip: straight drops (one eased fall, or smooth when more follows), a short diagonal slide, or a
+      // needle eye (in at one, out at its twin). Returns how long it takes.
+      var slid = false, trip = function (v, start, path) {
+        var pts = start.concat(path.map(function (i) { return E.rc(i); })), t = 0, ks = [key(0, pts[0][0], pts[0][1])], j = 1;
+        while (j < pts.length) {
+          var a = pts[j - 1], b = pts[j], dr = b[0] - a[0], dc = b[1] - a[1];
+          if (dc === 0 && dr === 1) {
+            var e = j; while (e + 1 < pts.length && pts[e + 1][1] === b[1] && pts[e + 1][0] - pts[e][0] === 1) e++;
+            var d = pts[e][0] - a[0]; t += 0.1 + 0.07 * Math.sqrt(d);
+            ks.push(key(t, pts[e][0], pts[e][1], { e: e === pts.length - 1 ? 'fall' : 'in' })); j = e + 1; continue;
+          }
+          if (Math.abs(dc) === 1 && dr === 1) { slid = true; t += 0.14; ks.push(key(t, b[0], b[1], { e: 'swap' })); j++; continue; }
+          ks.push(key(t + 0.06, a[0] + 0.4, a[1], { s: 0.3, a: 0, e: 'in' }), key(t + 0.07, b[0] - 0.4, b[1], { s: 0.3, a: 0 }));
+          t += 0.15; ks.push(key(t, b[0], b[1], { e: 'out' })); j++;
         }
-        spr.push({ v: view.p[m[0]], keys: [key(0, a[0], a[1]), key(du, b[0], b[1], { e: 'fall' })] });
+        spr.push({ v: v, keys: ks });
+        return t;
+      };
+      s.moves.forEach(function (m) {
+        cover[m[0]] = 1; cover[m[1]] = 1;
+        var a = E.rc(m[0]), du = trip(view.p[m[0]], [[a[0], a[1]]], m[2] || [m[0], m[1]]);
         dur = Math.max(dur, du);
       });
       s.spawns.forEach(function (sp) {
-        var b = E.rc(sp.i); cover[sp.i] = 1;
-        if (sp.top) {
-          var topR = b[0]; while (topR > 0 && S.mask[(topR - 1) * N + b[1]] && !view.lint[(topR - 1) * N + b[1]]) topR--;
-          var fromR = Math.min(topR - sp.d, b[0] - 1), du2 = 0.12 + 0.07 * Math.sqrt(Math.max(1, b[0] - fromR));
-          spr.push({ v: sp.v, keys: [key(0, fromR, b[1]), key(du2, b[0], b[1], { e: 'fall' })] });
-          dur = Math.max(dur, du2);
-        } else { spr.push({ v: sp.v, keys: [key(0, b[0], b[1], { s: 0.2, a: 0 }), key(0.25, b[0], b[1], { e: 'out' })] }); dur = Math.max(dur, 0.25); }
+        var b = E.rc(sp.i), p0 = E.rc((sp.path || [sp.i])[0]); cover[sp.i] = 1;
+        if (sp.top) dur = Math.max(dur, trip(sp.v, [[p0[0] - sp.d, p0[1]]], sp.path || [sp.i]));
+        else { spr.push({ v: sp.v, keys: [key(0, b[0], b[1], { s: 0.2, a: 0 }), key(0.25, b[0], b[1], { e: 'out' })] }); dur = Math.max(dur, 0.25); }
       });
-      dur = Math.min(Math.max(dur, 0.15), 0.4);
+      dur = Math.min(Math.max(dur, 0.15), slid ? 0.9 : 0.4);
     } else if (s.type === 'exit') {
       s.cells.forEach(function (i) { var p = E.rc(i); cover[i] = 1; spr.push({ v: E.THIMBLE, keys: [key(0, p[0], p[1]), key(0.3, p[0] + 0.7, p[1], { a: 0, e: 'in' })] }); fx('gleam', 0.05, i, { life: 0.4 }); });
       dur = 0.32;

@@ -147,21 +147,96 @@ test('pipswap: a falling line clears on its own (Chain x2, double score)', () =>
   for (let t = 0; t < 10 && !R.over; t++) { const m = E.botPick(R); E.move(R, m[0], m[1]).steps.filter((s) => s.type === 'clear').forEach((s) => assert.equal(s.gain, s.cleared.length * 20 * s.step)); }
 });
 
-test('pipswap: gravity falls past holes; lint stops it and new buttons appear under it', () => {
+// v1.184.0, the Candy Crush way: new buttons only at a column's top square; holes and lint stop a straight fall; the
+// squares under them fill by a short diagonal slide from up-left or up-right.
+test('pipswap: refill: new buttons only at the top; under a hole or lint a button slides in from the side', () => {
   const rows = ['########', '########', '.#######', '########', '########', 'l#######', '########', '########'];
   const S = board({}, rows, [{ t: 'score', n: 1e6 }]);
-  const top = S.p[at(1, 0)];
+  assert.deepEqual(E.spawners(S), [0, 1, 2, 3, 4, 5, 6, 7], 'one top square a column');
+  const nb = S.p[at(2, 1)];
   S.p[at(4, 0)] = -1; S.p[at(3, 0)] = -1;
   const f = E.fall(S);
-  assert.equal(S.p[at(4, 0)], top, 'row 1 fell past the hole at row 2 into row 4 (two gaps)');
   assert.equal(S.p[at(2, 0)], -1, 'the hole stays empty');
   assert.equal(S.p[at(5, 0)], -1, 'the lint square holds no piece');
-  assert.ok(f.spawns.every((s) => s.top), 'new buttons from the top');
-  S.p[at(7, 0)] = -1;
+  const side = f.moves.find((m) => m[0] === at(2, 1));
+  assert.ok(side && side[2][1] === at(3, 0), 'the button up-right slid down-left under the hole');
+  assert.ok(S.p[at(4, 0)] === nb || S.p[at(3, 0)] >= 0);
+  assert.ok(f.spawns.every((s) => s.top && Math.floor(s.path[0] / N) === 0), 'new buttons drop in at row 0 only');
+  // every step of every trip is one square down, one down-left or down-right
+  f.moves.concat(f.spawns.map((s) => [0, 0, s.path])).forEach((m) => m[2].slice(1).forEach((x, k) => {
+    const a = E.rc(m[2][k]), b = E.rc(x);
+    assert.ok(b[0] - a[0] === 1 && Math.abs(b[1] - a[1]) <= 1, 'one square down');
+  }));
+  // under the lint: it fills from the side too, never a new button in place
+  S.p[at(7, 0)] = -1; S.p[at(6, 0)] = -1;
   const f2 = E.fall(S);
-  assert.ok(S.p[at(7, 0)] >= 0 || S.p[at(6, 0)] >= 0);
-  assert.ok(f2.spawns.some((s) => !s.top && s.i === at(6, 0)), 'the run under the lint fills from just under it');
+  assert.ok(f2.spawns.every((s) => s.top), 'no new button appears under the lint');
   assert.equal(S.p.filter((v, i) => S.mask[i] && !S.lint[i] && v < 0).length, 0, 'no gap left');
+  // a full row of lint: nothing can reach below it yet, so a new button comes in under it (no square stays empty)
+  const W = board({}, ['########', '########', '########', 'llllllll', '########', '########', '########', '########'], [{ t: 'score', n: 1e6 }]);
+  W.p[at(7, 3)] = -1;
+  const f3 = E.fall(W);
+  assert.ok(f3.spawns.some((s) => !s.top && s.i === at(4, 3)), 'a new button just under the lint');
+  assert.equal(W.p.filter((v, i) => W.mask[i] && !W.lint[i] && v < 0).length, 0);
+});
+
+test('pipswap: refill: 1.10 Hourglass fills its bottom through the 2-wide neck, then spreads left and right', () => {
+  const lv = E.level(10);
+  const bottom = []; for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if (lv.rows[r][c] !== '.') bottom.push(at(r, c));
+  let leftFirst = 0, rightFirst = 0;   // slides down-left, down-right
+  for (let s = 1; s <= 20; s++) {
+    const S = E.start(lv, 77 + s * 31);
+    S.used = s;
+    bottom.forEach((i) => { S.p[i] = E.EMPTY; });
+    const f = E.fall(S);
+    assert.ok(bottom.every((i) => S.p[i] >= 0), 'the bottom is full');
+    f.spawns.forEach((x) => assert.ok([3, 4].includes(x.path[0]), 'new buttons drop in above the neck only'));
+    f.moves.concat(f.spawns.map((x) => [0, x.i, x.path])).filter((m) => bottom.includes(m[1])).forEach((m) => {
+      assert.ok(m[2].some((i) => i === at(4, 3) || i === at(4, 4)), 'came through the neck');
+    });
+    f.moves.concat(f.spawns.map((x) => [0, x.i, x.path])).forEach((m) => m[2].forEach((x, k) => {
+      if (k && x % N < m[2][k - 1] % N) leftFirst++; else if (k && x % N > m[2][k - 1] % N) rightFirst++;
+    }));
+  }
+  assert.ok(Math.abs(leftFirst - rightFirst) <= 0.2 * (leftFirst + rightFirst), `slides go both ways about the same (left ${leftFirst}, right ${rightFirst})`);
+});
+
+test('pipswap: refill: every level, 200 refills, every square gets a button; a swap or a shuffle is always there', () => {
+  for (const lv of E.LEVELS) {
+    const S = E.start(lv, 900 + lv.n);
+    const open = []; for (let i = 0; i < 64; i++) if (S.mask[i] && !S.lint[i]) open.push(i);
+    for (let t = 0; t < 200; t++) {
+      // empty a random handful (like a clear), then fall
+      const k = 3 + (t % 9);
+      for (let j = 0; j < k; j++) { const i = open[(t * 7 + j * 13 + lv.n) % open.length]; if (!E.isThimble(S.p[i])) S.p[i] = E.EMPTY; }
+      E.fall(S);
+      open.forEach((i) => assert.ok(S.p[i] >= 0, `level ${lv.n}: refill ${t}: square ${i} is empty`));
+    }
+    if (!E.legalMoves(S).length) { E.shuffle(S); assert.ok(E.legalMoves(S).length > 0, `level ${lv.n}: a swap after the shuffle`); }
+  }
+});
+
+// v1.184.0: the user: 'Pip Swap 1.17, should make the left 3 columns has new tile flow from top, the right tile should
+// flow from the bottom of the left.' Three needle eyes join the foot of each left column to the head of a right one.
+test('pipswap: 1.17 Two islands: new buttons drop in only at the top left; the right side is fed through the eyes', () => {
+  const lv = E.level(17);
+  assert.ok(lv.tip, '1.17 says how its buttons flow');
+  assert.deepEqual(lv.eyes, [[7, 0, 0, 5], [7, 1, 0, 6], [7, 2, 0, 7]]);
+  let fed = 0;
+  for (let s = 1; s <= 40; s++) {
+    const S = E.start(lv, 9001 + s * 313);
+    assert.deepEqual(E.spawners(S), [0, 1, 2], 'only the left columns have a top square that drops in');
+    for (let t = 0; t < 6; t++) {
+      for (let k = 0; k < 6; k++) { const i = at((s * 3 + t * 5 + k) % 8, [0, 1, 2, 5, 6, 7][(s + t + k * 5) % 6]); S.p[i] = E.EMPTY; }
+      const f = E.fall(S);
+      f.spawns.forEach((sp) => assert.ok(sp.top && [0, 1, 2].includes(sp.path[0]), 'new buttons at the top left'));
+      f.moves.concat(f.spawns.map((x) => [x.path[0], x.i, x.path])).forEach((m) => m[2].forEach((x, k) => {
+        if (k && x % N >= 5 && m[2][k - 1] % N <= 2) { fed++; assert.ok(x === at(0, m[2][k - 1] % N + 5) && m[2][k - 1] === at(7, x % N - 5), 'in at the bottom left, out at the top right'); }
+      }));
+      S.p.forEach((v, i) => { if (S.mask[i]) assert.ok(v >= 0, `square ${i} is filled`); });
+    }
+  }
+  assert.ok(fed > 100, `fed through the eyes ${fed} times`);
 });
 
 test('pipswap: goals and blockers: score, collect, felt (2 layers), lint (2 layers), knots, thimbles', () => {
@@ -267,8 +342,8 @@ test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the boar
     assert.ok(lv.m >= 8 && lv.m <= 60, lv.n + ': moves ' + lv.m);
     assert.ok(lv.s[0] >= 1 && lv.s[1] > lv.s[0] && lv.s[1] <= lv.m, lv.n + ': star marks ' + lv.s + ' are moves left, under ' + lv.m);
     // the world's kinds; World 1 has none of World 2's or later blockers
-    if (lv.n <= 20) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && !L.eyes.length, lv.n + ': World 1 is lines, specials and felt');
-    if (lv.n <= 40) assert.ok(!L.mold.some(Boolean) && !L.bob.length && !L.eyes.length && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
+    if (lv.n <= 20) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && (!L.eyes.length || lv.n === 17), lv.n + ': World 1 is lines, specials and felt (1.17: its right side fills from the left)');
+    if (lv.n <= 40) assert.ok(!L.mold.some(Boolean) && !L.bob.length && (!L.eyes.length || lv.n === 17) && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
     (lv.eyes || []).forEach((e) => { assert.ok(L.mask[e[0] * 8 + e[1]] && L.mask[e[2] * 8 + e[3]], lv.n + ': eyes on squares'); });
     L.lint.forEach((x, i) => { if (x) assert.equal(L.felt[i], 0, 'no felt under lint'); });
   });
@@ -315,7 +390,7 @@ test('pipswap: each world brings its things on one level first (a tip), then mix
     ['Zip', firstOf((lv) => /z|v/.test(lv.rows.join(''))), 1], ['Snap', firstOf((lv) => lv.rows.join('').includes('s')), 1],
     ['Spool', firstOf((lv) => lv.rows.join('').includes('o')), 1], ['combo', E.level(25), 2],
     ['order', firstOf((lv) => lv.goals.some((g) => g.t === 'make')), 3], ['double knot', firstOf((lv) => L(lv).knot.some((k) => k > 1)), 3],
-    ['mildew', firstOf((lv) => L(lv).mold.some(Boolean)), 3], ['bobbin', firstOf((lv) => L(lv).bob.length > 0), 4], ['needle eye', firstOf((lv) => (lv.eyes || []).length > 0), 4]
+    ['mildew', firstOf((lv) => L(lv).mold.some(Boolean)), 3], ['bobbin', firstOf((lv) => L(lv).bob.length > 0), 4], ['needle eye', firstOf((lv) => lv.n > 20 && (lv.eyes || []).length > 0), 4]
   ];
   for (const [what, lv, w] of intro) {
     assert.ok(lv && lv.tip, what + ': its first level says what is new');
@@ -366,16 +441,17 @@ test('pipswap: the hint shows a combo when one is ready; every combo has its wor
 
 test('pipswap: orders count the specials made; double knots take 2', () => {
   let S = board({ '3,0': '2', '3,1': '2', '3,3': '2', '2,2': '2' }, null, [{ t: 'make', sp: 'zip', n: 1 }]);
-  E.move(S, at(2, 2), at(3, 2));
-  assert.equal(S.goals[0].got, 1); assert.equal(S.over, 'won');
+  const made = clears(E.move(S, at(2, 2), at(3, 2)))[0].made;
+  assert.equal(made.length, 1); assert.ok(S.goals[0].got >= 1); assert.equal(S.over, 'won');   // (new buttons may make more)
   S = board({ '3,0': '2', '3,1': '2', '3,3': '2', '2,2': '2' }, null, [{ t: 'make', sp: 'snap', n: 1 }]);
   E.move(S, at(2, 2), at(3, 2)); assert.equal(S.goals[0].got, 0, 'a Zip is not a Snap');
   // a double knot: the first match cuts one knot, the second the other; it cannot be swapped till both are gone
   S = board({ '0,0': '1', '0,1': '1', '0,2': '1d', '1,3': '1' }, null, [{ t: 'knot', n: 2 }]);
   S.goals[0].n = 2;
   assert.equal(E.canSwap(S, at(0, 2), at(1, 2)), false);
-  E.move(S, at(1, 3), at(0, 3));
-  assert.equal(S.goals[0].got, 1); assert.ok(E.knotted(S.p[at(0, 2)]) && !(S.p[at(0, 2)] & E.KNOT2), 'one knot left');
+  // (the first clear; new buttons may chain into it again after)
+  const first = clears(E.move(S, at(1, 3), at(0, 3)))[0], k1 = first.board.p[at(0, 2)];
+  assert.deepEqual(first.knots, [at(0, 2)]); assert.ok(E.knotted(k1) && !(k1 & E.KNOT2), 'one knot left');
   assert.equal(E.parse(defOf(['d#######', '########', '########', '########', '########', '########', '########', '########'])).knot[0], 2);
 });
 
@@ -424,7 +500,8 @@ test('pipswap: needle eyes: buttons fall out of one square and into its twin', (
   const f = E.fall(S);
   assert.ok(f.moves.some((m) => m[0] === at(3, 0) && m[1] === at(4, 5)), 'through the eye');
   assert.equal(S.p[at(4, 5)], top);
-  assert.ok(f.spawns.every((x) => Math.floor(x.i / 8) <= 3 || x.i % 8 <= 4), 'new buttons come in at the top block');
+  assert.ok(f.spawns.every((x) => Math.floor(x.path[0] / 8) <= 3 || x.path[0] % 8 <= 4), 'new buttons come in at the top block');
+  assert.equal(E.spawners(S).includes(at(4, 5)), false, 'an eye\u2019s way out drops in no new buttons');
   assert.equal(E.exits(S).includes(at(3, 0)), false, 'an eye is not a thimble exit');
 });
 

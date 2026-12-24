@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.178.2', date: '2026-12-24', items: [
+      'Pip Swirl: stages 2 to 7 are easier. Foes have less HP, so fights are shorter. You do not need huge combos: 2 or 3 sets a drag is enough early on.',
+      'Pip Swirl: Sun Peak, the last stage, is still a real test. Bring the heroes you earned, or plan longer drags.',
+      'Pip Swirl: each foe shows its HP number on its bar, and the dials are bigger. A stage card says what its foes are weak to, like Weak to: Leaf.',
+      'Pip Swirl: lost a fight? The card gives you one tip for next time.',
+      'Pip Swirl: Moon Gate Big Sets week: foes have a quarter of their HP now. The Trials, Straight Maze, Moon Gate and Boss Rush are a bit easier too.'
+    ] },
     { version: 'v1.178.1', date: '2026-12-24', items: [
       'Pip Climb balance: the Bear\u2019s boost deals 3 more on an attack card, not 5. Block cards still block 4 more. Bear- is the same (2 and 2).'
     ] },

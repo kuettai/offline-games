@@ -6,7 +6,8 @@
 // light only; 0 outside requests and no page errors. v1.179.0: the Worlds carousel (4 cards in order, locks, keys) and a
 // world's road (1-20 in order, the next one glowing, a level card with the star marks), Back to Worlds; a Zip swiped
 // with no line fires; a combo and the hint that points at it; World 3 and 4 blockers on the board (mildew, bobbins,
-// needle eyes, double knots); the moves-left stars under the moves; an old save keeps its stars and opens World 2.
+// needle eyes, double knots); the moves-left stars under the moves; an old save keeps its stars and opens World 2. v1.184.0: the refill on 1.10 (a slide through the neck) and 1.17 (fed
+// through 3 eyes) at 390, 320 and 844 wide, every square full after the move.
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -315,6 +316,48 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(/^(Zip|Snap|Spool) \+ (Zip|Snap|Spool)/.test(await page.textContent('#say')), 'a combo and its words: ' + await page.textContent('#say'));
     await shot(page, 'combo-390');
     await cx.close();
+  }
+
+  // ---- v1.184.0 refill: 1.10 Hourglass fills its bottom through the neck (a short diagonal slide); 1.17 Two islands
+  // feeds its right side through 3 needle eyes. 390 x 844, 320 x 568, 844 x 390, motion on; light only ----
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    for (const n of [10, 17]) {
+      const best = {}; for (let k = 1; k < n; k++) best[k] = { st: 2, sc: 5000 };
+      const { cx, page } = await open({ W, H, motion: true, save: JSON.stringify({ v: 1, best, days: {}, cur: null, hint: true, tries: 1 }) });
+      await page.click('.wcard[data-w="0"]'); await page.click(`.node[data-lv="${n}"]`); await page.click('#lc-go');
+      await page.waitForSelector('#v-play:not([hidden])');
+      const s0 = await S(page);
+      check(s0.id === n, `${W}: level ${n} opens`);
+      if (n === 17) {
+        check(/left side drop into the right side/.test(await page.textContent('#say')), `${W}: 1.17 tip says how its buttons flow`);
+        const labels = await page.$$eval('#grid .cell', (x) => x.map((e) => e.getAttribute('aria-label')).join(' | '));
+        check(/needle eye 3 below/.test(labels) && /needle eye 3 above/.test(labels), `${W}: 1.17 board names its eyes`);
+      }
+      // pick a move whose fall slides a button (1.10) or sends one through an eye (1.17)
+      const pick = await page.evaluate((n) => {
+        const E = window.PipSwap, s = window.__pipswap.state();
+        const turns = (p) => p.some((x, k) => k && (x % 8) !== (p[k - 1] % 8));
+        for (const m of E.legalMoves(s)) {
+          const t = JSON.parse(JSON.stringify(s)), o = E.move(t, m[0], m[1]);
+          const f = o.steps.filter((x) => x.type === 'fall');
+          if (f.some((x) => x.moves.some((y) => turns(y[2])) || x.spawns.some((y) => turns(y.path)))) return m;
+        }
+        return null;
+      }, n);
+      check(!!pick, `${W}: level ${n}: a move that ${n === 10 ? 'slides a button through the neck' : 'feeds the right side'}`);
+      if (pick) {
+        const a = await center(page, pick[0]), b = await center(page, pick[1]);
+        await page.touchscreen.tap(a[0], a[1]); await sleep(40); await page.touchscreen.tap(b[0], b[1]);
+        if (SHOTS) { await sleep(720); await page.screenshot({ path: path.join(SHOTS, `refill-${n}-${W}-mid.png`) }); }
+        await idle(page);
+        const s1 = await S(page);
+        check(s1.used === 1 && s1.p.every((v, i) => !s1.mask[i] || s1.lint[i] || v >= 0), `${W}: level ${n}: the move lands, every square full`);
+      }
+      check(await fits(page), `${W}: level ${n}: the board fits, no side scroll`);
+      check(await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches && getComputedStyle(document.body).backgroundColor !== 'rgb(0, 0, 0)'), `${W}: level ${n}: light`);
+      await shot(page, `refill-${n}-${W}`);
+      await cx.close();
+    }
   }
 
   // ---- World 3 and 4 blockers on the board; an old save keeps its stars and opens World 2 ----

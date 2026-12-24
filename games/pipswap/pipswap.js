@@ -18,6 +18,7 @@
   'use strict';
   var N = 8, EMPTY = -1, SPOOL = 40, THIMBLE = 48, KNOT = 64, KNOT2 = 128, BOB = 256;
   var ZH = 1, ZV = 2, SNAP = 3;
+  var PSFall = root.PSFall || (typeof require === 'function' && typeof module === 'object' ? require('./ps-fall.js') : null);
 
   // ---- seeded random (mulberry32); the state is one number so a save can keep it ----
   function rnd(S) {
@@ -274,43 +275,8 @@
 
   function makeKind(v) { var sp = spec(v); return sp === 4 ? 'spool' : sp === SNAP ? 'snap' : sp ? 'zip' : ''; }
 
-  // ---- falling ----
-  // Each column splits at lint into runs of squares (holes are skipped: buttons fall past them). Pieces drop to the
-  // bottom of their run; new ones drop in from above the top run, or appear under the lint for a lower run.
-  // Needle eyes (S.eyes [from, to]) join the run that ends at 'from' to the run that starts at 'to': one long run.
-  function fall(S) {
-    var ev = { type: 'fall', moves: [], spawns: [] }, c, r, all = [];
-    for (c = 0; c < N; c++) {
-      var seg = [], top = true;
-      for (r = 0; r < N; r++) {
-        var i = r * N + c;
-        if (!S.mask[i]) continue;
-        if (S.lint[i]) { if (seg.length) all.push({ sq: seg, top: top }); seg = []; top = false; continue; }
-        seg.push(i);
-      }
-      if (seg.length) all.push({ sq: seg, top: top });
-    }
-    (S.eyes || []).forEach(function (e) {
-      var A = all.filter(function (x) { return x.sq[x.sq.length - 1] === e[0]; })[0], B = all.filter(function (x) { return x.sq[0] === e[1]; })[0];
-      if (!A || !B || A === B) return;
-      A.sq = A.sq.concat(B.sq); all.splice(all.indexOf(B), 1);
-    });
-    all.forEach(function (x) {
-      var sg = x.sq, w = sg.length - 1, j, v;
-      for (j = sg.length - 1; j >= 0; j--) {
-        v = S.p[sg[j]];
-        if (v < 0) continue;
-        if (j !== w) { S.p[sg[w]] = v; S.p[sg[j]] = EMPTY; ev.moves.push([sg[j], sg[w]]); }
-        w--;
-      }
-      for (j = w; j >= 0; j--) {
-        var nv = spawn(S, x.top);
-        S.p[sg[j]] = nv;
-        ev.spawns.push({ i: sg[j], v: nv, d: w - j + 1, top: x.top });
-      }
-    });
-    return ev;
-  }
+  // ---- falling ---- (ps-fall.js: the refill, the Candy Crush way)
+  function fall(S) { return PSFall.fall(S, spawn); }
   function thimbleGoal(S) { for (var g = 0; g < S.goals.length; g++) if (S.goals[g].t === 'thimble') return S.goals[g]; return null; }
   function goalOf(S, t) { for (var g = 0; g < S.goals.length; g++) if (S.goals[g].t === t) return S.goals[g]; return null; }
   function spawn(S, top) {
@@ -709,7 +675,7 @@
     level: level, parse: parse, kindsOf: kindsOf, start: start, rnd: rnd, fnv: fnv, worldOf: worldOf, worldOpen: worldOpen, levelOpen: levelOpen,
     upgradeGame: upgradeGame, starMarks: starMarks, bob: bob, bobN: bobN, bobs: bobs, fires: fires, makeKind: makeKind, comboMove: comboMove, grow: grow,
     base: base, kind: kind, spec: spec, knotted: knotted, isThimble: isThimble, isSpool: isSpool, special: special, make: make, combo: combo,
-    runs: runs, groups: groups, hasRuns: hasRuns, canSwap: canSwap, legalMoves: legalMoves, move: move, fall: fall,
+    runs: runs, groups: groups, hasRuns: hasRuns, canSwap: canSwap, legalMoves: legalMoves, move: move, fall: fall, spawners: function (S) { return PSFall.spawners(S); },
     shuffle: shuffle, exits: exits, met: met, starsFor: starsFor, goalLeft: goalLeft, goalText: goalText, pieceName: pieceName,
     botPick: botPick, botRun: botRun, hint: hint, dayKey: dayKey, daily: daily, rc: rc, adjacent: adjacent,
     readSave: readSave, blankSave: blankSave, starLeft: starLeft, unlocked: unlocked, totalStars: totalStars, dailyStreak: dailyStreak,
