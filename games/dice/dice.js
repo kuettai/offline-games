@@ -3,7 +3,7 @@
 // file: games/dice/index.html has a script tag for each part, in the same order.
 // Rules, run codes, maps, foes, gear, rewards, score: see the part files and CODE-STRUCTURE.md.
 'use strict';
-var PARTS = ['core', 'cards', 'card-text', 'rest'];
+var PARTS = ['core', 'cards', 'card-text', 'foes', 'foe-dice', 'map', 'events', 'rest'];
 var D = require('./logic/core.js');
 PARTS.slice(1).forEach(function (p) { require('./logic/' + p + '.js'); });
 module.exports = D;
