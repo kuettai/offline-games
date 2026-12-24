@@ -14,6 +14,11 @@
   // at CAP.bar a gold block '*' + id drops into the lane (it takes a slot, waits while the lane is full, never chains, does not
   // fill the charm). Tap it: the Captain's Ultimate. One gold block at a time: the bar holds at CAP.bar while one waits.
   var CAP = { share: 0.35, bar: 5, lv: 3 };
+  // Tricks (v1.190.0; design offline-apps-design/pipparade/cq-mechanics 3.7): every hero at TRICK.lv or more (not the Captain,
+  // who has the gold block) fills its own bar from its used blocks (S.tr[id]); at TRICK.bar a silver block '~' + id drops in.
+  // Tap it: the hero's skill as a 3-chain with its bonus. It takes a slot, never chains, does not fill the charm or light a
+  // Relay. One silver block per hero at a time (its bar holds while it waits).
+  var TRICK = { lv: 5, bar: 8 };
   // wind: fires only while a big attack winds up (Iron Hug). v numbers are at Lv 1; hero level adds +4% to the damage.
   var ULT = {
     tuff: { name: 'Iron Hug', wind: 1, v: [0.5], says: 'every big attack winding up lands at 0, and the party takes no damage for {0} s. Only while a big attack winds up' },
@@ -60,7 +65,17 @@
   var ALL = ['tuff', 'pip', 'nip', 'peg', 'zap', 'brew'];
   var UNLOCK = { pip: 0, peg: 0, brew: 0, zap: 3, nip: 6, tuff: 9 }; // total stars needed
   // Hero levels 1-5 from XP kept across runs: each level above 1 = +4% HP and +4% damage.
-  var LEVELS = [0, 30, 80, 150, 250, 380, 550], LV_UP = 0.04; // v1.175.0: 7 levels (was 5)
+  // v1.190.0: 9 levels and a slower climb past Lv 3 (players hit Lv 7 in the Bathroom; now they reach each world at about its
+  // level + 1). LEVELS_OLD: the v1.175.0 curve; toCurve(save) moves old XP so no hero's level drops.
+  var LEVELS = [0, 30, 80, 160, 300, 500, 780, 1150, 1600], LV_UP = 0.04, LEVELS_OLD = [0, 30, 80, 150, 250, 380, 550];
+  function toCurve(save) {
+    if (!save || save.lc === 2 || !save.heroes) { if (save) save.lc = 2; return save; }
+    for (var id in save.heroes) { var h = save.heroes[id]; if (!h) continue; var x = Math.max(0, +h.xp || 0), l = 1;
+      while (l < LEVELS_OLD.length && x >= LEVELS_OLD[l]) l++;
+      var a = LEVELS_OLD[l - 1], b = LEVELS_OLD[l], na = LEVELS[l - 1], nb = LEVELS[l];
+      h.xp = Math.max(x, Math.round(b == null ? na + (x - a) : na + (x - a) / (b - a) * (nb - na))); }
+    save.lc = 2; return save;
+  }
   function levelOf(xp) { var l = 1; while (l < LEVELS.length && (xp || 0) >= LEVELS[l]) l++; return l; }
   function lvMul(l) { return 1 + LV_UP * ((l || 1) - 1); }
   // XP each hero in the party gets at the end of a stage.
@@ -108,10 +123,16 @@
     daze: { name: 'Daze', el: 'spark' }
   };
   var STACKS = 5, RES_CAP = 0.5, SHIELD_RES = 0.1, WET_SKILL = 0.75, REACH = 1.5, UMB = 0.25, CHARGED = 0.5;
+  // v1.190.0 boss charms: from = the boss stage whose first win opens it (charmOpen). v: the numbers (says must match v).
   var CHARMS = {
     light: { name: 'Night Light', says: 'A flash: 70 to every foe, all stunned 2 s' },
-    bottle: { name: 'Warm Bottle', v: [40, 20, 1], says: 'All heroes heal 40, get a 20 shield and are cleaned' } // v: heal, shield, cleans (1); says must match v
+    bottle: { name: 'Warm Bottle', v: [40, 20, 1], says: 'All heroes heal 40, get a 20 shield and are cleaned' }, // v: heal, shield, cleans (1)
+    fort: { name: 'Pillow Fort', from: 4, v: [4, 3], says: 'The party takes nothing for 4 s, then half for 3 s' }, // v: s at 0, s at half
+    cube: { name: 'Ice Cube', from: 9, v: [2, 6], says: 'Every foe stunned 2 s, then hits at half for 6 s; umbrellas shut, charge off' }, // v: stun, half
+    salts: { name: 'Bath Salts', from: 14, v: [40, 8], says: 'All heroes heal 40 and are cleaned; no new status for 8 s' }, // v: heal, no-status s
+    key: { name: 'Wind-up Key', from: 19, says: 'Every hero fires its last skill again, at the same chain' }
   };
+  function charmOpen(k, stars) { var c = CHARMS[k]; return !!c && (c.from == null || ((stars && stars[c.from]) | 0) > 0); }
   // 5 worlds x 5 stages (v1.175.0). STAGES[i]: world w = i / 5 (0-4), n = 1-5 (5: the world's boss). hp, hit: foe HP and hit
   // scales (tuned with tools/pipparade-sim.js). A stage's traits (the 'question' it asks) come from its foes: traits(i).
   var WORLDS = [
@@ -139,12 +160,12 @@
     ['Banister', 1.9, 2.53, [['lid', 'mite', 'mite'], ['bunny', 'mite', 'medic']]],
     ['Landing', 2.07, 2.76, [['jar', 'mite'], ['can', 'mite', 'mite']]],
     ['Carpet Run', 1.49, 1.98, [['lid', 'bunny', 'mite'], ['can', 'mite', 'mite']]],
-    ['Top Step', 1.87, 2.15, [['bunny', 'mite'], ['jar', 'mite', 'medic'], ['spring']]]]);
+    ['Top Step', 2.09, 2.41, [['bunny', 'mite'], ['jar', 'mite', 'medic'], ['spring']]]]);
   W(4, [['Old Trunk', 2.52, 2.21, [['bunny', 'moth'], ['can', 'moth', 'flicker']]],
     ['Rafters', 2.62, 2.3, [['jar', 'moth', 'medic'], ['lid', 'moth', 'moth']]],
     ['Box Fort', 2.57, 2.25, [['can', 'moth'], ['jar', 'moth', 'moth']]],
     ['Round Window', 2.19, 1.91, [['lid', 'moth', 'medic'], ['can', 'jar', 'moth']]],
-    ['The Dust Throne', 1.76, 1.03, [['bunny', 'moth'], ['lid', 'medic', 'moth'], ['king']]]]);
+    ['The Dust Throne', 2.09, 1.23, [['bunny', 'moth'], ['lid', 'medic', 'moth'], ['king']]]]);
   // The question a stage asks: { el, weak: 'spell' | 'phys' | null, back (back-row foes that hurt or heal), boss, dot, st }.
   function traits(i) {
     var st = STAGES[i], arm = 0, ward = 0, back = 0, boss = null, sts = {};
@@ -170,6 +191,7 @@
       heroes: party.map(function (id, k) { var m = Math.round(HEROES[id].hp * lvMul(L[id]) * (1 + G(gear, id).hp)); return { id: id, hp: m, max: m, sh: 0, shT: 0, cd: HEROES[id].every * (0.5 + k * 0.2), down: 0, last: G(gear, id).last ? 1 : 0, burn: 0, burnT: 0, grime: 0, grimeT: 0, wet: 0, daze: 0, dotT: 0 }; }),
       foes: [], uid: 0, lane: [], spawn: 0, meter: 0, fell: 0, chains: [0, 0, 0, 0], stars: 0, blocks: 0, bigs: 0, fx: [], cap: null, star: 0, ults: 0, safe: 0, storm: 0, stormT: 0, relayT: 0, relayH: null, relays: 0, ticked: 0, three: {} };
     if (cap && party.indexOf(cap) >= 0 && L[cap] >= CAP.lv) S.cap = cap;
+    S.tr = {}; party.forEach(function (id) { if (L[id] >= TRICK.lv && id !== S.cap) S.tr[id] = 0; }); // Tricks
     // gear: S.g = { id: stats }; party-wide: the charm's start, one free guard (Snow Globe)
     S.g = {}; S.fg = 0; party.forEach(function (id) { S.g[id] = G(gear, id); S.meter = Math.min(METER, S.meter + S.g[id].meter0); if (S.g[id].freeGuard) S.fg = 1; });
     return S;
@@ -184,6 +206,7 @@
     if (S.cap === undefined || (S.cap !== null && S.party.indexOf(S.cap) < 0)) S.cap = null; // a save from before v1.147.0: no Captain
     if (!S.g) { S.g = {}; S.fg = 0; } // a save from before v1.163.0: no gear
     S.heroes.forEach(function (h) { ['burn', 'burnT', 'grime', 'grimeT', 'wet', 'daze', 'dotT'].forEach(function (k) { h[k] = h[k] || 0; }); }); // v1.175.0 statuses
+    S.tr = S.tr || {}; S.fortT = S.fortT || 0; S.chillT = S.chillT || 0; S.immT = S.immT || 0; // v1.190.0
     S.relayT = S.relayT || 0; S.relayH = S.relayH || null; S.relays = S.relays || 0; S.ticked = S.ticked || 0; // v1.187.0
     S.star = S.star || 0; S.ults = S.ults || 0; S.safe = S.safe || 0; S.storm = S.storm || 0; S.stormT = S.stormT || 0;
     (S.foes || []).forEach(function (f) { var b = FOES[f.kind] && FOES[f.kind].big; if (b && f.big == null) { f.big = b.every; f.wind = 0; f.blk = 0; } delete f.storm; delete f.warn; });
@@ -212,7 +235,7 @@
     if (t === 's') m *= 1 - Math.max(0, (d.ward || 0) - g.wpierce); else m *= 1 - Math.max(0, (d.arm || 0) - g.pierce);
     if (src && HEROES[src] && HEROES[src].reach && d.row === 'b') m *= REACH;
     if (f.umb > 0) m *= UMB;
-    if (d.charged && S.foes.some(function (x) { return x.hp > 0 && x.mine === f.uid; })) m *= CHARGED;
+    if (d.charged && !(S.chillT > 0) && S.foes.some(function (x) { return x.hp > 0 && x.mine === f.uid; })) m *= CHARGED;
     return m;
   }
   function hitFoe(S, f, n, crack, auto, src, crit, dt) {
@@ -240,7 +263,7 @@
   function res(S, h, el) { if (!el) return 0; return Math.min(RES_CAP, gs(S, h.id)[el] + (h.sh > 0 ? SHIELD_RES : 0)); }
   // Gives a status: burn / grime add stacks; wet / daze add seconds (cut by resist and the hero's clean gear).
   function addSt(S, h, kind, n) {
-    if (!h || h.down || !n) return;
+    if (!h || h.down || !n || S.immT > 0) return; // Bath Salts
     var q = STATUS[kind], r = res(S, h, q.el);
     if (q.dot) { h[kind] = Math.min(STACKS, h[kind] + n); h[kind + 'T'] = q.t * (1 - gs(S, h.id).clean); }
     else { var t = Math.round(n * (1 - r) * (1 - gs(S, h.id).clean) * 10) / 10; if (t <= 0) return; h[kind] = Math.max(h[kind], t); }
@@ -251,8 +274,9 @@
   // el: the hit's element (resist cuts it). dot: a DoT tick (goes past shields, no Iron Hug).
   function hitHero(S, h, n, big, el, dot) {
     if (!h || h.down) return;
+    if (!dot && S.fortT > CHARMS.fort.v[1]) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Pillow Fort
     if (S.safe > 0 && !dot) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Iron Hug
-    n = Math.round(n * STAGES[S.stage].hit * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)));
+    n = Math.round(n * STAGES[S.stage].hit * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)) * (!dot && (S.fortT > 0 || S.chillT > 0) ? 0.5 : 1));
     var soak = dot ? 0 : Math.min(h.sh, n); h.sh -= soak; n -= soak;
     h.hp = Math.max(0, h.hp - n);
     var saved = h.hp === 0 && h.last; if (saved) { h.hp = 1; h.last = 0; } // Feather: a fall leaves 1 HP once a stage
@@ -260,7 +284,7 @@
     if (saved) S.fx.push({ k: 'feather', h: h.id });
     if (h.hp === 0) {
       h.down = 1; h.sh = 0; S.fell++; h.burn = h.burnT = h.grime = h.grimeT = h.wet = h.daze = 0;
-      S.lane = S.lane.filter(function (c) { return c !== h.id && c !== '*' + h.id; });
+      S.lane = S.lane.filter(function (c) { return c !== h.id && c !== '*' + h.id && c !== '~' + h.id; });
       S.fx.push({ k: 'fall', h: h.id });
     }
   }
@@ -285,7 +309,7 @@
   function groups(lane) {
     var out = [], i = 0;
     while (i < lane.length) {
-      var n = 1; while (n < 3 && lane[i].charAt(0) !== '*' && lane[i + n] === lane[i]) n++; // a gold block stands alone
+      var n = 1; while (n < 3 && !special(lane[i]) && lane[i + n] === lane[i]) n++; // a gold or silver block stands alone
       out.push({ c: lane[i], at: i, n: n }); i += n;
     }
     return out;
@@ -302,7 +326,7 @@
     var me = hero(S, id), sk = HEROES[id].sk[k], v = sk.v, gg = gs(S, id), ep = gg.epic === id + k;
     S.cm = (1 + (AOE[id + k] ? gg.aoe : gg.one)) * (me && me.wet ? WET_SKILL : 1); S.hm = 1 + gg.heal; S.st = gg.stun; S.dt = sk.dt || HEROES[id].dt;
     S.fx.push({ k: 'skill', h: id, n: n, name: sk.name });
-    var key = id + k; S.dr = DRAIN[key] ? DRAIN[key] * n : 0;
+    var key = id + k; S.dr = DRAIN[key] ? DRAIN[key] * n : 0; S.lastN = S.lastN || {}; S.lastN[id] = n;
     if (key === 'pip0') { f = front(S); H(f, D(v[0])); if (three) stun(S, f, 2); else if (ep && n === 2) stun(S, f, 1); }
     else if (key === 'pip1') { H(front(S), D(v[0])); (three ? up(S) : [me]).forEach(function (h) { shield(S, h, D(v[1])); }); }
     else if (key === 'pip2') { f = front(S); H(f, D(v[0]), three); if (three) stun(S, f, 1); }
@@ -340,8 +364,10 @@
     if (S.phase !== 'fight' && S.phase !== 'walk') return null;
     var g = groupAt(S.lane, i);
     if (g && isGold(g.c)) { if (!canUlt(S, g.c.slice(1))) return null; S.lane.splice(g.at, 1); ult(S, g.c.slice(1)); check(S); return g; }
+    if (g && isSilver(g.c)) { var sid = g.c.slice(1), sh = hero(S, sid); if (S.phase !== 'fight' || !sh || sh.down || sh.daze > 0) return null; S.lane.splice(g.at, 1); S.tricks = (S.tricks || 0) + 1; S.fx.push({ k: 'trick', h: sid }); cast(S, sid, 3); check(S); return g; }
     if (!g || hero(S, g.c).down || hero(S, g.c).daze > 0) return null; // a dazed hero's blocks wait
     if (g.c === S.cap) S.star = Math.min(CAP.bar, S.star + g.n);
+    if (S.tr && S.tr[g.c] != null) S.tr[g.c] = Math.min(TRICK.bar, S.tr[g.c] + g.n);
     S.lane.splice(g.at, g.n);
     S.meter = Math.min(METER, S.meter + GAIN[g.n]);
     S.chains[g.n]++;
@@ -355,11 +381,14 @@
   }
   function isGold(c) { return typeof c === 'string' && c.charAt(0) === '*'; }
   function hasGold(S) { return S.lane.some(isGold); }
+  function isSilver(c) { return typeof c === 'string' && c.charAt(0) === '~'; }
+  function special(c) { return isGold(c) || isSilver(c); } // a block that stands alone
   function winding(S) { return live(S).some(function (f) { return f.wind > 0 && f.blk !== 2; }); }
   // A gold block fires in a fight, with its hero up; Iron Hug only while a big attack winds up.
   function canUlt(S, id) { var h = hero(S, id); return S.phase === 'fight' && !!h && !h.down && (!ULT[id].wind || winding(S)); }
   function drop(S) {
     if (S.cap && S.star >= CAP.bar && !hasGold(S) && S.lane.length < LANE && !hero(S, S.cap).down) { S.lane.push('*' + S.cap); S.star = 0; S.fx.push({ k: 'gold', h: S.cap }); }
+    for (var id in S.tr || {}) if (S.tr[id] >= TRICK.bar && S.lane.length < LANE && S.lane.indexOf('~' + id) < 0 && !hero(S, id).down) { S.lane.push('~' + id); S.tr[id] = 0; S.fx.push({ k: 'silver', h: id }); }
   }
   function ult(S, id) {
     var u = ULT[id].v, f, k, l; S.dt = HEROES[id].dt;
@@ -382,6 +411,10 @@
     S.meter = 0;
     S.fx.push({ k: 'charm', c: S.charm });
     if (S.charm === 'light') live(S).forEach(function (f) { hitFoe(S, f, 70, 0, 0, null, 0, 's'); stun(S, f, 2); }); // light: Spell
+    else if (S.charm === 'fort') S.fortT = CHARMS.fort.v[0] + CHARMS.fort.v[1];
+    else if (S.charm === 'cube') { S.chillT = CHARMS.cube.v[0] + CHARMS.cube.v[1]; live(S).forEach(function (f) { if (f.umb > 0) { f.umb = 0; S.fx.push({ k: 'umboff', u: f.uid }); } stun(S, f, CHARMS.cube.v[0]); }); }
+    else if (S.charm === 'salts') { S.immT = CHARMS.salts.v[1]; up(S).forEach(function (h) { clean(S, h); heal(S, h, CHARMS.salts.v[0]); }); }
+    else if (S.charm === 'key') up(S).forEach(function (h) { var n = S.lastN && S.lastN[h.id]; if (n) cast(S, h.id, n); });
     else { var bv = CHARMS.bottle.v; up(S).forEach(function (h) { if (bv[2]) clean(S, h); heal(S, h, bv[0]); shield(S, h, bv[1]); }); }
     check(S);
     return true;
@@ -433,6 +466,7 @@
     S.heroes.forEach(function (h) { if (h.sh && (h.shT -= dt) <= 0) { h.sh = 0; h.shT = 0; } });
     if (S.phase === 'fight') { statusTick(S); if (S.phase !== 'fight') return; }
     if (S.safe > 0) S.safe = Math.max(0, Math.round((S.safe - dt) * 10) / 10);
+    ['fortT', 'chillT', 'immT'].forEach(function (k) { if (S[k] > 0) S[k] = Math.max(0, Math.round((S[k] - dt) * 10) / 10); }); // v1.190.0 charms
     if (S.relayT > 0 && (S.relayT = Math.max(0, Math.round((S.relayT - dt) * 10) / 10)) === 0) { S.relayH = null; S.fx.push({ k: 'relayoff' }); }
     if (S.taunt > 0) S.taunt = Math.max(0, Math.round((S.taunt - dt) * 10) / 10);
     if (S.phase === 'walk') {
@@ -524,13 +558,13 @@
   function valid(S) {
     return !!S && S.v === 1 && STAGES[S.stage] && Array.isArray(S.heroes) && S.heroes.length === 3 && S.heroes.every(function (h) { return HEROES[h.id]; }) && Array.isArray(S.lane) && Array.isArray(S.foes) &&
       ['walk', 'fight', 'won', 'lost'].indexOf(S.phase) >= 0 && S.lane.length <= LANE &&
-      S.lane.every(function (c) { return typeof c === 'string' && !!hero(S, isGold(c) ? c.slice(1) : c); }) && (S.cap == null || !!hero(S, S.cap));
+      S.lane.every(function (c) { return typeof c === 'string' && !!hero(S, special(c) ? c.slice(1) : c); }) && (S.cap == null || !!hero(S, S.cap));
   }
   // The skill a tap at lane slot i would fire: { c, n, name } or null.
-  function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, gold: isGold(g.c), name: isGold(g.c) ? ULT[g.c.slice(1)].name : skillOf(S, g.c).name } : null; }
+  function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, gold: isGold(g.c), silver: isSilver(g.c), name: isGold(g.c) ? ULT[g.c.slice(1)].name : skillOf(S, isSilver(g.c) ? g.c.slice(1) : g.c).name } : null; }
   function ultText(id) { var u = ULT[id]; return { name: u.name, says: fill(u.says, u.v), wind: !!u.wind }; }
 
-  var PQ = { RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
+  var PQ = { toCurve: toCurve, LEVELS_OLD: LEVELS_OLD, TRICK: TRICK, isSilver: isSilver, special: special, charmOpen: charmOpen, RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
     AOE: AOE, CAP: CAP, ULT: ULT, ultText: ultText, isGold: isGold, hasGold: hasGold, canUlt: canUlt, TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, STAR_HP: STAR_HP, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
     RAGE: RAGE, rage: rage, newRun: newRun, step: step, tick: tick, tap: tap, useCharm: useCharm, groups: groups, groupAt: groupAt, preview: preview, valid: valid, up: up, live: live, hero: hero };
   if (typeof module !== 'undefined' && module.exports) module.exports = PQ; else root.PQ = PQ;

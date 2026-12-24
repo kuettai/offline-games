@@ -66,9 +66,9 @@
 .pq .ch h3 { font-size: .82rem; } .pq .ch p { font-size: .62rem; }
 .pq .ch[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--blue), var(--lift); }
 .pq .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.pq .pk { display: grid; grid-template-columns: 34px 1fr; gap: 0 6px; align-items: center; padding: 6px; cursor: pointer; }
+.pq .pk { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 6px; align-items: center; padding: 6px; cursor: pointer; }
 .pq .pk .face { width: 34px; height: 34px; grid-row: span 3; }
-.pq .pk b { font-size: .8rem; } .pq .pk small { font-size: .56rem; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq .pk b { font-size: .8rem; } .pq .pk small { font-size: .56rem; font-weight: 700; color: var(--muted); line-height: 1.15; overflow-wrap: anywhere; } /* v1.190.0: wraps, never cut (was an ellipsis at 320) */
 .pq .pk .xp { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; } .pq .pk .xp i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
 .pq .pk .lock { font-size: .56rem; font-weight: 700; color: var(--muted); }
 .pq .pk[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--blue), var(--lift); }
@@ -465,7 +465,7 @@
 .pq .caps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .pq .cp { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 0 6px; padding: 6px; text-align: left; position: relative; cursor: pointer; min-height: 44px; }
 .pq .cp .face { width: 28px; height: 28px; grid-row: span 2; }
-.pq .cp b { font-size: .76rem; } .pq .cp small { font-size: .56rem; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq .cp b { font-size: .76rem; } .pq .cp small { font-size: .56rem; font-weight: 700; color: var(--muted); line-height: 1.15; overflow-wrap: anywhere; } /* v1.190.0: wraps, never cut */
 .pq .cp[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--gold-2), 0 0 12px 1px rgba(245, 165, 36, .45), var(--lift); background: var(--goldbg); }
 .pq .cp[aria-pressed="true"] small { color: var(--goldtxt); }
 .pq .cp:disabled { opacity: .45; cursor: default; }

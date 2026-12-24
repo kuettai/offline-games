@@ -1,0 +1,4 @@
+/* Pip Parade charm pick (v1.190.0): 6 charms, the boss charms locked until their boss is beaten. */
+.pq .ch.lk { opacity: .55; cursor: default; filter: saturate(.3); }
+.pq .ch.lk .face { opacity: .6; }
+.pq .ch h3, .pq .ch p { overflow-wrap: anywhere; }

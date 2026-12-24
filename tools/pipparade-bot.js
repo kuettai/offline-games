@@ -7,18 +7,23 @@
   function bot(S, PQ) {
     if (S.phase !== 'fight') return null;
     var all = PQ.groups(S.lane), gold = all.filter(function (x) { return PQ.isGold(x.c); })[0];
-    var g = all.filter(function (x) { return !PQ.isGold(x.c) && !PQ.hero(S, x.c).daze; }), up = PQ.up(S), foes = PQ.live(S);
+    var g = all.filter(function (x) { return !PQ.special(x.c) && !PQ.hero(S, x.c).daze; }), up = PQ.up(S), foes = PQ.live(S);
+    // v1.190.0 Tricks: a silver block is the hero's 3-chain for free: fire it, but keep a guard skill's one for a wind-up
+    var silver = all.filter(function (x) { if (!PQ.isSilver(x.c)) return false; var h = PQ.hero(S, x.c.slice(1)); return h && !h.down && !h.daze; });
     var sk = function (c) { return PQ.skillOf(S, c); };
     var guard = function (x) { return !!sk(x.c).guard; };
     var heals = function (x) { return x.c === 'brew' && !sk('brew').guard; };
     var winding = foes.some(function (f) { return f.wind > 0 && !f.blk; });
     var bigOut = foes.some(function (f) { return PQ.FOES[f.kind].big; }), umbOut = foes.some(function (f) { return PQ.FOES[f.kind].big && PQ.FOES[f.kind].big.umb; });
     if (winding) {
+      var sg = silver.filter(function (x) { return PQ.skillOf(S, x.c.slice(1)).guard; })[0]; if (sg) return { tap: sg.at };
       var ans = g.filter(guard).sort(function (a, b) { return b.n - a.n; })[0];
       if (ans) return { tap: ans.at };
     }
     if (gold && PQ.canUlt(S, gold.c.slice(1)) && useGold(S, PQ, gold.c.slice(1), foes, up, winding)) return { tap: gold.at };
     if (S.meter >= PQ.METER) return { charm: 1 };
+    var sv = silver.filter(function (x) { return !(PQ.skillOf(S, x.c.slice(1)).guard && bigOut) && (x.c !== '~brew' || up.some(function (h) { return h.hp < h.max * 0.8; })); })[0];
+    if (sv && foes.length) return { tap: sv.at };
     if (!g.length) return null;
     // v1.175.0: an open umbrella: a lid-off 3-chain closes it. Statuses: a Brew skill that cleans.
     var umb = foes.some(function (f) { return f.umb > 0; });

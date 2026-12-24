@@ -28,7 +28,6 @@ const BIG = {
   'js/menu.js': 98220,
   'games/seabattle/seabattle-ui.js': 89654,
   'games/bugpath/ui/library.js': 86967,
-  'games/pipparade/ui.js': 82861
 };
 const INLINE_MAX = 2 * KB;   // an inline <script> or <style> in a game page
 

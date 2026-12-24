@@ -190,8 +190,8 @@ test('pipparade skill picks: skill 2 opens at level 2, skill 3 at level 4; a clo
   assert.deepEqual(PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 1, peg: 4 }, { pip: 1, peg: 2, brew: 2 }).sk, { pip: 0, peg: 2, brew: 0 });
 });
 
-test('pipparade levels and XP: levels 1-7 from XP (v1.175.0), +4% HP and damage a level, XP from a stage; a short rest after each wave', () => {
-  assert.deepEqual([0, 29, 30, 80, 149, 150, 250, 379, 380, 550, 9999].map(PQ.levelOf), [1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7]);
+test('pipparade levels and XP: levels 1-9 from XP (v1.190.0), +4% HP and damage a level, XP from a stage; a short rest after each wave', () => {
+  assert.deepEqual([0, 29, 30, 80, 159, 160, 300, 499, 500, 780, 1150, 1599, 1600, 9999].map(PQ.levelOf), [1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 8, 8, 9, 9]);
   const A = PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 5 });
   assert.equal(A.heroes[0].max, Math.round(PQ.HEROES.pip.hp * 1.16));
   const S = fight(0, ['bunny']); S.lv.pip = 5; S.lane = ['pip']; PQ.tap(S, 0);
@@ -266,9 +266,9 @@ test('pipparade Library: open entries from stars and open stages, numbers from t
   globalThis.PQ = PQ; globalThis.PQArt = PQArt;
   const Lib = require(path.join(__dirname, '..', 'games', 'pipparade', 'library.js'));
   const ctx = (stars, open) => ({ stars, stageOpen: (i) => i < open, level: () => 1, xp: () => 0 });
-  assert.deepEqual(Lib.seen(ctx(0, 1)), [13, 36], 'new save: 3 heroes, the Dust Bunny, 4 effects, 3 block rows, 2 charms (v1.175.0: 15 foes, 6 big hits)');
-  assert.deepEqual(Lib.seen(ctx(6, 4)), [19, 36]);
-  assert.deepEqual(Lib.seen(ctx(15, 25)), [36, 36]);
+  assert.deepEqual(Lib.seen(ctx(0, 1)), [13, 40], 'new save: 3 heroes, the Dust Bunny, 4 effects, 3 block rows, 2 charms (v1.175.0: 15 foes, 6 big hits; v1.190.0: 6 charms)');
+  assert.deepEqual(Lib.seen(ctx(6, 4)), [19, 40]);
+  assert.deepEqual(Lib.seen(ctx(15, 25)), [40, 40]);
   const how = Lib.how();
   assert.ok(how.includes('x' + PQ.MUL[2]) && how.includes('x' + PQ.MUL[3]) && how.includes('At ' + PQ.METER) && how.includes(Math.round(PQ.STAR_HP * 100) + '%'));
   assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 115, 'How to play stays short'); // v1.187.0: + Relay and the clock

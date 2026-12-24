@@ -76,7 +76,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(await page.locator('#stages [data-st]').count() === 5 && await page.locator('#stages .snode.boss').count() === 1, `${tag}: a world's map: 5 stages, the 5th the boss`);
     check(!(await page.isDisabled('[data-st="0"]')) && await page.isDisabled('[data-st="1"]') && await page.isDisabled('[data-st="4"]'), `${tag}: only stage 1.1 open at first`);
     check(/1\.1/.test(await page.textContent('#scard')) && await page.locator('#scard .pa').count() >= 0, `${tag}: the stage card names 1.1`);
-    check(await page.locator('#charms [data-ch]').count() === 2, `${tag}: 2 charms`);
+    check(await page.locator('#charms [data-ch]').count() === 6 && await page.locator('#charms [data-ch]:not([disabled])').count() === 2, `${tag}: 6 charms, 2 open on a new save (v1.190.0 boss charms)`);
     check(!(await overflow(page)), `${tag}: home has no sideways scroll`);
     await shot(page, `pq-home-${theme}-${W}`);
 
@@ -332,7 +332,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const { context, page } = await open(W);
     // a new save: 3 heroes, 1 foe (Hallway), no big hit
     await fresh(page, theme);
-    check(await libN(page) === '13/65', `${tag}: Home shows the Library button with 13/65 on a new save (29 gear, 15 foes, 4 effects: v1.175.0) (${await libN(page)})`);
+    check(await libN(page) === '13/69', `${tag}: Home shows the Library button with 13/69 on a new save (29 gear, 15 foes, 4 effects: v1.175.0; 6 charms: v1.190.0) (${await libN(page)})`);
     await page.click('#b-lib');
     check(await page.isVisible('#v-lib') && await page.locator('#v-lib .lt').count() === 7, `${tag}: the Library opens with 7 tabs (Effects, v1.175.0)`);
     check(await locks(page) === 3, `${tag}: new save: 3 heroes are '?' (${await locks(page)})`);
@@ -343,9 +343,9 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(!(await page.isVisible('#lib-back')), `${tag}: upright, the Library's own Back is hidden (the header has Back)`); await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
     // 6 stars, Stairs open
     await withSave(page, SAVE6, theme);
-    check(await libN(page) === '19/65', `${tag}: Home count 19/65 (${await libN(page)})`);
+    check(await libN(page) === '19/69', `${tag}: Home count 19/69 (${await libN(page)})`);
     await page.click('#b-lib');
-    const want = { heroes: [1, 5], foes: [11, 4], big: [5, 0], fx: [0, 0], blocks: [0, 0], charms: [0, 0] };
+    const want = { heroes: [1, 5], foes: [11, 4], big: [5, 0], fx: [0, 0], blocks: [0, 0], charms: [4, 0] }; // v1.190.0: 4 boss charms are ? on a new save
     for (const t of ['heroes', 'foes', 'big', 'fx', 'blocks', 'charms']) {
       await page.click(`[data-tab="${t}"]`);
       const pressed = await page.getAttribute(`[data-tab="${t}"]`, 'aria-pressed'), nLock = await locks(page), nTile = await page.locator('#v-lib [data-card]').count();
@@ -358,14 +358,14 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const bb = await page.evaluate(() => { const b = PQ.FOES.lid.big; return [b.name, Math.round(b.n * PQ.BLOCKED), b.n]; });
     check(big.includes(bb[0]) && big.includes(bb[1] + ', not ' + bb[2]) && /Pip Guard/.test(big) && /Brew Bubble/.test(big), `${tag}: Big Bonk card shows the answer ${bb[1]}, not ${bb[2]}, and the guard skills`);
     await page.click('[data-tab="charms"]');
-    check(await page.locator('#v-lib .lcard').count() === 2, `${tag}: 2 charm cards`);
+    check(await page.locator('#v-lib .lcard').count() === 2 && await page.locator('#v-lib .tile.lock').count() === 4, `${tag}: 2 charm cards and 4 locked boss charms`);
     await page.click('[data-tab="heroes"]');
     const note = await page.textContent('#v-lib .lnote'), rest = await page.evaluate(() => Math.round(PQ.TUNE.rest * 100) + '%');
     check(note.includes(rest), `${tag}: the Heroes tab notes the ${rest} rest heal`);
     await page.click('[data-card="pip"]');
     const card = await page.textContent('#v-lib .lcard');
     const nums = await page.evaluate(() => [1, 2, 3].map((n) => Math.round(PQ.HEROES.pip.sk[0].v[0] * PQ.MUL[n])).join('/'));
-    check(/Bash/.test(card) && card.includes(nums) && card.includes('XP 90/150') && await page.locator('#v-lib .skrow.shut').count() === 1, `${tag}: Pip's card: Bash ${nums}, XP 90/150, Slam still shut`);
+    check(/Bash/.test(card) && card.includes(nums) && /XP 9\d\/160/.test(card) && await page.locator('#v-lib .skrow.shut').count() === 1, `${tag}: Pip's card: Bash ${nums}, XP 9x/160 (v1.190.0 curve: an old save's 90 XP moves to 91), Slam still shut`);
     check(!(await overflow(page)), `${tag}: a hero card has no sideways scroll`);
     await shot(page, `lib-pip-${theme}-${W}`);
     await page.click('[data-list]'); check(await page.locator('#v-lib [data-card]').count() === 5, `${tag}: '‹ All heroes' goes back to the list`);
