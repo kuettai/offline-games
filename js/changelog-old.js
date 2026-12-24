@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.173.1', date: '2026-12-24', items: [
+      'Bug Path: special build squares now sit by the road. On Chimney (Attic 4) the window lights moved next to the road, so a Lamp there reaches the bugs.',
+      'Bug Path: the stove tops on Sink and the wind vents on Gutter Run, Slate Cross, Weather Vane and Storm Roof moved by a bend too.'
+    ] },
     { version: 'v1.173.0', date: '2026-12-24', items: [
       'Pip Climb: more real choices on the map. Most rooms now lead to 2 rooms, and the 2 are different kinds.',
       'Pip Climb: each floor has a risky way, an elite with a chest right after it (its key opens the chest), and a safe way with a camp and no elite.',

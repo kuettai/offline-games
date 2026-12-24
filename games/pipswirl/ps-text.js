@@ -16,6 +16,7 @@
       '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Tap a foe to aim. Beat every wave to win.</td></tr>' +
       '<tr><th scope="row">Skills</th><td>Tap a hero. When its count is 0, Use it before your drag. Skills change the board, the time or the dials.</td></tr>' +
       '<tr><th scope="row">Leader</th><td>Your first hero leads: its leader skill is on all fight.</td></tr>' +
+      '<tr><th scope="row">Team skills</th><td>Some heroes help each other, like Ember + Wave (Steam: +1 s drag). Up to ' + PS.TS_MAX + ' are on. See them in the Library.</td></tr>' +
       '<tr><th scope="row">Stars</th><td>1 for a win, 2 within the turn par, 3 with half your HP or more left too.</td></tr>' +
       '<tr><th scope="row">Drag modes</th><td><b>Calm</b>: no clock, 20 steps. <b>Tap path</b>: tap an orb, then the cells next to it, then Go. Undo takes back a step.</td></tr>' +
       '<tr><th scope="row">Keys</th><td>Arrows move. Space or Enter picks up and drops. Q E Z C move on diagonals. Backspace undoes a step (Calm, Tap). Escape puts the orb back before a swap.</td></tr></table>' +
@@ -25,12 +26,48 @@
       '<p>Spend shards to <b>build</b> 8 places, each with its own rule, to <b>recruit</b> Coalby and Misty (' + P.COST.recruit + ' each) and to <b>level</b> heroes: Lv 2 costs ' + P.COST.lv2 + ', Lv 3 costs ' + P.COST.lv3 + ' and 1 Crest. Levels only cut skill turns and raise the leader skill. Attack and HP never grow.</p>' +
       '<p>No energy, no clock on screen but the drag, nothing to buy. Your progress is saved on this device.</p>';
   }
+  // The leader value at a level, short: 'x1.3', '+2 s', '+1 turn', '+0.3'.
+  function leadShort(id, lv) {
+    var t = PS.HEROES[id].lead[0], v = PS.leadV(id, lv), tier = lv >= 3 ? 1 : 0;
+    if (t === 'time') return '+' + PS.TIME.s[tier] + ' s';
+    if (t === 'dial') return '+' + v + ' turn' + (v > 1 ? 's' : '');
+    if (t === 'step') return '+' + v;
+    return '\u00d7' + v;
+  }
+  // Lv 1 / Lv 2 / Lv 3 side by side: skill turns, leader value and tier, the cost. lv: the hero's level (0: not yours).
+  function lvTable(id, lv) {
+    var L = PS.levels(id), k = P.shardOf(PS.HEROES[id].k);
+    var cst = ['\u2014', A.tag('shard:' + k, 14) + P.COST.lv2, A.tag('shard:' + k, 14) + P.COST.lv3 + ' + ' + A.tag('crest', 14) + P.COST.lv3crest];
+    var col = function (i) { return L[i].lv === lv ? ' class="now"' : ''; };
+    var row = function (th, f) { return '<tr><th scope="row">' + th + '</th>' + L.map(function (x, i) { return '<td' + col(i) + '>' + f(x, i) + '</td>'; }).join('') + '</tr>'; };
+    return '<table class="lvt" data-lvt="' + id + '"><thead><tr><td></td>' + L.map(function (x, i) { return '<th scope="col"' + col(i) + (x.lv === lv ? ' aria-current="true"' : '') + '>Lv ' + x.lv + (x.lv === lv ? ' <small>now</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      row('Skill', function (x) { return x.turns + ' turns'; }) +
+      row('\u265b Leader', function (x) { return leadShort(id, x.lv) + ' <small>tier ' + x.tier + '</small>'; }) +
+      row('Cost', function (x, i) { return cst[i]; }) + '</tbody></table>' +
+      '<p class="small">Attack and HP stay the same at every level.</p>';
+  }
+  // The next level for a hero you have: 'Next: Lv 3 for 20 + 1 Crest (you have 12 and 0)', or 'Top level'.
+  function nextLv(prog, id) {
+    var c = P.lvCost(prog, id); if (!c) return '<p class="nextlv">Top level: Lv 3.</p>';
+    return '<p class="nextlv">Next: <b>Lv ' + (prog.heroes[id] + 1) + '</b> for ' + A.tag('shard:' + c.sh, 14) + c.n + (c.cr ? ' + ' + A.tag('crest', 14) + c.cr : '') +
+      ' <small>(you have ' + (prog.sh[c.sh] || 0) + (c.cr ? ' and ' + prog.cr + ' Crest' + (prog.cr === 1 ? '' : 's') : '') + ')</small></p>';
+  }
   function heroRow(id, prog) {
-    var h = PS.HEROES[id], own = prog && P.has(prog, id), lv = own ? prog.heroes[id] : 1;
+    var h = PS.HEROES[id], own = prog && P.has(prog, id), lv = own ? prog.heroes[id] : 0;
     return '<div class="lrow">' + A.tag('hero:' + id + (prog && !own ? ':off' : ''), 40) + '<div><b>' + esc(h.name) + '</b> <small>' + esc(h.animal) + ', ' + PS.NAME[h.k] + ', attack ' + h.atk + ', HP ' + h.hp + (own ? ', Lv ' + lv : '') + '</small>' +
-      '<p>\u265b ' + esc(PS.leadText(id, 1)) + ' <small>(Lv 3: ' + esc(PS.leadText(id, 3)) + ')</small></p>' +
-      '<p>Skill: ' + esc(h.act[2]) + ' <small>(' + PS.actTurns(id, 1) + ' turns; Lv 3: ' + PS.actTurns(id, 3) + ')</small></p>' +
+      '<p>\u265b ' + esc(PS.leadText(id, lv || 1)) + '</p>' +
+      '<p>Skill: ' + esc(h.act[2]) + '</p>' + lvTable(id, lv) + (own ? nextLv(prog, id) : '') +
       '<p class="earn">' + (own ? 'In your roster' : 'Get it: ' + esc(h.earn)) + '</p></div></div>';
+  }
+  // Team skills on for a team: 'Team skill: Ember + Wave, Steam: +1 s drag'. ids: hero ids.
+  function tsLine(ids) {
+    var on = PS.teamSkillsOf(ids);
+    if (!on.length) return '<p class="tsl none">No team skill yet. Try 2 heroes of different elements, or a named pair.</p>';
+    return on.map(function (id) { var s = PS.teamSkill(id); return '<p class="tsl" data-ts="' + id + '">\u2726 Team skill: ' + esc(PS.needText(s)) + ', <b>' + esc(s.name) + '</b>: ' + esc(s.says) + '</p>'; }).join('');
+  }
+  function tsRow(s, on) {
+    return '<div class="lrow tsrow' + (on ? ' on' : '') + '" data-ts="' + s.id + '"><span class="tsi" aria-hidden="true">\u2726</span><div><b>' + esc(s.name) + '</b> <small>' + esc(PS.needText(s)) + '</small>' +
+      '<p>' + esc(s.says) + '.</p>' + (on ? '<p class="earn">On in your team</p>' : '') + '</div></div>';
   }
   function foeRow(id) {
     var f = PS.FOES[id], where = PS.STAGES.filter(function (s) { return s.waves.some(function (w) { return w.indexOf(id) >= 0; }); }).map(function (s) { return s.name; });
@@ -48,12 +85,17 @@
     return '<div class="lrow">' + A.tag('place:' + P0.id, 44) + '<div><b>' + esc(P0.name) + '</b> <small>' + cost + '</small><p>' + esc(P0.twist) + ' Team: ' + esc(P0.team) + '.</p>' +
       '<p class="earn">Plot opens after ' + esc(after) + (first.length ? '. First clear: ' + esc(first.join(' + ')) : '') + '</p></div></div>';
   }
-  var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['orbs', 'Orbs'], ['places', 'Places']];
+  var TABS = [['heroes', 'Heroes'], ['team', 'Teams'], ['foes', 'Foes'], ['orbs', 'Orbs'], ['places', 'Places']];
   function lib(tab, prog) {
+    if (tab === 'team') {
+      var on = prog ? PS.teamSkillsOf(prog.team) : [];
+      return '<p>Some heroes help each other. When the team has them, a team skill is on for the whole fight. Up to ' + PS.TS_MAX + ' are on: the first ones in this list. They are small: the drag still wins the fight.</p>' +
+        PS.TEAM_SKILLS.map(function (s) { return tsRow(s, on.indexOf(s.id) >= 0); }).join('');
+    }
     if (tab === 'foes') return Object.keys(PS.FOES).map(foeRow).join('');
     if (tab === 'orbs') return ELEM.map(orbRow).join('') + '<div class="lrow">' + A.tag('orb:X', 36) + '<div><b>Stone</b><p>Matches nothing. It turns back after one drag.</p></div></div>';
     if (tab === 'places') return PS.PLACES.map(placeRow).join('') + '<h3>Moon Gate weeks</h3>' + PS.RULES.map(function (r) { return '<p><b>' + esc(r.name) + '</b>: ' + esc(r.says) + '</p>'; }).join('');
     return PS.ORDER.map(function (id) { return heroRow(id, prog); }).join('');
   }
-  window.PSText = { how: how, lib: lib, TABS: TABS, esc: esc, ELEM: ELEM };
+  window.PSText = { how: how, lib: lib, TABS: TABS, esc: esc, ELEM: ELEM, lvTable: lvTable, nextLv: nextLv, tsLine: tsLine, leadShort: leadShort };
 })();

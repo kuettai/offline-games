@@ -2,7 +2,7 @@
 // node tools/pipswirl-sim.js <runs> <place> <lv> <lead,hero2,...> [K ...] [--rule id]
 //   place: s1..s8 or a place id (trialL, maze, gate, rush ...). The first hero leads.
 //   K: casual / good (the human-like player, the one the stages are tuned for), or a number: the search bot stops at K sets.
-// Env HPF / HITF override the place's factors (to tune).
+// Env HPF / HITF override the place's factors (to tune). TS=0 turns team skills off.
 const PS = require('../games/pipswirl/pipswirl.js');
 const Bot = require('./pipswirl-bot.js');
 const args = process.argv.slice(2); let rule = '';
@@ -17,7 +17,7 @@ console.log(`${P.name} (${placeId}${rule ? ', ' + rule : ''}) hpf ${P.hpf} hitf 
 for (const K of Ks) {
   let won = 0, turns = 0, combos = 0, s3 = 0;
   for (let n = 0; n < runs; n++) {
-    const st = PS.newBattle({ place: placeId, team: TEAM.map((id) => ({ id, lv: LV })), seed: 9000 + n * 17, rule });
+    const st = PS.newBattle({ place: placeId, team: TEAM.map((id) => ({ id, lv: LV })), seed: 9000 + n * 17, rule, ts: process.env.TS === "0" ? [] : undefined });
     const r = typeof K === 'string' ? Bot.playHuman(st, K, n + 1) : Bot.play(st, K, n + 1);
     won += r.won; turns += r.turns; combos += r.combos; if (r.stars === 3) s3++;
   }

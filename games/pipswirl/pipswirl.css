@@ -169,4 +169,19 @@ body[data-view="fight"] .bar h1 { font-size: 1.25rem; }
 .lrow p { margin: 3px 0; font-size: .84rem; }
 .lrow small { color: var(--muted); }
 .lrow .earn { color: #8a6400; font-weight: 600; }
-#lib-tabs { margin-bottom: 6px; }
+#lib-tabs { margin-bottom: 6px; display: flex; }
+#lib-tabs button { flex: 1 1 auto; justify-content: center; padding: 0 6px; }
+/* levels side by side, team skills */
+.lvt { border-collapse: collapse; font-size: .8rem; margin: 6px 0 2px; width: 100%; table-layout: fixed; }
+.lvt th, .lvt td { padding: 4px 3px; border-top: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.lvt th[scope="row"] { text-align: left; font-weight: 600; width: 27%; }
+.lvt thead th { font-weight: 700; }
+.lvt .now { background: #fff3c4; }
+.lvt thead .now { box-shadow: inset 0 3px 0 #c99a00; }
+.lvt small { color: var(--muted); font-size: .72rem; display: block; }
+.nextlv { font-size: .84rem; margin: 4px 0; }
+.tsls { margin: 4px 2px 6px; }
+.tsl { font-size: .84rem; margin: 3px 0; padding: 4px 8px; border-radius: 8px; background: #eef4ff; border: 1px solid #c9d8f2; }
+.tsl.none { background: none; border-color: transparent; padding: 0; color: var(--muted); }
+.tsrow .tsi { width: 28px; height: 28px; border-radius: 50%; background: #eef4ff; border: 1px solid #c9d8f2; display: inline-flex; align-items: center; justify-content: center; color: #3a5fa8; flex: none; }
+.tsrow.on .tsi { background: #3a5fa8; color: #fff; }

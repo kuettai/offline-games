@@ -419,3 +419,107 @@ test('help: Weak to lists the elements that beat a place\'s foes; a loss gives o
   const real = PS.newBattle({ place: 's1', team: [{ id: 'cinder' }], seed: 3 });
   const log = PS.turn(real, Bot.route(real, { K: 2, rand: Bot.rng(1) }), 'calm'); assert.equal(real.cs, log.combos, 'a turn adds its combos to st.cs');
 });
+
+test('levels: Lv 1 / 2 / 3 side by side for every hero; skill turns go down, the leader tier goes up at Lv 3', () => {
+  assert.deepEqual(PS.levels('cinder').map((x) => [x.lv, x.turns, x.v, x.tier]), [[1, 6, 1.3, 1], [2, 5, 1.3, 1], [3, 4, 1.5, 2]]);
+  assert.deepEqual(PS.levels('sprout').map((x) => x.lead), ['Every drag +2 s (Calm, Tap: +5 steps)', 'Every drag +2 s (Calm, Tap: +5 steps)', 'Every drag +3 s (Calm, Tap: +8 steps)']);
+  for (const id of PS.ORDER) {
+    const L = PS.levels(id);
+    assert.equal(L.length, 3);
+    assert.ok(L[0].turns > L[1].turns && L[1].turns > L[2].turns, id + ' turns');
+    assert.equal(L[0].lead, L[1].lead, id + ' Lv 2 keeps the leader'); assert.notEqual(L[1].lead, L[2].lead, id + ' Lv 3 raises it');
+    L.forEach((x) => { assert.equal(x.turns, PS.actTurns(id, x.lv)); assert.equal(x.lead, PS.leadText(id, x.lv)); });
+    // a fight uses the same numbers
+    for (const lv of [1, 2, 3]) {
+      const st = PS.newBattle({ place: 's3', team: [{ id, lv }], seed: 3, ts: [] });
+      assert.equal(st.team[0].max, L[lv - 1].turns); assert.equal(st.leads[0].v, L[lv - 1].v);
+    }
+  }
+  // the next level's cost: Lv 2 = 10 of the hero's shard, Lv 3 = 20 + 1 Crest
+  const p = P.fresh(); p.heroes.glint = 1; p.sh.G = 25; p.cr = 1;
+  assert.deepEqual(P.lvCost(p, 'glint'), { sh: 'G', n: 10, cr: 0, ok: true });
+  P.levelUp(p, 'glint'); assert.deepEqual(P.lvCost(p, 'glint'), { sh: 'G', n: 20, cr: 1, ok: false });
+  p.sh.G = 20; P.levelUp(p, 'glint'); assert.equal(p.heroes.glint, 3); assert.equal(P.lvCost(p, 'glint'), null);
+});
+
+test('team skills: 6-10 of them, each reachable, small, and at most 2 on, in list order', () => {
+  assert.ok(PS.TEAM_SKILLS.length >= 6 && PS.TEAM_SKILLS.length <= 10);
+  assert.equal(PS.TS_MAX, 2);
+  assert.equal(new Set(PS.TEAM_SKILLS.map((s) => s.id)).size, PS.TEAM_SKILLS.length);
+  const T = (ids) => PS.teamSkillsOf(ids);
+  assert.deepEqual(T(['cinder', 'ripple', 'sprout', 'glint']), ['rainbow', 'steam'], 'the start team + Glint');
+  assert.deepEqual(T(['cinder', 'ripple']), ['steam']);
+  assert.deepEqual(T(['ripple', 'sprout']), ['bloom']);
+  assert.deepEqual(T(['cinder', 'sprout']), ['wildfire']);
+  assert.deepEqual(T(['glint', 'dusk']), ['twilight']);
+  assert.deepEqual(T(['cinder', 'coalby']), ['hearth']);
+  assert.deepEqual(T(['ripple', 'brine', 'misty']), ['tide', 'pack']);
+  assert.deepEqual(T(['sprout', 'tansy', 'moss']), ['grove', 'pack']);
+  assert.deepEqual(T(['cinder', 'coalby', 'ripple', 'brine']), ['hearth', 'tide'], 'cap: Steam is the 3rd and stays off');
+  assert.deepEqual(T(['cinder']), []); assert.deepEqual(T(['cinder', 'flint']), []); assert.deepEqual(T([]), []);
+  // every team skill can be turned on by some team of real heroes (all teams of up to 4)
+  const seen = new Set(), ids = PS.ORDER;
+  for (let a = 0; a < ids.length; a++) for (let b = a; b < ids.length; b++) for (let c = b; c < ids.length; c++) for (let d = c; d < ids.length; d++)
+    PS.teamSkillsOf([...new Set([ids[a], ids[b], ids[c], ids[d]])]).forEach((x) => seen.add(x));
+  assert.equal(seen.size, PS.TEAM_SKILLS.length);
+  // small: no multiplier past 10%, at most 1 s, 2 steps, 1 combo, 1 turn
+  PS.TEAM_SKILLS.forEach((s) => {
+    const f = s.fx;
+    if (f.heal) assert.ok(f.heal <= 1.1); if (f.packX) assert.ok(f.packX <= 1.1); if (f.hp) assert.ok(f.hp <= 1.1); if (f.guard) assert.ok(f.guard >= 0.9);
+    if (f.secs) assert.ok(f.secs <= 1 && f.steps <= 2); if (f.combo5) assert.equal(f.combo5, 1); if (f.shell) assert.equal(f.shell, 1);
+    if (f.kinds4) assert.ok(f.kinds4 <= 1.1);
+    assert.ok(PS.needText(s).length > 0 && s.says.length > 0);
+  });
+  assert.equal(PS.needText(PS.teamSkill('steam')), 'Ember + Wave'); assert.equal(PS.needText(PS.teamSkill('hearth')), 'Cinder + Coalby');
+  // a fight turns them on from its team (a Trial: only the heroes that may fight there)
+  assert.deepEqual(PS.newBattle({ place: 's3', team: [{ id: 'cinder' }, { id: 'ripple' }], seed: 1 }).ts, ['steam']);
+  assert.deepEqual(PS.newBattle({ place: 'trialL', team: [{ id: 'cinder' }, { id: 'sprout' }], seed: 1 }).ts, [], 'Cinder cannot fight in the Leaf Trial');
+  assert.deepEqual(PS.newBattle({ place: 's3', team: [{ id: 'cinder' }, { id: 'ripple' }], seed: 1, ts: [] }).ts, [], 'off for the sims');
+});
+
+test('team skills: each effect, and its cap', () => {
+  const nb = (team, ts) => PS.newBattle({ place: 's3', team: team.map((id) => ({ id, lv: 1 })), seed: 4, ts });
+  // Steam: +1 s, +2 steps
+  assert.deepEqual(PS.limits(nb(['cinder', 'ripple'])), { secs: 6, steps: 22 });
+  assert.deepEqual(PS.limits(nb(['cinder', 'ripple'], [])), { secs: 5, steps: 20 });
+  // Hearth: team HP x1.05 (Cinder 120 + Coalby 130); skill counts do not change
+  const h = nb(['cinder', 'coalby']); assert.equal(h.hpMax, Math.round(250 * 1.05)); assert.equal(nb(['cinder', 'coalby'], []).hpMax, 250);
+  assert.deepEqual(h.team.map((t) => [t.cd, t.max]), [[6, 6], [7, 7]]);
+  // Deep Roots: a Shell foe takes full damage from 4 combos (not 5)
+  const dr = nb(['sprout', 'moss']), dr0 = nb(['sprout', 'moss'], []), shell = { k: 'L', trick: 'shell' };
+  assert.equal(PS.hitOf(dr, dr.team[0], shell, 1, 4), PS.hitOf(dr0, dr0.team[0], shell, 1, 4) * 2);
+  assert.equal(PS.hitOf(dr, dr.team[0], shell, 1, 3), PS.hitOf(dr0, dr0.team[0], shell, 1, 3));
+  // Rain Garden: Heart heals x1.1
+  const g = nb(['ripple', 'sprout']); assert.ok(Math.abs(PS.healOf(g, 1, 1) - PS.healOf(nb(['ripple', 'sprout'], []), 1, 1) * 1.1) < 1e-9);
+  // Pack: the 3 Wave heroes hit x1.05, on drags only
+  const pk = nb(['ripple', 'brine', 'misty']), pk0 = nb(['ripple', 'brine', 'misty'], []), foe = { k: 'L', trick: '' };
+  assert.ok(Math.abs(PS.hitOf(pk, pk.team[0], foe, 1, 1) - PS.hitOf(pk0, pk0.team[0], foe, 1, 1) * 1.05) < 1e-9);
+  const mix = nb(['ripple', 'brine', 'misty', 'cinder']); assert.deepEqual(mix.ts, ['tide', 'pack']);
+  assert.ok(Math.abs(PS.hitOf(mix, mix.team[3], foe, 1, 1) - PS.hitOf(nb(['ripple', 'brine', 'misty', 'cinder'], []), mix.team[3], foe, 1, 1)) < 1e-9, 'Cinder is not in the Pack');
+  // Tide Pool: foe hits x0.95
+  const rows = ['EWLHWL', 'LHEWLH', 'WLHELW', 'HEWLHE', 'ELWHEW'];
+  const strike = (ts) => { const st = rig('s3', ['ripple', 'brine'], rows, [['toad', 9999, 1]]); st.ts = ts; const hp = st.hp; PS.turn(st, [0, 1], 'timer'); return hp - st.hp; };
+  assert.equal(strike([]), 50); assert.equal(strike(['tide']), Math.round(50 * 0.95));
+  // Twilight: a turn with 5+ combos counts 1 more, once; 4 combos get nothing
+  const five = ['EEEXXX', 'WWWXXX', 'LLLXXX', 'HHHXXX', 'SSSXXX'], four = ['EEEXXX', 'WWWXXX', 'LLLXXX', 'HHHXXX', 'XXXXXX'], three = ['EEEXXX', 'WWWXXX', 'LLLXXX', 'XXXXXX', 'XXXXXX'];
+  const combos = (r, ts) => { const st = rig('s3', ['glint', 'dusk'], r, [['moth', 9999]]); st.ts = ts; return PS.turn(st, [0, 1], 'timer'); };
+  assert.equal(combos(five, []).combos, 5); assert.equal(combos(five, ['twilight']).combos, 6); assert.equal(combos(five, ['twilight']).tw, 1);
+  assert.equal(combos(four, ['twilight']).combos, 4); assert.equal(combos(four, ['twilight']).tw, 0);
+  // Rainbow: x1.1 on every drag hit when the turn's sets have 4+ kinds; 3 kinds get nothing
+  const dmg = (r, ts) => { const st = rig('s3', ['cinder', 'ripple', 'sprout', 'glint'], r, [['moth', 9999]]); st.ts = ts; const log = PS.turn(st, [0, 1], 'timer'); return [log.kx, log.hits.reduce((a, x) => a + x.dmg, 0)]; };
+  const [k0, d0] = dmg(four, []), [k1, d1] = dmg(four, ['rainbow']);
+  assert.equal(k0, 1); assert.equal(k1, 1.1); assert.ok(d1 > d0 && d1 <= Math.round(d0 * 1.1) + 3, `${d0} -> ${d1}`);
+  assert.deepEqual(dmg(three, ['rainbow']), dmg(three, []));
+  // Wildfire: Ember is 6 of 31 refills (from 5 of 30); no boost for a kind the place has not got
+  const dl = PS.dropList(PS.KINDS, ['E']); assert.equal(dl.length, 31); assert.equal(dl.filter((k) => k === 'E').length, 6);
+  assert.equal(PS.dropList(['W', 'L', 'S', 'M'], ['E']).length, 20);
+  const wf = nb(['cinder', 'sprout']); assert.deepEqual(wf.dropK, ['E']);
+  let eN = 0; const o = { r: 7 }; for (let i = 0; i < 31000; i++) if (dl[(PS.rnd(o) * dl.length) | 0] === 'E') eN++;
+  assert.ok(Math.abs(eN / 31000 - 6 / 31) < 0.01);
+  // a rigged board with no refills stays without refills (the boost follows st.kinds)
+  const st = rig('s3', ['cinder', 'sprout'], four, [['moth', 9999]]); assert.deepEqual(st.dropK, ['E']);
+  PS.turn(st, [0, 1], 'timer'); assert.ok(st.b.c.every((k) => k === 'X'));
+  // a saved fight with team skills survives JSON and plays on the same
+  const a = nb(['cinder', 'ripple', 'sprout', 'glint']), b = JSON.parse(JSON.stringify(a)); assert.ok(PS.valid(b));
+  const path = Bot.route(a, { K: 3, rand: Bot.rng(2) }); PS.turn(a, path, 'timer'); PS.turn(b, path, 'timer'); assert.deepEqual(b, a);
+});

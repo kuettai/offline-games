@@ -50,6 +50,60 @@
     return L[3].replace('{v}', String(v)).replace('{s}', L[0] === 'time' ? TIME.s[t] : (v > 1 ? 's' : '')).replace('{n}', TIME.n[t]);
   }
   function actTurns(id, lv) { return Math.max(2, HEROES[id].act[1] - ((lv || 1) - 1)); }
+  // What each level gives one hero: [{ lv, turns, lead (words), v, tier }]. Attack and HP never change.
+  function levels(id) { return [1, 2, 3].map(function (lv) { return { lv: lv, turns: actTurns(id, lv), lead: leadText(id, lv), v: leadV(id, lv), tier: lv >= 3 ? 2 : 1 }; }); }
+
+  // ---- team skills: small bonuses for heroes that fight together ----
+  // need: { ids } (named heroes), { pair: [k, k] } (one hero of each kind), { same: 3 } (3 heroes of one kind),
+  // { elems: 4 } (4 different kinds). Effects: secs/steps (drag time), heal (x), drop (that orb kind drops a bit more),
+  // hp (team HP x), shell (Shell breaks at 1 combo fewer), combo5 (a turn with 5+ combos counts 1 more), packX (the 3 heroes hit x), kinds4 (a turn with sets of 4+ kinds: all hit x), guard (foe hits x).
+  // At most TS_MAX are on: the first ones in this list. They never hit for you: they only help a good drag.
+  var TS_MAX = 2;
+  var TEAM_SKILLS = [
+    { id: 'hearth', name: 'Hearth', need: { ids: ['cinder', 'coalby'] }, says: 'Team HP +5%', fx: { hp: 1.05 } },
+    { id: 'tide', name: 'Tide Pool', need: { ids: ['ripple', 'brine'] }, says: 'Foe hits \u00d70.95', fx: { guard: 0.95 } },
+    { id: 'grove', name: 'Deep Roots', need: { ids: ['sprout', 'moss'] }, says: 'Shell foes take full damage from 4 combos (not 5)', fx: { shell: 1 } },
+    { id: 'pack', name: 'Pack', need: { same: 3 }, says: 'Those 3 heroes hit \u00d71.05 on drags', fx: { packX: 1.05 } },
+    { id: 'twilight', name: 'Twilight', need: { pair: ['S', 'M'] }, says: 'A turn with 5+ combos counts 1 more', fx: { combo5: 1 } },
+    { id: 'rainbow', name: 'Rainbow', need: { elems: 4 }, says: 'A turn with sets of 4+ kinds: all hit \u00d71.1', fx: { kinds4: 1.1 } },
+    { id: 'steam', name: 'Steam', need: { pair: ['E', 'W'] }, says: '+1 s drag (Calm, Tap: +2 steps)', fx: { secs: 1, steps: 2 } },
+    { id: 'bloom', name: 'Rain Garden', need: { pair: ['W', 'L'] }, says: 'Heart heals \u00d71.1', fx: { heal: 1.1 } },
+    { id: 'wildfire', name: 'Wildfire', need: { pair: ['E', 'L'] }, says: 'Ember orbs drop a bit more', fx: { drop: 'E' } }
+  ];
+  function teamSkill(id) { for (var i = 0; i < TEAM_SKILLS.length; i++) if (TEAM_SKILLS[i].id === id) return TEAM_SKILLS[i]; return null; }
+  // 'Ember + Wave', 'Cinder + Coalby', '3 of one element', '4 elements'.
+  function needText(s) {
+    var n = s.need;
+    if (n.ids) return n.ids.map(function (h) { return HEROES[h].name; }).join(' + ');
+    if (n.pair) return NAME[n.pair[0]] + ' + ' + NAME[n.pair[1]];
+    if (n.same) return n.same + ' heroes of one element';
+    return n.elems + ' different elements';
+  }
+  // The team skills a team (hero ids) turns on, in list order, at most TS_MAX.
+  function teamSkillsOf(ids) {
+    ids = (ids || []).filter(function (h) { return HEROES[h]; });
+    var ks = ids.map(function (h) { return HEROES[h].k; }), cnt = {};
+    ks.forEach(function (k) { cnt[k] = (cnt[k] || 0) + 1; });
+    var on = TEAM_SKILLS.filter(function (s) {
+      var n = s.need;
+      if (n.ids) return n.ids.every(function (h) { return ids.indexOf(h) >= 0; });
+      if (n.pair) return ks.indexOf(n.pair[0]) >= 0 && ks.indexOf(n.pair[1]) >= 0;
+      if (n.same) return Object.keys(cnt).some(function (k) { return cnt[k] >= n.same; });
+      return Object.keys(cnt).length >= n.elems;
+    });
+    return on.slice(0, TS_MAX).map(function (s) { return s.id; });
+  }
+  // The kind 3+ heroes share (for Pack), or ''.
+  function packKind(team) { var c = {}, out = ''; team.forEach(function (t) { c[t.k] = (c[t.k] || 0) + 1; if (c[t.k] >= 3) out = t.k; }); return out; }
+  function tsFx(st, key) { var out = []; (st.ts || []).forEach(function (id) { var s = teamSkill(id); if (s && s.fx[key] != null) out.push(s.fx[key]); }); return out; }
+  function tsMul(st, key) { return tsFx(st, key).reduce(function (a, v) { return a * v; }, 1); }
+  function tsSum(st, key) { return tsFx(st, key).reduce(function (a, v) { return a + v; }, 0); }
+  // The refill list: each kind 5 times, a boosted kind 6 times (1/6 -> 6/31 with 6 kinds). Fresh boards do not change.
+  function dropList(kinds, boost) {
+    var out = []; kinds.forEach(function (k) { for (var i = 0; i < 5; i++) out.push(k); });
+    boost.forEach(function (k) { if (kinds.indexOf(k) >= 0) out.push(k); });
+    return out;
+  }
 
   // ---- foes (base numbers: stage 2 of the design) ----
   var FOES = {
@@ -230,10 +284,13 @@
     if (P.only) team = team.filter(function (t) { return P.only.indexOf(t.k) >= 0; });
     if (!team.length) throw new Error('empty team');
     var kinds = Array.isArray(P.kinds) ? P.kinds.slice() : P.kinds === 4 ? ['E', 'W', 'L', 'H'] : KINDS.slice();
-    var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: leadsOf(team, rule === 'two'), kinds: kinds,
+    var ts = Array.isArray(opts.ts) ? opts.ts.filter(function (id) { return teamSkill(id); }).slice(0, TS_MAX) : teamSkillsOf(team.map(function (t) { return t.id; }));
+    var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: leadsOf(team, rule === 'two'), kinds: kinds, ts: ts,
       heal: P.heal || ['H'], diag: P.diag !== false, hedges: P.hedges || [], w: rule === 'small' ? 5 : 6, h: rule === 'small' ? 4 : 5,
       wave: 0, turn: 0, aim: 0, still: 0, spark: 0, fogNext: 0, best: 0, combo8: false, over: '', mode: opts.mode || 'timer' };
-    st.hpMax = Math.round(team.reduce(function (a, t) { return a + t.hp; }, 0) * leadMul(st, 'hp') * (hasLead(st, 'heal') ? 1.1 : 1));
+    st.hpMax = Math.round(team.reduce(function (a, t) { return a + t.hp; }, 0) * leadMul(st, 'hp') * (hasLead(st, 'heal') ? 1.1 : 1) * tsMul(st, 'hp'));
+    var dr = tsFx(st, 'drop'); if (dr.length) st.dropK = dr;
+    st.pk = tsFx(st, 'packX').length ? packKind(team) : '';
     st.hp = st.hpMax;
     st.b = fresh(st.w, st.h, kinds, st, st.hedges);
     startWave(st);
@@ -252,6 +309,7 @@
     var t = 0, s = 0, n = 20;
     st.leads.forEach(function (l) { if (l.t === 'time') { t += TIME.s[l.tier]; s += TIME.n[l.tier]; } });
     if (st.still) { t += STILL.s; s += STILL.n; }
+    t += tsSum(st, 'secs'); s += tsSum(st, 'steps');
     return { secs: 5 + t, steps: n + s };
   }
   function canPick(st, i) { var k = st.b.c[i]; return !st.over && (live(k) || k === 'X') && !st.b.f[i]; } // Stone can be moved; a hidden orb cannot be picked up
@@ -273,9 +331,9 @@
   }
   // One hit, before rounding: attack x (sets / 3) x combo x element x leaders (x 1/2 for Shell under 5 combos).
   function hitOf(st, h, f, share, n) {
-    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (f.trick === 'shell' && n < RULE.shell ? 0.5 : 1);
+    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (f.trick === 'shell' && n < RULE.shell - tsSum(st, 'shell') ? 0.5 : 1);
   }
-  function healOf(st, share, n) { return 40 * share * comboX(st, n) * leadMul(st, 'heal'); }
+  function healOf(st, share, n) { return 40 * share * comboX(st, n) * leadMul(st, 'heal') * tsMul(st, 'heal'); }
   function counted(st, s) { return st.rule === 'big' ? s.n >= 4 : true; }
   function cntKind(b, k) { var n = 0; for (var i = 0; i < b.c.length; i++) if (b.c[i] === k) n++; return n; }
 
@@ -365,9 +423,10 @@
     for (i = 1; i < path.length; i++) swap(b, path[i - 1], path[i]);
     for (i = 0; i < b.f.length; i++) b.f[i] = 0; // the fog lifts once you let go
     st.turn++;
-    var res = settle(b, st, st.kinds);
+    var res = settle(b, st, st.dropK ? dropList(st.kinds, st.dropK) : st.kinds);
     var cnt = res.sets.filter(function (s) { return counted(st, s); });
-    var n = cnt.length + (st.spark ? 1 : 0), log = { path: path.slice(), passes: res.passes, sets: res.sets, combos: n, spark: st.spark, drop: 0, hits: [], heal: 0, strikes: [], wave: '', stone: [], unstone: [], fog: [] };
+    var tw = cnt.length >= 5 && tsSum(st, 'combo5') ? 1 : 0; // Twilight: once a turn, only after a good drag
+    var n = cnt.length + (st.spark ? 1 : 0) + tw, log = { path: path.slice(), passes: res.passes, sets: res.sets, combos: n, spark: st.spark, tw: tw, drop: 0, hits: [], heal: 0, strikes: [], wave: '', stone: [], unstone: [], fog: [] };
     // sets that came from the drop (after the first pass)
     log.drop = res.passes.length ? res.sets.length - res.passes[0].sets.length : 0;
     st.spark = 0; st.still = 0;
@@ -378,16 +437,18 @@
     // Hearts (or a Trial's kinds) heal
     var hs = 0; cnt.forEach(function (s) { if (st.heal.indexOf(s.k) >= 0) hs += s.n / 3; });
     if (hs) { log.heal = Math.round(healOf(st, hs, n)); st.hp = Math.min(st.hpMax, st.hp + log.heal); }
-    // heroes hit, in team order
+    // heroes hit, in team order (Rainbow: x1.1 on a turn with sets of 4+ kinds)
+    var kx = tsFx(st, 'kinds4').length && cnt.reduce(function (a, s) { if (a.indexOf(s.k) < 0) a.push(s.k); return a; }, []).length >= 4 ? tsMul(st, 'kinds4') : 1;
+    log.kx = kx;
     st.team.forEach(function (h, hi) {
       var one = 0, wide = 0;
       cnt.forEach(function (s) { if (s.k === h.k) { if (s.n >= 5) wide += s.n / 3; else one += s.n / 3; } });
-      if (wide) alive(st).forEach(function (f) { var d = Math.round(hitOf(st, h, f, wide, n) * leadMul(st, 'wide')); f.hp = Math.max(0, f.hp - d); log.hits.push({ hero: hi, foe: st.foes.indexOf(f), dmg: d, wide: true }); });
-      if (one) { var f = target(st); if (f) { var d = Math.round(hitOf(st, h, f, one, n)); f.hp = Math.max(0, f.hp - d); log.hits.push({ hero: hi, foe: st.foes.indexOf(f), dmg: d, wide: false }); } }
+      if (wide) alive(st).forEach(function (f) { var d = Math.round(hitOf(st, h, f, wide, n) * leadMul(st, 'wide') * kx); f.hp = Math.max(0, f.hp - d); log.hits.push({ hero: hi, foe: st.foes.indexOf(f), dmg: d, wide: true }); });
+      if (one) { var f = target(st); if (f) { var d = Math.round(hitOf(st, h, f, one, n) * kx); f.hp = Math.max(0, f.hp - d); log.hits.push({ hero: hi, foe: st.foes.indexOf(f), dmg: d, wide: false }); } }
     });
     if (!alive(st).length) { log.wave = nextWave(st); tick(st); return log; }
     // foes count down and strike
-    var guard = leadMul(st, 'guard');
+    var guard = leadMul(st, 'guard') * tsMul(st, 'guard');
     st.foes.forEach(function (f, fi) {
       if (f.hp <= 0) return;
       if (--f.d > 0) return;
@@ -533,7 +594,8 @@
   }
 
   var api = { KINDS: KINDS, NAME: NAME, BEATS: BEATS, elemX: elemX, rnd: rnd, hash: hash, HEROES: HEROES, ORDER: ORDER, START: START, TIME: TIME, STILL: STILL,
-    leadV: leadV, leadText: leadText, actTurns: actTurns, FOES: FOES, TRICK: TRICK, FURY: FURY, RULE: RULE, STAGES: STAGES, PLACES: PLACES, RULES: RULES, MIRROR: MIRROR,
+    leadV: leadV, leadText: leadText, actTurns: actTurns, levels: levels, TEAM_SKILLS: TEAM_SKILLS, TS_MAX: TS_MAX, teamSkill: teamSkill, needText: needText,
+    teamSkillsOf: teamSkillsOf, dropList: dropList, FOES: FOES, TRICK: TRICK, FURY: FURY, RULE: RULE, STAGES: STAGES, PLACES: PLACES, RULES: RULES, MIRROR: MIRROR,
     place: place, isStage: isStage, fresh: fresh, sets: sets, adj: adj, swap: swap, settle: settle, live: live,
     newBattle: newBattle, alive: alive, target: target, setAim: setAim, limits: limits, canPick: canPick, comboX: comboX, hitOf: hitOf, healOf: healOf,
     skillReady: skillReady, useSkill: useSkill, checkPath: checkPath, turn: turn, stars: stars, teamOf: teamOf, leadsOf: leadsOf,

@@ -331,6 +331,7 @@
       } });
     });
     if (log.spark) steps.push({ ms: 300, run: function () { n++; combo(n, PS.comboX(st, n).toFixed(2)); phase('Lumen: +1 combo'); } });
+    if (log.tw) steps.push({ ms: 300, run: function () { n++; combo(n, PS.comboX(st, n).toFixed(2)); phase('Twilight: +1 combo'); } });
     // the final board (stones turned back) once the drops are done
     steps.push({ ms: 10, run: function () { D.c = st.b.c.slice(); D.f = st.b.f.map(function () { return 0; }); if (!log.combos) phase('No set this turn'); } });
     // hits
