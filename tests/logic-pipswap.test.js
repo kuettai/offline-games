@@ -274,14 +274,37 @@ test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the boar
   });
 });
 
-// tools/pipswap-sim.js sets m for the human-like bot at the band's rate (new thing 85%, 1-10 90%, 11-20 70%, 21-80 55%).
+// tools/pipswap-sim.js sets m for the human-like bot at the band's rate (new thing or 1-10 85%, 11-20 75%, 21-80 55%);
+// World 1 (1-20) is played by the first-time bot (CASUAL).
 test('pipswap: the human-like bot wins every level within its moves near its band (60 seeds a level)', () => {
-  const rate = (lv) => (lv.tip ? 0.85 : lv.n <= 10 ? 0.9 : lv.n <= 20 ? 0.7 : 0.55);
+  const rate = (lv) => (lv.tip || lv.n <= 10 ? 0.85 : lv.n <= 20 ? 0.75 : 0.55);
   for (const lv of E.LEVELS) {
     let won = 0;
-    for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: true }).won) won++;
+    for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: lv.n <= 20 ? 'casual' : true }).won) won++;
     const r = won / 60;
     assert.ok(r >= rate(lv) - 0.22 && r <= Math.min(1, rate(lv) + 0.22), `level ${lv.n}: human-like bot won ${won} of 60 (band ${rate(lv)})`);
+  }
+});
+
+// v1.183.2: level 9 asked 30 green in 13 moves (2.3 a move); only a bot that fired the Spool on green won it.
+test('pipswap: every colour a goal needs drops at a fair rate, and no collect goal asks more than 1.5 a move', () => {
+  for (const lv of E.LEVELS) {
+    const want = lv.goals.filter((g) => g.t === 'collect');
+    if (!want.length) continue;
+    const K = E.kindsOf(lv);
+    for (const g of want) {
+      assert.ok(g.k >= 0 && g.k < K, `level ${lv.n}: goal colour ${g.k} is one of its ${K} kinds`);
+      assert.ok(g.n / lv.m <= 1.5 * 5 / K + 1e-9, `level ${lv.n}: ${g.n} ${E.KIND_NAMES[g.k]} in ${lv.m} moves`);
+    }
+    // the start board and the refill (every open square emptied, then fall): each kind near 1 in K
+    const seen = new Array(K).fill(0); let all = 0;
+    for (let s = 1; s <= 30; s++) {
+      const S = E.start(lv, 4242 + s * 977);
+      const tally = () => S.p.forEach((v, i) => { const k = E.kind(v); if (S.mask[i] && k >= 0) { seen[k]++; all++; } });
+      tally();
+      for (let t = 0; t < 4; t++) { S.p = S.p.map((v, i) => (S.mask[i] && E.kind(v) >= 0 ? E.EMPTY : v)); E.fall(S); tally(); }
+    }
+    for (const g of want) assert.ok(seen[g.k] / all >= 0.8 / K, `level ${lv.n}: ${E.KIND_NAMES[g.k]} is ${(100 * seen[g.k] / all).toFixed(1)}% of drops`);
   }
 });
 

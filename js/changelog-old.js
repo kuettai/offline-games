@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.176.0', date: '2026-12-24', items: [
+      'Bug Path: a filter on Pick your towers. Tap a tag like Slow, Flyers, Bosses or Shells to see only the towers that have it.',
+      'Bug Path: tap 2 tags to find towers with both, like Slow + Flyers (Fan, Rain Barrel) or Bosses + Flyers (Sniper, Storm Rod). Clear shows all again.',
+      'Bug Path: each tower card shows its tags as small icons, so you learn what each tower is good at.'
+    ] },
     { version: 'v1.175.2', date: '2026-12-24', items: [
       'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
       'Pip Parade: your party and Captain sit on top. Tap them to change the team.',

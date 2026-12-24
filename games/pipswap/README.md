@@ -67,10 +67,14 @@ levels mix them. A world opens when every level of the one before is won; levels
 ## Levels and the sim
 
 `node tools/pipswap-sim.js 200 --write`: a human-like bot (`PipSwap.HUMAN`: it sees 60% of the swaps, 85% of those with
-a special, and 8% of moves takes any swap it sees; no look-ahead) plays each level 200 seeds with up to 80 moves. Moves
-are set to its win rate per band (a level with a `tip`: 85%; 1-10: 90%, 11-20: 70%, 21-80: 55%), and the star marks
-from the moves it had left in its wins with those moves (2 stars: the middle win, 3 stars: the top quarter,
-`PipSwap.starMarks`). The table is in `offline-apps-design/match3-game/world3/PR.md`.
+a special, and 8% of moves takes any swap it sees; no look-ahead) plays each level 200 seeds with up to 80 moves. World 1
+(1-20) is played by a first-time bot instead (`PipSwap.CASUAL`, v1.183.2: it sees 35% of the swaps, 60% with a special,
+25% of moves takes any swap it sees, and adds up to 8 points of noise to each swap's value). Moves are set to its win
+rate per band (a level with a `tip` or 1-10: 85%; 11-20: 75%; 21-80: 55%), and never fewer than a collect goal needs at
+1.5 of its kind a move (1.25 with 6 kinds; a test checks it, and that every goal colour drops near 1 in K). The star
+marks come from the moves it had left in its wins with those moves (2 stars: the middle win, 3 stars: the top quarter,
+`PipSwap.starMarks`). Tables: `offline-apps-design/match3-game/world3/PR.md`, World 1 in
+`offline-apps-design/match3-game/w1-9-fix/PR.md`.
 
 ## Screen, motion and access
 
