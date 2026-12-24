@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.171.0', date: '2026-12-24', items: [
+      'Pip Climb: every ? room has a picture now. See the bone dice game, the rope bridge, the glowing toadstools and more.',
+      'The pictures take the colours of your floor: grass, desert, volcano. The dark stair has one too.',
+      'Each picture has a small moving part, like a swaying net. With reduced motion on, they stay still.'
+    ] },
     { version: 'v1.170.0', date: '2026-12-24', items: [
       'Bug Path: worlds work like Plants vs. Zombies 2 now. Home opens on one world\u2019s map, with its 5 stages on one road: 1 at the top, the boss at the end.',
       'Bug Path: the next stage glows. Tap a stage and the kid walks there; a card shows the stage with a Play button.',
@@ -50,13 +55,6 @@
       'Pip Climb: small things move behind the foe: leaves, sand, embers or gold glints. They stand still with Fight speed Off or when your phone asks for less motion.',
       'Pip Climb: a hit freezes the foe for a blink; the bigger the hit, the longer. The foe\u2019s next-move chip flashes just before it hits you. Blocked and hurt numbers no longer overlap.',
       'Pip Climb: a bow card shows the extras its next shot gets (+4 this shot: Opening Shot +2, Nock +2), and the hit line says why it dealt more.'
-    ] },
-    { version: 'v1.165.0', date: '2026-12-23', items: [
-      'Bug Path: each world has its own page round the board: rulers on the Desk, grass in the Garden, tiles in the Kitchen, webs in the Attic, pegboard in the Garage, sky on the Roof.',
-      'Bug Path: board squares fit their world: graph paper, mown lawn, glazed tiles, planks, concrete slabs, slates. Only squares you can build on show the grid.',
-      'Bug Path: the road looks like a road: a paper strip, a dirt trail, a runner, a rug, a painted lane, crawl boards. The Roof gutter looks like a gutter.',
-      'Bug Path: small things move on the board: dust in lamp light, leaf shadows, steam, clouds. They stay calm at 3x, stop on Pause and stand still when your phone asks for less motion.',
-      'Bug Path: every boss stage has its own look, from a red-pen test sheet on the Desk to a storm on the Roof. The Garage floor no longer has dark stains that looked like oil.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

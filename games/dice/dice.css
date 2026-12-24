@@ -351,6 +351,18 @@ button.chip.herb.off svg { stroke: var(--muted); }
 .pick.poor { opacity: .55; border-style: dashed; }
 .evlines .pick:not(.typed) { grid-template-columns: 1fr; min-height: 56px; }   /* v1.47.0 event choices: no icon */
 #ev-scene { font-family: var(--font); max-width: 34ch; margin: 4px auto 0; }
+/* v1.171.0 ? event pictures (event-art.js): 300 x 110, on the floor's colours; one small idle part, still on reduced motion */
+.ev-art { width: min(100%, 420px, 82vh); margin: 10px auto 0; border: 1px solid var(--card-2); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.ev-art[hidden] { display: none; }
+.ev-art svg { display: block; width: 100%; height: auto; aspect-ratio: 300 / 110; color: var(--fg); }
+#ev-banner { margin-top: 6px; }
+.ev-sway { animation: ev-sway 4.2s ease-in-out infinite; transform-box: view-box; }
+.ev-bob { animation: ev-bob 1.8s ease-in-out infinite; transform-box: view-box; }
+.ev-glow { animation: ev-glow 2.6s ease-in-out infinite; }
+@keyframes ev-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes ev-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes ev-glow { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ev-sway, .ev-bob, .ev-glow { animation: none; } }
 .pick[aria-pressed="true"] { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 9px 11px; }
 .pick[aria-pressed="true"]::after { content: ""; position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--pencil);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 16px; background-position: center; background-repeat: no-repeat; }
