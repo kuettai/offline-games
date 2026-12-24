@@ -1,0 +1,257 @@
+/* Pip Climb styles, part 3 of 5: Prism Quiver, Mage, Guardian, bosses-3 chips, the hero tree, the buy sheet, dice you cannot use. */
+/* Prism Quiver (v1.25.0): a rainbow ring on an aimed die; lifted, 3 small numbers above it. High contrast: a dashed ink ring and a ± mark. */
+.die.prism { border-color: transparent; background: linear-gradient(var(--card), var(--card)) padding-box, conic-gradient(#d1352b, #e08a00, #2f8f2f, #1f6fc0, #7a3fb0, #d1352b) border-box; border-width: 3px; }
+.die.prism::before { content: "\00b1"; position: absolute; left: -6px; top: -9px; padding: 0 3px; font: 700 .65rem/1.3 var(--font); color: var(--fg); background: var(--card); border: 1px solid var(--fg); border-radius: 3px; }
+.prism-wrap { position: relative; display: inline-flex; flex: none; }
+.prism-pick { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(calc(-50% + var(--px, 0px))); display: flex; gap: 4px; padding: 4px; background: var(--card); border: 2px solid var(--fg); border-radius: 6px; box-shadow: 0 2px 0 var(--fg); z-index: 3; }
+.pv-b { min-width: 36px; min-height: 36px; font: 700 1rem/1 var(--font); color: var(--fg); background: var(--card); border: 1px solid var(--fg); border-radius: 4px; cursor: pointer; }
+.pv-b.on { background: var(--fg); color: var(--card); }
+@media (prefers-contrast: more) { .die.prism { background: var(--card); border: 3px dashed var(--fg); } }
+
+/* v1.26.0 Mage: mana (a purple bar under your health), Aura (the Block chip's place: dashed purple),
+   spell cards (cost box; grey with the reason when you cannot cast), the Mana Well (mana shown in its slot),
+   Mute (a chip). Purple --cls-mage #6a3d9a is 7.2:1 on --card. High contrast: ink. */
+.manaline { margin-top: 3px; }
+.hp.mana { height: 6px; }
+.hp.mana b { background: var(--cls-mage); }
+.chip.aura { border: 2px dashed var(--cls-mage); color: var(--cls-mage); font-weight: 700; }
+.eq.spell { cursor: pointer; }
+.eq .need.cost { border-color: var(--cls-mage); color: var(--cls-mage); }
+.eq.spell.nomana { opacity: .55; background: var(--card-2); }
+.eq.spell.nomana .need.cost { border-style: dashed; }
+.eq .tagline.nocast { color: var(--muted); font-weight: 600; text-align: left; }
+.slot.mana { border: 2px solid var(--cls-mage); color: var(--cls-mage); }
+.slot.mana .mana-n { display: flex; align-items: baseline; gap: 1px; font-family: var(--mono); }
+.slot.mana .mana-n svg { width: 12px; height: 12px; fill: currentColor; align-self: center; }
+.slot.mana .mana-n b { font-size: 1.15rem; }
+.slot.mana .mana-n small { font-size: .7rem; }
+.eq.well.target .slot.mana { border-width: 3px; border-color: var(--pencil); background: color-mix(in srgb, var(--pencil) 12%, var(--card)); }
+.st-chip.mute { color: var(--fg); border-style: dashed; }
+@media (prefers-contrast: more) {
+  .hp.mana b { background: var(--fg); }
+  .chip.aura, .eq .need.cost, .slot.mana { border-color: var(--fg); color: var(--fg); }
+}
+@media (forced-colors: active) { .hp.mana b { background: CanvasText; } }
+
+/* v1.28.0 Guardian: the Grudge meter (a steel blue-grey bar under your health), Thorns (a chip by your
+   health), Taunted (a chip on the foe). Steel blue-grey --cls-guardian #4a5b6c is about 6.5:1 on --card. */
+.hp.grudge { height: 6px; }
+.hp.grudge b { background: var(--cls-guardian); transition: width .25s; }
+.st-chip.thorns { color: var(--cls-guardian); }
+.fx-chip.taunt { color: var(--cls-guardian); }
+/* v1.93.0 bosses-3 chips */
+.fx-chip.scorn, .fx-chip.fuse { color: var(--spot); }
+.fx-chip.shrug, .fx-chip.slick, .fx-chip.wind { color: var(--fg); }
+.fx-chip.shrug.out { color: var(--muted); text-decoration: line-through; }
+.fx-chip.wind.done { color: var(--ok); }
+.st-chip.wane { color: var(--fg); border-color: var(--fg); }
+.st-chip.wane small { color: var(--spot); font-weight: 700; }
+.st-chip.wane.end { color: var(--spot); border-color: var(--spot); border-width: 2px; font-weight: 800; }
+@media (prefers-contrast: more) { .hp.grudge b { background: var(--fg); } }
+@media (forced-colors: active) { .hp.grudge b { background: CanvasText; } }
+
+/* v1.34.0 Hero tree as a node map (the approved mock): tabs with owned/all and a red dot, a key, branches side by side,
+   tiers top to bottom, 4 states, the 'or' mark on a pick, a rounded-square capstone, a bottom buy sheet. Light only, 320 px and up. */
+.trtabs, .trsub { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 6px 0 6px; }
+.trtabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.trsub { margin: 0 0 8px; }
+.trtabs button, .trsub button { position: relative; min-height: 44px; padding: 3px 2px 2px; background: var(--card); color: var(--fg); border: 1px solid var(--line);
+  border-radius: var(--radius); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; font: inherit; touch-action: manipulation; }
+/* 6 tabs with Pacts (v1.33.0): a bit smaller than the mock so Common and Guardian never cut at 320 px. */
+.trtabs button { font: 600 min(.76rem, 2.9vw)/1.15 var(--font); padding: 3px 0 2px; letter-spacing: -.01em; }
+.trsub button { font: 600 .72rem/1.12 var(--font); overflow-wrap: anywhere; }
+.trtabs button[aria-selected="true"] { border: 3px solid var(--spot); color: var(--spot); padding: 1px 0 0; }
+.trsub button[aria-selected="true"] { border: 2px solid var(--pencil); color: var(--pencil); padding: 2px 1px 1px; }
+.tab-n { font: 400 .68rem/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+button[aria-selected="true"] .tab-n { color: inherit; }
+.tab-n svg { width: 10px; height: 10px; vertical-align: -1px; }
+.tab-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--spot); vertical-align: 1px; }
+.tlegend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 8px; padding: 0; list-style: none; font-size: .74rem; color: var(--muted); }
+.tlegend li { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.tlegend .tnd { width: 14px; height: 14px; border-width: 1px; font-size: 0; }
+.tlegend .tnd.can { border-width: 2px; }
+.tlegend .tnd.taken::after { font-size: 9px; }
+.tlegend .tor { font-size: .62rem; padding: 0 4px; position: static; transform: none; }
+.tdot { width: 7px; height: 7px; border-radius: 50%; background: var(--spot); display: inline-block; }
+.tmap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tmap.one { grid-template-columns: 1fr; }
+.trbr { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 4px 4px; min-width: 0; background: color-mix(in srgb, var(--card) 45%, var(--bg)); }
+.trbr-h { margin: 0 2px 4px; font: 700 .95rem var(--serif); display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.trbr-h small { font: 400 .68rem var(--mono); color: var(--muted); }
+.tfield { position: relative; }
+.tfield svg.tedges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tedges line { stroke: var(--line); stroke-width: 2; }
+.tedges line.on { stroke: var(--pencil); stroke-width: 2.5; }
+.tedges line.off { stroke-dasharray: 3 3; opacity: .7; }
+.tedges line.orbar { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.tnode { position: absolute; transform: translateX(-50%); width: var(--lane); min-width: 44px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--fg);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; border-radius: var(--radius); touch-action: manipulation; }
+.tfield.narrow .tnm { width: min-content; }   /* 3 lanes: one word a line, so labels never touch */
+.tnode:focus-visible { outline-offset: 0; }
+.tnm { font: 600 .7rem/1.15 var(--font); text-align: center; width: max-content; max-width: 72px; overflow-wrap: normal;
+  background: color-mix(in srgb, var(--card) 45%, var(--bg)); padding: 0 2px; border-radius: 2px; }
+.tnd { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--card); border: 1px solid var(--line);
+  font: 700 .78rem/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; position: relative; }
+.tnd.owned { background: var(--pencil); border-color: var(--pencil); color: var(--accent-fg); }
+.tnd.owned::before { content: ''; width: 12px; height: 7px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: translateY(-2px) rotate(-45deg); }
+.tnd.can { border: 3px solid var(--pencil); color: var(--pencil); background: var(--card); }
+.tnd.locked { border-style: dashed; background: var(--card-2); color: var(--muted); }
+.tnode.locked .tnm { color: var(--muted); }
+.tnode.taken { opacity: .55; }
+.tnd.taken { border-style: dashed; background: var(--card-2); color: transparent; }
+.tnd.taken::after { content: '\00d7'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 700 16px/1 var(--font); }
+.tnode.taken .tnm { text-decoration: line-through; color: var(--muted); }
+.tnode.cap .tnd { border-radius: 9px; }   /* the capstone: a rounded square */
+.tnode[aria-expanded="true"] .tnd { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
+/* v1.87.0 the signature box: a full-width panel under the branches; its box a double ring, a lock while its task is open */
+.trsig { grid-column: 1 / -1; }
+/* the pop when a signature task is done in a run (dice-ui sigPop) */
+.sigpop { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92vw, 420px); margin: 0;
+  padding: 10px 14px; border-radius: var(--radius); background: var(--card); color: var(--fg); border: 2px solid var(--pencil); box-shadow: var(--shadow);
+  font-size: .88rem; line-height: 1.3; text-align: center; z-index: 21; pointer-events: none; }
+.sigpop:empty { display: none; }
+.sigpop b { color: var(--pencil); }
+.tnode.sig .tnd { outline: 2px solid currentColor; outline-offset: 2px; }
+.tnode.sig .tnd svg { width: 16px; height: 16px; }
+/* v1.88.2 the pact switch: a held pact that is off (dashed ring, 'Off', faded name) */
+.tnode.poff .tnd { background: var(--card); border: 2px dashed var(--muted); color: var(--muted); font-size: .7rem; font-weight: 700; }
+.tnode.poff .tnd::before { content: none; }
+.tnode.poff .tnm { color: var(--muted); }
+/* v1.169.1 the switch reads as a control (user report: "it looks like a text"): a framed On | Off switch, the part in
+   use filled (On blue, Off dark grey), both words shown; 44 px tall, a raised edge like .btn, a focus ring. */
+.psw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 3px; border: 2px solid var(--fg); border-radius: 12px; background: var(--card); color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; flex: none; box-shadow: 0 2px 0 color-mix(in srgb, var(--fg) 30%, transparent); }
+.psw .psw-seg { display: inline-flex; border-radius: 8px; background: color-mix(in srgb, var(--fg) 8%, var(--card)); }
+.psw .psw-seg > span { min-width: 40px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; border-radius: 8px; font-size: .85rem; color: var(--muted); }
+.psw.on .psw-on { background: var(--pencil); color: #fff; }
+.psw:not(.on) .psw-off { background: #57544e; color: #fff; }
+.psw:hover:not(:disabled) { border-color: var(--pencil); }
+.psw:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.psw:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.psw:disabled { opacity: .5; cursor: not-allowed; }
+.psw.big { min-height: 48px; padding: 3px 3px 3px 12px; justify-content: space-between; }
+.plist li.sw { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.plist li .psw { align-self: center; }
+.plist li.poff > span { color: var(--muted); }
+.psh-swn { margin: 4px 0 10px; font-size: .85rem; }
+.trsig-task { margin: 2px 6px 4px; font-size: .78rem; line-height: 1.3; color: var(--muted); text-align: center; }
+.trsig-task.ok { color: var(--pencil); }
+.trsig-task svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+.tor { position: absolute; transform: translate(-50%, -50%); font: 700 .62rem/1 var(--mono); color: var(--muted); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 2px 4px; pointer-events: none; }
+.tlocknote { padding: 24px 8px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: .9rem; }
+.tlocknote svg { width: 18px; height: 18px; }
+/* The buy sheet: a bottom dialog. */
+.tsheet-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); z-index: 30; }
+.tsheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100vw, 464px); max-height: 85vh; overflow-y: auto; z-index: 31; background: var(--card); color: var(--fg);
+  border: 1px solid var(--fg); border-bottom: 0; border-radius: 10px 10px 0 0; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0, 0, 0, .18);
+  animation: tsh-in .2s cubic-bezier(.16, 1, .3, 1); }
+@keyframes tsh-in { from { transform: translate(-50%, 24px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tsheet { animation: none; } }
+.tsh-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 8px; }
+.tsh-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tsh-where { margin: 0; font-size: .78rem; color: var(--muted); }
+.tsh-state { font: 700 .72rem var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; }
+.tsh-state.owned, .tsh-state.can { color: var(--pencil); }
+.tsh-state.locked, .tsh-state.taken { color: var(--muted); }
+.tsheet h3 { margin: 4px 0 4px; font: 700 1.3rem/1.2 var(--serif); }
+.tsheet h3.struck { text-decoration: line-through; color: var(--muted); }
+.tsh-text { margin: 0 0 10px; font-size: 1rem; line-height: 1.4; }
+.tsh-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: .88rem; }
+.tsh-rows dt { color: var(--muted); }
+.tsh-rows dd { margin: 0; }
+.tsh-rows .ok { color: var(--pencil); font-weight: 600; }
+.tsh-rows .no { color: var(--spot); font-weight: 600; }
+.tsh-why { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
+.tsh-why:empty { display: none; }
+.tsh-act { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.tsh-act .btn { min-height: 48px; line-height: 1.2; }
+.tsh-act .btn.primary[disabled] { background: var(--card-2); color: var(--muted); border-color: var(--line); opacity: 1; }
+#tree .row2 { margin-top: 14px; }
+/* v1.85.0 the Pip shop: one row an item (icon, name + cost + text, - x2 +), 44 px buttons; fits 320 */
+.shbag { margin: 6px 0 8px; font: 700 .9rem var(--font); }
+.shlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.shitem { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.shitem.have { border-color: var(--pencil); }
+.shic svg { width: 28px; height: 28px; color: var(--pencil); }
+.shtx { min-width: 0; }
+.shtx b { font-family: var(--serif); }
+.shcost { font: 400 .75rem var(--mono); color: var(--muted); white-space: nowrap; }
+.shtx small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; margin-top: 2px; }
+.shqty { display: flex; align-items: center; gap: 4px; }
+.shqty .btn { width: 44px; height: 44px; min-width: 0; padding: 0; font: 700 1.2rem var(--font); }
+.shqty .btn[aria-disabled="true"] { opacity: .45; }
+.shn { min-width: 26px; text-align: center; font: 700 .9rem var(--mono); }
+@media (max-width: 360px) { .shitem { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; padding: 6px; } .shic svg { width: 22px; height: 22px; } }
+
+/* v1.29.0 Foe threats (level 5): rows with a minus / plus stepper. */
+.threats { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; background: var(--card); }
+.thr-h { margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.thr-h .code { font-size: 1rem; color: var(--spot); }
+.thr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; border-top: 1px solid var(--line); }
+.thr-t { display: grid; font-size: .82rem; line-height: 1.25; min-width: 0; }
+.thr-t small { color: var(--muted); }
+.thr-t b { font-size: .9rem; }
+.thr-row.on .thr-t b { color: var(--spot); }
+.thr-step { display: flex; align-items: center; gap: 4px; flex: none; }
+.thr-step .btn { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.thr-step b { font: 700 .9rem var(--mono); min-width: 2.2em; text-align: center; }
+.pipsgot { text-align: center; margin: 8px 0; font-size: 1rem; }
+.pipsgot b { font-family: var(--serif); font-size: 1.2rem; color: var(--pencil); }
+.pipsgot .pg-gold { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }   /* v1.39.0 the gold line */
+
+/* v1.30.0 Mage d4: a purple triangle (a pyramid seen from the front) with light pips, in the same square box
+   (tap and drag area unchanged; lift and roll as any die). Shock and Chill: small chips like the other statuses. */
+.die.tri { display: inline-block; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.die.tri svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.die.tri .tri-f { fill: var(--cls-mage); stroke: var(--fg); stroke-width: 4; stroke-linejoin: round; }
+.die.tri .tri-sh { fill: var(--fg); }
+.die.tri circle { fill: var(--card); }
+.die.tri.lift { box-shadow: none; }
+.die.tri.lift svg { filter: drop-shadow(0 8px 6px rgba(0,0,0,.25)); }
+.tray.rr .die.tri.mark { background: transparent; }
+.st-chip.shock { color: var(--cls-mage); }
+.fx-chip.chill { color: #1f5f8b; }
+@media (prefers-contrast: more) { .die.tri .tri-f { fill: var(--fg); } .fx-chip.chill { color: var(--fg); } }
+
+/* v1.31.0 foe guard and traits: small marks after the foe's name; tap one for its tip. */
+.foe h2 { flex-wrap: wrap; row-gap: 2px; }
+.foe-marks { flex: 1 1 auto; min-width: 0; display: inline-flex; flex-wrap: wrap; gap: 3px; align-self: center; }
+.foe-marks:empty { display: none; }
+.fmark { font: 700 .68rem/1.25 var(--font); color: var(--fg); background: none; border: 1px dotted currentColor; border-radius: 2px; padding: 0 3px; min-height: 18px; cursor: pointer; }
+.fmark.guard { display: inline-flex; align-items: center; gap: 1px; border-style: solid; }
+.fmark.guard svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.fmark.trait.boss { color: var(--spot); border-style: solid; }
+.fmark.trait.off { opacity: .6; }   /* v1.41.0 Trait Breaker */
+.fmark.trait.off s { text-decoration-thickness: 2px; }
+.fmark.crown { display: inline-flex; white-space: nowrap; align-items: center; gap: 2px; color: var(--spot); border-style: solid; }
+.fmark.crown svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.fmark:focus-visible { outline: 2px solid var(--pencil); outline-offset: 1px; }
+.foe-tip { margin: 2px 0 4px; padding: 4px 6px; font-size: .78rem; line-height: 1.3; border: 1px solid var(--line); border-radius: 2px; background: var(--card); }
+/* A die you cannot use this turn (Sticky, Doubles, Dice Thief). */
+.die.stuck { opacity: .38; border-style: dashed; cursor: not-allowed; }
+/* v1.33.0: split cards (two short lines; the one the die picks is lit), two-dice cards (the waiting die), pacts. */
+.eq .mq.split li { grid-template-columns: minmax(0, 1fr); }
+.eq .mq.split b { margin-right: 0; }
+.slot.two.duo span.wait { border-color: var(--spot); color: var(--spot); }
+.eq.waiting { outline: 2px dashed var(--spot); outline-offset: 2px; }
+.utable.wrap2 td:nth-child(2) { font-family: inherit; font-weight: 400; white-space: normal; }
+.utable.wrap2 tbody th { white-space: normal; }
+.retrybox { margin: 8px 0 12px; }
+.retrybox .btn { width: 100%; }
+.retrybox p { margin: 4px 0 0; font-size: .8rem; }
+.btn.allwell { font-size: .85rem; }
+.resign-ask { padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.resign-ask p { margin: 0 0 8px; }
+
+/* v1.58.0 Druid. The tree screen with 5 classes (option C, offline-apps-design/shapeshifter/tree-mock-cd.html): row 1 has
+   3 tabs (Classes a bit wider), row 2 the 5 classes with a class-colour bar on top, then Class + its weapon trees. */
+.trtabs.c3 { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr 1.25fr 1fr; }
+.trtabs.c3 button { font-size: .82rem; }
+.trcls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));   /* v1.70.0: 6 classes, 2 rows of 3 (6 in a row from 480 px) */ gap: 3px; margin: 0 0 6px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--card) 40%, var(--bg)); }
+.trcls button { position: relative; min-height: 44px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; cursor: pointer; touch-action: manipulation;
+  font: 600 min(.76rem, 3.3vw)/1.15 var(--font); padding: 1px 1px 2px; letter-spacing: -.01em; }
+.trcls button[aria-selected="true"] { border: 2px solid var(--c); border-top-width: 5px; color: var(--c); padding: 0 0 1px; }
+.trcls button[aria-selected="true"] .tab-n { color: inherit; }
+.tcrumb { margin: 0 0 6px; font: 600 .78rem var(--font); color: var(--muted); }

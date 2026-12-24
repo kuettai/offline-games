@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.188.1', date: '2026-12-24', items: [
+      'Pip Climb loads in smaller parts. Nothing about play changed.'
+    ] },
     { version: 'v1.188.0', date: '2026-12-24', items: [
       'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.',
       'Pip Swirl: leave the climb any time and keep what you earned: +3 shards every 5 waves, +1 Crest for all 20. A new climb each day.',
@@ -47,12 +50,7 @@
     { version: 'v1.183.1', date: '2026-12-24', items: [
       'Pip Parade: the world screen is calmer. Labels no longer sit on the cards, a stop shows its number and stars, and loot is a small gift.',
       'Pip Parade: the Captain row shows once a hero can be Captain. On a turned phone the world name shows and Start sits at the top.'
-    ] },
-    { version: 'v1.183.0', date: '2026-12-24', items: [
-      'Pip Flip: Table view for 2 players. Lay the phone flat between you: the far side turns to face its player, the right way up.',
-      'Pip Flip: in Table view each of you has your own Flip and Stay. Only the player whose go it is can tap, and that side says Your go.',
-      'Pip Flip: pick Same side or Table in New game, or tap Table view during a game. Your pick is kept. The round box shows for both of you.'
-    ] },
+    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

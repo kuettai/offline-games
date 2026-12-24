@@ -1,0 +1,321 @@
+/* Pip Climb styles, part 2 of 5: picks, run over, pause, class How to play, card types, gear order, short text, two-dice slots, artifacts. */
+/* Pick cards */
+/* v1.82.1 minmax(0, 1fr): a Short text line (one line, ...) can no longer push a card past the screen (user: the reward
+   cards ran off the right edge). */
+.picks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 10px 0 14px; }
+/* v1.56.0 the path pick: two cards side by side (390 and 320) */
+.picks.paths { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.pick.path { grid-template-columns: 1fr; justify-items: start; align-content: start; gap: 6px; padding-top: 28px; }
+.pick.path svg { width: 40px; height: 40px; }
+.pick.path .kind { left: 10px; right: auto; }
+.pick.path b { font-size: 1.05rem; }
+.pick.path > span > span { display: block; }
+/* v1.69.0: Short text cuts pick texts to one line; a path's text is the whole choice, so it wraps (the name too). */
+.pick.path > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.dd.short .picks.paths .pick.path > span > span { white-space: normal; overflow: visible; text-overflow: clip; }
+/* The ++ under the +: same card, a small line (what the next boss adds). */
+.pick.path > span > .pp { margin-top: 4px; font-size: .85rem; color: var(--muted); }
+.pick.path > span > .pp i { font-style: normal; font-weight: 700; color: var(--fg); }
+.pick.path[aria-pressed="true"] { padding-top: 27px; }
+.pick { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left;
+  min-height: 76px; padding: 10px 12px; background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; }
+.pick.art svg { border: 1.5px solid var(--fg); border-radius: 50%; padding: 6px; box-sizing: border-box; }
+.pick svg { width: 52px; height: 52px; color: var(--fg); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pick b { font-family: var(--serif); font-size: 1.15rem; display: block; color: var(--fg); }
+.pick span { font-size: .88rem; color: var(--muted); }
+.pick > span { min-width: 0; overflow-wrap: anywhere; }
+.pick .kind { position: absolute; top: 6px; right: 10px; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pick.poor { opacity: .55; border-style: dashed; }
+.evlines .pick:not(.typed) { grid-template-columns: 1fr; min-height: 56px; }   /* v1.47.0 event choices: no icon */
+#ev-scene { font-family: var(--font); max-width: 34ch; margin: 4px auto 0; }
+/* v1.171.0 ? event pictures (event-art.js): 300 x 110, on the floor's colours; one small idle part, still on reduced motion */
+.ev-art { width: min(100%, 420px, 82vh); margin: 10px auto 0; border: 1px solid var(--card-2); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.ev-art[hidden] { display: none; }
+.ev-art svg { display: block; width: 100%; height: auto; aspect-ratio: 300 / 110; color: var(--fg); }
+#ev-banner { margin-top: 6px; }
+.ev-sway { animation: ev-sway 4.2s ease-in-out infinite; transform-box: view-box; }
+.ev-bob { animation: ev-bob 1.8s ease-in-out infinite; transform-box: view-box; }
+.ev-glow { animation: ev-glow 2.6s ease-in-out infinite; }
+@keyframes ev-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes ev-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes ev-glow { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ev-sway, .ev-bob, .ev-glow { animation: none; } }
+.pick[aria-pressed="true"] { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 9px 11px; }
+.pick[aria-pressed="true"]::after { content: ""; position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--pencil);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 16px; background-position: center; background-repeat: no-repeat; }
+:root[data-theme="dark"] .pick[aria-pressed="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23121212' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* Run over */
+.score-big { text-align: center; margin: 6px 0 2px; }
+.score-big b { font-family: var(--serif); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; display: block; }
+.score-big small { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.coderow { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.sharebox { font-family: var(--mono); font-size: .85rem; line-height: 1.5; white-space: pre-wrap; background: var(--card); border: 1px solid var(--line);
+  border-left: 3px solid var(--pencil); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0 12px; color: var(--fg); overflow-wrap: anywhere; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.versus { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.versus th, .versus td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.versus th:first-child, .versus td:first-child { text-align: left; }
+.versus thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--fg); }
+.versus .me td { font-weight: 700; }
+.versus .me td:first-child { color: var(--pencil); }
+.pastebox { display: grid; gap: 6px; margin: 10px 0; }
+.pastebox textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: .85rem; padding: 8px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* Pause: an opaque sheet over the screen; the screen under it is hidden. */
+.pause-ov { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 340px; margin: 12px 0;
+  padding: 16px; background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius); text-align: center; }
+.pause-ov h2 { margin: 0; font-family: var(--serif); font-size: 1.8rem; line-height: 1; padding-bottom: 6px; border-bottom: 3px double var(--fg); }
+.pause-ov .result { display: grid; grid-template-columns: auto auto; gap: 4px 14px; margin: 0; text-align: left; }
+.pause-ov dt { color: var(--muted); }
+.pause-ov dd { margin: 0; font-variant-numeric: tabular-nums; }
+.resume { min-height: 52px; min-width: 170px; font-size: 1.15rem; font-weight: 700; }
+/* v1.82.1 the buttons: one column, each the same width and 44 px high, in groups with a line between; Resume on top,
+   Resign last in red (its Yes/No ask stays). The lists of what the run holds come after. */
+.pause-ov .pz-col { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 300px; }
+.pz-col .btn { width: 100%; min-height: 44px; margin: 0; white-space: normal; line-height: 1.2; }
+.pz-col .resume { min-width: 0; }
+.pz-g { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.pz-g[hidden] { display: none; }
+.pz-g .note { margin: 0; font-size: .78rem; line-height: 1.3; }
+.pz-col .btn.resign { color: var(--danger); border-color: var(--danger); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.dd.paused .screen { display: none !important; }
+
+@media (max-width: 360px) {
+  .big { font-size: 1.3rem; }
+  .score-big b { font-size: 2.5rem; }
+  .die { --d: 40px; border-radius: 7px; }
+  .slot .die { --d: 40px; }
+  .die-gap { width: 40px; height: 40px; }
+  .tray { gap: 6px; min-height: 52px; }
+  .trayrow .btn { padding: 9px 10px; }
+  .trayrow .btn, .trayrow .btn.reroll { min-height: 44px; padding: 6px 8px; }
+  .tray-btns { gap: 4px; }
+  .trayrow { padding-top: 6px; }
+  .foe { grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; }
+  .foe .art { width: 64px; height: 64px; }
+  .foe h2 { font-size: 1.2rem; }
+  .gear { gap: 6px; margin: 8px 0; }
+  .eq { padding: 5px 6px 6px calc(var(--ty-w) + 3px); gap: 3px; }
+  .slot { width: 46px; height: 46px; border-radius: 8px; }
+  .slot.two span { width: 32px; height: 32px; }
+  .eq-h b { font-size: .95rem; }
+  .eq p { font-size: .8rem; }
+  .eq .uses { display: none; }
+  .me-row { padding: 6px 0; }
+  .msg { margin: 4px 0; font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.on, .tray.rolled .die, .shake { animation: none !important; }
+  .hp b, .hp .lag { transition: none; }
+  .tray.rr .die.mark { transform: none; }
+}
+/* v1.23.0 Archer: class pick, Aim slot, Corrode and foe Weak chips, Dodge ready, the Heavy Hilt curse */
+.weapons.classes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }   /* v1.26.0: 3 classes in one row */
+.weapons.classes button { min-height: 48px; grid-auto-flow: column; justify-content: center; gap: 6px; font-size: .9rem; }
+@media (max-width: 360px) { .weapons.classes button { gap: 4px; font-size: .82rem; padding: 4px 1px; } }
+.aimslot { width: 52px; height: 52px; flex: none; display: grid; place-items: center; align-content: center; gap: 1px; padding: 0; background: var(--card); color: var(--pencil);
+  border: 2px dashed var(--pencil); border-radius: 9px; font: 700 .68rem var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aimslot svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.aimslot small { font-size: .62rem; line-height: 1; }
+.aimslot.held { border-style: solid; background: color-mix(in srgb, var(--pencil) 12%, var(--card)); }
+.aimslot.held .die.sm { --d: 30px; }
+.aimslot.target { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 22%, var(--card)); }
+.aimslot.nofit { opacity: .5; }
+.slyslot.used { opacity: .45; border-style: solid; }   /* v1.41.0 Sly Die */
+.die.sly::after { content: "sly"; position: absolute; top: -9px; right: -6px; padding: 0 3px; font: 700 .6rem/1.3 var(--font); color: var(--card); background: var(--pencil); border-radius: 3px; }
+.st-chip.ward { border-style: dashed; }
+.die.aimed { border-color: var(--pencil); box-shadow: 0 2px 0 var(--pencil); }
+.die.aimed::after { content: "aim"; position: absolute; top: -9px; right: -6px; padding: 0 3px; font: 700 .6rem/1.3 var(--font); color: var(--card); background: var(--pencil); border-radius: 3px; }
+.fx-chip svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.fx-chip.corrode { color: var(--ok); }
+.fx-chip.fweak { color: var(--pencil); }
+.st-chip.good { color: var(--pencil); }
+.arts button { position: relative; }
+.arts button.curse { border: 2px dashed var(--spot); color: var(--spot); }
+.arts .curse-mark { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; display: grid; place-items: center; font: 800 .65rem/1 var(--font); font-style: normal;
+  color: var(--card); background: var(--spot); border-radius: 50%; }
+.howto-h { font-family: var(--serif); font-size: 1.05rem; margin: 12px 0 2px; }
+/* How to play per class (v1.23.0): only the picked class shows; this link opens the other. */
+.howto .linkbtn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.howto .linkbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 360px) {
+  .aimslot { width: 40px; height: 40px; border-radius: 7px; }
+  .aimslot svg { width: 16px; height: 16px; }
+  .aimslot.held .die.sm { --d: 22px; }
+  .aimslot small { font-size: .55rem; }
+}
+
+/* Class colours (v1.23.0): a touch of colour on class icons only, never on text. Warrior a brick red
+   (not the foe/danger red --spot), Archer a forest green. Shared items (Herbs, artifacts, statuses) stay ink.
+   Pip Climb is light only (data-theme-only="light"). High contrast: ink, no tint. See DESIGN.md. */
+:root { --cls-warrior: #8a2d1f; --cls-archer: #2f6b3a; --cls-mage: #6a3d9a; --cls-guardian: #4a5b6c; --cls-druid: #6b5418; --cls-magician: #7a2457; }   /* v1.70.0 Magician: plum, 8.5:1 on --card */   /* v1.58.0 Druid: olive brown, 6.9:1 on --card */
+.dd svg[data-tint="warrior"] { color: var(--cls-warrior); }
+.dd svg[data-tint="archer"] { color: var(--cls-archer); }
+.dd svg[data-tint="mage"] { color: var(--cls-mage); }
+.dd svg[data-tint="guardian"] { color: var(--cls-guardian); }
+.dd svg[data-tint="druid"] { color: var(--cls-druid); }
+.dd svg[data-tint="magician"] { color: var(--cls-magician); }
+@media (prefers-contrast: more) { .dd svg[data-tint] { color: inherit; } }
+@media (forced-colors: active) { .dd svg[data-tint] { color: CanvasText; } }
+
+/* Card types (v1.24.0; v1.25.0 slim): a 4px coloured strip down the left of every gear card (split in two
+   for a two-type card) and a 12px type mark after the card name (attack a spike, defense a shield, utility a
+   ring). Attack orange (not the foe red --spot, not the Warrior brick), defense the block blue --pencil,
+   utility grey. All >= 4.3:1 on --card. High contrast: ink strip and marks; the mark shapes tell the types apart. */
+:root { --ty-w: 4px; --ty-atk: #a65300; --ty-def: var(--pencil); --ty-util: #6b6b66; }
+.ty { position: absolute; left: -1px; top: -1px; bottom: -1px; width: var(--ty-w); display: flex; flex-direction: column;
+  border-radius: var(--radius) 0 0 var(--radius); overflow: hidden; pointer-events: none; }
+.ty i { flex: 1; }
+.ty.two i + i { border-top: 2px solid var(--card); }
+.ty i.ty-atk { background: var(--ty-atk); }
+.ty i.ty-def { background: var(--ty-def); }
+.ty i.ty-util { background: var(--ty-util); }
+/* The mark after a name (cards, picks, the Gear list, How to play): coloured shapes, no box. */
+.tym { display: inline-flex; gap: 1px; margin-left: 4px; vertical-align: 0; white-space: nowrap; }
+.tym i { display: block; }
+.tym svg, .eq-h .tym svg, .pick .tym svg { width: 12px; height: 12px; flex: none; display: block; padding: 0; border: 0; stroke: none; }
+.tym .ty-atk { color: var(--ty-atk); }
+.tym .ty-def { color: var(--ty-def); }
+.tym .ty-util { color: var(--ty-util); }
+.tyl { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-weight: 600; color: var(--fg); }
+.tyl .tym { margin-left: 0; }
+.tylegend { line-height: 1.6; }
+/* Reward and camp picks of a card: the same strip. */
+.pick.typed { padding-left: calc(var(--ty-w) + 12px); }
+.pick.typed[aria-pressed="true"] { padding-left: calc(var(--ty-w) + 10px); }
+.pick .ty { left: -2px; top: -2px; bottom: -2px; }
+.pick[aria-pressed="true"] .ty { left: -3px; top: -3px; bottom: -3px; }
+/* The locked starting weapon (v1.25.0): a lock in the Gear list and the drop list. */
+.gi-lock { width: 44px; height: 44px; display: grid; place-items: center; color: var(--fg); }
+.gi-lock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.gi-mv .gi-lockt { font-size: .75rem; color: var(--muted); align-self: center; padding: 0 4px; }
+.chip.locked { opacity: .6; cursor: not-allowed; }
+.chip.locked svg + svg { margin-left: 2px; }
+/* Weapon up after a boss (v1.25.0): a short line in the reward banner. */
+.wup { display: flex; width: fit-content; align-items: center; gap: 4px; margin: 6px auto 0; padding: 2px 8px; border: 2px solid var(--fg); border-radius: 3px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; background: var(--card); color: var(--fg); }
+.wup svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) { .wup { animation: wup .45s ease-out 1; } }
+@keyframes wup { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+/* Danger levels table (How to play, v1.25.0). */
+.lvtable td:first-child { white-space: nowrap; font-weight: 700; }
+.lvtable td:nth-child(2) { font-family: inherit; font-weight: 600; white-space: normal; }
+.lvtable td:nth-child(3) { min-width: 40%; }
+/* Long Bow (v1.24.0): any number of dice; the boxes wrap. */
+.slot.two.many { grid-auto-flow: row; display: flex; flex-wrap: wrap; justify-content: center; height: auto; min-height: 60px; align-content: center; max-width: 100%; }
+.slot.two.many span { width: 34px; height: 34px; }
+/* Fight cards carry the mark twice: after the name, and under the need box (.tym-r). The one after
+   the name shows; a long name (11+ letters: Fire Arrow+, Thorn Shield, Dual Swords++, .mk-r) shows the one under
+   the need box instead, so it keeps its 2 lines at 320. */
+.eq-r { display: contents; }
+.eq-h .tym-r { display: none; }
+.eq.mk-r .eq-h { align-items: flex-start; }
+.eq.mk-r .eq-h b .tym { display: none; }
+.eq.mk-r .eq-r { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.eq.mk-r .eq-h .tym-r { display: inline-flex; margin: 0 1px 0 0; }
+@media (max-width: 360px) { .eq-h { gap: 3px; } .tym { margin-left: 3px; } }
+@media (max-width: 360px) { .slot.two.many span { width: 28px; height: 28px; font-size: .8rem; } .slot.two.many { min-height: 46px; gap: 3px; } }
+/* Gear order screen (v1.24.0). */
+.gearbtn { margin-bottom: 10px; }
+.gorder { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }   /* v1.34.0 (#2): 2 a row, as in a fight */
+.gitem { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-areas: "grip main" "mv mv"; align-items: start; gap: 2px 2px; min-width: 0;
+  padding: 4px 6px 6px calc(var(--ty-w) + 4px); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.gitem .grip, .gitem .gi-lock { grid-area: grip; width: 36px; }
+.gitem .gi-main { grid-area: main; padding-top: 4px; }
+.gitem .gi-mv { grid-area: mv; justify-content: space-between; align-items: center; }
+.gi-lockt { font-size: .75rem; color: var(--muted); padding: 0 4px; min-height: 44px; display: inline-flex; align-items: center; }
+.gitem.dragging { border: 2px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 9%, var(--card)); padding: 3px 5px 3px calc(var(--ty-w) + 3px); box-shadow: 0 3px 0 var(--line); }
+.gitem.dragging .ty { left: -2px; top: -2px; bottom: -2px; }
+.grip { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.grip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-linecap: round; }
+.gitem.dragging .grip { cursor: grabbing; color: var(--pencil); }
+.gi-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }   /* v1.137.1: the card's column, not its widest part (a card ran past the screen at 320) */
+@media (max-width: 360px) { .gi-main .eq-h { flex-wrap: wrap; row-gap: 2px; } .gi-main .eq-h b { flex: 1 1 4em; } }   /* the need badge goes under a long name */
+.gi-main .eq-h svg { stroke-width: 2; }
+.gi-t { font-size: .82rem; color: var(--muted); line-height: 1.25; }
+.gi-mv { display: flex; gap: 4px; }
+.gi-mv .btn.mv { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.gi-mv svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* v1.34.0 (#2): the replace step shows your gear as fight cards (2 a row) with what each does. */
+.gear.mini { margin: 6px 0 12px; }
+.eq.gcard { align-content: start; }
+.eq.gcard[aria-pressed="true"] { border: 3px solid var(--spot); padding: 5px 6px 6px calc(var(--ty-w) + 3px); }
+.eq.gcard[aria-pressed="true"] .ty { left: -3px; top: -3px; bottom: -3px; }
+.eq.gcard.locked { cursor: default; opacity: .75; border-style: dashed; }
+/* Short text: one line, cut with ... (tap / long-press for the full text). */
+.dd.short .eq p, .dd.short .gi-t, .dd.short .pick:not([aria-pressed="true"]) > span > span { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd.short .eq.gcard[aria-pressed="true"] p { white-space: normal; }
+.dd.short #gear .eq .uses { display: none; }
+/* v1.39.0 Short text: a fight card is a row. Left: the die slot, the need badge inside it; right: icon + name, text. */
+.eq.srow { grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; justify-items: start; text-align: left; padding: 5px 6px 5px calc(var(--ty-w) + 4px); }
+.eq.srow .s-left { position: relative; display: grid; place-items: center; min-width: 46px; min-height: 46px; }
+.eq.srow .s-left .slot { width: 46px; height: 46px; border-radius: 8px; }
+.eq.srow .s-left .slot .die { --d: 40px; }
+.eq.srow .sbadge { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.eq.srow .sbadge .need { background: var(--card); }
+.eq.srow .s-left.has-die .sbadge { display: none; }
+.eq.srow .s-left.noslot { min-height: 30px; }
+/* Two-dice (and Volley, Cleaver, Long Bow) slots: the boxes stacked on a slant, like a pile. */
+.eq.srow .s-left.stack .slot.two { display: flex; padding: 0; gap: 0; width: auto; height: auto; min-height: 0; flex-wrap: nowrap; }
+.eq.srow .s-left.stack .slot.two span { width: 32px; height: 32px; background: var(--card); }
+.eq.srow .s-left.stack .slot.two span + span { margin: 14px 0 0 -18px; }
+.eq.srow .s-left.stack .slot.two span:not(.v) { font-size: 0; }
+.eq.srow .s-right { display: grid; gap: 1px; min-width: 0; width: 100%; }
+.eq.srow .eq-h b { font-size: .95rem; -webkit-line-clamp: 1; }
+.eq.srow p, .eq.srow .mq { font-size: .8rem; }
+.eq.srow .slot.mana { width: 46px; height: 46px; }
+@media (max-width: 360px) {
+  .eq.srow { gap: 4px; padding-right: 4px; }
+  .eq.srow .s-left, .eq.srow .s-left .slot, .eq.srow .slot.mana { min-width: 40px; min-height: 40px; }
+  .eq.srow .s-left .slot { width: 40px; height: 40px; }
+  .eq.srow .s-left .slot .die { --d: 34px; }
+  .eq.srow .s-left.stack .slot.two span { width: 28px; height: 28px; }
+  .eq.srow .s-left.stack .slot.two span + span { margin: 12px 0 0 -16px; }
+  .eq.srow .eq-h b { font-size: .82rem; }
+  .eq.srow .eq-h svg { width: 15px; height: 15px; }
+  .eq.srow .need { font-size: .68rem; padding: 0 3px; }
+}
+/* v1.35.0 (#6): Short text also reaches the artifact lists, the tree sheet and the tree box names.
+   v1.69.0: there it is the short words (brief) only, never a cut line: the sheets and the box names are where you read a
+   thing in full, and a one-line ellipsis hid most of a tree box's text (Embers). */
+.dd.short .alist li span { display: block; max-width: 100%; }
+.dd.short .alist li span br { display: none; }
+.dd.short .mq.split li, .dd.short .mq.split li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd.short .alist li span b { margin-right: 6px; }
+/* The artifact list (the sheet, the pause screen). */
+.alist { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; text-align: left; }
+.alist li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-size: .9rem; line-height: 1.3; }
+.alist li.on { border: 2px solid var(--pencil); padding: 5px 7px; }
+.alist li.curse { color: var(--spot); }
+.alist li small { color: var(--muted); font-size: .75rem; }
+.alist svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#asheet h3 { margin: 0 0 4px; }
+.tsh-act.one { grid-template-columns: 1fr; }
+.pz-arts { width: 100%; max-width: 380px; }
+.pz-arts h3 { margin: 4px 0 0; font: 700 1rem var(--serif); text-align: left; }
+#pz-short[aria-pressed="true"] { border: 2px solid var(--pencil); color: var(--pencil); background: var(--card); }
+/* v1.39.0 quests: the quest line on a card (failed: greyed), a weapon mod chip (Lit), the Ember Fan with no burn */
+.eq .qline, .gcard .qline { display: flex; align-items: center; gap: 3px; font-size: .7rem; font-weight: 700; color: var(--pencil); line-height: 1.2; }
+.eq .qline svg, .gcard .qline svg { width: 12px; height: 12px; flex: none; }
+.eq .qline.failed, .gcard .qline.failed { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+.eq .qline.wmod { color: var(--spot); }
+.eq .qline .qplus { margin-left: 4px; padding: 0 4px; border-radius: 6px; background: var(--spot); color: var(--spot-fg); font-size: .65rem; }   /* v1.115.2 the win moment: Quest +N */
+.eq .qline.notch, .gcard .qline.notch { color: var(--spot); }   /* v1.62.0 a notch chip; twisted: dashed underline */
+.eq .qline.notch.tw, .gcard .qline.notch.tw { text-decoration: underline dashed; text-underline-offset: 2px; }
+.gcard.nofit { opacity: .7; }
+.pick.notchpick.tw .kind { color: var(--spot); }
+.eq.nofire { opacity: .55; }
+.alist.qlist li.q-failed { color: var(--muted); }
+.alist.qlist li.q-done b { color: var(--pencil); }
+@media (prefers-contrast: more) {
+  .ty i { background: var(--fg) !important; }
+  .tym i { color: var(--fg) !important; }
+}
+@media (forced-colors: active) {
+  .ty { forced-color-adjust: none; }
+  .ty i { background: CanvasText !important; }
+  .tym i { color: CanvasText !important; }
+  .ty.two i + i { border-top-color: Canvas; }
+}

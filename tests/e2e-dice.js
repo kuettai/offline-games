@@ -94,7 +94,8 @@ const SECTIONS = [
   { id: 'offline', t: 3, tags: ['offline'] },
 ]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
-const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'], 'games/dice/event-art.js': ['events', 'art'],
+const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/meta/trees.js': ['tree', 'lib'], 'games/dice/meta/weapon-trees.js': ['tree', 'lib'],
+  'games/dice/meta/pacts.js': ['pacts', 'tree', 'lib'], 'games/dice/meta/player.js': ['tree', 'pacts', 'threats'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'], 'games/dice/event-art.js': ['events', 'art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
   'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
 const WORD_TAGS = { pause: /pause|\bpz-|resign/i, quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
@@ -5886,6 +5887,14 @@ async function worker() {
   await page.goto(GAME);
   await page.waitForSelector('#cover.on, #map.on, #fight.on, #pick.on', { state: 'attached' });
   check(await page.evaluate(() => !!(window.Dice && window.Run && window.DiceArt && window.rough)), 'offline: the game and js/run.js load from the cache');
+  // v1.188.1 (CODE-STRUCTURE.md): the page loads in parts (logic/, meta/, ui/, css/); each one it loads is in the cache.
+  const notCached = await page.evaluate(async () => {
+    const urls = [...document.querySelectorAll('script[src]')].map((s) => s.src).concat([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href));
+    const miss = [];
+    for (const u of urls) if (!(await caches.match(u))) miss.push(u);
+    return { n: urls.length, miss };
+  });
+  check(notCached.n >= 40 && notCached.miss.length === 0, 'offline: all ' + notCached.n + ' scripts and styles of the page are in the cache ' + JSON.stringify(notCached.miss));
   if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
   await page.click('#new');
   await page.waitForSelector('#map.on');
@@ -5928,7 +5937,7 @@ function changedTags(base) {
   const files = git(['diff', '--name-only', base]).split('\n').filter(Boolean);
   const tags = new Set();
   files.forEach((f) => (FILE_TAGS[f] || []).forEach((t) => tags.add(t)));
-  const code = files.filter((f) => /^games\/dice\/(dice|dice-ui)\.js$|^games\/dice\/(dice\.css|index\.html)$/.test(f));
+  const code = files.filter((f) => /^games\/dice\/(dice|dice-ui)\.js$|^games\/dice\/(logic|ui)\/[a-z0-9-]+\.js$|^games\/dice\/(dice\.css|index\.html)$|^games\/dice\/css\/[a-z0-9-]+\.css$/.test(f));
   if (code.length) {
     const lines = git(['diff', '-U0', base, '--'].concat(code)).split('\n').filter((l) => /^[+-][^+-]/.test(l));
     for (const t in WORD_TAGS) if (lines.some((l) => WORD_TAGS[t].test(l))) tags.add(t);

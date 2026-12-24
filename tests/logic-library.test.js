@@ -119,14 +119,14 @@ test('v1.107.1 Library coverage: each id the game defines has a row', () => {
   assert.ok(L.text(all.get('s:hole').r).includes('\u2212' + D.BONE.hole), 'Bone Dice Game hole from D.BONE');
 });
 
-test('v1.107.1 Library coverage: every fight chip in dice-ui.js opens a row', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../games/dice/dice-ui.js'), 'utf8');
+test('v1.107.1 Library coverage: every fight chip in the screens (ui/) opens a row', () => {
+  const fs = require('fs'), path = require('path'), ui = path.join(__dirname, '../games/dice/ui');
+  const files = fs.readdirSync(ui).sort(), src = files.map((f) => fs.readFileSync(path.join(ui, f), 'utf8')).join('\n');
   const tabs = L.build({ seen: {}, all: true, ...OPEN });
   const keyset = new Set(tabs.flatMap((t) => t.groups.flatMap((g) => g.rows.filter((r) => !r.hid).map((r) => r.key))));
-  const lines = src.split('\n');
-  const chipLines = lines.map((l, i) => [l, i + 1]).filter(([l]) => /class="(st|fx)-chip|h \+= chip\(/.test(l) && !/chip = function/.test(l));
+  const chipLines = files.flatMap((f) => fs.readFileSync(path.join(ui, f), 'utf8').split('\n').map((l, i) => [l, f + ':' + (i + 1)])).filter(([l]) => /class="(st|fx)-chip|h \+= chip\(/.test(l) && !/chip = function/.test(l));
   assert.ok(chipLines.length >= 30, 'found the chip lines: ' + chipLines.length);
-  const bare = chipLines.filter(([l]) => !/lb\('/.test(l)).map(([, n]) => 'dice-ui.js:' + n);
+  const bare = chipLines.filter(([l]) => !/lb\('/.test(l)).map(([, n]) => 'ui/' + n);
   assert.deepEqual(bare, [], 'chips with no lb(key)');
   const used = [...src.matchAll(/lb\('([^']+)'\)/g)].map((m) => m[1]);
   const bad = used.filter((k) => !keyset.has(k));
