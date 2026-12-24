@@ -67,6 +67,7 @@
   function stName(i) { return PQWorlds.code(i) + ' ' + ST[i].name; }
   // v1.175.0: what worlds.js reads. next(w): the first open stage of world w not won yet (null: all won or none open).
   function worldCtx() {
+    if (ui.hardOn && ui.hardOn()) return ui.hardCtx(); // v1.194.0 the Hard map
     return { stars: function (i) { return save.stars[i] || 0; }, open: unlocked,
       next: function (w) { for (var i = w * 5; i < w * 5 + 5; i++) if (unlocked(i) && !save.stars[i]) return i; return null; },
       loot: function (i) { return PQGear.wonToday(save.gear, i) ? 'done' : PQGear.worldLoot(save.gear, i) ? 'loot' : 'xp'; },
@@ -87,7 +88,8 @@
   function captain() { return save.captain && save.party.indexOf(save.captain) >= 0 && capOpen(save.captain) ? save.captain : null; }
   // The run gets the party's gear stats (1 Epic counts) and the rarity marks its cards show (S.gm).
   function gearRun(R) { R.gm = PQGearUI.marks(R.party); return R; }
-  function newRun(st, seed) { return gearRun(PQ.newRun(st, save.charm, seed, save.party, levels(), skills(), captain(), PQGear.stats(save.gear, save.party, skills()))); }
+  // mode (v1.194.0): { hard: 1 } a Hard stage; none given: Hard when the world screen is on Hard (ui-hard.js)
+  function newRun(st, seed, mode) { if (mode === undefined) mode = ui.runMode ? ui.runMode() : null; return gearRun(PQ.newRun(st, save.charm, seed, save.party, levels(), skills(), captain(), PQGear.stats(save.gear, save.party, skills()), mode)); }
   function crown(cls) { return '<span class="' + (cls || 'crown') + '" aria-hidden="true">' + PQArt.svg('crown') + '</span>'; }
   function pips(n) { var s = ''; for (var i = 0; i < PQ.CAP.bar; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="pips" aria-hidden="true">' + s + '</span>'; }
   function ultSays(id) { var u = PQ.ultText(id); return u.name + ': ' + u.says + '.'; }

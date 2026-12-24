@@ -6,6 +6,14 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.194.0', date: '2026-12-24', items: [
+      'Pip Parade: Hard stages. Beat a world\'s boss to open its Hard side: stronger foes, sooner big hits, and a Mousetrap in every wave that bites back at a 3-chain.',
+      'Pip Parade: the Gauntlet opens after the Dust King. Four Hard bosses in a row; your party keeps its HP. After each one, go on or take the dust so far. Lose, and that run\'s dust is gone.',
+      'Pip Parade: the Stairs and the Attic stages before their bosses are more even now: about 3 in 4 wins for a party at the level you usually have there.'
+    ] },
+    { version: 'v1.193.1', date: '2026-12-25', items: [
+      'Pip Swap: level 3.17 (Jar mix) gives 26 moves, not 24, so it is fair again with the new way buttons drop in. Your stars stay.'
+    ] },
     { version: 'v1.193.0', date: '2026-12-25', items: [
       'Pip Swap: 3 new worlds, 60 new levels. World 5, the Embroidery Hoop: run the gold thread from the pin to its form. Lint, knots and mildew on the path stop it.',
       'Pip Swap: World 6, the Pincushion: swipe the needle onto a button next to it, one step a move, and walk it to the pincushion. Buttons stop on the needle.',
@@ -45,15 +53,6 @@
       'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.',
       'Pip Swirl: leave the climb any time and keep what you earned: +3 shards every 5 waves, +1 Crest for all 20. A new climb each day.',
       'Pip Swirl: lost a fight twice in a row? A friend offers help. Only the friend\u2019s leader skill joins; stars and drops stay the same.'
-    ] },
-    { version: 'v1.187.0', date: '2026-12-24', items: [
-      'Pip Parade: Relay. After a 3-chain, tap another hero: its blocks hit one size bigger. One block fires as two, two fire as three with the bonus. A bar over the lane and a glow show it for 3 seconds.',
-      'Pip Parade: a small clock by each foe with a big hit shows when it comes. Peg Shot and Volley, Zap Frost and Nip Trip push it back.',
-      'Pip Parade: Errands. Up to 3 small goals on the world screen, like Win 2.3 with Zap or Fire 3 Relays. Take a done one for XP to a hero or dust. Each world has a 3-step errand that leads to its boss.',
-      'Pip Parade: the Hallway is easier for a first-time player. The Warm Bottle heals 40 and shields 20 (was 60 and 30). The Spring Lord hits a little less often. Your stars stay.'
-    ] },
-    { version: 'v1.186.1', date: '2026-12-24', items: [
-      'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

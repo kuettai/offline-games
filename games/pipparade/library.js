@@ -39,9 +39,10 @@
 
   // ---- what is open
   function heroOpen(ctx, id) { return ctx.stars >= PQ.UNLOCK[id] || (ctx.met || []).indexOf(id) >= 0; }
-  function foeOpen(ctx, k) { for (var i = 0; i < ST.length; i++) if (ctx.stageOpen(i) && ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return true; return false; }
+  // v1.194.0 the Mousetrap is met on Hard stages, open after 1.5
+  function foeOpen(ctx, k) { if (FO[k].snap) return ctx.stageOpen(5); for (var i = 0; i < ST.length; i++) if (ctx.stageOpen(i) && ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return true; return false; }
   // v1.175.0: a foe's worlds (stage names are per stage, world names are the rooms)
-  function firstRoom(k) { for (var i = 0; i < ST.length; i++) if (ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return PQ.WORLDS[ST[i].w].name + ' (' + (ST[i].w + 1) + '.' + ST[i].n + ')'; return ''; }
+  function firstRoom(k) { for (var i = 0; i < ST.length; i++) if (ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return PQ.WORLDS[ST[i].w].name + ' (' + (ST[i].w + 1) + '.' + ST[i].n + ')'; return FO[k].snap ? 'Hard stages' : ''; }
   function rooms(k) { var o = []; ST.forEach(function (s) { var n = PQ.WORLDS[s.w].name; if (o.indexOf(n) < 0 && s.waves.some(function (w) { return w.indexOf(k) >= 0; })) o.push(n); }); return o; }
   function counts(ctx) {
     return { heroes: [PQ.ALL.filter(function (id) { return heroOpen(ctx, id); }).length, PQ.ALL.length],
@@ -96,7 +97,7 @@
 
   // ---- Foes
   var FOE_SUB = { bunny: 'hits the front', flicker: 'hits anyone', lid: 'half damage', medic: 'heals foes', king: 'calls bunnies', can: 'armour', jar: 'ward', ember: 'burns', drip: 'wets', mite: 'dazes', moth: 'grimes',
-    umb: 'umbrella', toast: 'burns all', duke: 'wets all', spring: 'charged, Boing' };
+    umb: 'umbrella', toast: 'burns all', duke: 'wets all', spring: 'charged, Boing', trap: 'snaps at 3-chains' };
   function foeList(ctx, sel) {
     var ks = FOE_KEYS.filter(function (k) { return foeOpen(ctx, k); }).concat(FOE_KEYS.filter(function (k) { return !foeOpen(ctx, k); }));
     return '<div class="tiles">' + ks.map(function (k) {
@@ -114,6 +115,7 @@
   function foeCard(ctx, k) {
     var f = FO[k], parts = [];
     if (f.lid) parts.push('<div class="bad"><p><b>Lid up:</b> takes half damage.</p></div><div class="ans"><span class="h">Answer</span><p>Knock the lid off with a 3 in a row of</p>' + who(LIDS) + '</div>');
+    if (f.snap) parts.push('<div class="bad"><p><b>Snap:</b> a 3-chain that hits it bites back: ' + f.snap + ' to that hero, once a chain. Only on Hard stages, one in every wave.</p></div><div class="ans"><span class="h">Answer</span><p>Hit it with 1- and 2-chains, or beat it first.</p></div>');
     if (f.heal) parts.push('<div class="bad"><p><b>Heals</b> the most hurt foe ' + f.heal + ' every ' + f.every + ' s.</p></div><div class="ans"><span class="h">Answer</span><p>Beat it first, or hit every foe at once.</p></div>');
     if (f.far) parts.push('<div class="bad"><p><b>Ranged:</b> hits any hero, not only the front one.</p></div>');
     if (f.boss && f.calls) parts.push('<div class="bad"><p><b>Boss.</b> Calls a ' + esc(FO[f.calls].name) + (f.callN === 4 ? ' at every fifth of its HP' : ' at 2/3 and 1/3 HP') + '.</p></div>');

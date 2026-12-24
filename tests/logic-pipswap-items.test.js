@@ -131,12 +131,12 @@ test('items: Pip Farm trade -> mailbox -> Pip Swap bag (once), the wiring', () =
   const sv2 = E.blankSave();
   assert.deepEqual(I.takeMail(sv2, st2, M), { moves3: 3 }); assert.deepEqual(I.takeMail(sv2, st2, M), {}, 'once');
   assert.equal(I.count(sv2, 'moves3'), 3);
-  const ui = fs.readFileSync(path.join(ROOT, 'games/pipswap/items-ui.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'games/pipswap/pipswap-ui.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(ROOT, 'games/pipswap/items-ui.js'), 'utf8') + fs.readdirSync(path.join(ROOT, 'games/pipswap/ui')).map((f) => fs.readFileSync(path.join(ROOT, 'games/pipswap/ui', f), 'utf8')).join('\n');
   assert.ok(ui.includes('I.takeMail(ctx.save(), st, root.OGMail)') && ui.includes('IT.takeMail();') && ui.includes('PipSwapItems.readBag(raw)'));
   const html = fs.readFileSync(path.join(ROOT, 'games/pipswap/index.html'), 'utf8');
   const at = (f) => html.indexOf('src="' + f + '"');
-  assert.ok(html.indexOf('../../js/mail.js') > 0 && html.indexOf('../../js/mail.js') < at('pipswap-ui.js'), 'mail.js before the UI');
-  assert.ok(at('pipswap.js') < at('items.js') && at('items.js') < at('items-ui.js') && at('items-ui.js') < at('pipswap-ui.js'), 'module order');
+  assert.ok(html.indexOf('../../js/mail.js') > 0 && html.indexOf('../../js/mail.js') < at('ui/core.js'), 'mail.js before the UI');
+  assert.ok(at('pipswap.js') < at('items.js') && at('items.js') < at('items-ui.js') && at('items-ui.js') < at('ui/core.js'), 'module order');
   assert.ok(html.includes('href="items.css"'));
   assert.ok(/Get them in <b>Pip Farm<\/b>/.test(html), 'How to play says where items come from');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

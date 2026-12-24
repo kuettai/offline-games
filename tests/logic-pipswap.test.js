@@ -441,7 +441,7 @@ test('pipswap: the hint shows a combo when one is ready; every combo has its wor
   assert.deepEqual(h, [at(6, 1), at(6, 2)], 'the combo, not the line of 3');
   const html = fs.readFileSync(path.join(__dirname, '../games/pipswap/index.html'), 'utf8');
   for (const c of ['Zip + Zip', 'Zip + Snap', 'Snap + Snap', 'Spool + Zip', 'Spool + Snap', 'Spool + Spool']) assert.ok(html.includes('<th scope="row">' + c + '</th>'), 'How to play: ' + c);
-  const ui = fs.readFileSync(path.join(__dirname, '../games/pipswap/pipswap-ui.js'), 'utf8');
+  const UID = path.join(__dirname, '../games/pipswap/ui'), ui = fs.readdirSync(UID).map((f) => fs.readFileSync(path.join(UID, f), 'utf8')).join('\n');
   for (const c of ['spool+spool', 'spool+zip', 'spool+snap', 'zip+zip', 'zip+snap', 'snap+snap']) assert.ok(ui.includes("'" + c + "'"), 'comboWords: ' + c);
 });
 
@@ -573,13 +573,13 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
 test('pipswap: wired in: menu (Quick play, daily), stats, precache, light only, size', () => {
   const ROOT = path.join(__dirname, '..');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'pipswap-ui.js', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
+  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
   const html = fs.readFileSync(path.join(ROOT, 'games/pipswap/index.html'), 'utf8');
   assert.ok(html.includes('data-theme-only="light"'));
   assert.ok(html.includes('role="grid"') && html.includes('id="daily"'));
   const menu = fs.readFileSync(path.join(ROOT, 'js/menu/games.js'), 'utf8');
   assert.ok(/id: 'pipswap', name: 'Pip Swap'[^\n]*group: 'quick', daily: true/.test(menu));
   assert.ok(fs.readFileSync(path.join(ROOT, 'js/stats.js'), 'utf8').includes("id: 'pipswap'"));
-  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'pipswap-ui.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
+  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
   assert.ok(size < 260000, 'small: ' + size);
 });

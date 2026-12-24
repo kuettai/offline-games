@@ -1,4 +1,4 @@
-// Pip Swap engine: rules only, no drawing (pipswap-ui.js draws). Runs in the page and in Node (tests, tools/pipswap-sim.js).
+// Pip Swap engine: rules only, no drawing (ui/*.js draws). Runs in the page and in Node (tests, tools/pipswap-sim.js).
 // A board of up to 8 x 8 squares; '.' squares in a level are holes. Swap two side-by-side buttons to line up 3+ of a kind.
 // 4 in a line makes a Zip (clears its row or column, the way the line lay), an L or T a Snap (3 x 3), 5 in a line a Spool
 // (no kind; swap it with a button: every button of that kind goes). Swapping two specials is a combo. Buttons fall,

@@ -5,6 +5,15 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.187.0', date: '2026-12-24', items: [
+      'Pip Parade: Relay. After a 3-chain, tap another hero: its blocks hit one size bigger. One block fires as two, two fire as three with the bonus. A bar over the lane and a glow show it for 3 seconds.',
+      'Pip Parade: a small clock by each foe with a big hit shows when it comes. Peg Shot and Volley, Zap Frost and Nip Trip push it back.',
+      'Pip Parade: Errands. Up to 3 small goals on the world screen, like Win 2.3 with Zap or Fire 3 Relays. Take a done one for XP to a hero or dust. Each world has a 3-step errand that leads to its boss.',
+      'Pip Parade: the Hallway is easier for a first-time player. The Warm Bottle heals 40 and shields 20 (was 60 and 30). The Spring Lord hits a little less often. Your stars stay.'
+    ] },
+    { version: 'v1.186.1', date: '2026-12-24', items: [
+      'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.'
+    ] },
     { version: 'v1.186.0', date: '2026-12-24', items: [
       'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
       'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',

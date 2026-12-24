@@ -3,7 +3,9 @@
 // node study.js N base [stages]      fresh / gen / ans at world level, the given bot
 // node study.js N career [players]   a first-time casual player's career: plays per stage, days, level on arrival
 // node study.js N search [stages]    every party x skill set at the world's level (40 runs is enough for a ranking)
-const PQ = require('../games/pipparade/pipparade.js');
+const PQ = require('../games/pipparade/hard.js'); // PQ with Hard (v1.194.0)
+require('../games/pipparade/gauntlet.js');
+const MODE = process.env.HARD ? { hard: 1 } : null; // HARD=1: play the Hard stages
 if (process.env.NORELAY) PQ.RELAY.t = 0; // the 'before' tables: no Relay
 if (process.env.NODRAIN) for (const k in PQ.DRAIN) PQ.DRAIN[k] = 0; // and no Tick back
 if (process.env.BOTTLE) PQ.CHARMS.bottle.v = process.env.BOTTLE.split(',').map(Number); // try Warm Bottle numbers: heal,shield,clean
@@ -19,7 +21,7 @@ const ANS = { 0: { tuff: 0, pip: 1, brew: 0 }, 1: { pip: 1, zap: 1, brew: 0 }, 2
 const SMART = { fort: 1, cube: 1 }; // charms a player saves for a red bar
 
 function play(stage, seed, sk, lv, charm, who, cap) {
-  const party = Object.keys(sk), S = PQ.newRun(stage, charm || CHARM, seed, party, lv, sk, cap || null);
+  const party = Object.keys(sk), S = PQ.newRun(stage, charm || CHARM, seed, party, lv, sk, cap || null, null, play.mode || MODE);
   const mem = {}; let look = 0, next = who === 'fair' ? 0.5 : casual.look(S);
   while (S.phase !== 'won' && S.phase !== 'lost' && S.t < 600) {
     PQ.tick(S); S.fx.length = 0;
@@ -41,12 +43,23 @@ function play(stage, seed, sk, lv, charm, who, cap) {
   }
   return S;
 }
+// plays an already made run to its end with a bot (the Gauntlet)
+function playRun(S, who) {
+  const mem = {}; let look = 0, next = who === 'fair' ? 0.5 : casual.look(S);
+  while (S.phase !== 'won' && S.phase !== 'lost' && S.t < 600) {
+    PQ.tick(S); S.fx.length = 0;
+    if ((look += PQ.TICK) >= next - 1e-9) { look = 0; next = who === 'fair' ? 0.5 : casual.look(S); const a = who === 'fair' ? fair(S, PQ) : casual(S, PQ, mem); if (a && a.charm) PQ.useCharm(S); else if (a) PQ.tap(S, a.tap); S.fx.length = 0; }
+  }
+  return S;
+}
 function rate(st, N, sk, L, charm, who, cap) {
   const lv = typeof L === 'object' ? L : Object.fromEntries(Object.keys(sk).map((id) => [id, L]));
   let w = 0; for (let i = 0; i < N; i++) if (play(st, 1000 + i * 7919, sk, lv, charm, who || BOT, cap).phase === 'won') w++;
   return 100 * w / N;
 }
-const wl = (st, d) => Math.min(PQ.LEVELS.length, PQ.WORLDS[PQ.STAGES[st].w].lv + (d || 0));
+// TLV='15:6,16:6': play those stages at that level instead of the world's (e.g. the level players arrive with)
+const TLV = Object.fromEntries((process.env.TLV || '').split(',').filter(Boolean).map((x) => x.split(':').map(Number)));
+const wl = (st, d) => TLV[st] != null ? TLV[st] : Math.min(PQ.LEVELS.length, PQ.WORLDS[PQ.STAGES[st].w].lv + (d || 0));
 const label = (st) => { const s = PQ.STAGES[st]; return ((s.w + 1) + '.' + s.n + ' ' + s.name).padEnd(20); };
 function stagesArg(a, def) { if (!a) return def; return a.split(',').flatMap((x) => { const m = x.split('-').map(Number); if (m.length === 2) { const o = []; for (let i = m[0]; i <= m[1]; i++) o.push(i); return o; } return [m[0]]; }); }
 const N = +process.argv[2] || 200, mode = process.argv[3] || 'base';
@@ -80,16 +93,41 @@ if (mode === 'base') {
     const tag = (sk) => Object.keys(sk).map((id) => PQ.HEROES[id].name + ' ' + PQ.HEROES[id].sk[sk[id]].name).join(' + ');
     console.log(`${label(st)} Lv ${L} (${BOT}, ${CHARM}, relay ${PQ.RELAY.t ? 'on' : 'off'}): ${rows.length} sets, best ${top.toFixed(0)}, good ${good.length}, parties among good ${new Set(good.map((r) => Object.keys(r.sk).join())).size}, median ${rows[rows.length >> 1].won.toFixed(0)}`);
     rows.slice(0, 6).forEach((r) => console.log('   ' + r.won.toFixed(0).padStart(4) + '  ' + tag(r.sk)));
+    const by = {}; rows.forEach((r) => { const k = Object.keys(r.sk).join('+'); if (!(k in by) || r.won > by[k]) by[k] = r.won; });
+    const ok = Object.entries(by).filter(([, v]) => v >= 50).sort((a, b) => b[1] - a[1]);
+    console.log('   parties with a set at 50%+: ' + ok.length + ' (' + ok.map(([k, v]) => k + ' ' + v.toFixed(0)).join(', ') + ')');
   }
 } else if (mode === 'tune') { // one factor per stage (foe HP and hit x f) so the casual first party hits TARGET at the world's level
   const T = (process.env.TARGET || '90,85,80,75,55').split(',').map(Number), sts = stagesArg(process.argv[4], [0, 1, 2, 3, 4]);
   for (const st of sts) {
     const S0 = PQ.STAGES[st], hp0 = S0.hp, hit0 = S0.hit, L = wl(st), t = T[S0.n - 1], sk = S0.n === 5 ? GEN : FIRST;
-    let lo = 0.3, hi = 1.5;
+    let lo = 0.3, hi = +process.env.HI || 1.5;
     for (let k = 0; k < 8; k++) { const f = (lo + hi) / 2; S0.hp = hp0 * f; S0.hit = hit0 * f; if (rate(st, N, sk, L) > t) lo = f; else hi = f; }
     const f = (lo + hi) / 2; S0.hp = hp0 * f; S0.hit = hit0 * f; const now = rate(st, N, sk, L), fr = rate(st, N, ANS[S0.w], L);
     console.log(label(st) + ` f ${f.toFixed(2)}: hp ${hp0} -> ${(hp0 * f).toFixed(2)}, hit ${hit0} -> ${(hit0 * f).toFixed(2)}; casual ${S0.n === 5 ? 'gen' : 'first'} ${now.toFixed(0)}% (target ${t}), casual ans ${fr.toFixed(0)}%`);
     S0.hp = hp0; S0.hit = hit0;
+  }
+} else if (mode === 'hardtune') { // per Hard stage: one factor HARD.s[st] so the better good party (answer or generalist), casual, at Lv HLV (8) wins TARGET (50)
+  const HL = +process.env.HLV || 8, T = +process.env.TARGET || 50, sts = stagesArg(process.argv[4], [...Array(25).keys()]);
+  play.mode = { hard: 1 };
+  for (const st of sts) {
+    const w = PQ.STAGES[st].w; let lo = 0.2, hi = 3;
+    for (let k = 0; k < 8; k++) { const f = (lo + hi) / 2; PQ.HARD.s[st] = f; if (Math.max(rate(st, N, ANS[w], HL), rate(st, N, GEN, HL)) > T) lo = f; else hi = f; } // the better of the two good parties
+    PQ.HARD.s[st] = +((lo + hi) / 2).toFixed(2);
+    console.log(label(st) + ' s ' + PQ.HARD.s[st] + ': answer ' + rate(st, N, ANS[w], HL).toFixed(0) + ', generalist ' + rate(st, N, GEN, HL).toFixed(0));
+  }
+} else if (mode === 'gaunt') { // N Gauntlet runs at Lv GLV (8): how often each party reaches boss 2, 3, 4 and clears all 4
+  const GL = +process.env.GLV || 8, sets = JSON.parse(process.env.SETS || JSON.stringify({ gen: GEN, 'wall+shot': { tuff: 1, peg: 0, brew: 0 }, 'tank': { tuff: 0, pip: 1, brew: 0 } }));
+  for (const [tag, sk] of Object.entries(sets)) {
+    const party = Object.keys(sk), lv = Object.fromEntries(party.map((id) => [id, GL])), reach = [0, 0, 0, 0, 0];
+    for (let i = 0; i < N; i++) {
+      let S = null, k = 0;
+      play.start = (st, seed) => PQ.gauntStart(CHARM, seed, party, lv, sk, null, null);
+      S = playRun(PQ.gauntStart(CHARM, 1000 + i * 7919, party, lv, sk, null, null), BOT);
+      while (S.phase === 'won' && k < 3) { k++; S = playRun(PQ.gauntNext(S, 77 + i * 31 + k), BOT); }
+      const beaten = S.phase === 'won' ? k + 1 : k; for (let b = 0; b <= beaten; b++) reach[b]++;
+    }
+    console.log(tag.padEnd(10) + ' Lv ' + GL + ': reach boss 2 ' + (100 * reach[1] / N).toFixed(0) + '%, boss 3 ' + (100 * reach[2] / N).toFixed(0) + '%, boss 4 ' + (100 * reach[3] / N).toFixed(0) + '%, all 4 ' + (100 * reach[4] / N).toFixed(0) + '%');
   }
 } else if (mode === 'career') {
   // A first-time casual player, P players (seeds). 10 plays a day. Plays the next stage; after 2 losses in a row there,

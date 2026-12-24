@@ -7,7 +7,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'games', 'pipparade');
 const SW = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
-const PAGE = ['ui.js', 'ui-world.js', 'ui-fight.js', 'ui-feel.js', 'ui-end.js'];
+const PAGE = ['ui.js', 'ui-world.js', 'ui-fight.js', 'ui-feel.js', 'ui-hard.js', 'ui-end.js'];
 
 test('pipparade files: sizes, precache, load order', () => {
   const files = fs.readdirSync(DIR).filter((f) => /\.(js|css)$/.test(f));

@@ -36,6 +36,7 @@
   function finish() {
     pause();
     var won = ui.S.phase === 'won';
+    if (ui.S.hard) { ui.hardFinish(won); return; } // v1.194.0 a Hard stage or a Gauntlet fight (ui-hard.js)
     if (!U.recorded) {
       U.recorded = true;
       var before = starTotal();
