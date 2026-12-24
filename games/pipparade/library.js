@@ -29,6 +29,8 @@
       line(mini('pip', 1), 'Tap a block: its hero uses a skill.') +
       line(mini('peg', 2) + '<span class="gap"></span>' + mini('brew', 3, 1), '2 in a row <b>x' + PQ.MUL[2] + '</b>. 3 in a row <b>x' + PQ.MUL[3] + '</b> + bonus.') +
       line('<span class="redbar"><i></i></span>', 'Red bar? Tap a <b>guard</b> block. The hit drops to <b>' + QUARTER + '</b>.') +
+      line(mini('pip', 3) + '<span class="gap"></span>' + mini('peg', 1), '<b>Relay:</b> after a 3-chain, <b>another</b> hero hits one size bigger.') + // v1.187.0
+      line('<span class="clki"></span>', 'A clock shows the next big hit. Shot, Volley, Frost and Trip <b>push it back</b>.') +
       line(A('light'), 'Blocks fill the <b>charm</b>. At ' + PQ.METER + ', tap it.') +
       line(A('star'), 'All 3 stand: 2 stars. ' + pct(PQ.STAR_HP) + ' HP too: 3.') +
       '<button class="gb go more" type="button" data-lib="heroes">Library: every hero, foe and skill</button></section>' +
@@ -157,7 +159,9 @@
   function blocks() {
     var r = [[1, 'One block', 'The skill once.'], [2, 'x' + PQ.MUL[2], 'Two in a row.'], [3, 'x' + PQ.MUL[3] + ' + bonus', 'Three in a row.']];
     return '<div class="chain3">' + r.map(function (x) { return '<div class="pc crow"><span class="bx" aria-hidden="true">' + mini('pip', x[0], x[0] === 3) + '</span><div><b>' + x[1] + '</b><p>' + x[2] + ' Charm +' + PQ.GAIN[x[0]] + '.</p></div></div>'; }).join('') + '</div>' +
-      '<p class="lnote">A new block each ' + PQ.SPAWN + ' s. Lane full at <b>' + PQ.LANE + '</b>: no new blocks. A fallen hero\'s blocks leave. The hero with the most HP stands in front.</p>' + capNote();
+      '<p class="lnote">A new block each ' + PQ.SPAWN + ' s. Lane full at <b>' + PQ.LANE + '</b>: no new blocks. A fallen hero\'s blocks leave. The hero with the most HP stands in front.</p>' +
+      '<p class="lnote"><b>Relay:</b> a 3-chain lights it for ' + PQ.RELAY.t + ' s. The next block or chain of another hero fires one size bigger: 1 as a 2-chain, 2 as a 3-chain with its bonus. <b>Tick back:</b> ' +
+      Object.keys(PQ.DRAIN).map(function (k) { return PQ.HEROES[k.slice(0, -1)].name + ' ' + PQ.HEROES[k.slice(0, -1)].sk[+k.slice(-1)].name + ' ' + PQ.DRAIN[k] + ' s'; }).join(', ') + ' a block push a foe\'s next big hit back (not while it winds up).</p>' + capNote();
   }
   function charms() {
     return Object.keys(CH).map(function (k) { return '<section class="pc lcard" aria-label="' + esc(CH[k].name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(CH[k].name) + '</h3><div class="chips"><span class="chip gold">full at ' + PQ.METER + '</span></div></div><p class="lnote">' + esc(CH[k].says) + '.</p></section>'; }).join('') +

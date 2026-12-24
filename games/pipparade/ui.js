@@ -98,6 +98,7 @@
       $('w-stars').innerHTML = '<span class="ti" aria-hidden="true">' + PQArt.svg('star') + '</span>' + PQWorlds.wStars(wc, U.world) + '/15';
       $('stages').innerHTML = PQWorlds.map(wc, U.world, U.stage);
       $('scard').innerHTML = PQWorlds.stageCard(U.stage, { party: save.party, sk: skills(), charm: save.charm, gear: PQGear.stats(save.gear, save.party, skills()) }) ;
+      PQErrUI.render();
       var ln = PQGearUI.stageSays(U.stage).replace(/^, /, ''); $('scard').firstChild.insertAdjacentHTML('beforeend', '<p class="sloot">' + PQGearUI.stageTag(U.stage) + ' ' + esc(ln.charAt(0).toUpperCase() + ln.slice(1)) + '.</p>');
     }
     $('daynote').innerHTML = PQGearUI.dayNote();
@@ -192,6 +193,8 @@
   // Gear (v1.163.0, gearui.js): a slot on the gear row opens the sheet; the Bag button opens it on the bag.
   PQGearUI.init({ g: function () { return save.gear; }, party: function () { return save.party; }, lv: lvOf, sk: skOf, open: unlocked,
     write: function () { write(KEY, save); }, refresh: function () { if (U.view === 'home') renderHome(); }, say: function (t) { say(t); } });
+  PQErrUI.init({ save: function () { return save; }, write: function () { write(KEY, save); }, refresh: function () { if (U.view === 'home') renderHome(); }, say: function (t) { say(t); },
+    ctx: function () { return { open: PQ.ALL.filter(heroOpen), level: lvOf, skOpen: function (id, k) { return PQ.skillOpen(lvOf(id), k); }, stars: function (i) { return save.stars[i] || 0; }, world: U.world != null ? U.world : PQWorlds.worldOf(U.stage) }; } });
   $('gears').addEventListener('click', function (e) { var b = e.target.closest('[data-gslot]'); if (!b) return; var p = b.getAttribute('data-gslot').split(':'); PQGearUI.open(p[0], +p[1]); });
   $('b-bag').addEventListener('click', function () { PQGearUI.openBag(); });
   $('b-how').addEventListener('click', function () { backTo = 'home'; show('how'); });
@@ -392,7 +395,7 @@
     $('units').querySelectorAll('.u.f').forEach(function (el) { var k = el.getAttribute('data-k'); if (!seen[k]) { var v = vs(k); el.classList.remove('warn', 'blk'); var wb = el.querySelector('.wind'); if (wb) wb.remove();
       if (!v.die && !v.q && !U.shows.some(function (s) { return s.u === k; })) { v.die = U.vt || 1; kickV(); } } }); // a beaten foe stays for its last hit, then pops
     sc.setAttribute('aria-label', 'Party: ' + S.heroes.map(function (h) { return H[h.id].name + ' ' + (h.down ? 'down' : h.hp + ' HP'); }).join(', ') +
-      '. Foes: ' + (live.length ? live.map(function (f) { var fs = PQWorlds.foeSays(f.kind); return FO[f.kind].name + ' ' + f.hp + ' HP' + (fs ? ', ' + fs : '') + (f.lid ? ', lid up' : '') + (f.umb > 0 ? ', umbrella up' : '') + (f.stun > 0 ? ', stunned' : ''); }).join(', ') : 'none') + '.');
+      '. Foes: ' + (live.length ? live.map(function (f) { var fs = PQWorlds.foeSays(f.kind); return FO[f.kind].name + ' ' + f.hp + ' HP' + (fs ? ', ' + fs : '') + (f.lid ? ', lid up' : '') + (f.umb > 0 ? ', umbrella up' : '') + (f.stun > 0 ? ', stunned' : '') + PQCues.clockSays(f); }).join(', ') : 'none') + '.');
     renderPeek();
     // hero chips in the top bar (landscape; hidden in portrait) and hero cards: rebuilt only when their shape changes;
     // drawBars() fills the HP words and bars from the shown HP (they wait for the hit)
@@ -412,7 +415,7 @@
     }
     drawBars();
     renderStatus();
-    renderLane();
+    renderLane(); PQCues.render(S);
     var full = S.meter >= PQ.METER, cb = $('b-charm');
     $('ring').style.setProperty('--p', Math.round(100 * S.meter / PQ.METER));
     cb.classList.toggle('full', full);
@@ -421,22 +424,7 @@
   }
   // Each block keeps its element (by id), so it slides: in from the right, left to close a gap. A new chain glows.
   function laneSig() { return S.lane.join(',') + '|' + S.heroes.map(function (h) { return h.down + (h.daze > 0 ? 'z' : ''); }).join('') + '|' + (anyWind() ? 1 : 0); }
-  // v1.175.0 statuses on the hero cards and chips: icon + number (stacks or seconds), and the stage element's resist
-  // (gear + a shield up). Rebuilt only when the words change; a new status pops once.
-  function renderStatus() {
-    var el = PQ.WORLDS[ST[S.stage].w].el;
-    S.heroes.forEach(function (h) {
-      var st = PQWorlds.statusIcons(h), r = el && !h.down ? PQ.res(S, h, el) : 0;
-      var html = st.html + (r ? '<span class="sti res" aria-hidden="true">' + PQArt.svg(el) + '<b>-' + Math.round(r * 100) + '%</b></span>' : '');
-      var say = (st.say ? st.say : '') + (r ? (st.say ? ', ' : '') + PQ.EL[el].name + ' resist ' + Math.round(r * 100) + '%' : '');
-      document.querySelectorAll('[data-hc="' + h.id + '"] .sts').forEach(function (b) {
-        if (b._t === html) return;
-        var before = b._k || ''; b._t = html; b.innerHTML = html; b._k = st.html.replace(/<b>[^<]*<\/b>/g, '');
-        if (b.getAttribute('role')) b.setAttribute('aria-label', H[h.id].name + (say ? ': ' + say : ': no status'));
-        if (!calm()) b.querySelectorAll('.sti:not(.res)').forEach(function (x) { var k = x.className.match(/s-\w+/); if (k && before.indexOf(k[0]) < 0) x.classList.add('pop'); });
-      });
-    });
-  }
+  function renderStatus() { PQCues.status(S, calm()); } // v1.175.0 status icons (moved to cues.js in v1.187.0)
   function anyWind() { return PQ.live(S).some(function (f) { return f.wind > 0 && !f.blk; }); }
   function syncIds() { // match the old blocks to the new lane, left to right; what is left over at the end is new
     var ids = [], j = 0, gone = [];
@@ -591,6 +579,7 @@
   }
   // the spoken lines and banners that do not wait for a swing (same words as before v1.162.0)
   function said(e) {
+    if (PQCues.said(e, float, say, $('skill'))) return; // v1.187.0 Relay and Tick back (cues.js)
     if (e.k === 'fall') { float('h-' + e.h, H[e.h].name + ' is down', 'big'); say(H[e.h].name + ' is down.'); }
     else if (e.k === 'wake') { float('h-' + e.h, H[e.h].name + ' is back!', 'big'); say(H[e.h].name + ' is back.'); }
     else if (e.k === 'wind') { var wf = byUid(e.u); float('f-' + e.u, e.name + '!', 'big warnf'); say(FO[wf ? wf.kind : 'king'].name + ' winds up ' + e.name + (e.all ? ' on everyone' : '') + '. Guard now.'); }
@@ -878,6 +867,7 @@
       var bench = Math.floor(gain * PQ.BENCH); U.bench = bench;
       if (bench) PQ.ALL.forEach(function (id) { if (S.party.indexOf(id) < 0 && heroOpen(id)) save.heroes[id].xp += bench; });
       U.opened = PQ.ALL.filter(function (id) { return PQ.UNLOCK[id] > before && PQ.UNLOCK[id] <= starTotal() && (save.met || []).indexOf(id) < 0; });
+      U.errs = PQErrUI.count(S, won); // v1.187.0 Errands (errandsui.js)
       save.run = null; write(KEY, save);
       var ex = won ? { stars: S.stars } : {}; if (won && S.stage === ST.length - 1) ex.boss = 1; // the Dust King (the stats sum) if (U.loot.got) ex.loot = 1;
       if (window.Stats) Stats.record('pipparade', { result: won ? 'win' : 'loss', level: 's' + PQWorlds.code(S.stage), extra: ex });
@@ -888,7 +878,7 @@
       (won ? starsHtml(S.stars, 'bigstars') + PQGearUI.loot(U.loot, won, S.stage, S.stars) + '<p>' + ['', 'Won.', 'Won with all three standing.', 'All three standing and 60% HP or more.'][S.stars] + '</p>'
         : '<span class="face">' + PQArt.svg(ST[S.stage].n === 5 && S.wave === ST[S.stage].waves.length - 1 ? ST[S.stage].waves[S.wave][0] : 'bunny') + '</span><p>Wave ' + (S.wave + 1) + ' of ' + ST[S.stage].waves.length + '. Try a different charm, or wait for more 3-chains.</p>' + PQGearUI.loot(U.loot, won, S.stage, S.stars)) +
       '<div class="xpl">' + (U.gain || []).map(function (x) { return '<span class="c-' + x.id + '"><i class="face">' + PQArt.svg(x.id) + '</i>' + H[x.id].name + ' +' + x.xp + ' XP' + (x.up ? ' <b>Level ' + x.up + '!</b>' : '') + '</span>'; }).join('') + '</div>' + (U.bench ? '<p class="benchx">Heroes on the bench: +' + U.bench + ' XP each.</p>' : '') +
-      ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
+      PQErrUI.endNote(U.errs) + ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
       '<div class="row2">' + (next ? '<button class="gb go" type="button" id="ov-next">Next stage</button>' : '') + (U.loot && U.loot.got && U.loot.got.fresh ? '<button class="gb wear" type="button" id="ov-wear">Wear it</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-again">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button></div>';
     openOv();
     var st = S.stage;

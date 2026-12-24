@@ -107,7 +107,7 @@ test('pipparade charm: needs 20, Night Light hits all and stuns, Warm Bottle hea
   assert.equal(S.foes[0].hp, 0); assert.equal(S.foes[1].hp, 80 - 35);
   S = fight(0, ['bunny'], 'bottle');
   S.heroes.forEach((h) => { h.hp = 10; }); S.meter = 20; PQ.useCharm(S);
-  assert.ok(S.heroes.every((h) => h.hp === 70 && h.sh === 30));
+  const [bh, bs] = PQ.CHARMS.bottle.v; assert.ok(S.heroes.every((h) => h.hp === 10 + bh && h.sh === bs)); // v1.187.0 Warm Bottle 40 / 20
 });
 
 test('pipparade foes: the Medic heals another foe, the Dust King winds up a Dust Storm on everyone and calls Bunnies', () => {
@@ -271,7 +271,8 @@ test('pipparade Library: open entries from stars and open stages, numbers from t
   assert.deepEqual(Lib.seen(ctx(15, 25)), [36, 36]);
   const how = Lib.how();
   assert.ok(how.includes('x' + PQ.MUL[2]) && how.includes('x' + PQ.MUL[3]) && how.includes('At ' + PQ.METER) && how.includes(Math.round(PQ.STAR_HP * 100) + '%'));
-  assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 90, 'How to play stays short');
+  assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 115, 'How to play stays short'); // v1.187.0: + Relay and the clock
+  assert.ok(how.includes('Relay') && how.includes('push it back'), 'How to play: Relay and Tick back');
   const big = Lib.page(ctx(15, 25), { tab: 'big' }, false);
   PQ.ALL.forEach((id) => PQ.HEROES[id].sk.forEach((q) => { if (q.guard) assert.ok(big.includes(PQ.HEROES[id].name + ' ' + q.name), q.name); }));
   assert.ok(big.includes(Math.round(PQ.FOES.king.big.n * PQ.BLOCKED) + ', not ' + PQ.FOES.king.big.n));

@@ -44,9 +44,10 @@
     var phys = p.party.filter(function (id) { return id !== 'brew' && !SPELL(id, k(id)); }).length;
     if (t.weak === 'spell') out.push({ t: 'Spell hitter', ok: any(function (id) { return SPELL(id, k(id)); }) || any(function (id) { return gs(id).pierce > 0; }), why: 'Zap, or Nip with Shadow (a Nail File helps Physical)' });
     if (t.weak === 'phys') out.push({ t: 'Physical hitters', ok: phys >= 2 || any(function (id) { return gs(id).wpierce > 0; }), why: '2 of Tuff, Pip, Nip, Peg (a Glow Stick helps Spell)' });
-    if (t.back || (t.boss && FO[t.boss].charged)) out.push({ t: 'Back-row reach', ok: has('peg') || any(function (id) { return MANY[id + k(id)]; }), why: 'Peg, or a skill that hits many' });
+    if (t.back || (t.boss && FO[t.boss].charged)) out.push({ t: 'Back-row reach', ok: has('peg') || any(function (id) { return MANY[id + k(id)]; }) || p.charm === 'light', why: 'Peg, a skill that hits many, or Night Light' });
     if (t.st.length) out.push({ t: 'Clean', ok: has('brew') || p.charm === 'bottle' || any(function (id) { return gs(id).clean > 0; }), why: 'Brew, the Warm Bottle or a Soap Chip' });
     if (t.el) out.push({ t: PQ.EL[t.el].name + ' resist', ok: any(function (id) { return gs(id)[t.el] > 0; }), why: 'its world gear' });
+    if (t.boss && FO[t.boss].big.n) out.push({ t: 'Slow its big hit', ok: any(function (id) { return PQ.DRAIN[id + k(id)] > 0; }), why: 'Peg Shot or Volley, Zap Frost or Nip Trip push it back' }); // v1.187.0 Tick back
     if (t.boss === 'umb') out.push({ t: 'Guard or lid-off', ok: guard || any(function (id) { return H[id].sk[k(id)].lid; }), why: 'a guard skill, or a lid-off 3-chain' });
     else if (t.boss === 'spring') out.push({ t: 'Two in front', ok: has('tuff') && has('pip') || guard && (has('tuff') || has('pip')), why: 'Tuff and Pip share the Boing' });
     else if (t.boss) out.push({ t: 'Guard', ok: guard, why: 'a guard skill for ' + FO[t.boss].big.name });
