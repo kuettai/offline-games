@@ -15,7 +15,7 @@ How the code is laid out (files by job, sizes, pages as markup, adding a file): 
 
 Each game has its own README in its folder: how to play, rules, codes, levels, save keys, files and tests.
 The home shows the player's own list, **My games**. **Categories** lists every game in these groups
-(`GROUPS` in `js/menu.js`); see [My games and Categories](#my-games-and-categories).
+(`GROUPS` in `js/menu/core.js`); see [My games and Categories](#my-games-and-categories).
 
 | Game | Group | README | In one line |
 |---|---|---|---|
@@ -88,7 +88,9 @@ css/facetoface.css      Face-to-face copies for Player 2 (Chess, Chinese Chess, 
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
-js/menu.js              the home menu, from one list (GROUPS, GAMES, icons, My games, Categories, Today chips, Continue rows)
+js/menu/                the home menu, from one list, 5 parts in load order: core.js (keys, GROUPS), icons.js (ICONS),
+                        games.js (TAGS, GAMES), lists.js (search, saved data, My games), draw.js (the page); js/menu.js is
+                        the node entry tests require
 js/changelog.js         the What's new list for players (see Releasing)
 js/changelog-old.js     older What's new versions, loaded on tap
 js/app.js               registers the service worker, shows the update banner, wires each game's Exit
@@ -250,10 +252,10 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    Climb, Pip Parade, Pip Defenders and Bug Path; `tests/e2e-exit.js` checks each page with all three ways back.
 2. Put its CSS/JS in the same folder, split by job as [CODE-STRUCTURE.md](CODE-STRUCTURE.md) says (logic, data,
    screens, effects, styles; code files under about 40 KB). No CDN links or external fonts.
-3. Add one entry to `GAMES` in `js/menu.js`: `id` (the folder), `name`, a short
+3. Add one entry to `GAMES` in `js/menu/games.js`: `id` (the folder), `name`, a short
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
    button, `stats` if its Stats ids are not just `[id]`, an `open(get)` that
-   says what Continue shows for its saved game, and its icon in `ICONS` (an
+   says what Continue shows for its saved game, and its icon in `ICONS` in `js/menu/icons.js` (an
    inline 64 x 64 SVG). The menu draws the card, the Today chip and Continue from
    it; `tests/logic.test.js` fails if a game has no group or no entry.
    **A new game goes in Categories only.** It shows there by itself with a "New" mark and is not
@@ -297,7 +299,7 @@ game in progress.
 
 **Categories v2 (v1.122.0).** At the top, a sticky row: a search box (`Search 43 games`) and a list / grid
 switch. Typing searches **every** game (a chosen chip goes back to All): name starts first, then word starts
-in the name, then the sub line, the Chinese name and a short hidden tag list (`TAGS` in `js/menu.js`, e.g.
+in the name, then the sub line, the Chinese name and a short hidden tag list (`TAGS` in `js/menu/games.js`, e.g.
 `patience` for Klondike, Spider, FreeCell, Golf; `chess`; maths topics; `2 players`). No case, no accents.
 `/` jumps to the box, Esc or the × clears it, Enter with one match opens it, no match shows "No games for
 …" and **Clear search**. Under it, chips (`All 43`, then the groups with counts, `Menu.CHIPS`) in one row

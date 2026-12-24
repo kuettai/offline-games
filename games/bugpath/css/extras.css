@@ -1,0 +1,212 @@
+/* Bug Path styles, part 4 of 4: Challenge, bans, floor tips, review fixes, the tag filter, backgrounds, worlds and the world map. */
+/* v1.140.0 Challenge mode (design bug-path-2/challenge): stage flags, the loadout card, the sheet, the hint, the win flag */
+.chf { width: 12px; height: 12px; display: block; }
+.home .stg { position: relative; }
+.chb { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid #a5a5a0; color: #8a8a85; }
+.chb.open { border-color: #2b5fa8; color: #2b5fa8; }
+.chb.silver { border-color: #6f7680; background: #e3e6ea; color: #4d545c; }
+.chb.gold { border-color: #9a7208; background: #f6e3a6; color: #7a5806; }
+.chl { margin: 4px 0 0; font-size: .8rem; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.chl .chf { color: #2b5fa8; }
+.chc { margin: 0 0 8px; padding: 8px 10px; border: 2px solid #2b5fa8; border-radius: 12px; background: #eef3fb; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.chc.stars, .chc.towers { border-style: dashed; border-color: #8a8a85; background: #f1f1ee; }
+.chc.gold { border-color: #9a7208; background: #fbf3da; }
+.chc.silver { border-color: #6f7680; background: #eef0f3; }
+.chh { display: flex; align-items: center; gap: 6px; font-size: .9rem; grid-column: 1 / 3; }
+.chh .chf { color: #2b5fa8; }
+.chc.gold .chh .chf { color: #9a7208; }
+.chc.silver .chh .chf { color: #4d545c; }
+.chh span { color: var(--muted); }
+.chk { display: flex; gap: 3px; flex-wrap: wrap; }
+.maps .chc p.chw { margin: 0; font: 400 .8rem/1.25 var(--font); color: var(--fg); grid-column: 1 / 2; display: flex; gap: 4px; align-items: center; max-width: none; text-align: left; }
+.chgo { grid-column: 2 / 3; grid-row: 2 / 4; min-height: 44px; }
+.chsheet .hsheet-in { max-width: 420px; border-radius: 16px 16px 0 0; }
+.chst { margin: 0; font-size: .8rem; color: #2b5fa8; }
+.chsheet h2 { margin: 2px 0 0; font-family: var(--serif); font-size: 1.35rem; }
+.chsub { margin: 2px 0 10px; color: var(--muted); font-size: .9rem; }
+.chg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cht { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; text-align: center; }
+.cht b { font-size: .78rem; line-height: 1.1; }
+.cht small { font-size: .72rem; color: var(--muted); line-height: 1.1; }
+.chbs { margin: 6px 0 0; font-size: .8rem; color: var(--muted); }
+.chr { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+#chs-r span { padding: 3px 8px; border-radius: 12px; background: #ecece6; font-size: .78rem; }
+.chrow { display: flex; gap: 8px; font-size: .88rem; padding: 5px 0; border-top: 1px solid var(--line); text-align: left; }
+.chrow b { min-width: 46px; }
+/* combo-balance: the key-row tip (after the first loss) and its free switch */
+.chtip { align-items: center; flex-wrap: wrap; }
+.chtip span { flex: 1 1 160px; }
+.chtip .btn { min-height: 44px; padding: 0 12px; }
+.chgoal { font-weight: 600; }
+.chsheet .pn-row { margin-top: 10px; }
+.chsheet .pn-row .btn { flex: 1; min-height: 46px; }
+.chhud { display: inline-grid; place-items: center; margin-left: 4px; color: #2b5fa8; vertical-align: middle; }
+.chhud[hidden] { display: none; }
+.chhud svg { width: 13px; height: 13px; }
+.ctl .hintb { flex: 0 0 auto; font-size: .85rem; gap: 4px; white-space: nowrap; }
+.ctl .hintb[hidden] { display: none; }
+@media (max-width: 359px) { .ctl .hintb { padding-left: 6px; padding-right: 6px; } }
+.chghost { position: absolute; inset: 0; pointer-events: none; z-index: 5; }   /* over the toast (4), under the tower menus (6) */
+.chghost[hidden] { display: none; }
+.chsq { position: absolute; outline: 2px dashed #2b5fa8; outline-offset: -2px; border-radius: 6px; background: rgba(43, 95, 168, .14); }
+.chsq canvas { width: 100%; height: 100%; display: block; }
+.chx, .chup { position: absolute; right: -4px; top: -6px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; display: grid; place-items: center; font: 700 .8rem/1 var(--font); color: #fff; background: #b3201e; }
+.chup { background: #2b5fa8; }
+.chring { position: absolute; border: 2px dashed rgba(43, 95, 168, .7); border-radius: 50%; background: rgba(43, 95, 168, .06); }
+.chcap { pointer-events: auto; position: absolute; left: 6px; right: 6px; top: 6px; padding: 6px 9px; border-radius: 10px; background: rgba(255, 253, 248, .96); border: 1.5px solid #2b5fa8; color: var(--fg); font: 400 .82rem/1.25 var(--font); text-align: left; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); min-height: 44px; cursor: pointer; }
+.chcap b { color: #2b5fa8; }
+.chover { display: flex; flex-direction: column; align-items: center; }
+.chbig { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 2.5px solid #8a8a85; background: #f1f1ee; color: #8a8a85; }
+.chbig .chf { width: 34px; height: 34px; }
+.chbig.silver { border-color: #6f7680; background: #e3e6ea; color: #4d545c; }
+.chbig.gold { border-color: #9a7208; background: #f6e3a6; color: #7a5806; }
+.chbig.new { animation: ws-pop .3s ease-out .5s both; }
+.chbig .newt { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 .7rem/1 var(--font); letter-spacing: .06em; color: #fff; background: #7a4a00; border-radius: 999px; padding: 3px 6px; }
+.chnew { margin: 6px 0 0; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .chbig.new { animation: none; } }
+/* v1.143.0 tower bans (design bug-path-2/bans): a banned tile (stripes, dashed edge, grey icon, struck name, a lock) and the reason box */
+.kitb.ban { position: relative; background: repeating-linear-gradient(135deg, #ecebe6 0 6px, #e3e2dc 6px 12px); border: 1.5px dashed #8a8a84; color: #55554f; cursor: not-allowed; }
+.kitb.ban .tic { filter: grayscale(1); opacity: .45; }
+.kitb.ban .kn { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.kitb.ban .bnl { position: absolute; top: 4px; right: 5px; width: 15px; height: 15px; color: #55554f; }
+.bnt { font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #55554f; }
+.bnn { margin: 4px 0 5px; padding: 6px 9px; border: 1.5px solid #8a8a84; border-radius: 10px; background: #f4f3ee; text-align: left; }
+.maps .bnn p { margin: 0; max-width: none; font-family: var(--font); font-style: normal; color: var(--fg); }
+.maps .bnh { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-weight: 700; font-size: .85rem; line-height: 1.2; }
+.bnh .bnl { width: 14px; height: 14px; color: #55554f; flex: none; }
+.bnh small { font-weight: 400; color: var(--muted); margin-left: auto; }
+.maps .bnr { font-size: .82rem; line-height: 1.3; }
+.nextl .bns { color: #55554f; }
+/* v1.148.0 floor tips (design bug-path-2/floor-tips): the tapped square's bubble, the ring's 'Here' line, the first-time card */
+.tm-pop.ptb { width: 228px; flex-direction: row; align-items: center; gap: 8px; padding: 6px 8px; }
+.tmenu.sm .tm-pop.ptb { width: 196px; }
+.ptb canvas, .pnr canvas { width: 30px; height: 30px; flex: none; }
+.ptb p { margin: 0; font-size: .82rem; line-height: 1.25; }
+.ptb p b, .pnr b { display: block; font: 700 .9rem/1.15 var(--serif); }
+.tm-cap .sqfx { font-weight: 700; color: #1f5a28; }
+.pnew { position: absolute; z-index: 4; left: 8px; right: 8px; max-width: 340px; margin: 0 auto; box-sizing: border-box; background: var(--card); border: 2px solid var(--fg); border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(17, 17, 17, .18), 0 8px 18px rgba(0, 0, 0, .14); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }   /* taps go through to the board (and close it) */
+.pnew[hidden] { display: none; }
+.pnew h3 { margin: 0; font: 700 .95rem/1.1 var(--serif); }
+.pnr { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .82rem; line-height: 1.25; }
+.pnew .pnx { margin: 0; font-size: .74rem; color: #55554f; }
+.lcard .ptl { margin: 6px 0; font-weight: 700; font-size: .9rem; }
+
+/* Bug Path review bug 10: the app's "New version ready" bar (js/app.js) waits until the wave ends */
+body.bp-wave .update-banner { display: none; }
+/* between waves it sits just above the docked Start bar, not over it */
+body:not(.on-home) .update-banner { bottom: calc(68px + env(safe-area-inset-bottom)); }
+/* Bug Path review fix 4: the loss card (ui/screens.js lossBox) */
+.maps.lossb { max-width: 300px; }
+.lsb { display: grid; grid-template-columns: 44px 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; background: #fff; border: 1.5px solid var(--fg); border-radius: 10px; }
+.lsb .lsbug { grid-row: span 2; width: 40px; height: 40px; }
+.lsb p { margin: 0; max-width: none; font-family: var(--font); font-style: normal; font-size: .9rem; color: var(--fg); line-height: 1.3; }
+.lsb .lst { color: #3a3a36; }
+.lsb .lsk { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 6px; }
+/* Bug Path review fix 13: Fill gaps under the threat chips */
+.kafill { width: 100%; margin-top: 6px; min-height: 44px; flex-direction: column; gap: 0; line-height: 1.15; font-weight: 700; }
+.kafill small { font-weight: 400; font-size: .74rem; color: var(--muted); }
+/* Bug Path review fix 7: low lives show by more than colour: a red frame and a "!" */
+.score.low { box-shadow: inset 0 0 0 2px var(--spot); }
+.score.low small::after { content: ' !'; }
+/* Bug Path review fix 1: the new-bugs card before a wave, on short screens (ui/screens.js bugNew; .pnew's look) */
+.bnew .bnm { margin: 0; font-size: .84rem; line-height: 1.3; }
+#live { margin: 0; top: 0; }   /* (its p margin made the page 17 px taller than the board and the docked bar) */
+/* the world rules on each Home world card (ui/home.js rules) and the pick rule on the loadout */
+.home .wrules { margin: 6px 0 0; background: rgba(255, 255, 255, .88); border: 1px solid rgba(0, 0, 0, .25); border-radius: 8px; padding: 0 8px; }
+.home .wrules summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: .86rem; cursor: pointer; }
+.home .wrules ul { margin: 0 0 8px; padding-left: 18px; font-size: .84rem; line-height: 1.35; color: #2b2b29; }
+.home .wrules li { margin: 0 0 3px; }
+.kitr { margin: 0 0 6px; font-size: .84rem; line-height: 1.35; color: #3a3a36; text-align: left; }
+.next.sr-only { width: 1px; min-height: 0; max-height: none; top: 0; left: 0; }   /* review fix 1: off the board, still read */
+/* v1.176.0 the tag filter on Pick your towers (design bug-path-2/tower-filter): chips that wrap, AND; tag icons on each card */
+.tfl { width: 100%; text-align: left; }
+.tfl .kith { gap: 10px; }
+.tfl .kith small { white-space: nowrap; }
+.tfr { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
+.tfc { min-height: 36px; padding: 3px 10px 3px 6px; gap: 4px; border-radius: 18px; border: 1.5px solid #8a8a84; background: #fff; color: var(--fg); font-size: .82rem; font-weight: 400; }
+.tfc b { font-weight: 600; }
+.tfc .si { margin: 0; }
+.tfc[aria-pressed="true"] { background: #24548a; border-color: #1b3f68; color: #fff; }
+.tfc[aria-pressed="true"] .si svg { background: #fff; border-radius: 50%; }
+.tfc.tfx { border-style: dashed; padding: 3px 10px; }
+.maps .tf0 { max-width: none; font-family: var(--font); font-style: normal; color: var(--fg); }
+.tf0 { margin: 4px 0 8px; padding: 10px; border: 1.5px dashed #8a8a84; border-radius: 10px; background: #f4f3ee; font-size: .86rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; text-align: left; }
+.kitg:empty { display: none; }
+.ktg { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; min-height: 12px; }
+.ktg i { display: inline-flex; opacity: .8; }
+.ktg i.on { opacity: 1; outline: 1.5px solid #24548a; border-radius: 50%; }
+.ktg .si svg { width: 12px; height: 12px; }
+@media (max-width: 340px) { .tfr { gap: 4px; } .tfc { padding: 2px 7px 2px 4px; font-size: .76rem; min-height: 34px; } .ktg .si svg { width: 11px; height: 11px; } }
+/* v1.165.0 backgrounds (ui/bg.js): one SVG behind the page round the board, built once per stage and size */
+#bpbg { position: absolute; left: 0; top: 0; right: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#bpbg svg { display: block; }
+#bpbg .bpflash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+body.on-home #bpbg { display: none; }
+/* ==== v1.170.0 worlds + a world's map (design bug-path-2/world-map, ui/house.js + ui/home.js). Worlds: a card a world in
+   play order, a sideways carousel with scroll snap. A world's map: its 5 stages on one road, the kid, a stage card. */
+.wpick[hidden], .wmap[hidden] { display: none; }
+.wpick h2 { margin: 0 2px; font-family: var(--serif); font-size: 1.2rem; }
+.wcar { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 8px 9% 12px; margin: 0 -10px; scrollbar-width: none; }
+.wcar::-webkit-scrollbar { display: none; }
+.wcar .world { flex: 0 0 82%; max-width: 340px; scroll-snap-align: center; border: 2px solid var(--fg); border-radius: 14px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .12); cursor: pointer; }
+.wcar .world:focus-visible { outline: 3px solid var(--pencil); outline-offset: 3px; }
+.wcar .world.here { box-shadow: 0 0 0 3px var(--fg), 3px 3px 0 rgba(0, 0, 0, .12); }
+.wcar .wart { display: block; height: clamp(130px, 30vh, 230px); overflow: hidden; border-bottom: 1.5px solid var(--fg); }
+.wcar .wart svg { display: block; }
+.wcar .world.locked .wart { filter: grayscale(.7) brightness(1.06); opacity: .7; }
+.wcar .world .wb { padding: 9px 12px 12px; }
+.wcar .cnext { margin: 8px 0 0; font-size: .88rem; }
+.wcar .cnext b { font-family: var(--serif); }
+.wcar .world .lockb { width: 40px; height: 40px; }
+.wdots { display: flex; justify-content: center; gap: 6px; }
+.wdots i { font: 700 .78rem/24px var(--font); font-style: normal; width: 24px; height: 24px; text-align: center; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .45); background: #fff; }
+.wdots i.off { border-style: dashed; color: var(--muted); }
+.wdots i.on { background: var(--fg); color: #fff; border-color: var(--fg); }
+@media (orientation: landscape) and (min-width: 560px) { .wcar .world { flex-basis: 300px; } .wcar .wart { height: 120px; } .wcar { padding-left: 10px; padding-right: 10px; } }
+.wmap { display: flex; flex-direction: column; gap: 8px; }
+.mhead { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.mhead .wback { min-height: 48px; padding: 0 10px 0 6px; gap: 2px; font-weight: 700; }
+.mhead .mt { margin: 0; font-family: var(--serif); font-size: 1.2rem; line-height: 1.1; min-width: 0; }
+.mhead .mt .wn { font-size: 1.4rem; }
+.mhead .wst { text-align: right; font-weight: 700; white-space: nowrap; }
+.mhead .wst .sv { color: var(--gold); }
+.mhead .wcl { display: block; font-size: .74rem; color: #7a4a00; font-weight: 400; }
+.wmap .mrow { display: flex; justify-content: flex-end; margin-top: -4px; }
+.wmap .mrow .wmk { margin: 0; }
+.wmap .scene { position: relative; border: 2px solid var(--fg); border-radius: 14px; overflow: hidden; }
+.wmap .sart { position: absolute; inset: 0; }
+.wmap .sart svg { display: block; }
+.home .wmap .mapb.stg { position: absolute; z-index: 2; width: 64px; min-height: 0; padding: 0; gap: 1px; align-items: center; justify-content: flex-start; transform: translate(-50%, -26px);
+  background: none; border: 0; box-shadow: none; line-height: 1; }
+.wmap .stg .n { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; border: 2px solid rgba(0, 0, 0, .4); box-sizing: border-box; font-size: 1.35rem; }
+.wmap .stg.won .n { border-color: #1b1b1b; }
+.wmap .stg.next .n { border: 3px solid #1b1b1b; box-shadow: 0 0 0 6px rgba(242, 194, 48, .55); animation: bpGlow 1.8s ease-in-out infinite; }
+@keyframes bpGlow { 50% { box-shadow: 0 0 0 11px rgba(242, 194, 48, .28); } }
+.home .wmap .stg.boss { transform: translate(-50%, -32px); width: 76px; }
+.wmap .stg.boss .n { width: 64px; height: 64px; border: 4px double #1b1b1b; background: #fff6d6; }
+.wmap .stg .bt { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); font: 700 .7rem/1 var(--font); letter-spacing: .05em; color: #fff; background: #1b1b1b; border-radius: 8px; padding: 3px 6px; }
+.wmap .stg.here .n { box-shadow: 0 0 0 4px #f2c230; }
+.wmap .stg[disabled] { opacity: 1; }
+.wmap .stg[disabled] .n { background: #ecebe6; color: #6d6d68; border-style: dashed; }
+.wmap .stg .stars, .wmap .stg .scr { background: rgba(255, 255, 255, .9); border-radius: 6px; padding: 0 3px; }
+.wmap .stg .chb { right: 2px; top: -4px; }
+.wmap .stg:focus-visible { outline: none; }
+.wmap .stg:focus-visible .n { outline: 3px solid var(--pencil, #2b5fa8); outline-offset: 3px; }
+.wmap .walker { position: absolute; left: 0; top: 0; z-index: 3; width: 30px; height: 38px; pointer-events: none; will-change: transform; }
+.wmap .walker svg { display: block; }
+.scard { position: sticky; bottom: 8px; z-index: 4; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; background: var(--card); border: 2px solid var(--fg); border-radius: 12px; padding: 8px 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, .15); }
+.scard:empty { display: none; }
+.scard .sct { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.scard .sct b { font-family: var(--serif); font-size: 1.08rem; }
+.scard .sct small { flex-basis: 100%; font-size: .82rem; color: #3a3a36; line-height: 1.25; }
+.scard .sgo { min-width: 96px; min-height: 52px; font-weight: 700; }
+.nextw { min-height: 48px; font-weight: 700; }
+.wmap .wf { padding: 0 2px; }
+.home.enter .wmap, .home.enter .wpick { animation: hIn .32s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .home.enter .wmap, .home.enter .wpick, .wmap .stg.next .n { animation: none; } }
+.wmap .scene, .wmap .scard { scroll-margin-top: 130px; }
+/* a turned phone: the marks chip sits in the head row, and the stage card stays under the map (no room to float it) */
+@media (min-width: 560px) and (max-height: 520px) { .wmap .mrow { align-self: flex-end; margin: -52px 120px 8px 0; } .scard { position: static; box-shadow: none; } }
+@media (max-width: 360px), (max-height: 600px) { .scard .sgo { min-width: 80px; min-height: 48px; } .mhead .mt { font-size: 1.05rem; } .scard .sct b { font-size: .98rem; }
+  .scard .sct small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } }

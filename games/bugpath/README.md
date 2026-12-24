@@ -275,7 +275,8 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `data/worlds.js` | Waves, `MAPS` (the stages), `MAP_IDS`, `WORLDS`, `TOWER_WORLD`, `KIT`, `REQUIRED`. |
 | `data/tree.js` | `TREE`, `ROW_COST`, `RESPEC`, `BRANCHES`. |
 | `data/words.js` | (v1.135.0) `BugPath.words`: the short icon lines (`TREE`, `BASES`, `PLACES`, `COMBOS`) and `upLine(k, lvl, side)` / `towerLine(k)`, worked out from the tower stats. |
-| `bugpath.js` | The rules only (build, upgrade, step, stars, tree mods, loadout). No DOM. |
+| `logic/*.js` | The rules only, 6 parts in load order (v1.191.1; was bugpath.js): `core` (sizes, tree rows, stars, marks, kit, bans, path), `game` (new game, stats, build, bases, kit aid, upgrade, sell), `waves`, `bugs` (Elders, auras, light, hits, stops), `factory`, `step` (one tick, and the `BugPath` object). No DOM. Shared helpers: `BugPathData._p` (CODE-STRUCTURE.md). |
+| `bugpath.js` | Node entry (tests, tools): loads `logic/` in order and returns `BugPath`. The page does not load it. |
 | `challenge.js` | (v1.140.0) Challenge mode: `CHALLENGES` and its rules; wraps `readSave` for `save.chal`. |
 | `save.js` | `og.bugpath.v2` in and out: `blankSave`, `snap` / `restore`, `readSave` (v1 too), Crumbs, open stages, best. |
 | `ui/icons.js` | (v1.135.0) `window.BugPathIcons`: 20 stat icons (24 px SVG, role=img + a word); `render('+1 {fist}')`, `words()`. |
@@ -283,13 +284,13 @@ In Node (tests, `tools/bugpath-sim.js`) `require('games/bugpath/bugpath.js')` lo
 | `ui/state.js` | Page handles, UI state, localStorage, Stats, the number helper `num` / `shown` / `tidy` (2 decimals at most on screen). |
 | `ui/fx.js` | Effects and animations. |
 | `ui/bg.js` | (v1.165.0) `window.BugPathBG`, no DOM: `page()` the SVG round the board per world (stage 5: its boss touch), `amb()` the board's ambient bits, `flash()` the Storm Roof page brighten. |
-| `ui/board.js` | Layout, tower icons, world backgrounds and themed squares (v1.165.0 `tRoad`, `tGrid`, `pageBg`, `ambient`), the dark layer, bugs, `draw()`. |
+| `ui/board.js`, `board-worlds.js`, `board-bugs.js`, `board-draw.js` | (4 parts; shared names `window.BugPathBoard`) Layout, tower icons, world backgrounds and themed squares (v1.165.0 `tRoad`, `tGrid`, `pageBg`, `ambient`), the dark layer, bugs, `draw()`. |
 | `ui/home.js` | Home (v1.103.0): its own page, the Continue card, the world cards and art strips, the lock tap, the ? sheet, 'Leave?'. |
-| `ui/screens.js` | The menus on the board (build ring, quarter card, tower popover: upgrade, fork pick, aim, sell), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
+| `ui/screens.js`, `screens-ring.js`, `screens-hud.js`, `screens-kit.js`, `screens-mode.js` | (5 parts; `window.BugPathScreens`) The menus on the board (build ring, quarter card, tower popover: upgrade, fork pick, aim, sell), HUD, toast, world select, tree, loadout, `setMode`, the next-wave list. |
 | `ui/main.js` | Game flow, the frame loop, taps and keys, the start, `window.BugPathArt`, the test hooks `BugPath.ui`. |
-| `ui/library.js` | The Library. |
+| `ui/library.js`, `library-tabs.js`, `library-cards.js`, `library-anim.js` | The Library (4 parts; `window.BugPathLibParts`; the API is `window.BugPathLib`). |
 | `ui/challenge.js` | (v1.140.0) Challenge flags, card, sheet, hints, win flag. |
-| `bugpath.css`, `index.html` | The page. Light only, like Pip Climb (`<html data-theme-only="light">`). |
+| `css/base.css`, `home.css`, `menus.css`, `extras.css`, `index.html` | The page (styles linked in this order; was bugpath.css). Light only, like Pip Climb (`<html data-theme-only="light">`). |
 | `tools/bugpath-sim.js` | Bot sim (not shipped): `node tools/bugpath-sim.js 200 1,2,3`. |
 
 The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes is always read as `UI.name` (`UI.s`, `UI.tile`, `UI.mode`); a fixed one is copied at the top of each file.
@@ -297,7 +298,7 @@ The ui/ files share one object, `window.BugPathUI` (`UI`): a value that changes 
 Where to add things:
 - **A tower:** `data/towers.js` (an entry, its 2 `FORKS` sides, `ORDER`), `data/worlds.js` (`TOWER_WORLD`, maybe `REQUIRED`), `data/tree.js` (a branch), its rule in `bugpath.js` if it is a new `kind`, its icon in `ui/board.js` `drawTower`, its menu words in `ui/screens.js` (`NOTE`, `forkSay`), its `ABOUT` line in `data/towers.js` (the Library card). The Library reads it by itself.
 - **A bug:** `data/bugs.js`, its rule in `bugpath.js` `step()` if it does something new, its look in `ui/board.js` `drawBug` (and `SIZE`), a tip in `ui/screens.js` (`TIPS`), then put it in waves in `data/worlds.js`.
-- **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu.js` (Continue) and `js/stats.js`.
+- **A stage:** waves and a `MAPS` entry in `data/worlds.js`, its id in `MAP_IDS` and in its world's `stages`; names in `js/menu/games.js` (Continue) and `js/stats.js`.
 - **A world:** a `WORLDS` entry, its `REQUIRED` towers, its look in `ui/board.js` (a `*Base` painter), its tint in `bugpath.css` (`.wc-N`).
 
 ## Rules

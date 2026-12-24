@@ -69,7 +69,8 @@ function startServer() {
     check(loads === 1 && JSON.stringify(names) === JSON.stringify(['offline-games-' + newVer]), `one reload, only the new cache left (${names})`);
     const cached = await page.evaluate(async (v) => {
       const c = await caches.open('offline-games-' + v);
-      const want = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'bugpath.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/screens.js', 'ui/home.js', 'ui/main.js', 'ui/library.js'];
+      const want = ['data/towers.js', 'data/bugs.js', 'data/worlds.js', 'data/tree.js', 'logic/core.js', 'logic/step.js', 'save.js', 'ui/state.js', 'ui/fx.js', 'ui/board.js', 'ui/board-draw.js', 'ui/screens.js',
+        'ui/screens-mode.js', 'ui/home.js', 'ui/main.js', 'ui/library.js', 'ui/library-anim.js', 'css/base.css', 'css/extras.css'];
       const got = await Promise.all(want.map((f) => c.match(new URL('games/bugpath/' + f, location.href).href)));
       return want.filter((f, i) => !got[i]);
     }, newVer);

@@ -56,7 +56,7 @@ included (`cfg.subWalk = 4`, `SeaBattle.SUB_WALK`). A game saved before v1.20.0 
 ## Files
 
 ```
-games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js (setup, cover, battle)
+games/seabattle/        index.html, seabattle.css, seabattle.js (rules), seabattle-ui.js + seabattle-ui-setup, -battle, -turn, -end.js (the screens in 5 parts, in load order; shared names window.SeaBattleUI)
 ```
 
 ## Tests

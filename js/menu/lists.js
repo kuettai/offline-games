@@ -1,0 +1,169 @@
+// Home menu, part 4: Categories search and chips, reading saved data, Continue rows, dailies, streaks, My games.
+(function (root) {
+  'use strict';
+  var priv = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.MenuParts;   // names shared between the menu parts
+  var DEFAULT_MINE = priv.DEFAULT_MINE, GAMES = priv.GAMES, GROUPS = priv.GROUPS, HIDE_KEY = priv.HIDE_KEY,
+      MINE_KEY = priv.MINE_KEY, RECENT_KEY = priv.RECENT_KEY;
+  priv.addGame = addGame; priv.ago = ago; priv.byId = byId; priv.catsPrefs = catsPrefs; priv.chipGames = chipGames;
+  priv.dailyDone = dailyDone; priv.get = get; priv.inProgress = inProgress; priv.isNew = isNew;
+  priv.markSeen = markSeen; priv.mine = mine; priv.moveGame = moveGame; priv.put = put;
+  priv.recentGames = recentGames; priv.removeGame = removeGame; priv.score = score; priv.search = search;
+  priv.setHidden = setHidden; priv.streak = streak;
+  // ---- Categories v2 (v1.122.0): search, chips, list / grid, Recently played ----
+  // Chips follow GROUPS, with short names. og.cats.v1 = { chip, view }; the search text is never kept.
+  var CATS_KEY = 'og.cats.v1';
+  var SHORT = { grids: 'Number grids', pics: 'Pictures', maths: 'Maths', word: 'Word', cards: 'Cards', quick: 'Quick', adventure: 'Adventure', two: 'Two players' };
+  var CHIPS = [{ id: 'all', name: 'All' }].concat(GROUPS.map(function (g) { return { id: g.id, name: SHORT[g.id] || g.name }; }));
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // 4: the name starts with it, 3: a word of the name does, 2: somewhere in the name,
+  // 1: a word of the sub line, the tags or the Chinese name starts with it. 0: no match.
+  function score(g, q) {
+    q = norm(q).trim();
+    if (!q) return 0;
+    var n = norm(g.name);
+    if (n.indexOf(q) === 0) return 4;
+    if ((' ' + n).indexOf(' ' + q) >= 0) return 3;
+    if (n.indexOf(q) >= 0) return 2;
+    var more = ' ' + norm(g.sub + ' ' + g.tags).replace(/[^a-z0-9]+/g, ' ') + ' ' + (g.zh || '');
+    return more.indexOf(' ' + q) >= 0 || (g.zh && g.zh.indexOf(q) >= 0) ? 1 : 0;
+  }
+  // Every game that matches, best first, then A to Z.
+  function search(q) {
+    return GAMES.map(function (g) { return { g: g, s: score(g, q) }; })
+      .filter(function (x) { return x.s > 0; })
+      .sort(function (a, b) { return b.s - a.s || a.g.name.localeCompare(b.g.name); })
+      .map(function (x) { return x.g; });
+  }
+  function chipGames(id) { return GAMES.filter(function (g) { return id === 'all' || g.group === id; }); }
+  // The last n games opened (og.recent.v1 = { id: time }), latest first.
+  function recentGames(rec, n) {
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return [];
+    return GAMES.filter(function (g) { return +rec[g.id] > 0; })
+      .map(function (g) { return { game: g, t: +rec[g.id] }; })
+      .sort(function (a, b) { return b.t - a.t; }).slice(0, n || 4);
+  }
+  function ago(t, now) {
+    var m = Math.floor(((now || Date.now()) - t) / 60000), h = Math.floor(m / 60);
+    return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : h < 24 ? h + ' h ago' : h < 48 ? 'Yesterday' : Math.floor(h / 24) + ' days ago';
+  }
+  function catsPrefs() {
+    var d = get(CATS_KEY);
+    d = d && typeof d === 'object' ? d : {};
+    return { chip: CHIPS.some(function (c) { return c.id === d.chip; }) ? d.chip : 'all', view: d.view === 'grid' ? 'grid' : 'list' };
+  }
+
+  // ---- reading saved data (every read survives bad or blocked storage) ----
+  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function get(key) {
+    var s = store();
+    try { return s ? JSON.parse(s.getItem(key)) : null; } catch (e) { return null; }
+  }
+  function put(key, v) {
+    var s = store();
+    try { if (s) s.setItem(key, JSON.stringify(v)); } catch (e) { /* not saved */ }
+  }
+
+  // A short id of the raw saved text a game's open() read: it changes whenever the save does.
+  function stampOf(text) {
+    var h = 5381;
+    for (var i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '.' + text.length;
+  }
+  function hiddenRows() {
+    var h = get(HIDE_KEY);
+    return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+  }
+  // Hide one game's Continue row for the save it has now (stamp), or show it again (stamp null).
+  function setHidden(id, stamp) {
+    var h = hiddenRows();
+    if (stamp) h[id] = stamp; else delete h[id];
+    put(HIDE_KEY, h);
+  }
+
+  // Games in progress, the one opened last first. Games never marked come after, in menu order.
+  // Rows hidden with their x are left out while their save is unchanged; all=true keeps them.
+  function inProgress(all) {
+    var recent = get(RECENT_KEY) || {}, hid = hiddenRows(), out = [], s = store();
+    GAMES.forEach(function (g, i) {
+      var o = null, raw = [];
+      function read(key) {
+        var v = null;
+        try { v = s ? s.getItem(key) : null; } catch (e) { v = null; }
+        // Opening a game marks it paused; that is not playing, so it does not count as a change.
+        raw.push(key + '=' + String(v).replace(/"paused":(true|false),?/g, ''));
+        try { return JSON.parse(v); } catch (e) { return null; }
+      }
+      try { o = g.open(read); } catch (e) { o = null; }
+      if (!o) return;
+      var stamp = stampOf(raw.join('\n'));
+      if (!all && hid[g.id] === stamp) return;
+      out.push({ game: g, info: o, t: +recent[g.id] || 0, i: i, stamp: stamp });
+    });
+    out.sort(function (a, b) { return b.t - a.t || a.i - b.i; });
+    return out;
+  }
+
+  function dailyDone(g) {
+    var S = root.Stats;
+    if (!S || !S.dailyDone) return false;
+    return g.stats.some(function (id) { return S.dailyDone(id); });
+  }
+  function streak(g) {
+    var S = root.Stats, n = 0;
+    if (!S) return 0;
+    g.stats.forEach(function (id) { try { n = Math.max(n, S.summary(id).streak || 0); } catch (e) { /* none */ } });
+    return n;
+  }
+
+  // ---- My games ----
+  function ids() { return GAMES.map(function (g) { return g.id; }); }
+  function byId(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
+  function clean(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (id) { if (byId(id) && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  // First load of v1.44.0 (no og.mygames.v1): the three defaults, plus every game this player
+  // has opened (og.recent.v1), saved (an og.<id>.* key) or has stats for. Opened last comes first.
+  function firstList() {
+    var s = store(), keys = [], recent = get(RECENT_KEY), S = root.Stats;
+    if (!recent || typeof recent !== 'object') recent = {};
+    try { for (var i = 0; s && i < s.length; i++) keys.push(s.key(i)); } catch (e) { /* none */ }
+    var used = GAMES.filter(function (g) {
+      if (+recent[g.id] > 0) return true;
+      if (keys.some(function (k) { return k && k.indexOf('og.' + g.id + '.') === 0; })) return true;
+      return !!S && g.stats.some(function (id) { try { return S.summary(id).played > 0; } catch (e) { return false; } });
+    }).map(function (g, i) { return { id: g.id, t: +recent[g.id] || 0, i: i }; });
+    used.sort(function (a, b) { return b.t - a.t || a.i - b.i; });
+    return clean(used.map(function (x) { return x.id; }).concat(DEFAULT_MINE));
+  }
+  function mineData() {
+    var d = get(MINE_KEY);
+    if (d && typeof d === 'object' && Array.isArray(d.ids)) return { ids: clean(d.ids), seen: Array.isArray(d.seen) ? d.seen.slice() : [] };
+    d = { ids: firstList(), seen: ids() };
+    put(MINE_KEY, d);
+    return d;
+  }
+  function mine() { return mineData().ids; }
+  function saveMine(list) { var d = mineData(); d.ids = clean(list); put(MINE_KEY, d); return d.ids; }
+  function markSeen(id) {
+    var d = mineData();
+    if (d.seen.indexOf(id) < 0) { d.seen.push(id); put(MINE_KEY, d); }
+  }
+  function addGame(id) { markSeen(id); var l = mine(); if (l.indexOf(id) < 0) l.push(id); return saveMine(l); }
+  function removeGame(id) { return saveMine(mine().filter(function (x) { return x !== id; })); }
+  // Move one place up (dir -1) or down (+1).
+  function moveGame(id, dir) {
+    var l = mine(), i = l.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= l.length) return l;
+    l[i] = l[j]; l[j] = id;
+    return saveMine(l);
+  }
+  function isNew(id) {
+    var r = get(RECENT_KEY);
+    return mineData().seen.indexOf(id) < 0 && !(r && +r[id] > 0);
+  }
+
+
+  priv.CATS_KEY = CATS_KEY; priv.CHIPS = CHIPS;
+})(typeof window !== 'undefined' ? window : globalThis);

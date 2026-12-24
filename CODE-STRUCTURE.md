@@ -66,7 +66,7 @@ changes (the run, the lifted die, the open tab) lives on the shared state object
 
 - Aim for **code files under about 40 KB**. Hard cap **80 KB** **(test)**.
 - **Data-only files are exempt**, by name in `DATA` in `tests/logic-structure.test.js`: `js/words/words-data.js`,
-  `js/changelog-old.js`, `games/codewords/clues.js`, `games/codewords/lists.js`, `games/dice/dice-words.js` (generated),
+  `js/changelog-old.js`, `games/codewords/clues.js`, `games/codewords/lists.js`, `games/dice/dice-words.js` and `games/hive/common.js` (generated),
   and every file in a game's `data/` or `lists/` folder. A data file holds tables only.
 - **The shrinking list** (`BIG` in the same test): code files that were over the cap when these rules came in.
   Each one's cap is its size then, in bytes, so it can only shrink. When you split one, lower or drop its line;
@@ -75,7 +75,8 @@ changes (the run, the lifted die, the open tab) lives on the shared state object
 
 ## 4. Pages are markup
 
-No inline `<script>` or `<style>` block over about 2 KB in a game page **(test)**: put it in a `.js` or `.css`
+No inline `<script>` or `<style>` block over about 2 KB in a page **(test)**: every game page, and the home
+page, What's new, Stats and credits too (the home page's styles are `css/menu.css`): put it in a `.js` or `.css`
 file next to the page. A tiny inline snippet is fine. Generated, unshipped pages (`games/dice/glossary.html`,
 gitignored) are not checked.
 

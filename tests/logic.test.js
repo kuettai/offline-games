@@ -449,7 +449,7 @@ test('menu: every game has a known group, groups in order, one data list', () =>
       `${g.id}: header starts with the Exit link`);
     assert.ok(/<script src="\.\.\/\.\.\/js\/app\.js" data-root="\.\.\/\.\.\/"><\/script>/.test(html), `${g.id}: loads js/app.js (Exit saves the game)`);
   }
-  assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./js/menu.js'"), 'js/menu.js is precached');
+  assert.ok(['core', 'icons', 'games', 'lists', 'draw'].every((p) => fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./js/menu/" + p + ".js'")), 'js/menu/ is precached');
 });
 
 test('menu: Continue reads each saved game and puts the one opened last first', () => {

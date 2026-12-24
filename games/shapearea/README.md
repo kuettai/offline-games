@@ -62,7 +62,7 @@ The card always says which π: **Take π = 22/7** when the radius is a multiple 
 
 ## Generator and solver
 
-`shapearea.js` (no DOM). A puzzle is a **template** (a figure with named parts
+`logic/*.js`, 5 parts in load order: core + P4, p5-p6, challenge, solve, codes (no DOM; `shapearea.js` is the node entry tests require). A puzzle is a **template** (a figure with named parts
 and rules between them, 34 in all, 8-9 a level) plus numbers from a seeded
 `mulberry32`. The template's rules work out every part. Then **the solver**,
 which knows only the level's chips, starts from the given parts and fills every
