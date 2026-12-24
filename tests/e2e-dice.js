@@ -5887,6 +5887,14 @@ async function worker() {
   await page.goto(GAME);
   await page.waitForSelector('#cover.on, #map.on, #fight.on, #pick.on', { state: 'attached' });
   check(await page.evaluate(() => !!(window.Dice && window.Run && window.DiceArt && window.rough)), 'offline: the game and js/run.js load from the cache');
+  // v1.183.4 (CODE-STRUCTURE.md): the page loads in parts (logic/, meta/, ui/, css/); each one it loads is in the cache.
+  const notCached = await page.evaluate(async () => {
+    const urls = [...document.querySelectorAll('script[src]')].map((s) => s.src).concat([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href));
+    const miss = [];
+    for (const u of urls) if (!(await caches.match(u))) miss.push(u);
+    return { n: urls.length, miss };
+  });
+  check(notCached.n >= 40 && notCached.miss.length === 0, 'offline: all ' + notCached.n + ' scripts and styles of the page are in the cache ' + JSON.stringify(notCached.miss));
   if (await page.isVisible('#pz-cover')) await page.click('#pz-cover');
   await page.click('#new');
   await page.waitForSelector('#map.on');
