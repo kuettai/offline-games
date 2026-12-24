@@ -4,7 +4,7 @@
 // Rules, run codes, maps, foes, gear, rewards, score: see the part files and CODE-STRUCTURE.md.
 'use strict';
 var PARTS = ['core', 'cards', 'card-text', 'foes', 'foe-dice', 'map', 'events', 'fight', 'items', 'hits', 'hands',
-  'rest'];
+  'place', 'spells', 'quests', 'turn', 'rewards', 'save'];
 var D = require('./logic/core.js');
 PARTS.slice(1).forEach(function (p) { require('./logic/' + p + '.js'); });
 module.exports = D;
