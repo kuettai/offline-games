@@ -373,7 +373,7 @@ test('save: versioned, migrates and cleans; a bad fight is dropped, never a cras
     first: ['s1', 's1', 'zz'], stars: { s1: 7, s9: 2 }, built: ['trialL', 's1', 'xx'], quests: ['a1', 'zz', 'a1'], day: '2026-12-24', today: ['s1', 'qday', 'nope'], pick: 'Q' } });
   const p = s.prog;
   assert.deepEqual(p.sh, { E: 5, W: 0, L: 0, G: 1e6 }); assert.equal(p.cr, 2);
-  assert.deepEqual(p.heroes, { cinder: 2, ripple: 3, glint: 1, sprout: 1 }); assert.deepEqual(p.team, ['glint', 'cinder']);
+  assert.deepEqual(p.heroes,  { cinder: 2, ripple: 4, glint: 1, sprout: 1 }); assert.deepEqual(p.team, ['glint', 'cinder']); // Lv 9 clamps to 4, the Bloom level (v1.192.0)
   assert.deepEqual(p.first, ['s1']); assert.deepEqual(p.stars, { s1: 3 }); assert.deepEqual(p.built, ['trialL']); assert.deepEqual(p.quests, ['a1']);
   assert.deepEqual(p.today, ['s1', 'qday']); assert.equal(p.pick, 'E'); assert.equal(s.mode, 'calm');
   assert.deepEqual(P.load({ v: 1, prog: { team: ['hollow', 'cinder'] } }).prog.team, PS.START, 'a hero not owned: the start team');
@@ -755,4 +755,43 @@ test('Duo moves: partners side by side, both ready; both skills fire, plus a bon
   // a saved fight with a Duo bonus plays on the same
   st = mk(['ripple', 'brine'], [['toad', 99999, 1]]); Duo.use(st, 'tidewall');
   const copy = JSON.parse(JSON.stringify(st)); PS.turn(st, [6, 7], 'timer'); PS.turn(copy, [6, 7], 'timer'); assert.deepEqual(copy, st);
+});
+
+// ---- v1.192.0: Bloom (Lv 4) ----
+const Bloom = require('../games/pipswirl/ps-bloom.js');
+test('Bloom: Lv 3 pays 30 shards + 2 Crests, wins the fight alone, reaches Lv 4; Lv 4 keeps Lv 3 numbers + one passive', () => {
+  assert.equal(Object.keys(Bloom.PASSIVES).length, 15); assert.deepEqual(Object.keys(Bloom.PASSIVES).sort(), PS.ORDER.slice().sort());
+  const p = P.fresh(); p.heroes.cinder = 3; p.sh.E = 40; p.cr = 3;
+  assert.equal(Bloom.canPay(p, 'ripple'), false, 'Lv 1: not yet');
+  assert.ok(Bloom.pay(p, 'cinder')); assert.equal(p.sh.E, 10); assert.equal(p.cr, 1); assert.ok(Bloom.ready(p, 'cinder')); assert.equal(Bloom.pay(p, 'cinder'), false, 'paid once');
+  // the fight: Cinder alone, 3 waves of the Leaf foes (Burr Beetles), the same numbers for every hero (x FIT)
+  const st = PS.newBattle({ place: 'bloom', team: [{ id: 'cinder', lv: 3 }], seed: 4 });
+  assert.equal(st.team.length, 1); assert.deepEqual(st.foes.map((f) => [f.id, f.max, f.d]), [['beetle', Math.round(900 * 0.22), 3]]);
+  assert.ok(PS.valid(JSON.parse(JSON.stringify(st))));
+  const sp = PS.newBattle({ place: 'bloom', team: [{ id: 'sprout', lv: 3 }], seed: 4 }); assert.deepEqual(sp.foes.map((f) => [f.id, f.max]), [['toad', Math.round(900 * 0.22 * 0.65)]], 'Sprout: Wave foes, no Prism');
+  assert.ok(Bloom.win(p, 'cinder')); assert.equal(p.heroes.cinder, 4); assert.equal(Bloom.ready(p, 'cinder'), false);
+  // Lv 4: Lv 3 skill turns, leader tier 2, attack and HP; one passive
+  const t3 = PS.teamOf([{ id: 'cinder', lv: 3 }])[0], t4 = PS.teamOf([{ id: 'cinder', lv: 4 }])[0];
+  assert.deepEqual([t4.max, t4.atk, t4.hp], [t3.max, t3.atk, t3.hp]); assert.equal(t4.lv, 4);
+  assert.equal(PS.leadsOf([t4])[0].v, 1.5);
+  const a = PS.newBattle({ place: 's2', team: [{ id: 'cinder', lv: 4 }], seed: 2 }); assert.deepEqual(a.bp, ['bloom:cinder']); assert.deepEqual(a.dropK, ['E'], 'Ember Heart: Ember orbs drop a bit more');
+  const o = PS.newBattle({ place: 's2', team: [{ id: 'coalby', lv: 4 }], seed: 2 }), oo = PS.newBattle({ place: 's2', team: [{ id: 'coalby', lv: 3 }], seed: 2 });
+  assert.ok(Math.abs(PS.hitOf(o, o.team[0], o.foes[0], 1, 1) / PS.hitOf(oo, oo.team[0], oo.foes[0], 1, 1) - 1.15) < 1e-9, 'Iron Paws: Coalby x1.15');
+  const m = PS.newBattle({ place: 's2', team: [{ id: 'moss', lv: 4 }], seed: 2 }); assert.equal(m.hpMax, Math.round(150 * 1.25 * 1.08), 'Old Shell: team HP x1.08 (Moss leads x1.25)');
+  // Brine: Hold Fast, once a fight
+  const b = rig('s2', [{ id: 'brine', lv: 4 }], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['toad', 99999, 1]]);
+  b.hp = 5; let log = PS.turn(b, [6, 7], 'timer'); assert.equal(b.hp, 1); assert.equal(b.over, ''); assert.ok(log.strikes[0].hold);
+  b.foes[0].d = 1; PS.turn(b, [6, 7], 'timer'); assert.equal(b.over, 'lost', 'only once');
+  // the save: Lv 4 kept; a paid Bloom kept only for a Lv 3 hero; old saves get an empty bloom
+  const s = P.load(JSON.parse(JSON.stringify({ v: 1, prog: Object.assign({}, p, { bloom: { ripple: 1, glint: 1 }, heroes: Object.assign({}, p.heroes, { glint: 3 }) }) })));
+  assert.equal(s.prog.heroes.cinder, 4); assert.deepEqual(s.prog.bloom, { glint: 1 });
+  assert.deepEqual(P.load({ v: 1, prog: { sh: { E: 1 } } }).prog.bloom, {});
+});
+
+test('balance v1.192.0: every Bloom fight is winnable for a good Lv 3 player, hard for a casual one (40 seeds)', () => {
+  for (const id of PS.ORDER) {
+    let g = 0;
+    for (let i = 0; i < 40; i++) { const st = PS.newBattle({ place: 'bloom', team: [{ id, lv: 3 }], seed: 9000 + i * 17 }); g += Bot.playHuman(st, 'good', i + 1).won; }
+    assert.ok(g / 40 >= 0.55 && g / 40 <= 1, id + ' good ' + g / 40);
+  }
 });

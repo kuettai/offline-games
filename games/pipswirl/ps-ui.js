@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var PS = window.PipSwirl, P = window.PSProg, A = window.PSArt, T = window.PSText, Fight = window.PSFight, FX = window.FX || null;
-  var C = window.PSClimb, CU = window.PSClimbUI, H = window.PSHelper;
+  var C = window.PSClimb, CU = window.PSClimbUI, H = window.PSHelper, BU = window.PSBloomUI, BL = window.PSBloom;
   var KEY = 'og.pipswirl.v1';
   var $ = function (id) { return document.getElementById(id); };
   var esc = T.esc;
@@ -207,8 +207,10 @@
       '<p>' + PS.NAME[h.k] + ' \u00b7 attack ' + h.atk + ' \u00b7 HP ' + h.hp + (own ? ' \u00b7 Lv ' + lv : '') + '</p>' +
       '<p>\u265b <b>Leader</b>: ' + esc(PS.leadText(id, lv)) + '</p>' +
       '<p><b>Skill</b>: ' + esc(h.act[2]) + ' \u00b7 ' + PS.actTurns(id, lv) + ' turns</p>' + T.lvTable(id, own ? lv : 0) + (own ? T.nextLv(prog, id) : '') +
-      (own ? '' : '<p class="earn">Get it: ' + esc(h.earn) + '</p>') +
+      (own ? '' : '<p class="earn">Get it: ' + esc(h.earn) + '</p>') + BU.section(ctx(), id, own) +
       '<div class="row2">' + btns + '<button class="btn" type="button" data-act="close">Close</button></div>', function (act) {
+      if (act === 'bloompay') { if (BL.pay(prog, id)) { toast(h.name + ': Bloom paid'); write(); paintRes(); } heroCard(id); return; }
+      if (act === 'bloomfight') { closePanel(); startFight('bloom', BU.battle(ctx(), id, window.__psSeed || seed(), S.mode)); return; }
       if (act === 'add') { prog.team.push(id); }
       else if (act === 'lead') { prog.team.splice(inT, 1); prog.team.unshift(id); }
       else if (act === 'out') { prog.team.splice(inT, 1); }
@@ -263,7 +265,7 @@
 
   // What ps-climb-ui.js needs from this screen.
   function pickSeg() { return '<div class="lab">Reward shard</div><div class="seg sm" id="pick" role="group" aria-label="Reward shard">' + PS.SHARDS.map(function (k) { return '<button type="button" data-pick="' + k + '" aria-pressed="' + (prog.pick === k) + '">' + A.tag('shard:' + k, 14) + P.SHNAME[k] + '</button>'; }).join('') + '</div>'; }
-  function ctx() { return { prog: prog, today: today(), panel: panel, closePanel: closePanel, startFight: startFight, show: show, write: write, sh: sh, teamLine: teamLine, pickSeg: pickSeg, say: say, stop: function () { Fight.stop(); } }; }
+  function ctx() { return { prog: prog, today: today(), panel: panel, closePanel: closePanel, startFight: startFight, show: show, write: write, sh: sh, teamLine: teamLine, pickSeg: pickSeg, say: say, stop: function () { Fight.stop(); }, seed: seed, mode: function () { return S.mode; } }; }
 
   // ---- a panel (dialog) ----
   var panelFn = null, panelBack = null;
@@ -304,6 +306,11 @@
   function endFight(st) {
     var won = st.over === 'won', id = st.place, out = null, n = PS.stars(st), wasStars = prog.stars[id] || 0;
     S.run = null;
+    if (PS.place(id).bloomFight) { // a Bloom fight: the hero reaches Lv 4, or tries again later
+      if (window.Stats) Stats.record('pipswirl', { result: won ? 'win' : 'loss', level: id });
+      BU.result(ctx(), st); if (won && FX) { FX.confetti(); FX.vibrate(30); }
+      return;
+    }
     if (PS.place(id).climb) { // Long Climb: keep what you earned
       out = C.end(prog, won ? C.WAVES : st.wave, today()); write();
       if (window.Stats) Stats.record('pipswirl', { result: won ? 'win' : 'end', level: id, extra: { climbWaves: out.cleared } });

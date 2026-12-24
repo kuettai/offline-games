@@ -555,6 +555,39 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await k.cx.close();
   }
 
+  // ---- 15. v1.192.0: Bloom on the hero card, pay, the Bloom fight alone, the end card, Lv 4; Library and How to play; 3 sizes ----
+  const BLOOM_PROG = Object.assign({}, PROG, { heroes: Object.assign({}, PROG.heroes, { cinder: 3 }), sh: { E: 40, W: 31, L: 40, G: 4 }, cr: 3 });
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H, prog: BLOOM_PROG });
+    await page.click('#t-team'); await page.click('#roster [data-hero="cinder"]');
+    const bc = await page.textContent('#ps-bloom');
+    check(/Bloom \(Lv 4\): Ember Heart/.test(bc) && await page.isEnabled('#ov-panel [data-act="bloompay"]'), `${W}x${H} hero card: Bloom part, Pay on`);
+    check((await fitAll(page, '#ov-panel, #ps-bloom, #ps-bloom p, #ps-bloom .btn, #ov-panel .row2 .btn')).length === 0 && await noSide(page), `${W}x${H} hero card with Bloom fits, no cut text`);
+    if (W !== 844) await shot(page, 'bloom-card-' + W);
+    await page.click('#ov-panel [data-act="bloompay"]');
+    let pr = await page.evaluate(() => window.__ps.prog());
+    check(pr.sh.E === 10 && pr.cr === 1 && pr.bloom.cinder === 1 && await page.isVisible('#ov-panel [data-act="bloomfight"]'), `${W}x${H} Bloom paid: -30 Ember, -2 Crests, Bloom fight shows`);
+    await page.click('#ov-panel [data-act="bloomfight"]');
+    await page.waitForSelector('#v-fight:not([hidden])');
+    const bs = (await fstate(page)).st;
+    check(bs.place === 'bloom' && bs.team.length === 1 && bs.team[0].id === 'cinder' && bs.foes[0].id === 'beetle', `${W}x${H} Bloom fight: Cinder alone against Burr Beetles`);
+    check((await fitAll(page, '#team .hc, #team .hc .t b')).length === 0, `${W}x${H} a one-hero team row fits`);
+    await page.evaluate(() => { const F = window.PSFight.state(); F.st.over = 'won'; F.opts.onEnd(F.st, null); });
+    await page.waitForSelector('#ov:not([hidden])');
+    check(/Cinder blooms!/.test(await page.textContent('#ov-panel')) && (await fitAll(page, '#ov-panel, #ov-panel p, #ov-panel .btn')).length === 0, `${W}x${H} Bloom end card: Cinder blooms, fits`);
+    if (W !== 844) await shot(page, 'bloom-end-' + W);
+    pr = await page.evaluate(() => window.__ps.prog());
+    check(pr.heroes.cinder === 4 && !pr.bloom.cinder, `${W}x${H} Cinder is Lv 4`);
+    await page.click('#ov [data-act="team"]'); await page.click('#roster [data-hero="cinder"]');
+    check(/Bloomed/.test(await page.textContent('#ps-bloom')), `${W}x${H} hero card: Bloomed`);
+    await page.click('#ov [data-act="close"]'); await page.click('[data-exit]'); await page.click('#b-lib');
+    const lb = await page.evaluate(() => [...document.querySelectorAll('#lib-body .bloomL')].map((p) => p.textContent));
+    check(lb.length === 15 && lb.some((t) => /Ember Heart.*\(Bloomed\)/.test(t)) && (await fitAll(page, '#lib-body .bloomL')).length === 0, `${W}x${H} Library: a Bloom line for each of 15 heroes, Cinder Bloomed`);
+    await page.click('[data-exit]'); await page.click('#b-how');
+    check(/Bloom/.test(await page.textContent('#v-how')) && (await fitAll(page, '#v-how table.rules td')).length === 0, `${W}x${H} How to play: Bloom row fits`);
+    await cx.close();
+  }
+
   const outside = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));
   check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.slice(0, 3).join(' ') : ''));
   check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

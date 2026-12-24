@@ -49,7 +49,7 @@
     var L = HEROES[id].lead, t = lv >= 3 ? 1 : 0, v = leadV(id, lv);
     return L[3].replace('{v}', String(v)).replace('{s}', L[0] === 'time' ? TIME.s[t] : (v > 1 ? 's' : '')).replace('{n}', TIME.n[t]);
   }
-  function actTurns(id, lv) { return Math.max(2, HEROES[id].act[1] - ((lv || 1) - 1)); }
+  function actTurns(id, lv) { return Math.max(2, HEROES[id].act[1] - (Math.min(3, lv || 1) - 1)); } // Lv 4 (Bloom) keeps Lv 3 turns
   // What each level gives one hero: [{ lv, turns, lead (words), v, tier }]. Attack and HP never change.
   function levels(id) { return [1, 2, 3].map(function (lv) { return { lv: lv, turns: actTurns(id, lv), lead: leadText(id, lv), v: leadV(id, lv), tier: lv >= 3 ? 2 : 1 }; }); }
 
@@ -99,7 +99,10 @@
   }
   // The kind 3+ heroes share (for Pack), or ''.
   function packKind(team) { var c = {}, out = ''; team.forEach(function (t) { c[t.k] = (c[t.k] || 0) + 1; if (c[t.k] >= 3) out = t.k; }); return out; }
-  function tsFx(st, key) { var out = []; (st.ts || []).forEach(function (id) { var s = teamSkill(id); if (s && s.fx[key] != null) out.push(s.fx[key]); }); return out; }
+  // Bloom passives (ps-bloom.js) are read here too: st.bp, one id for each Lv 4 hero on the team.
+  function bloomMod() { return typeof module !== 'undefined' && module.exports ? require('./ps-bloom.js') : root.PSBloom; }
+  function fxOf(id) { return teamSkill(id) || (id.indexOf('bloom:') === 0 && bloomMod() ? bloomMod().get(id) : null); }
+  function tsFx(st, key) { var out = []; (st.ts || []).concat(st.bp || []).forEach(function (id) { var s = fxOf(id); if (s && s.fx[key] != null) out.push(s.fx[key]); }); return out; }
   function tsMul(st, key) { return tsFx(st, key).reduce(function (a, v) { return a * v; }, 1); }
   function tsSum(st, key) { return tsFx(st, key).reduce(function (a, v) { return a + v; }, 0); }
   // The refill list: each kind 5 times, a boosted kind 6 times (1/6 -> 6/31 with 6 kinds). Fresh boards do not change.
@@ -171,6 +174,8 @@
   // Steep paths ('s4h'), one per hill stage: ps-steep.js builds them from the stages.
   var Steep = typeof module !== 'undefined' && module.exports ? require('./ps-steep.js') : root.PSSteep;
   var STEEP_SET = Steep.SET, STEEP = Steep.build(STAGES, KINDS);
+  // Places other modules add that are not built and not on the hill (the Bloom fight, ps-bloom.js).
+  var EXTRA = [];
   // Moon Gate: the week (Monday, local date) picks one, in turn.
   var RULES = [
     { id: 'stone', name: 'Stone Rain', says: 'Each foe strike turns 3 orbs to Stone.' },
@@ -184,6 +189,7 @@
   function place(id) {
     for (var i = 0; i < STAGES.length; i++) if (STAGES[i].id === id) return STAGES[i];
     for (i = 0; i < PLACES.length; i++) if (PLACES[i].id === id) return PLACES[i];
+    for (i = 0; i < EXTRA.length; i++) if (EXTRA[i].id === id) return EXTRA[i];
     for (i = 0; i < STEEP.length; i++) if (STEEP[i].id === id) return STEEP[i];
     return null;
   }
@@ -283,7 +289,7 @@
   // ---- a battle ----
   function teamOf(list) { // list: [{ id, lv }]
     return list.filter(function (t) { return t && HEROES[t.id]; }).map(function (t) {
-      var h = HEROES[t.id], lv = Math.max(1, Math.min(3, t.lv | 0 || 1)), mx = actTurns(t.id, lv);
+      var h = HEROES[t.id], lv = Math.max(1, Math.min(4, t.lv | 0 || 1)), mx = actTurns(t.id, lv);
       return { id: t.id, k: h.k, atk: h.atk, hp: h.hp, lv: lv, act: h.act[0], max: mx, cd: mx };
     });
   }
@@ -316,6 +322,8 @@
     var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: helperLead(leadsOf(team, rule === 'two'), opts.helper), kinds: kinds, ts: ts, helper: HEROES[opts.helper] ? opts.helper : '', date: opts.date || '',
       heal: P.heal || ['H'], diag: P.diag !== false, hedges: P.hedges || [], w: rule === 'small' ? 5 : 6, h: rule === 'small' ? 4 : 5,
       wave: 0, turn: 0, aim: 0, still: 0, spark: 0, fogNext: 0, best: 0, combo8: false, over: '', mode: opts.mode || 'timer' };
+    var BM = bloomMod(); st.bp = BM ? BM.of(team) : [];
+    st.own = {}; st.bp.forEach(function (pid) { var x = BM.get(pid); if (x.fx.own) st.own[x.hero] = x.fx.own; if (x.fx.hold) st.hold = 1; });
     st.hpMax = Math.round(team.reduce(function (a, t) { return a + t.hp; }, 0) * leadMul(st, 'hp') * (hasLead(st, 'heal') ? 1.1 : 1) * tsMul(st, 'hp'));
     var dr = tsFx(st, 'drop'); if (dr.length) st.dropK = dr;
     st.pk = tsFx(st, 'packX').length ? packKind(team) : '';
@@ -328,7 +336,7 @@
     var P = place(st.place), add = 0;
     st.leads.forEach(function (l) { if (l.t === 'dial') add += l.v; });
     var ids = P.pick ? P.pick(st, st.wave) : P.waves[st.wave];
-    st.foes = ids.map(function (id) { var f = foeOf(id, P, st.rule); if (P.grow) P.grow(f, st.wave); f.d += add; return f; });
+    st.foes = ids.map(function (id) { var f = foeOf(id, P, st.rule); if (P.grow) P.grow(f, st.wave, st); f.d += add; return f; });
     st.aim = 0; st.aimSet = 0;
   }
   function alive(st) { return st.foes.filter(function (f) { return f.hp > 0; }); }
@@ -365,7 +373,7 @@
   }
   // One hit, before rounding: attack x (sets / 3) x combo x element x leaders (x 1/2 for Shell under 5 combos).
   function hitOf(st, h, f, share, n) {
-    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (st.boost && st.boost.k === h.k ? st.boost.x : 1) *
+    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (st.boost && st.boost.k === h.k ? st.boost.x : 1) * (st.own && st.own[h.id] || 1) *
       (f.trick === 'shell' && !st.shellOff && n < RULE.shell - tsSum(st, 'shell') ? 0.5 : 1);
   }
   // Prism: no damage from drags on a turn with fewer than 3 kinds of attack sets. Bubble: the first 4 hits do 0.
@@ -533,12 +541,14 @@
     if (!alive(st).length) { log.wave = nextWave(st); duoTurnEnd(st); tick(st); return log; }
     // foes count down and strike
     var guard = foeGuard(st);
+    var s0hold = false;
     st.foes.forEach(function (f, fi) {
       if (f.hp <= 0) return;
       if (--f.d > 0) return;
       f.d = f.dial; f.strikes++;
       var d = Math.round(f.hit * guard); st.hp = Math.max(0, st.hp - d);
-      var s = { foe: fi, dmg: d, trick: '' };
+      if (st.hp <= 0 && st.hold === 1) { st.hp = 1; st.hold = 2; s0hold = true; } // Brine's Bloom: Hold Fast, once a fight
+      var s = { foe: fi, dmg: d, trick: '', hold: s0hold }; s0hold = false;
       if (f.boss) f.hit = Math.round(f.hit * FURY);
       if (f.trick === 'glare') { s.trick = 'glare'; log.stone = log.stone.concat(stoneN(st, RULE.glare)); }
       if (f.trick === 'mend') { var o = st.foes.filter(function (x) { return x !== f && x.hp > 0; })[0]; if (o) { var m = Math.round(o.max * RULE.mend); o.hp = Math.min(o.max, o.hp + m); s.trick = 'mend'; s.mend = { foe: st.foes.indexOf(o), hp: m }; } }
@@ -685,7 +695,7 @@
 
   var api = { KINDS: KINDS, NAME: NAME, BEATS: BEATS, elemX: elemX, rnd: rnd, hash: hash, HEROES: HEROES, ORDER: ORDER, START: START, TIME: TIME, STILL: STILL,
     STEEP: STEEP, STEEP_SET: STEEP_SET, shield: shield, hurry: hurry, smartAim: smartAim, danger: danger, burrN: burrN, gl: gl,
-    Kin: Kin, foeGuard: foeGuard, helperLead: helperLead, foeOf: foeOf,
+    EXTRA: EXTRA, fxOf: fxOf, Kin: Kin, foeGuard: foeGuard, helperLead: helperLead, foeOf: foeOf,
     leadV: leadV, leadText: leadText, actTurns: actTurns, levels: levels, TEAM_SKILLS: TEAM_SKILLS, TS_MAX: TS_MAX, teamSkill: teamSkill, needText: needText,
     teamSkillsOf: teamSkillsOf, dropList: dropList, FOES: FOES, TRICK: TRICK, FURY: FURY, RULE: RULE, STAGES: STAGES, PLACES: PLACES, RULES: RULES, MIRROR: MIRROR,
     place: place, isStage: isStage, fresh: fresh, sets: sets, adj: adj, swap: swap, settle: settle, live: live,

@@ -7,6 +7,7 @@
 // Long Climb (place climb): each run is a different date (from 2026-01-01); prints the waves reached (mean, and the share reaching 5 / 10 / 15 / 20).
 const PS = require('../games/pipswirl/pipswirl.js');
 require('../games/pipswirl/ps-climb.js');
+require('../games/pipswirl/ps-bloom.js');
 const Bot = require('./pipswirl-bot.js');
 const args = process.argv.slice(2); let rule = '';
 const ri = args.indexOf('--rule'); if (ri >= 0) { rule = args[ri + 1]; args.splice(ri, 2); }

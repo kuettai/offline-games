@@ -22,6 +22,8 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 | `ps-kin.js` | Kin (v1.191.0), no DOM: Fur / Wing / Hardy for each hero, the 3 kin bonds, `bondOf`. Loaded before `pipswirl.js`; the engine reads a bond like a team skill. |
 | `ps-duo.js` | Duo moves (v1.191.0), no DOM: the 5 partner pairs, `ready`, `use` (both skills + a bonus on the fight state). |
 | `ps-team.css` | The Duo star between two team cards, Duo and kin lines. |
+| `ps-bloom.js` | Bloom (Lv 4), no DOM: the 15 passives, the Bloom fight (place `bloom` in `PS.EXTRA`), cost, pay / win, the save part (`prog.bloom`). |
+| `ps-bloom-ui.js` | The Bloom part of a hero card and the end card of a Bloom fight. |
 | `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
 | `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
@@ -144,6 +146,27 @@ card ("Kin bond: ..."), in the Library (Teams: kin bonds and Duo moves; Heroes: 
 The start team + Glint has no bond, so stages 1-5 do not change. Casual Lv 1, off → on: Cloud Steps (Goldie, Cinder, Coalby, Ripple: Warm
 Coats) 73.5 → 77.5; Glow Trial (Glint, Goldie, Lumen, Dusk: Flock) 55.5 → 55.5 (the bots do not model time); Leaf Trial (Tansy, Moss,
 Sprout: Hard Hides) 100 → 100.
+
+## Bloom (`ps-bloom.js`, Lv 4)
+
+A hero at Lv 3 can Bloom (hero card): pay 30 shards of its kind (Sun and Moon: Glow) and 2 Crests (`prog.bloom[id]` = paid), then win the
+Bloom fight alone: just that hero, 3 waves (1, 2, 2 foes) of the foes its element beats (no Shell or Prism: one hero has one kind of set).
+Every Bloom foe has the same numbers (900 HP x `hpf` 0.22 x `FIT[hero]` x (1 + 0.2 a wave), hit 55, dial 3), so no hero meets harder foes;
+`FIT` evens out the heroes. A loss keeps the payment. A win sets the hero to Lv 4: Lv 3 skill turns, attack, HP and leader skill, plus one
+passive while the hero is on the team (`st.bp`, read like a team skill; `own` = this hero hits x, `hold` = once a fight a knockout hit leaves
+1 HP).
+
+| Hero | Passive | Hero | Passive | Hero | Passive |
+|---|---|---|---|---|---|
+| Cinder | Ember orbs drop more | Coalby | hits x1.15 | Flint | hits x1.15 |
+| Ripple | Heart heals x1.15 | Brine | Hold Fast | Misty | Wave orbs drop more |
+| Sprout | +1 s drag | Tansy | Leaf orbs drop more | Moss | Team HP x1.08 |
+| Glint | 5+ combos count 1 more | Goldie | hits x1.15 | Lumen | +1 s drag |
+| Dusk | foe hits x0.93 | Sable | Moon orbs drop more | Hollow | hits x1.15 |
+
+Bloom fight, Lv 3, 200 runs: good 73-95% for every hero (Hollow 73, Flint 76.5, Lumen 78 ... Moss 95.5), casual 26-73% (Sprout 26 ... Tansy
+73.5). Lv 4 teams: Sun Peak casual (Glint, Goldie, Cinder, Ripple) Lv 3 79 → Lv 4 86; Boss Rush good (Glint, Goldie, Dusk, Sable) 79.5 → 87;
+Long Climb good Lv 4 15+ 59%, all 20 17.5%; Sun Peak Steep good Lv 4 87. Stage numbers at Lv 1 do not change (Sun Peak casual Lv 1 48).
 
 ## Progress
 

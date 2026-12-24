@@ -5,7 +5,7 @@
   'use strict';
   var node = typeof module !== 'undefined' && module.exports;
   var PS = node ? require('./pipswirl.js') : root.PipSwirl;
-  var Climb = node ? require('./ps-climb.js') : root.PSClimb, Helper = node ? require('./ps-helper.js') : root.PSHelper; // Long Climb joins PS.PLACES
+  var Climb = node ? require('./ps-climb.js') : root.PSClimb, Helper = node ? require('./ps-helper.js') : root.PSHelper, Bloom = node ? require('./ps-bloom.js') : root.PSBloom; // Long Climb joins PS.PLACES
   var SAVE_V = 1;
   var COST = { lv2: 10, lv3: 20, lv3crest: 1, recruit: 40 };
   var RECRUIT = { coalby: 'E', misty: 'W' };
@@ -31,7 +31,7 @@
   function fresh() {
     var heroes = {}; PS.START.forEach(function (id) { heroes[id] = 1; });
     return { sh: { E: 0, W: 0, L: 0, G: 0 }, cr: 0, heroes: heroes, team: PS.START.slice(), first: [], stars: {}, best: {}, built: [], quests: [],
-      day: '', today: [], week: '', weekWon: false, pick: 'E', climb: Climb.fresh(), lost: {} };
+      day: '', today: [], week: '', weekWon: false, pick: 'E', climb: Climb.fresh(), lost: {}, bloom: {} };
   }
   var PLACE_IDS = PS.STAGES.map(function (s) { return s.id; }).concat(PS.PLACES.map(function (p) { return p.id; }), PS.STEEP.map(function (p) { return p.id; }));
   function num(x) { x = Math.floor(+x); return isFinite(x) && x > 0 ? Math.min(x, 1e6) : 0; }
@@ -43,7 +43,7 @@
     var o = f;
     if (p.sh && typeof p.sh === 'object') PS.SHARDS.forEach(function (k) { o.sh[k] = num(p.sh[k]); });
     o.cr = num(p.cr);
-    if (p.heroes && typeof p.heroes === 'object') for (var id in p.heroes) if (PS.HEROES[id]) o.heroes[id] = Math.max(1, Math.min(3, p.heroes[id] | 0 || 1));
+    if (p.heroes && typeof p.heroes === 'object') for (var id in p.heroes) if (PS.HEROES[id]) o.heroes[id] = Math.max(1, Math.min(Bloom.LV, p.heroes[id] | 0 || 1));
     PS.START.forEach(function (id) { if (!o.heroes[id]) o.heroes[id] = 1; });
     var ok = function (a) { return Array.isArray(a) ? a.filter(function (x, i) { return PLACE_IDS.indexOf(x) >= 0 && a.indexOf(x) === i; }) : []; };
     o.first = ok(p.first); o.built = ok(p.built).filter(function (x) { return !PS.isStage(x) && !PS.place(x).steep; }); o.today = ok(p.today);
@@ -54,7 +54,7 @@
     o.day = typeof p.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '';
     o.week = typeof p.week === 'string' ? p.week : ''; o.weekWon = !!p.weekWon;
     o.pick = PS.SHARDS.indexOf(p.pick) >= 0 ? p.pick : 'E';
-    o.climb = Climb.fix(p.climb); o.lost = Helper.fix(p.lost);
+    o.climb = Climb.fix(p.climb); o.lost = Helper.fix(p.lost); o.bloom = Bloom.fix(p.bloom, o.heroes);
     var t = p.team, good = Array.isArray(t) && t.length >= 1 && t.length <= 4 && t.every(function (id, i) { return o.heroes[id] && t.indexOf(id) === i; });
     o.team = good ? t.slice() : PS.START.slice();
     return o;
