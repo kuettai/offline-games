@@ -31,15 +31,26 @@
     tealight: { name: 'Tea Light', slot: 'trinket', r: 'r', stat: 'rest', v: 0.02, up: 0.005, pct: 1, says: 'the rest after a wave heals +{n} of max HP' },
     goldthimble: { name: 'Gold Thimble', slot: 'trinket', r: 'e', stat: 'waveSh', v: 6, up: 2, says: 'a {n} shield at each wave start' },
     globe: { name: 'Snow Globe', slot: 'trinket', r: 'e', stat: 'freeGuard', v: 1, up: 0, plus: 'hp', pv: 0.01, says: 'the party\u2019s first big attack of a stage lands at 25%' },
-    feather: { name: 'Feather', slot: 'trinket', r: 'e', stat: 'last', v: 1, up: 0, plus: 'hp', pv: 0.01, says: 'once a stage, a hit that would drop this hero leaves 1 HP' }
+    feather: { name: 'Feather', slot: 'trinket', r: 'e', stat: 'last', v: 1, up: 0, plus: 'hp', pv: 0.01, says: 'once a stage, a hit that would drop this hero leaves 1 HP' },
+    // v1.175.0 world gear (design offline-apps-design/block-quest/worlds). home: the worlds (0-4) where it drops 3x as often.
+    // party: worn by one hero, it gives the whole party its number (resist). Resist caps at PQ.RES_CAP.
+    mitt: { name: 'Oven Mitt', slot: 'trinket', r: 'r', stat: 'heat', v: 0.1, up: 0.025, pct: 1, party: 1, home: [1], says: 'the party: Heat resist +{n}' },
+    cap: { name: 'Shower Cap', slot: 'trinket', r: 'r', stat: 'damp', v: 0.1, up: 0.025, pct: 1, party: 1, home: [2], says: 'the party: Damp resist +{n}' },
+    boot: { name: 'Rubber Boot', slot: 'trinket', r: 'r', stat: 'spark', v: 0.1, up: 0.025, pct: 1, party: 1, home: [3], says: 'the party: Spark resist +{n}' },
+    mask: { name: 'Dust Mask', slot: 'trinket', r: 'r', stat: 'dust', v: 0.1, up: 0.025, pct: 1, party: 1, home: [4], says: 'the party: Dust resist +{n}' },
+    soap: { name: 'Soap Chip', slot: 'trinket', r: 'c', stat: 'clean', v: 0.25, up: 0.05, pct: 1, home: [1, 2], says: 'statuses on this hero last -{n}' },
+    file: { name: 'Nail File', slot: 'tool', r: 'r', stat: 'pierce', v: 0.2, up: 0.05, pct: 1, home: [1, 3], says: 'Physical hits ignore {n} of armour' },
+    glow: { name: 'Glow Stick', slot: 'tool', r: 'r', stat: 'wpierce', v: 0.2, up: 0.05, pct: 1, home: [2, 4], says: 'Spell hits ignore {n} of ward' }
   };
   var IDS = Object.keys(ITEMS);
   var RAR = { c: { name: 'Common', melt: 1 }, r: { name: 'Rare', melt: 3 }, e: { name: 'Epic', melt: 8 } };
   var UP_COST = [4, 8], MAX_UP = 2, EPIC_MAX = 1, REPEAT_XP = 1;
   // w: weights Common / Rare / Epic. fresh: a stage's first win today; fresh3: with 3 stars; boss: the Attic's; repeat: won today already.
-  var DROP = { fresh: { chance: 1, w: [62, 30, 8] }, fresh3: { chance: 1, w: [50, 38, 12] }, boss: { chance: 1, w: [0, 75, 25] }, repeat: { chance: 0.1, w: [100, 0, 0] } };
+  var DROP = { fresh: { chance: 1, w: [62, 30, 8] }, fresh3: { chance: 1, w: [50, 38, 12] }, boss: { chance: 1, w: [30, 55, 15] }, boss5: { chance: 1, w: [0, 75, 25] }, repeat: { chance: 0.1, w: [100, 0, 0] } };
+  var HOME = 3; // a world's own gear (ITEMS[id].home) weighs HOME in its drops, the rest 1
   var PITY = { r: 4, e: 10 };
-  var ZERO = { hp: 0, dmg: 0, auto: 0, stun: 0, aoe: 0, one: 0, heal: 0, take: 0, bigTake: 0, rest: 0, meter0: 0, waveSh: 0, freeGuard: 0, last: 0, epic: null, en: 0 };
+  var ZERO = { hp: 0, dmg: 0, auto: 0, stun: 0, aoe: 0, one: 0, heal: 0, take: 0, bigTake: 0, rest: 0, meter0: 0, waveSh: 0, freeGuard: 0, last: 0, epic: null, en: 0, heat: 0, damp: 0, spark: 0, dust: 0, clean: 0, pierce: 0, wpierce: 0 };
+  var NST = 25, BOSS_N = 5; // stages (5 worlds x 5); stage 5 of each world is its boss
 
   function blank() { return { own: {}, on: {}, dust: 0, pity: [0, 0], day: '', won: [], played: [] }; }
   // An old or broken save.gear: a clean one, keeping what is valid (unknown ids and bad numbers are dropped).
@@ -55,7 +66,7 @@
     o.dust = Math.max(0, g.dust | 0);
     if (Array.isArray(g.pity)) o.pity = [Math.max(0, g.pity[0] | 0), Math.max(0, g.pity[1] | 0)];
     if (typeof g.day === 'string') o.day = g.day;
-    ['won', 'played'].forEach(function (k) { if (Array.isArray(g[k])) o[k] = g[k].filter(function (x) { return x === (x | 0) && x >= 0 && x < 5; }); });
+    ['won', 'played'].forEach(function (k) { if (Array.isArray(g[k])) o[k] = g[k].filter(function (x) { return x === (x | 0) && x >= 0 && x < NST; }); });
     return o;
   }
   // The device's local date, YYYY-MM-DD. No clock check: moving the clock only changes it for that player.
@@ -65,9 +76,14 @@
   // XP each hero gets after a stage (PQ.xpGain gives the full amount): full on the stage's first play today and on its
   // first win today; after that win, REPEAT_XP (win or loss); a 2nd loss before a win: REPEAT_XP too.
   function xp(g, st, full, won) { return won ? (wonToday(g, st) ? REPEAT_XP : full) : (g.played.indexOf(st) >= 0 ? REPEAT_XP : full); }
-  function dropKind(g, st, stars, last) { return wonToday(g, st) ? 'repeat' : last ? 'boss' : stars === 3 ? 'fresh3' : 'fresh'; }
+  // v1.175.0 worlds: a world's boss stage drops on its first win today ('boss'; the Attic's 'boss5'); its stages 1-4 share
+  // one fresh drop a day (the first win among them); any later win is 'repeat'. last: kept for old callers (true = a boss stage).
+  function worldOf(st) { return Math.floor(st / BOSS_N); }
+  function isBoss(st) { return st % BOSS_N === BOSS_N - 1; }
+  function worldLoot(g, st) { if (isBoss(st)) return !wonToday(g, st); var w = worldOf(st) * BOSS_N; for (var i = w; i < w + BOSS_N - 1; i++) if (wonToday(g, i)) return false; return true; }
+  function dropKind(g, st, stars, last) { if (!worldLoot(g, st)) return 'repeat'; if (isBoss(st)) return worldOf(st) === 4 ? 'boss5' : 'boss'; return stars === 3 ? 'fresh3' : 'fresh'; }
   // Rolls one drop and changes pity. rnd: () -> [0, 1). Returns an item id or null.
-  function roll(kind, g, rnd) {
+  function roll(kind, g, rnd, world) {
     var D = DROP[kind]; if (rnd() >= D.chance) return null;
     var r, rep = kind === 'repeat', x;
     if (!rep && g.pity[1] + 1 >= PITY.e) r = 'e';
@@ -75,7 +91,10 @@
     else { x = rnd() * 100; r = x < D.w[0] ? 'c' : x < D.w[0] + D.w[1] ? 'r' : 'e'; }
     if (!rep) { g.pity[0] = r === 'c' ? g.pity[0] + 1 : 0; g.pity[1] = r === 'e' ? 0 : g.pity[1] + 1; }
     var pool = IDS.filter(function (id) { return ITEMS[id].r === r; });
-    return pool[Math.floor(rnd() * pool.length)];
+    if (world == null) return pool[Math.floor(rnd() * pool.length)];
+    var wt = pool.map(function (id) { return ITEMS[id].home && ITEMS[id].home.indexOf(world) >= 0 ? HOME : 1; }), sum = wt.reduce(function (a, b) { return a + b; }, 0), x = rnd() * sum;
+    for (var i = 0; i < pool.length; i++) { if ((x -= wt[i]) < 0) return pool[i]; }
+    return pool[pool.length - 1];
   }
   // Adds a drop: new into the bag, a double melts into dust. Returns { id, fresh: bool, dust: n }.
   function give(g, id) {
@@ -87,7 +106,7 @@
   function award(g, st, won, stars, full, last, rnd, day) {
     newDay(g, day || today());
     var r = { xp: xp(g, st, full, won), kind: null, got: null };
-    if (won) { r.kind = dropKind(g, st, stars, last); r.got = give(g, roll(r.kind, g, rnd || Math.random)); if (!wonToday(g, st)) g.won.push(st); }
+    if (won) { r.kind = dropKind(g, st, stars, last); r.got = give(g, roll(r.kind, g, rnd || Math.random, worldOf(st))); if (!wonToday(g, st)) g.won.push(st); }
     if (g.played.indexOf(st) < 0) g.played.push(st);
     return r;
   }
@@ -135,11 +154,13 @@
   }
   // The gear the engine gets for a party: { id: stats }. At most EPIC_MAX Epics count (the first ones, front to back).
   function stats(g, party, sk) {
-    var out = {}, ep = 0;
+    var out = {}, ep = 0, aura = [];
     party.forEach(function (h) {
       var worn = (g.on[h] || []).filter(function (x) { return x && g.own[x] != null; }).filter(function (x) { if (ITEMS[x].r !== 'e') return true; if (ep >= EPIC_MAX) return false; ep++; return true; });
-      out[h] = statsOf(h, worn.map(function (x) { return [x, g.own[x]]; }), sk && sk[h]);
+      worn.forEach(function (x) { if (ITEMS[x].party) aura.push(x); });
+      out[h] = statsOf(h, worn.filter(function (x) { return !ITEMS[x].party; }).map(function (x) { return [x, g.own[x]]; }), sk && sk[h]);
     });
+    party.forEach(function (h) { aura.forEach(function (x) { out[h][ITEMS[x].stat] += val(x, g.own[x]); }); }); // party gear: every hero gets it
     return out;
   }
   // The rarity a hero's worn gear shows in a fight: the best one ('e', 'r', 'c') or null.
@@ -147,6 +168,7 @@
   function found(g) { return IDS.filter(function (id) { return g.own[id] != null; }).length; }
 
   var PQGear = { ITEMS: ITEMS, IDS: IDS, RAR: RAR, UP_COST: UP_COST, MAX_UP: MAX_UP, EPIC_MAX: EPIC_MAX, REPEAT_XP: REPEAT_XP, DROP: DROP, PITY: PITY, ZERO: ZERO,
+    NST: NST, BOSS_N: BOSS_N, HOME: HOME, worldOf: worldOf, isBoss: isBoss, worldLoot: worldLoot,
     blank: blank, fix: fix, today: today, newDay: newDay, wonToday: wonToday, xp: xp, dropKind: dropKind, roll: roll, give: give, award: award,
     cost: cost, upgrade: upgrade, fits: fits, works: works, slotOf: slotOf, wornBy: wornBy, epics: epics, why: why, wear: wear, val: val, fmt: fmt, says: says,
     statsOf: statsOf, stats: stats, best: best, found: found };

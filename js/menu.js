@@ -308,8 +308,9 @@
       } },
     { id: 'pipparade', name: 'Pip Parade', sub: 'Tap block chains, lead Pip and friends.', group: 'adventure',
       open: function (get) {
-        var s = get('og.pipparade.v1'), r = s && s.run, names = ['Hallway', 'Kitchen', 'Bathroom', 'Stairs', 'Attic'];
-        return r && names[r.stage] && r.phase !== 'won' && r.phase !== 'lost' ? { code: 'Stage ' + (r.stage + 1) + ': ' + names[r.stage], time: 'Wave ' + (r.wave + 1) } : null;
+        // v1.175.0: 5 worlds x 5 stages (stage i: world i / 5, number i % 5 + 1); a save from before has no wv and no run
+        var s = get('og.pipparade.v1'), r = s && s.wv === 2 && s.run, names = ['Hallway', 'Kitchen', 'Bathroom', 'Stairs', 'Attic'], w = r ? Math.floor(r.stage / 5) : -1;
+        return r && names[w] && r.phase !== 'won' && r.phase !== 'lost' ? { code: 'Stage ' + (w + 1) + '.' + (r.stage % 5 + 1) + ': ' + names[w], time: 'Wave ' + (r.wave + 1) } : null;
       } },
     { id: 'pipswirl', name: 'Pip Swirl', sub: 'Drag one orb, pop lines, your heroes hit.', group: 'adventure',
       open: function (get) {

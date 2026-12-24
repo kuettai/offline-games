@@ -50,7 +50,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.evaluate(([st, b]) => {
       window.PQUI.manual(); window.PQUI.start(st, 'light', 11, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null);
       if (b) { const S = window.PQUI.get(); S.wave = 1; S.phase = 'fight'; S.foes = []; window.PQUI.advance(0.1); window.PQUI.advance(4); window.PQUI.advance(5.2); }
-      else window.PQUI.advance(st === 1 ? 6.2 : 4.6);
+      else window.PQUI.advance(st === 5 ? 6.2 : 4.6);
     }, [s, boss]);
     await page.waitForTimeout(250);
   }
@@ -65,7 +65,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const tag = `${w} ${theme}`, { context, page } = await open(w, h, theme, { reducedMotion: 'reduce' });
     for (let s = 0; s < 6; s++) {
       const st = Math.min(4, s), boss = s === 5;
-      await fight(page, st, boss);
+      await fight(page, boss ? 24 : st * 5, boss); // v1.175.0: stage x.1 of each world (a room is a world), 5.5 for the boss
       const b = await bg(page), dom = await page.evaluate(() => ({ far: !!document.querySelector('#scene .bd .bdf svg'), mid: !!document.querySelector('#scene .bd .bdm svg'), floor: !!document.querySelector('#scene .floor .bds svg'), bds: document.querySelectorAll('#scene .bd').length, cls: document.getElementById('scene').className }));
       const name = boss ? 'attic-boss' : ROOMS[st];
       check(b && b.key === [st, theme, b.key.split(',')[2], b.key.split(',')[3], boss].join(), `${tag} ${name}: the backdrop is built for this room and theme (${b && b.key})`);
@@ -122,7 +122,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   // the Attic: the boss room comes on the wave-3 walk, not before; boss shakes 50% / 75%, the King's hits 1.5x (cap 7)
   {
     const { context, page } = await open(390, 844, 'light');
-    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(4, 'light', 11, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.advance(3); });
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(24, 'light', 11, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.advance(3); });
     check((await bg(page)).boss === false, 'boss: Attic waves 1 and 2 are the plain room');
     await page.evaluate(() => { const S = window.PQUI.get(); S.wave = 1; S.foes = []; window.PQUI.advance(0.1); });
     await page.waitForTimeout(600);
@@ -150,7 +150,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   // landscape 844 x 390
   for (const theme of ['light', 'dark']) {
     const { context, page } = await open(844, 390, theme, { reducedMotion: 'reduce' });
-    await fight(page, theme === 'light' ? 1 : 4, theme === 'dark');
+    await fight(page, theme === 'light' ? 5 : 24, theme === 'dark');
     const b = await bg(page), sw = await page.evaluate(() => document.getElementById('scene').clientWidth);
     check(b && +b.key.split(',')[2] === sw && sw > 700, `844 ${theme}: the backdrop spans the wide room (${b && b.key})`);
     check(!(await overflow(page)), `844 ${theme}: no sideways scroll`);

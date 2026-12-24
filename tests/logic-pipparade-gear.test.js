@@ -8,12 +8,14 @@ const GR = require(path.join(__dirname, '..', 'games', 'pipparade', 'gear.js'));
 const seq = (xs) => { let i = 0; return () => xs[i++ % xs.length]; }; // a fixed rnd()
 function rng(seed) { let r = seed | 0; return () => { let t = (r = (r + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-test('pipparade gear items: 22, 13 Tools and 9 Trinkets, 6 Common, 7 Rare, 9 Epic; every Epic Tool fits one hero and one of its skills', () => {
+test('pipparade gear items: 29 (v1.175.0: +7 world gear), 15 Tools and 14 Trinkets, 7 Common, 13 Rare, 9 Epic; every Epic Tool fits one hero and one of its skills', () => {
   const it = Object.values(GR.ITEMS);
-  assert.equal(it.length, 22);
-  assert.equal(it.filter((x) => x.slot === 'tool').length, 13);
-  assert.equal(it.filter((x) => x.slot === 'trinket').length, 9);
-  assert.deepEqual(['c', 'r', 'e'].map((r) => it.filter((x) => x.r === r).length), [6, 7, 9]);
+  assert.equal(it.length, 29);
+  assert.equal(it.filter((x) => x.slot === 'tool').length, 15);
+  assert.equal(it.filter((x) => x.slot === 'trinket').length, 14);
+  assert.deepEqual(['c', 'r', 'e'].map((r) => it.filter((x) => x.r === r).length), [7, 13, 9]);
+  it.filter((x) => x.home).forEach((x) => x.home.forEach((w) => assert.ok(w >= 0 && w < 5, x.name)));
+  assert.deepEqual(it.filter((x) => x.party).map((x) => x.stat).sort(), ['damp', 'dust', 'heat', 'spark'], 'the 4 resist trinkets work for the party');
   it.filter((x) => x.for).forEach((x) => { assert.ok(PQ.HEROES[x.for], x.name); assert.ok(PQ.HEROES[x.for].sk[x.skill], x.name); assert.equal(x.r, 'e'); });
   assert.deepEqual(it.filter((x) => x.for).map((x) => x.for).sort(), PQ.ALL.slice().sort(), 'one Epic Tool per hero');
   GR.IDS.forEach((id) => [0, 1, 2].forEach((u) => { const s = GR.says(id, u); assert.ok(s && !/[{}]|undefined|NaN/.test(s), id + u + ': ' + s); }));
@@ -26,8 +28,9 @@ test('pipparade gear items: 22, 13 Tools and 9 Trinkets, 6 Common, 7 Rare, 9 Epi
 test('pipparade gear drops: a fresh win always drops, 3 stars and the Attic drop better, a repeat 10% Common', () => {
   const g = GR.blank(), N = 4000, R = rng(7);
   const count = (kind) => { const c = { c: 0, r: 0, e: 0, none: 0 }; for (let i = 0; i < N; i++) { g.pity = [0, 0]; const id = GR.roll(kind, g, R); if (!id) c.none++; else c[GR.ITEMS[id].r]++; } return c; };
-  const f = count('fresh'), f3 = count('fresh3'), b = count('boss'), r = count('repeat');
-  assert.equal(f.none + f3.none + b.none, 0, 'a fresh win always drops');
+  const f = count('fresh'), f3 = count('fresh3'), b = count('boss5'), wb = count('boss'), r = count('repeat');
+  assert.equal(f.none + f3.none + b.none + wb.none, 0, 'a fresh win always drops');
+  assert.ok(wb.r + wb.e > f3.r + f3.e && wb.c > 0, 'a world boss: better than 3 stars, Commons still drop');
   assert.ok(Math.abs(f.c / N - 0.62) < 0.03 && Math.abs(f.e / N - 0.08) < 0.02, JSON.stringify(f));
   assert.ok(f3.e > f.e && f3.r > f.r, '3 stars: more Rare and Epic');
   assert.equal(b.c, 0, 'the Attic: Rare or better');
@@ -111,9 +114,11 @@ test('pipparade gear daily rule: a stage\u2019s first win today drops and gives 
   assert.deepEqual([r.xp, r.kind, r.got], [1, 'repeat', null], 'a repeat: +1 XP, 10% roll missed');
   r = GR.award(g, 1, true, 3, 38, false, seq([0.05, 0.1, 0.2]), d1);
   assert.equal(GR.ITEMS[r.got.id].r, 'c', 'a repeat hit: a Common');
-  assert.equal(GR.award(g, 2, true, 3, 40, false, rng(2), d1).kind, 'fresh3', 'another stage: its own first win');
+  assert.equal(GR.award(g, 2, true, 3, 40, false, rng(2), d1).kind, 'repeat', 'v1.175.0: another stage of the same world shares its drop');
+  assert.equal(GR.award(g, 6, true, 3, 40, false, rng(2), d1).kind, 'fresh3', 'another world: its own first win');
   assert.equal(GR.award(g, 4, true, 1, 50, true, rng(2), d1).kind, 'boss');
-  assert.deepEqual(g.won.sort(), [1, 2, 4]);
+  assert.equal(GR.award(g, 24, true, 1, 50, true, rng(2), d1).kind, 'boss5', 'the Attic boss');
+  assert.deepEqual(g.won.sort((a, b) => a - b), [1, 2, 4, 6, 24]);
   r = GR.award(g, 1, true, 1, 35, false, rng(4), d2);
   assert.deepEqual([r.xp, r.kind], [35, 'fresh'], 'the next day: loot again');
   assert.deepEqual(g.won, [1]);
@@ -122,12 +127,12 @@ test('pipparade gear daily rule: a stage\u2019s first win today drops and gives 
 
 test('pipparade gear old saves: no gear field -> an empty bag; junk is dropped, good items kept', () => {
   assert.deepEqual(GR.fix(undefined), GR.blank());
-  const g = GR.fix({ own: { fork: 2, nope: 1, felt: 9 }, on: { pip: ['fork', 'felt'], peg: ['fork', null], zap: 'x' }, dust: -3, pity: [2, 'a'], day: '2026-12-01', won: [1, 7, 'x'], played: [1] });
+  const g = GR.fix({ own: { fork: 2, nope: 1, felt: 9 }, on: { pip: ['fork', 'felt'], peg: ['fork', null], zap: 'x' }, dust: -3, pity: [2, 'a'], day: '2026-12-01', won: [1, 7, 25, 'x'], played: [1] });
   assert.deepEqual(g.own, { fork: 2, felt: 2 });
   assert.deepEqual(g.on.pip, ['fork', 'felt']);
   assert.deepEqual(g.on.peg, [null, null], 'an item one hero already wears');
   assert.deepEqual(g.on.zap, [null, null]);
-  assert.deepEqual([g.dust, g.pity, g.won], [0, [2, 0], [1]]);
+  assert.deepEqual([g.dust, g.pity, g.won], [0, [2, 0], [1, 7]], 'v1.175.0: 25 stages');
   const S = PQ.fix({ heroes: [{ id: 'pip', hp: 1, max: 1 }], lane: [], foes: [] });
   assert.deepEqual(S.g, {}, 'an old run: no gear');
 });

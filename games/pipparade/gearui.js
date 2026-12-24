@@ -30,7 +30,15 @@
     tealight: '<rect x="5" y="13" width="14" height="6" rx="2" fill="#e8ecf4" ' + T(1.4) + '/><path d="M12 13 V11" ' + T(1.4) + '/><path d="M12 3 C 15 7, 15 10, 12 11 C 9 10, 9 7, 12 3z" fill="#ffb020" ' + T(1.4) + '/><path d="M12 6.5 C 13.3 8.5, 13 9.6, 12 10 C 11 9.6, 10.7 8.5, 12 6.5z" fill="#fff1b8"/>',
     goldthimble: '<path d="M7 19 L8 8 a4 4 0 0 1 8 0 L17 19z" fill="#f5c542" ' + T(1.4) + '/><rect x="6" y="18" width="12" height="2.6" rx="1.2" fill="#d18a0b" ' + T(1.4) + '/><g fill="#9a6406"><circle cx="10" cy="11" r=".7"/><circle cx="12" cy="10" r=".7"/><circle cx="14" cy="11" r=".7"/><circle cx="11" cy="13.5" r=".7"/><circle cx="13" cy="13.5" r=".7"/></g>',
     globe: '<circle cx="12" cy="10" r="7" fill="#dff1ff" ' + T(1.4) + '/><path d="M8 13 l2-3 2 2 2-4 2 5" fill="#fff" stroke="#8da4ff" stroke-width="1"/><path d="M6 17 h12 l1 4 H5z" fill="#8e4ec6" ' + T(1.4) + '/><circle cx="10" cy="7" r=".8" fill="#fff"/><circle cx="14.5" cy="8" r=".6" fill="#fff"/>',
-    feather: '<path d="M18 3 C 8 5, 5 13, 6 19 C 13 18, 18 11, 18 3z" fill="#fff" ' + T(1.4) + '/><path d="M5 21 L15 8" ' + T(1.4) + '/><path d="M9 13 l4 1 M10.5 11 l4 .6" stroke="#c89bff" stroke-width="1"/>'
+    feather: '<path d="M18 3 C 8 5, 5 13, 6 19 C 13 18, 18 11, 18 3z" fill="#fff" ' + T(1.4) + '/><path d="M5 21 L15 8" ' + T(1.4) + '/><path d="M9 13 l4 1 M10.5 11 l4 .6" stroke="#c89bff" stroke-width="1"/>',
+    // v1.175.0 world gear
+    mitt: '<path d="M7 20 V10 a5 5 0 0 1 10 0 V20z" fill="#f28c28" ' + T(1.4) + '/><path d="M7 13 a3 3 0 0 1 -3 -3 a2 2 0 0 1 4 0" fill="#f28c28" ' + T(1.4) + '/><rect x="6" y="18" width="12" height="3" rx="1.2" fill="#ffe2b8" ' + T(1.2) + '/><path d="M9 12 h6 M9 15 h6" stroke="#b5560c" stroke-width=".9"/>',
+    cap: '<path d="M4 15 a8 7 0 0 1 16 0z" fill="#8da4ff" ' + T(1.4) + '/><path d="M3 15 h18" ' + T(1.8) + '/><path d="M3 15 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0 q1.5 2 3 0" fill="none" stroke="#3e63dd" stroke-width="1.1"/><circle cx="9" cy="11" r="1" fill="#fff"/><circle cx="14" cy="10" r="1" fill="#fff"/>',
+    boot: '<path d="M7 3 h7 v10 l5 3 v4 H6z" fill="#f5d04a" ' + T(1.4) + '/><path d="M6 18 h13" stroke="#3b2f5a" stroke-width="1.4"/><path d="M11 6 l-2 3 h3 l-2 3" fill="none" stroke="#b86f00" stroke-width="1.2"/>',
+    mask: '<path d="M4 10 q8 -4 16 0 v3 q-8 8 -16 0z" fill="#e8ecf4" ' + T(1.4) + '/><path d="M4 10 L1.5 8 M20 10 L22.5 8" ' + T(1.2) + '/><path d="M7 12 h10 M8 14.5 h8" stroke="#9aa4b8" stroke-width=".9"/>',
+    soap: '<rect x="4" y="8" width="16" height="10" rx="4" fill="#ffd0e0" ' + T(1.4) + '/><circle cx="18" cy="6" r="2.2" fill="#e6f3ff" ' + T(1) + '/><circle cx="7" cy="5" r="1.4" fill="#e6f3ff" ' + T(1) + '/><path d="M7 11 q3 -1.5 6 0" stroke="#fff" stroke-width="1.2" fill="none"/>',
+    file: '<path d="M6 20 L18 4" ' + T(3.2) + '/><path d="M6 20 L18 4" stroke="#cfd6e4" stroke-width="1.8" stroke-linecap="round"/><path d="M10 13.5 l1.5 1 M12 11 l1.5 1 M14 8.5 l1.5 1" stroke="#7d869c" stroke-width=".9"/><path d="M4 22 L7 18" stroke="#ff8aa0" stroke-width="3.2" stroke-linecap="round"/>',
+    glow: '<rect x="9" y="3" width="6" height="18" rx="3" fill="#b8f5c8" ' + T(1.4) + '/><rect x="9" y="3" width="6" height="18" rx="3" fill="none" stroke="#46a758" stroke-width="3" opacity=".35"/><path d="M12 6 v12" stroke="#fff" stroke-width="1.4"/>'
   };
   var GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2" fill="#7fd38c" stroke="#23703a" stroke-width="1.3"/><rect x="2" y="7" width="20" height="4.5" rx="1.5" fill="#a8e4b2" stroke="#23703a" stroke-width="1.3"/><path d="M12 7 V21" stroke="#e5484d" stroke-width="2.4"/><path d="M12 7 C 8 2, 5 6, 12 7 C 19 6, 16 2, 12 7z" fill="#ff8a8a" stroke="#c62f35" stroke-width="1.1"/></svg>';
   var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3 a9 9 0 1 0 5 13 a7 7 0 1 1 -5 -13z" fill="currentColor" opacity=".6"/></svg>';
@@ -94,11 +102,12 @@
   }
 
   // ---- Home: stage tags, the day line, the gear row
-  function stageTag(i) { return GR.wonToday(g(), i) ? '<span class="today done">' + MOON + '+' + GR.REPEAT_XP + ' XP</span>' : '<span class="today ready">' + GIFT + 'Loot</span>'; }
-  function stageSays(i) { return GR.wonToday(g(), i) ? ', played today: plus ' + GR.REPEAT_XP + ' XP' : ', loot ready today'; }
+  // v1.175.0 worlds: a world's stages 1-4 share one drop a day, its boss stage has its own (PQGear.worldLoot).
+  function stageTag(i) { return GR.wonToday(g(), i) ? '<span class="today done">' + MOON + '+' + GR.REPEAT_XP + ' XP</span>' : GR.worldLoot(g(), i) ? '<span class="today ready">' + GIFT + 'Loot</span>' : '<span class="today">Full XP</span>'; }
+  function stageSays(i) { return GR.wonToday(g(), i) ? ', played today: plus ' + GR.REPEAT_XP + ' XP' : GR.worldLoot(g(), i) ? ', loot ready today' + (GR.isBoss(i) ? ' (the boss drop)' : ' (this world\u2019s drop)') : ', full XP; this world\u2019s loot is taken today'; }
   function dayNote() {
     var n = g().won.length;
-    return n ? '<b>Today:</b> ' + n + ' stage' + (n > 1 ? 's' : '') + ' done: +' + GR.REPEAT_XP + ' XP there. New loot at midnight.' : '<b>Today:</b> each stage\u2019s first win drops gear.';
+    return n ? '<b>Today:</b> ' + n + ' stage' + (n > 1 ? 's' : '') + ' done: +' + GR.REPEAT_XP + ' XP there. New loot at midnight.' : '<b>Today:</b> each world drops gear twice: its first win, and its boss. Each world drops its own gear more often.';
   }
   function partySorted() { return C.party().slice().sort(function (a, b) { return H[a].role - H[b].role; }); }
   function gearRow() {
@@ -206,13 +215,13 @@
     var G = g();
     if (!r) return '';
     if (r.got) {
-      var id = r.got.id, it = IT[id], rib = r.kind === 'repeat' ? 'Lucky drop' : 'First win today' + (r.kind === 'boss' ? ' \u00b7 boss' : r.kind === 'fresh3' ? ' \u00b7 3 stars' : '');
+      var id = r.got.id, it = IT[id], rib = r.kind === 'repeat' ? 'Lucky drop' : 'First win today' + (r.kind === 'boss' || r.kind === 'boss5' ? ' \u00b7 boss' : r.kind === 'fresh3' ? ' \u00b7 3 stars' : '');
       return '<div class="loot r-' + it.r + '" role="group" aria-label="' + esc((r.got.fresh ? 'New gear: ' : 'Gear you have: ') + it.name + ', ' + rname(id) + ' ' + slotName(GR.slotOf(id))) + '"><span class="giftb" aria-hidden="true">' + GIFT + '</span><span class="ribbon">' + rib + '</span>' +
-        tile(id, { g: G, aria: false }) + '<h3>' + esc(it.name) + (r.got.fresh ? '<span class="new">NEW</span>' : '') + '</h3><p>' + rtag(id) + ' \u00b7 ' + slotName(GR.slotOf(id)) + (it.for ? ' \u00b7 ' + H[it.for].name + ' only' : '') + '</p>' +
+        tile(id, { g: G, aria: false }) + '<h3>' + esc(it.name) + (r.got.fresh ? '<span class="new">NEW</span>' : '') + '</h3><p>' + rtag(id) + ' \u00b7 ' + slotName(GR.slotOf(id)) + (it.for ? ' \u00b7 ' + H[it.for].name + ' only' : '') + (it.home && it.home.indexOf(PQ.STAGES[stage].w) >= 0 ? ' \u00b7 ' + esc(PQ.WORLDS[PQ.STAGES[stage].w].name) + ' gear' : '') + '</p>' +
         (r.got.fresh ? '<p>' + esc(GR.says(id, 0)) + '</p>' : '<p>You have it: melts into <b>+' + r.got.dust + ' dust</b> (' + G.dust + ' now).</p>') + '</div>';
     }
     if (won && r.kind === 'repeat') {
-      var left = []; for (var i = 0; i < PQ.STAGES.length; i++) if (!GR.wonToday(G, i) && C.open(i)) left.push(PQ.STAGES[i].name);
+      var left = []; for (var i = 0; i < PQ.STAGES.length; i++) if (GR.worldLoot(G, i) && C.open(i) && (GR.isBoss(i) || left.indexOf(PQ.WORLDS[PQ.STAGES[i].w].name) < 0)) left.push(GR.isBoss(i) ? PQ.WORLDS[PQ.STAGES[i].w].name + ' boss' : PQ.WORLDS[PQ.STAGES[i].w].name);
       return '<div class="loot small"><p><b>Played today.</b> No loot this time: +' + r.xp + ' XP each. ' + (left.length ? 'Loot is ready on ' + esc(left.join(', ')) + '.' : 'New loot at midnight.') + '</p></div>';
     }
     if (!won && r.xp === GR.REPEAT_XP) return '<div class="loot small"><p><b>Played today:</b> +' + r.xp + ' XP each. The first win today still drops gear.</p></div>';

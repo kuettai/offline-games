@@ -44,6 +44,8 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
   }
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   const sv = (page) => page.evaluate(() => window.PQUI.save());
+  // v1.175.0 worlds: Home opens on the world cards; the gear row and a world's stages sit in a world's view
+  const openW = async (page, w) => { if (await page.isVisible('#wpick')) await page.click(`#worlds [data-w="${w || 0}"]`); };
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   // Wins the stage at once through the page's own end panel: the last wave, no foes left, one tick.
   async function win(page, st) {
@@ -61,10 +63,11 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     // old save
     let s = await sv(page);
     check(s.gear && Object.keys(s.gear.own).length === 0 && s.gear.dust === 0 && s.gear.day === today, `${tag}: an old save gets an empty bag and today`);
-    check(s.stars[3] === 2 && s.heroes.pip.xp === 160 && s.captain === 'pip' && s.party.join() === 'pip,peg,brew', `${tag}: an old save keeps stars, XP, party and Captain`);
-    check(await page.textContent('#bag-n') === '0/22', `${tag}: Bag 0/22`);
+    check(s.wv === 2 && s.stars[19] === 2 && s.stars[0] === 3 && s.heroes.pip.xp === 160 && s.captain === 'pip' && s.party.join() === 'pip,peg,brew', `${tag}: an old save keeps stars (moved to worlds), XP, party and Captain`);
+    check(await page.textContent('#bag-n') === '0/29', `${tag}: Bag 0/29`);
+    await openW(page, 0);
     check(await page.locator('#gears .gs').count() === 6 && await page.locator('#gears .gt.empty').count() === 6, `${tag}: gear row: 3 heroes x 2 empty slots`);
-    check(await page.locator('#stages .today.ready').count() === 5, `${tag}: every open stage: Loot`);
+    check(await page.locator('#stages .slt').count() === 5 && await page.locator('#scard .sloot .today.ready').count() === 1, `${tag}: every open stage: Loot`);
     check(!(await overflow(page)), `${tag}: Home: no sideways scroll`);
     await shot(page, `gear-home-${w}-${theme}`);
     // a first win today drops gear
@@ -86,7 +89,7 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     await page.keyboard.press('Escape');
     check(!(await page.isVisible('#gsheet')), `${tag}: Escape closes the sheet`);
     check(await page.locator('#gears .gt:not(.empty)').count() === 1, `${tag}: the gear row shows the worn item`);
-    check(await page.locator('#stages [data-st="2"] .today.done').count() === 1 && /\+1 XP/.test(await page.textContent('#stages [data-st="2"] .today')), `${tag}: Bathroom: +1 XP today`);
+    check(/plus 1 XP/.test(await page.getAttribute('#stages [data-st="2"]', 'aria-label')) && await page.locator('#stages .slt').count() === 1, `${tag}: 1.3: +1 XP today; the world's stages 1-4 share the drop, only the boss has Loot left`);
     // a repeat win: Played today, +1 XP, no loot (the 10% roll misses at 0.3)
     const xp0 = (await sv(page)).heroes.pip.xp;
     await win(page, 2);
@@ -106,12 +109,12 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     await page.reload(); await page.waitForTimeout(100);
     await page.evaluate(() => { Math.random = () => 0.3; });
     const d0 = (await sv(page)).gear.dust;
-    await win(page, 3);
+    await win(page, 4);
     check(/melts into/.test(await page.textContent('#ov-panel .loot')) && (await sv(page)).gear.dust > d0, `${tag}: a double melts into dust`);
     await page.click('#ov-home');
     // the 1-Epic cap: Peg wears the Rubber Band; Brew can't wear the Tea Strainer
     await page.evaluate(() => { const s = window.PQUI.save(); s.gear.on = { peg: ['band', null] }; s.gear.dust = 20; localStorage.setItem('og.pipparade.v1', JSON.stringify(s)); });
-    await page.reload(); await page.waitForTimeout(100);
+    await page.reload(); await page.waitForTimeout(100); await openW(page, 0);
     await page.click('[data-gslot="brew:0"]'); await page.click('#gsheet [data-gi="strainer"]');
     check(await page.isDisabled('#gsheet [data-gwear]') && /1 Epic/.test(await page.textContent('#gsheet .gsay')), `${tag}: a 2nd Epic can't be worn: 1 Epic per party`);
     // compare + upgrade
@@ -136,10 +139,14 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     // (the page saves itself on pagehide while a fight is open: edit the save after that)
     await page.evaluate(() => { window.addEventListener('pagehide', () => { const s = window.PQUI.save(); s.run = null; s.gear.day = '2000-01-01'; localStorage.setItem('og.pipparade.v1', JSON.stringify(s)); }); });
     await page.reload(); await page.waitForTimeout(100);
-    check(await page.locator('#stages .today.done').count() === 0 && (await sv(page)).gear.won.length === 0, `${tag}: a new date: every stage has loot again`);
+    await openW(page, 0);
+    check(await page.locator('#stages .slt').count() === 5 && (await sv(page)).gear.won.length === 0, `${tag}: a new date: every world has loot again`);
     // Library Gear tab
+    await page.click('#b-worlds'); // the Library button sits on the world cards
     await page.click('#b-lib'); await page.click('[data-tab="gear"]');
-    check(await page.locator('#v-lib .gtl').count() === 22 && /22\/22/.test(await page.textContent('[data-tab="gear"]')), `${tag}: Library Gear: 22 found`);
+    check(await page.locator('#v-lib .gtl').count() === 29 && /29\/29/.test(await page.textContent('[data-tab="gear"]')), `${tag}: Library Gear: 29 found`);
+    await page.click('#v-lib [data-card="mitt"]'); check(/Kitchen/.test(await page.textContent('#v-lib .lcard')) && /whole party/.test(await page.textContent('#v-lib .lcard')), `${tag}: the Oven Mitt card: drops most in the Kitchen, the whole party gets it`);
+    await page.click('#v-lib [data-list]');
     await page.click('#v-lib [data-card="band"]');
     check(/Peg only/.test(await page.textContent('#v-lib .lcard')) && /Shot/.test(await page.textContent('#v-lib .lcard')), `${tag}: Library Gear card: who and which skill`);
     check(!(await overflow(page)), `${tag}: Library Gear: no sideways scroll`);
@@ -151,9 +158,9 @@ const OLD = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 2, 3: 2 }, charm: 'light'
     const { context, page } = await open(844, 390, theme, OLD);
     await page.evaluate(() => { Math.random = () => 0.3; });
     await win(page, 4);
-    check(await page.isVisible('#ov-panel .loot') && /boss/.test(await page.textContent('#ov-panel .loot .ribbon')), `${tag}: the Attic's first win: a boss drop`);
+    check(await page.isVisible('#ov-panel .loot') && /boss/.test(await page.textContent('#ov-panel .loot .ribbon')), `${tag}: a boss stage's first win (1.5): a boss drop`);
     const s = await sv(page), id = Object.keys(s.gear.own)[0];
-    check(id && window_r(s, id), `${tag}: the Attic drops Rare or better (${id})`);
+    check(id && window_r(s, id), `${tag}: the boss drops a Rare at this roll (${id})`);
     await shot(page, `gear-win-844-${theme}`);
     await page.click('#ov-wear');
     check(await page.isVisible('#gsheet') && !(await overflow(page)), `${tag}: the sheet fits`);

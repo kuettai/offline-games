@@ -11,7 +11,7 @@ const SIZES = [[368, 214], [298, 184], [828, 260]]; // the scene at 390, 320 and
 
 test('pipparade bg: every room, theme and size builds clean SVG with 1-10 ambient bits and nothing outside', () => {
   for (let s = 0; s < 5; s++) for (const theme of ['light', 'dark']) for (const [w, h] of SIZES) for (const boss of s === 4 ? [false, true] : [false]) {
-    const tag = `${s} ${theme} ${w} ${boss}`, r = B.build(s, { theme, w, h, n: PQ.STAGES[s].waves.length, boss, id: 3 });
+    const tag = `${s} ${theme} ${w} ${boss}`, r = B.build(s, { theme, w, h, n: PQ.STAGES[s * 5].waves.length, boss, id: 3 });
     for (const k of ['far', 'mid', 'floor']) {
       assert.ok(r[k].startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && r[k].endsWith('</svg>'), tag + ' ' + k);
       assert.ok(!/NaN|undefined|null/.test(r[k]), tag + ' ' + k + ': no bad numbers');
@@ -52,7 +52,8 @@ test('pipparade bg: the boss room is darker, clouds the moon and has the haze; s
   assert.ok(b.amb.some((x) => x.t === 'bulb' && x.m), 'the bulb flickers in the boss wave');
   assert.deepEqual([B.SHAKE, B.BOSS_SHAKE, B.BOSS_AMP, B.AMP_CAP], [[0.25, 0.5], [0.5, 0.75], 1.5, 7]);
   assert.equal(Math.min(B.AMP_CAP, 5 * B.BOSS_AMP), 7, 'Dust Storm (5) shakes 7');
-  assert.ok(PQ.STAGES[4].waves[2].includes('king') && PQ.STAGES.slice(0, 4).every((st) => st.waves.every((w) => !w.includes('king'))), 'only the Attic wave 3 is a boss wave');
+  // v1.175.0: STAGES are 25 (5 a world); bg.js still builds a room per world (0-4). The dark boss room is the Dust King's only.
+  assert.ok(PQ.STAGES[24].waves[2].includes('king') && PQ.STAGES.slice(0, 24).every((st) => st.waves.every((w) => !w.includes('king'))), 'only 5.5 wave 3 is the dark boss wave');
 });
 
 test('pipparade bg: bg.js stays within 12 KB and is precached; index.html loads it before ui.js', () => {

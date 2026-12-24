@@ -65,6 +65,43 @@
       '<rect x="28" y="40" width="46" height="9" rx="4" fill="url(#pqGreen)"/>' + eyes(50, 63, 6, true) + '<path d="M50 20v14M43 27h14" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/>',
     king: '<ellipse cx="50" cy="92" rx="40" ry="6" fill="url(#pqShade)"/>' + fluff(50, 58, 32, 13, .5) + eyes(48, 56, 10, true) + frown(40, 72, 8) +
       '<path transform="translate(50 26)" d="M-18 0l6 -11 12 -14 12 14 6 11 3 10H-21z" fill="url(#pqGold)"/><circle cx="50" cy="14" r="3" fill="#e5484d"/>',
+    // v1.175.0 world foes (face left). Front-row tanks: Tin Can (armour), Jam Jar (ward). Back-row casters: Ember Mite,
+    // Drip Sprite, Static Mite, Dust Moth.
+    can: F + '<rect x="26" y="34" width="48" height="52" rx="6" fill="url(#pqSilver)"/><ellipse cx="50" cy="34" rx="24" ry="6" fill="#e8ecf4" stroke="#7d869c" stroke-width="2"/>' +
+      '<path d="M26 48h48M26 72h48" stroke="#7d869c" stroke-width="2.4"/><rect x="30" y="52" width="40" height="16" rx="3" fill="url(#pqRed)"/>' + eyes(48, 60, 7, true) + frown(43, 80, 5),
+    jar: F + '<rect x="28" y="40" width="44" height="46" rx="12" fill="url(#pqRose)" opacity=".92"/><rect x="30" y="30" width="40" height="12" rx="4" fill="url(#pqGold)"/>' +
+      '<path d="M34 48q16 -6 32 0" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" fill="none"/><path d="M32 30l6 -6h24l6 6" fill="#fff6d0" stroke="#c99a12" stroke-width="1.6"/>' + eyes(50, 62, 7, true) + frown(45, 74, 5),
+    ember: F + '<path d="M50 20c14 14 20 26 20 40a20 20 0 0 1 -40 0c0-8 4-14 8-18 0 8 4 12 6 12-2-12 2-24 6-34z" fill="url(#pqOrange)"/>' +
+      '<path d="M50 46c6 6 8 10 8 16a8 8 0 0 1 -16 0c0-6 4-10 8-16z" fill="url(#pqGlow)"/>' + eyes(48, 66, 5, true) + '<path d="M44 74q4 -3 8 0" stroke="#1c1a3a" stroke-width="1.6" fill="none"/>',
+    drip: F + '<path d="M52 16C64 36 74 48 74 62a24 24 0 0 1 -48 0c0-14 12-28 26-46z" fill="url(#pqBlue)" opacity=".9"/><path d="M40 52q4 -10 10 -16" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      eyes(50, 62, 6, true) + smile(45, 72, 4) + '<circle cx="24" cy="78" r="3" fill="#8da4ff"/><circle cx="78" cy="80" r="2.4" fill="#8da4ff"/>',
+    mite: F + '<circle cx="50" cy="60" r="20" fill="url(#pqYellow)"/><path d="M50 18l-8 16h8l-6 14 16-20h-9l7-10z" fill="url(#pqGold)" stroke="#b86f00" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M30 52l-10-6M70 52l10-6M28 68l-10 4M72 68l10 4" stroke="#c99a12" stroke-width="2.6" stroke-linecap="round"/>' + eyes(50, 60, 6, true) + frown(45, 70, 4),
+    moth: F + '<ellipse cx="30" cy="54" rx="18" ry="22" fill="url(#pqDust)" transform="rotate(-18 30 54)"/><ellipse cx="70" cy="54" rx="18" ry="22" fill="url(#pqDust)" transform="rotate(18 70 54)"/>' +
+      '<circle cx="28" cy="52" r="5" fill="#6f6880" opacity=".5"/><circle cx="72" cy="52" r="5" fill="#6f6880" opacity=".5"/><ellipse cx="50" cy="62" rx="9" ry="20" fill="url(#pqDark)"/>' +
+      '<path d="M46 42q-6 -14 -12 -16M54 42q6 -14 12 -16" stroke="#4d4762" stroke-width="2" fill="none" stroke-linecap="round"/>' + eyes(50, 52, 4, true),
+    // the world bosses (the Dust King is above)
+    umb: '<ellipse cx="50" cy="92" rx="36" ry="6" fill="url(#pqShade)"/><rect x="32" y="44" width="36" height="44" rx="12" fill="url(#pqBlue)"/><path d="M50 8v12" stroke="#7d869c" stroke-width="3"/>' +
+      '<path d="M18 40a32 22 0 0 1 64 0q-8 -6 -16 0q-8 -6 -16 0q-8 -6 -16 0q-8 -6 -16 0z" fill="url(#pqRed)"/>' + eyes(50, 60, 8, true) + frown(43, 74, 6) +
+      '<path d="M22 50L14 88" stroke="url(#pqSilver)" stroke-width="5" stroke-linecap="round"/><path d="M14 88q-4 4 -8 0" stroke="#7d869c" stroke-width="3" fill="none"/>',
+    umbopen: '<ellipse cx="50" cy="92" rx="36" ry="6" fill="url(#pqShade)"/><rect x="32" y="44" width="36" height="44" rx="12" fill="url(#pqBlue)"/>' + eyes(50, 60, 8, true) + frown(43, 74, 6) +
+      '<path d="M2 58a24 40 0 0 1 24 -46l0 92a24 40 0 0 1 -24 -46z" fill="url(#pqRed)" opacity=".95"/><path d="M26 12v92" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>',
+    toast: '<ellipse cx="50" cy="92" rx="40" ry="6" fill="url(#pqShade)"/><rect x="12" y="40" width="76" height="48" rx="14" fill="url(#pqSilver)"/><rect x="24" y="30" width="18" height="14" rx="4" fill="url(#pqWood)"/><rect x="56" y="30" width="18" height="14" rx="4" fill="url(#pqWood)"/>' +
+      '<path d="M26 30q7 -10 14 0M58 30q7 -10 14 0" stroke="#f28c28" stroke-width="3" fill="none"/>' + eyes(50, 62, 11, true) + frown(41, 76, 9) + '<rect x="84" y="56" width="8" height="12" rx="3" fill="url(#pqRed)"/>',
+    duke: '<ellipse cx="50" cy="92" rx="38" ry="6" fill="url(#pqShade)"/><ellipse cx="54" cy="70" rx="34" ry="20" fill="url(#pqYellow)"/><circle cx="40" cy="42" r="18" fill="url(#pqYellow)"/>' +
+      '<path d="M22 44q-12 2 -14 8q8 4 16 0z" fill="url(#pqOrange)"/><path d="M30 26l4 -12 6 8 6 -8 4 12z" fill="url(#pqGold)" stroke="#b86f00" stroke-width="1.4"/>' + eyes(40, 40, 6, true) +
+      '<path d="M60 62q14 -6 24 4" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/>',
+    spring: '<ellipse cx="50" cy="92" rx="34" ry="6" fill="url(#pqShade)"/><path d="M28 88q22 -8 44 0M28 78q22 -8 44 0M28 68q22 -8 44 0M28 58q22 -8 44 0" stroke="url(#pqSilver)" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="36" r="20" fill="url(#pqViolet)"/>' + eyes(50, 34, 7, true) + frown(44, 46, 5) + '<path d="M38 18l-6 -10M62 18l6 -10" stroke="#f5a524" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="7" r="3" fill="#f5a524"/><circle cx="69" cy="7" r="3" fill="#f5a524"/>',
+    // elements and statuses (v1.175.0): one icon each; a status shows its element's icon
+    heat: '<path d="M50 8c18 18 28 32 28 50a28 28 0 0 1 -56 0c0-10 6-18 10-22 0 10 4 14 8 14-2-16 2-30 10-42z" fill="url(#pqOrange)" stroke="#b5560c" stroke-width="3"/><path d="M50 50c8 8 10 12 10 18a10 10 0 0 1 -20 0c0-6 4-10 10-18z" fill="#ffd36b"/>',
+    damp: '<path d="M50 8C66 32 78 46 78 62a28 28 0 0 1 -56 0c0-16 12-30 28-54z" fill="url(#pqBlue)" stroke="#2a46a8" stroke-width="3"/><path d="M38 56q2 -10 10 -18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>',
+    spark: '<path d="M58 6L22 56h24l-8 38 40-52H54z" fill="url(#pqYellow)" stroke="#b86f00" stroke-width="3" stroke-linejoin="round"/>',
+    dust: fluff(50, 54, 30, 9, .2) + '<circle cx="40" cy="48" r="4" fill="#6f6880"/><circle cx="60" cy="58" r="3" fill="#6f6880"/>',
+    clean: '<circle cx="42" cy="56" r="24" fill="#e6f3ff" stroke="#3e63dd" stroke-width="3"/><circle cx="70" cy="30" r="12" fill="#e6f3ff" stroke="#3e63dd" stroke-width="3"/><circle cx="34" cy="46" r="6" fill="#fff"/><path d="M76 66l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#f5a524"/>',
+    arm: '<path d="M50 8l36 12v26c0 24-16 38-36 46-20-8-36-22-36-46V20z" fill="url(#pqSilver)" stroke="#5b5f6e" stroke-width="3"/><path d="M30 34h40M30 50h40M34 66h32" stroke="#5b5f6e" stroke-width="4" stroke-linecap="round"/>',
+    ward: '<path d="M50 8l36 12v26c0 24-16 38-36 46-20-8-36-22-36-46V20z" fill="url(#pqViolet)" stroke="#5b2a8e" stroke-width="3"/>' + star(50, 48, 18),
+    back: '<path d="M18 50h56M58 30l22 20-22 20" stroke="url(#pqGreen)" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     // block icons
     'b-pip': '<path d="M30 74L66 30" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M26 58l16 16" stroke="#fff" stroke-width="7" stroke-linecap="round"/>',
     'b-peg': '<path d="M30 20q30 30 0 60" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M26 50h48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M78 50l-12-9v18z" fill="#fff"/>',

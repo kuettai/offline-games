@@ -115,18 +115,20 @@ test('pipparade foes: the Medic heals another foe, the Dust King winds up a Dust
   S.foes[0].hp = 10; S.foes[1].cd = 0.05; S.heroes.forEach((h) => { h.cd = 999; });
   PQ.tick(S);
   assert.equal(S.foes[0].hp, 10 + Math.round(15 * PQ.STAGES[0].hp));
-  S = fight(4, ['king']); S.heroes.forEach((h) => { h.cd = 999; });
+  S = fight(24, ['king']); S.heroes.forEach((h) => { h.cd = 999; });
   const k = S.foes[0]; k.cd = 99; k.big = 0.1;
   PQ.tick(S);
   assert.equal(k.wind, PQ.FOES.king.big.wind, 'the wind-up starts');
   assert.ok(S.fx.some((e) => e.k === 'wind' && e.name === 'Dust Storm'));
   PQ.step(S, PQ.FOES.king.big.wind);
-  const storm = Math.round(PQ.FOES.king.big.n * PQ.STAGES[4].hit);
+  const storm = Math.round(PQ.FOES.king.big.n * PQ.STAGES[24].hit);
   assert.deepEqual(S.heroes.map((h) => h.max - h.hp), [storm, storm, storm]);
-  S.lane = ['pip', 'pip', 'pip']; k.hp = Math.round(k.max * 0.66) + 5; PQ.tap(S, 0);
-  assert.equal(PQ.live(S).length, 2, 'below 2/3 HP: one Dust Bunny');
-  k.hp = Math.round(k.max * 0.33) + 5; S.lane = ['pip']; PQ.tap(S, 0);
-  assert.equal(PQ.live(S).length, 3, 'below 1/3 HP: a second one');
+  assert.deepEqual(S.heroes.map((h) => h.grime), [2, 2, 2], 'v1.175.0: the Dust Storm leaves 2 Grime');
+  S.lane = ['pip']; k.hp = Math.round(k.max * 0.8) + 5; PQ.tap(S, 0);
+  assert.ok(k.hp < k.max * 0.8 && k.hp > k.max * 0.6); assert.equal(PQ.live(S).length, 2, 'under 4/5 HP: one Dust Bunny (v1.175.0: a call every fifth)');
+  k.hp = Math.round(k.max * 0.4) + 5; S.lane = ['pip']; PQ.tap(S, 0);
+  assert.equal(PQ.live(S).length, 4, 'under 2/5 HP: three');
+  assert.ok(S.foes.filter((f) => f.kind === 'bunny').every((f) => f.mine === k.uid), 'called foes know their boss');
 });
 
 test('pipparade big attacks: only a guard skill (any chain) cuts it to a quarter; a stun only delays it; small foes have none', () => {
@@ -188,14 +190,15 @@ test('pipparade skill picks: skill 2 opens at level 2, skill 3 at level 4; a clo
   assert.deepEqual(PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 1, peg: 4 }, { pip: 1, peg: 2, brew: 2 }).sk, { pip: 0, peg: 2, brew: 0 });
 });
 
-test('pipparade levels and XP: levels 1-5 from XP, +4% HP and damage a level, XP from a stage; a short rest after each wave', () => {
-  assert.deepEqual([0, 29, 30, 80, 149, 150, 250, 9999].map(PQ.levelOf), [1, 1, 2, 3, 3, 4, 5, 5]);
+test('pipparade levels and XP: levels 1-7 from XP (v1.175.0), +4% HP and damage a level, XP from a stage; a short rest after each wave', () => {
+  assert.deepEqual([0, 29, 30, 80, 149, 150, 250, 379, 380, 550, 9999].map(PQ.levelOf), [1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7]);
   const A = PQ.newRun(0, 'light', 1, ['pip', 'peg', 'brew'], { pip: 5 });
   assert.equal(A.heroes[0].max, Math.round(PQ.HEROES.pip.hp * 1.16));
   const S = fight(0, ['bunny']); S.lv.pip = 5; S.lane = ['pip']; PQ.tap(S, 0);
   assert.equal(S.foes[0].max - S.foes[0].hp, Math.round(v('pip', 0) * 1.16));
-  assert.equal(PQ.xpGain({ phase: 'won', stage: 2, stars: 3 }), 12 + 12 + 9);
-  assert.equal(PQ.xpGain({ phase: 'lost', stage: 0 }), 5);
+  assert.equal(PQ.xpGain({ phase: 'won', stage: 2, stars: 3 }), 10 + 0 + 6 + 9, '1.3: 10 + 5 x world + 2 x n + 3 x stars');
+  assert.equal(PQ.xpGain({ phase: 'won', stage: 24, stars: 1 }), 10 + 20 + 10 + 3);
+  assert.equal(PQ.xpGain({ phase: 'lost', stage: 0 }), 4); assert.equal(PQ.xpGain({ phase: 'lost', stage: 12 }), 8);
   assert.ok(PQ.UNLOCK.zap > 0 && PQ.UNLOCK.nip > PQ.UNLOCK.zap && PQ.UNLOCK.tuff > PQ.UNLOCK.nip);
   const R = fight(0, ['bunny']); R.heroes[1].hp = 10; R.foes[0].hp = 1; R.lane = ['pip']; PQ.tap(R, 0);
   assert.equal(R.phase, 'walk'); assert.equal(R.heroes[1].hp, 10 + Math.round(R.heroes[1].max * PQ.TUNE.rest));
@@ -229,16 +232,17 @@ test('pipparade save: a run is plain JSON and plays on the same after a reload',
   PQ.step(old, 10); assert.ok(old.t > A.t - 20);
 });
 
-test('pipparade bot: every stage ends, the first party wins the Hallway, the boss needs a guard skill', () => {
-  for (let st = 0; st < 5; st++) {
+test('pipparade bot: every stage ends, the first party wins 1.1, the Attic boss needs a guard skill', () => {
+  for (let st = 0; st < 25; st++) {
     let w = 0;
-    for (let i = 0; i < 30; i++) { const S = play(st, i % 2 ? 'light' : 'bottle', 1000 + i * 7919); assert.ok(S.phase === 'won' || S.phase === 'lost', 'stage ' + (st + 1) + ' ends'); if (S.phase === 'won') w++; }
-    if (st === 0) assert.ok(w >= 24 && w <= 29, 'Hallway won ' + w + '/30');
-    if (st === 4) assert.ok(w <= 3, 'Attic with no guard skill: ' + w + '/30');
+    for (let i = 0; i < (st ? 6 : 30); i++) { const S = play(st, i % 2 ? 'light' : 'bottle', 1000 + i * 7919); assert.ok(S.phase === 'won' || S.phase === 'lost', 'stage ' + st + ' ends'); if (S.phase === 'won') w++; }
+    if (st === 0) assert.ok(w >= 24 && w <= 30, '1.1 Coat Hooks won ' + w + '/30');
   }
-  let w = 0;
-  for (let i = 0; i < 30; i++) if (play(4, 'light', 1000 + i * 7919, ['pip', 'peg', 'brew'], { pip: 2 }, { pip: 1 }).phase === 'won') w++;
-  assert.ok(w >= 6 && w <= 25, 'Attic with Pip Guard: ' + w + '/30');
+  const L6 = { pip: 6, peg: 6, brew: 6 };
+  let w = 0, g = 0;
+  for (let i = 0; i < 30; i++) { if (play(24, 'light', 1000 + i * 7919, ['pip', 'peg', 'brew'], L6, { pip: 0 }).phase === 'won') w++; if (play(24, 'light', 1000 + i * 7919, ['pip', 'peg', 'brew'], L6, { pip: 1 }).phase === 'won') g++; }
+  assert.ok(w <= 6, 'the Dust Throne with no guard skill at Lv 6: ' + w + '/30');
+  assert.ok(g >= 15, 'with Pip Guard: ' + g + '/30');
 });
 
 test('pipparade art: every hero, foe, block and charm has a picture', () => {
@@ -262,13 +266,13 @@ test('pipparade Library: open entries from stars and open stages, numbers from t
   globalThis.PQ = PQ; globalThis.PQArt = PQArt;
   const Lib = require(path.join(__dirname, '..', 'games', 'pipparade', 'library.js'));
   const ctx = (stars, open) => ({ stars, stageOpen: (i) => i < open, level: () => 1, xp: () => 0 });
-  assert.deepEqual(Lib.seen(ctx(0, 1)), [9, 18], 'new save: 3 heroes, the Dust Bunny, 3 block rows, 2 charms');
-  assert.deepEqual(Lib.seen(ctx(6, 4)), [15, 18]);
-  assert.deepEqual(Lib.seen(ctx(15, 5)), [18, 18]);
+  assert.deepEqual(Lib.seen(ctx(0, 1)), [13, 36], 'new save: 3 heroes, the Dust Bunny, 4 effects, 3 block rows, 2 charms (v1.175.0: 15 foes, 6 big hits)');
+  assert.deepEqual(Lib.seen(ctx(6, 4)), [19, 36]);
+  assert.deepEqual(Lib.seen(ctx(15, 25)), [36, 36]);
   const how = Lib.how();
   assert.ok(how.includes('x' + PQ.MUL[2]) && how.includes('x' + PQ.MUL[3]) && how.includes('At ' + PQ.METER) && how.includes(Math.round(PQ.STAR_HP * 100) + '%'));
   assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 90, 'How to play stays short');
-  const big = Lib.page(ctx(15, 5), { tab: 'big' }, false);
+  const big = Lib.page(ctx(15, 25), { tab: 'big' }, false);
   PQ.ALL.forEach((id) => PQ.HEROES[id].sk.forEach((q) => { if (q.guard) assert.ok(big.includes(PQ.HEROES[id].name + ' ' + q.name), q.name); }));
   assert.ok(big.includes(Math.round(PQ.FOES.king.big.n * PQ.BLOCKED) + ', not ' + PQ.FOES.king.big.n));
   const pip = Lib.page(ctx(0, 1), { tab: 'heroes', card: 'pip' }, false);
