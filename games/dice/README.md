@@ -19,7 +19,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   300 x 400 box, `D.ROW_Y`; v1.47.0, issue #12: each room a seeded -5..5 off its grid place on x and y, `D.MAP_JITTER`,
   stream 18; tap boxes 60 x 54 so they never overlap) with `types, foes, starts, keys, events`; `D.next(m, n)`, `D.prev(m, n)`, `D.atBoss(s)`.
   Room types are drawn again until some way up has 4 battles (`D.MAP_BATTLES`) and an event fits, so the boss door
-  always fits. Saves carry `s.mapV` (`D.MAP_V` 3); a save from an older map (none: v1.39; 2: the v1.40 5-row map)
+  always fits. Saves carry `s.mapV` (`D.MAP_V` 4 from v1.173.0; a map-3 save keeps map 3, see the end); a save from an older map (none: v1.39; 2: the v1.40 5-row map)
   starts its floor again from the start room on the new map, with all it has (a boss already beaten keeps its
   reward; Retry fight after a lost run is dropped), and the start screen says so once.
   The bot (tools/dice-sim.js `pickRoom`) scores each next room by its own rank plus the best way on from it.
@@ -134,7 +134,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   is lost. **Duck** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
   Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
-  **Step Back** (1-3 block; +: 1-4). **Nock** (any; the next bow shot this turn deals the die more; +: the die +1; `f.nock`, it_84c2660a).
+  **Step Back** (1-3 block; +: 1-4). **Nock** (any; the next bow shot this turn deals half the die more, round up; +: +1; `f.nock`; v1.173.0 the user's number, it_84c2660a had the die).
   Bows (`D.BOWS`): Short Bow (1-4, deal it (`D.BOW_PLUS` 0 from v1.25.0; v1.23.1 had +1), twice; +: three times), Long Bow (v1.24.0, `many`: 1 to `per` (3, v1.25.0) dice a
   turn make one shot, `f.lb[c]` = { k dice, shot, raw }; the first die deals itself (+ Oiled Edge, Nock), each more die adds `D.LB_MORE`
   [1, 2] (+: 2) straight to the foe; Weak, Corrode, Mark and Nock count once a shot, on the first die; Wolf Tooth once, when the raw shot
@@ -1438,3 +1438,27 @@ some graphics to enrich player imagination?"
 - No game numbers change. Tests: `tests/logic-diceevart.test.js` (every event has a picture and its own alt text,
   16 KB budget, script order, precached, no outside requests), e2e-dice `evart` (390 x 844, 320 x 568, 844 x 390:
   each event and the stair, alt text, at the top, fits, idle moves / reduced motion still, no outside requests).
+
+## Richer map forks: map 4 (v1.173.0)
+
+Item it_b1b01157, `offline-apps-design/pip-map-forks/` (README: rules, ★ picks, mocks; PR.md: sims). The review found
+thin forks (36% of rooms led to more than one room). Same 6 rows, same room kinds, the boss fixed.
+
+- **Shape** (`shape4`, stream 30): each pair of rows takes a link set with the most links (`D.LINKS_MAX`: x + y - 1),
+  redrawn until at least `D.FORK_MIN` (60%) of the rooms in rows 1-3 lead to 2 rooms (`D.forkShare`; 67% on average,
+  was 39%). Places as before (`placeRooms`, stream 18).
+- **Types** (`types4`, stream 31; foes, keys and starts on the same stream after): map 3's kinds and row rules, then the
+  events, then the elite, drawn up to 40 times, keeping the draw with fewest faults (`D.mapFaults`): a fork whose
+  next rooms are all one kind; on floor 1 a way that opens with 3 battles (a row-2 room after a row-1 fight is a chest
+  or camp; no elite there); no safe lane (a way up with a camp and no elite). The first elite is the **risk lane**: a
+  fight or chest in row 2 or 3 with a chest right after it (the elite's key opens it). Level 3's 2nd elite never takes
+  that chest. 1,200 floors: 93% of forks show 2 kinds (was 87.5%), risk lane 97%, safe lane 99%.
+- **Saves**: `D.floorMap(seed, floor, level, road, v)`; `D.mapOf` passes 3 for a map-3 save (`s.mapV` 3), which keeps
+  its map to the end of the run (`D.restore` no longer starts its floor again). New runs: map 4.
+- **Balance** (sims in PR.md): richer forks let a full tree route to chests and camps (the bot's chests a run 1.1 -> 2.4),
+  so map 4 also has: no way up with more than `D.CHESTS_A_WAY` (1) chest a floor (a fault), fewer chests in the draw
+  (`D.MAP4_P`), and elites with 20% more health (`D.ELITE_HP4`, `D.foeHpOf`; map 3 runs and floor 4 as before).
+  Fight keys stay 2 in 5 (`D.KEY4`).
+- Bot: `pickRoom` unchanged.
+- **Nock** (the user, same release): half the die, round up (a 6: +3; Nock+: +4), was the die.
+

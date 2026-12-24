@@ -5,6 +5,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.167.0', date: '2026-12-23', items: [
+      'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
+      'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
+    ] },
     { version: 'v1.166.0', date: '2026-12-23', items: [
       'Pip Climb: each fight stands in its floor\u2019s place: grass on floor 1, dunes on floor 2, a volcano on floor 3, a gold cave on the secret floor.',
       'Pip Climb: boss fights get a darker sky and a flag.',

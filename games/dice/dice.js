@@ -441,7 +441,7 @@
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Dazed 2 (its hits deal 30% less)', 'A 2: foe Dazed 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     // it_84c2660a: Nock is the big one-shot hit (was a split card: odd +1 this turn or next, even +2 now or +1 next turn).
-    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Your next bow shot this turn deals {v} more', up: { add: 1, text: 'Your next bow shot this turn deals {v}+1 more' } },
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Your next bow shot this turn deals half the die more, round up', up: { add: 1, text: 'Your next bow shot this turn deals half the die more, round up, +1' } },   // v1.173.0 (the user: 'divide by 2 and round up'; was the die)
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
     cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Dazed 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
@@ -1539,7 +1539,7 @@
   // links to 1 or 2 rooms of the next row, straight ahead or one step to the side (by drawn place,
   // rows centred), lines never cross, every room has a way in. A shape whose middle rows fall into
   // two lanes that never meet is drawn again (D.oneLane).
-  D.MAP_V = 3;              // s.mapV: the map a save was made on (none: the v1.39 diamond; 2: the v1.40 5-row map)
+  D.MAP_V = 4;              // s.mapV: the map a save was made on (none: the v1.39 diamond; 2: the v1.40 5-row map; 3: v1.47-v1.169, kept)
   D.MAP_W = 300;            // the map's drawing box (index.html viewBox 0 0 300 400)
   D.MAP_H = 400;
   D.ROW_Y = [360, 295, 230, 165, 97, 30];
@@ -1572,7 +1572,8 @@
   }
   D.oneLane = oneLane;
   // { rows: [[ids]] x6, edges: [[from, to]], boss: id, pos: [[x, y]] by id }. Same seed and floor, same shape.
-  D.floorShape = function (seed, floor) {
+  D.floorShape = function (seed, floor, v) {
+    if ((v || D.MAP_V) >= 4) return shape4(seed, floor);
     var r = stream(mix(seed, 15, floor)), rows, edges, B = D.ROW_Y.length - 1;
     for (var tries = 0; tries < 60; tries++) {
       var size = [1], id = 0, last = tries === 59;
@@ -1590,6 +1591,9 @@
       if (oneLane(rows, edges)) break;
     }
     edges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    return { rows: rows, edges: edges, boss: rows[B][0], pos: placeRooms(seed, floor, rows) };
+  };
+  function placeRooms(seed, floor, rows) {
     var pos = [];
     // v1.47.0 (issue #12): each room sits a seeded -5..5 off its grid place on x and y (its own stream 18, so the
     // shape draw above is unchanged), so the map looks less like a grid. Rooms stay 55+ apart; tap boxes do not overlap.
@@ -1600,7 +1604,41 @@
         pos[n] = [D.MAP_W / 2 + (i - (ids.length - 1) / 2) * D.ROW_GAP[ids.length] + dx, D.ROW_Y[k] + dy];
       });
     });
-    return { rows: rows, edges: edges, boss: rows[B][0], pos: pos };
+    return pos;
+  }
+  // v1.173.0 map 4 (richer forks): the same 6 rows, but each pair of rows takes a link set with the most links
+  // (x + y - 1: every room that can fork does), and the shape is drawn again until at least D.FORK_MIN of the
+  // rooms in rows 1-3 (the ones with a row of 2-3 rooms ahead) lead to 2 next rooms. Its own stream (30).
+  D.FORK_MIN = 0.6;
+  D.LINKS_MAX = {};
+  Object.keys(D.LINKS).forEach(function (k) {
+    var most = Math.max.apply(null, D.LINKS[k].map(function (e) { return e.length; }));
+    D.LINKS_MAX[k] = D.LINKS[k].filter(function (e) { return e.length === most; });
+  });
+  // Share of rooms in rows 1-3 that lead to 2+ next rooms.
+  D.forkShare = function (sh) {
+    var ids = [].concat(sh.rows[1], sh.rows[2], sh.rows[3]);
+    return ids.filter(function (n) { return D.next(sh, n).length >= 2; }).length / ids.length;
+  };
+  function shape4(seed, floor) {
+    var r = stream(mix(seed, 30, floor)), rows, edges, B = D.ROW_Y.length - 1;
+    for (var tries = 0; tries < 60; tries++) {
+      var size = [1], id = 0;
+      D.MID.forEach(function () { size.push(r() < 0.5 ? 2 : 3); });
+      size.push(1);
+      if (tries === 59) size = [1, 2, 3, 3, 3, 1];   // shortcut: a fallback never seen in 2,000 floors; 7 of 9 rooms fork
+      rows = size.map(function (k) { var row = []; for (var i = 0; i < k; i++) row.push(id++); return row; });
+      edges = [];
+      rows[1].forEach(function (n) { edges.push([0, n]); });
+      for (var row = 1; row < B - 1; row++) {
+        var sets = D.LINKS_MAX[size[row] * 10 + size[row + 1]], set = sets[Math.floor(r() * sets.length)];
+        set.forEach(function (l) { edges.push([rows[row][l[0]], rows[row + 1][l[1]]]); });
+      }
+      rows[B - 1].forEach(function (n) { edges.push([n, rows[B][0]]); });
+      if (D.forkShare({ rows: rows, edges: edges }) >= D.FORK_MIN - 1e-9) break;
+    }
+    edges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    return { rows: rows, edges: edges, boss: rows[B][0], pos: placeRooms(seed, floor, rows) };
   };
   // The rooms a link leads to from room `node` of map m (a floorMap or floorShape).
   D.next = function (m, node) {
@@ -1615,9 +1653,105 @@
   // Types: fight, elite (one a floor, in rows 2-4), chest (needs a key), rest, event (v1.47.0), boss.
   // v1.47.0 rows: row 1 fight or chest; rows 2-3 fight, chest or camp (1 camp at most); row 4 at least one camp;
   // a fight in every middle row. Then the events (D.eventRooms, their own stream), then the elite.
-  D.floorMap = function (seed, floor, level, road) {
-    var sh = D.floorShape(seed, floor), N = sh.boss + 1, top = D.MID[D.MID.length - 1];
-    var r = stream(mix(seed, 1, floor)), types = [], foes = [], starts = [], keys = [];
+  // v1.173.0 map 4 room types. Drawn as map 3 (same kinds and row rules, then the events), up to 40 times, keeping the
+  // first draw with no faults (else the one with fewest). Faults: a fork whose next rooms are all one kind; on floor 1,
+  // a way that opens with 3 battles; no safe lane (a way up with a camp and no elite). The first elite is the risk lane:
+  // a fight or chest in row 2 or 3 with a chest ahead (its key opens it). Level 3: the 2nd elite as map 3 (rows 1-3).
+  function battle(t) { return t === 'fight' || t === 'elite'; }
+  D.mapFaults = function (sh, types, floor) {
+    var bad = 0, B = sh.boss;
+    [0].concat(sh.rows[1], sh.rows[2], sh.rows[3]).forEach(function (n) {
+      var nx = D.next(sh, n);
+      if (nx.length >= 2 && nx.every(function (x) { return types[x] === types[nx[0]]; })) bad++;
+    });
+    if (floor === 1) sh.rows[1].forEach(function (n) {
+      if (battle(types[n]) && D.next(sh, n).some(function (x) { return battle(types[x]); })) bad += 10;
+    });
+    var safe = function (n, camp) {
+      if (types[n] === 'elite') return false;
+      if (n === B) return camp;
+      return D.next(sh, n).some(function (x) { return safe(x, camp || types[n] === 'rest'); });
+    };
+    if (!safe(0, false)) bad += 10;
+    // Loot: no way up passes more than D.CHESTS_A_WAY chests (map 3: 83% of floors had 1 at most), so more forks
+    // mean more choice, not more gear.
+    var chests = function (n) { return n === B ? 0 : (types[n] === 'chest' ? 1 : 0) + Math.max.apply(null, D.next(sh, n).map(chests)); };
+    bad += 5 * Math.max(0, chests(0) - D.CHESTS_A_WAY);
+    return bad;
+  };
+  var T4_CACHE = new Map();
+  // Map 4 odds: row 1 fight / chest; rows 2-4 fight / chest / camp (the rest); a calm floor-1 room camp / chest. Fewer
+  // chests than map 3's draw (0.6, then 0.5 / 0.25 / 0.25), as the 2-kind forks and the risk lane add chests (sims: PR.md).
+  // v1.173.0 Nock (the user: 'divide by 2 and round up'): what a die on Nock adds to the next bow shot, before Nock+'s +1.
+  // The one place for it (the user may still pick half +1, or the die capped at +4: { div: 1, add: 0, cap: 4 }); the card
+  // text (CARDS.nock), tools/dice-words.txt and How to play name it in words, so change them with it.
+  D.NOCK = { div: 2, add: 0, cap: 99 };
+  D.nockOf = function (v) { return Math.min(D.NOCK.cap, Math.ceil(v / D.NOCK.div) + D.NOCK.add); };
+  D.ELITE_HP4 = 1.2;   // map 4: an elite has 20% more health (the risk lane pays; sims: offline-apps-design/pip-map-forks/PR.md)
+  D.KEY4 = 0.4;   // a fight carries a key 2 times in 5, as on map 3 (0.25 and 0 screened: no change, PR.md)
+  D.CHESTS_A_WAY = 1;
+  D.MAP4_P = { row1: 0.75, fight: 0.55, chest: 0.12, calmRest: 0.7 };
+  function types4(seed, floor, level, sh, r) {
+    var top = D.MID[D.MID.length - 1], best = null, P = D.MAP4_P;
+    function pickType(row) {
+      var x = r();
+      if (row === 1) return x < P.row1 ? 'fight' : 'chest';
+      return x < P.fight ? 'fight' : x < P.fight + P.chest ? 'chest' : 'rest';
+    }
+    for (var pass = 0; pass < 40; pass++) {
+      var types = ['fight'];
+      D.MID.forEach(function (row) {
+        var ids = sh.rows[row], t;
+        // Floor 1, row 2: a room after a row-1 fight is no fight (the start, a fight, a fight is the most in a row).
+        var calm = ids.map(function (n) { return floor === 1 && row === 2 && D.prev(sh, n).some(function (x) { return types[x] === 'fight'; }); });
+        for (var tries = 0; tries < 50; tries++) {
+          t = ids.map(function (n, i) { var x = pickType(row); return calm[i] && x === 'fight' ? (r() < P.calmRest ? 'rest' : 'chest') : x; });
+          var fights = t.filter(function (x) { return x === 'fight'; }).length, rests = t.filter(function (x) { return x === 'rest'; }).length;
+          if ((fights < 1 && calm.indexOf(false) >= 0) || (row < top && rests > 1) || (row === top && rests < 1)) continue;
+          break;
+        }
+        if (tries === 50) t = ids.map(function (_, i) { return i === 0 ? 'fight' : row === top ? 'rest' : 'chest'; });
+        ids.forEach(function (id, i) { types[id] = t[i]; });
+      });
+      types[sh.boss] = 'boss';
+      if (mostFrom({ edges: sh.edges, boss: sh.boss, types: types }, 0) < D.MAP_BATTLES) continue;
+      var evs = D.eventRooms(seed, floor, sh, types);
+      if (!Object.keys(evs).length) continue;
+      // Floor 1: no elite that makes a way open with 3 battles.
+      var calm3 = function (n) {
+        if (floor !== 1) return true;
+        if (sh.rows[1].indexOf(n) >= 0) return !D.next(sh, n).some(function (x) { return battle(types[x]); });
+        return sh.rows[2].indexOf(n) < 0 || !D.prev(sh, n).some(function (x) { return battle(types[x]); });
+      };
+      var lane = sh.rows[2].concat(sh.rows[3]).filter(function (n) {
+        return (types[n] === 'fight' || types[n] === 'chest') && calm3(n) && D.next(sh, n).some(function (x) { return types[x] === 'chest'; });
+      }), bad = lane.length ? 0 : 100;
+      if (!lane.length) lane = [].concat(sh.rows[2], sh.rows[3], sh.rows[4]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
+      var el = lane[Math.floor(r() * lane.length)];
+      types[el] = 'elite';
+      if (D.lvFix(level || 0) >= 3 && level !== D.ZEN) {   // the 2nd elite never takes the lane's chest
+        var can = sh.rows[1].concat(sh.rows[2], sh.rows[3]).filter(function (n) { return (types[n] === 'fight' || types[n] === 'chest') && calm3(n) && D.next(sh, el).indexOf(n) < 0; });
+        if (can.length) types[can[Math.floor(r() * can.length)]] = 'elite';
+      }
+      bad += D.mapFaults(sh, types, floor);
+      if (!best || bad < best.bad) best = { types: types, evs: evs, bad: bad };
+      if (!bad) break;
+    }
+    return best;
+  }
+  D.floorMap = function (seed, floor, level, road, v) {
+    v = v || D.MAP_V;
+    var sh = D.floorShape(seed, floor, v), N = sh.boss + 1, top = D.MID[D.MID.length - 1];
+    var r = stream(mix(seed, v >= 4 ? 31 : 1, floor)), types = [], foes = [], starts = [], keys = [], evs;
+    if (v >= 4) {
+      // shortcut: map 4 types take ~7 draws, and a run asks for its map many times, so the last 64 are kept (types4 reads
+      // only the seed, floor, the level 3 elite and the map rules); then r is moved on as the draws did.
+      var two = D.lvFix(level || 0) >= 3 && level !== D.ZEN, ck = seed + '|' + floor + '|' + two, t4 = T4_CACHE.get(ck);
+      if (!t4) { var cnt = 0; t4 = types4(seed, floor, level, sh, function () { cnt++; return r(); }); t4.n = cnt; T4_CACHE.set(ck, t4); if (T4_CACHE.size > 64) T4_CACHE.delete(T4_CACHE.keys().next().value); }
+      else for (var skip = 0; skip < t4.n; skip++) r();
+      types = t4.types.slice(); evs = Object.assign({}, t4.evs);
+    }
+    else {
     function pickType(row) {
       var x = r();
       if (row === 1) return x < 0.6 ? 'fight' : 'chest';
@@ -1644,7 +1778,7 @@
       types[sh.boss] = 'boss';
       if (mostFrom({ edges: sh.edges, boss: sh.boss, types: types }, 0) < D.MAP_BATTLES) continue;
       // v1.47.0: and until an event room fits (D.eventRooms turns fights or chests into events).
-      var evs = D.eventRooms(seed, floor, sh, types);
+      evs = D.eventRooms(seed, floor, sh, types);
       if (Object.keys(evs).length) break;
     }
     // One elite a floor: a fight or chest in rows 2-4 turns into it (never a camp or an event; each row has a fight).
@@ -1655,6 +1789,7 @@
       can = sh.rows[1].concat(sh.rows[2], sh.rows[3]).filter(function (n) { return types[n] === 'fight' || types[n] === 'chest'; });
       if (can.length) types[can[Math.floor(r() * can.length)]] = 'elite';
     }
+    }   // map 3 types
     // Foes: the floor's four in a seeded order, round and round; the start room gets the
     // first, the weakest pair (index 0-1 of the order are drawn from the easier half).
     var pool = D.FLOOR_FOES[floor - 1].slice();
@@ -1667,7 +1802,9 @@
       starts[n] = foes[n] ? Math.floor(r() * FOES[foes[n]].moves.length) : 0;
     }
     // Keys: an elite always carries one, a fight 2 times in 5, a boss never.
-    for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < 0.4);
+    // v1.173.0: D.KEY4 for map 4 (the same 2 in 5).
+    var kOdds = v >= 4 ? D.KEY4 : 0.4;
+    for (n = 0; n < N; n++) keys[n] = types[n] === 'elite' || (types[n] === 'fight' && r() < kOdds);
     // Foe dice: level 2+, the new foes (D.NEW_FOES) take some battle rooms, on their own stream (20) after all of the
     // map's draws, so levels 0-1 and every room they do not take stay the same. The start room keeps its foe.
     var lv = level === D.ZEN ? 0 : D.lvFix(level || 0);
@@ -1734,7 +1871,9 @@
   };
   // v1.29.0: the health a run's foe has (threats: foes +10% a rank, bosses +20% a rank on top). Round up.
   D.foeHpOf = function (s, id, elite) {
-    var h = D.foeHp(s.floor, id, elite, s.level), a = X(s, 'hp') + (FOES[id].boss ? X(s, 'boss') : 0) + (G(s, 'load') ? D.GIFT_LOAD_HP : 0);   // v1.63.0 Laden Pack
+    var h = D.foeHp(s.floor, id, elite, s.level);
+    if (elite && s.mapV !== 3 && s.floor !== D.DEEP && D.ELITE_HP4 !== 1) h = Math.ceil(h * D.ELITE_HP4);   // v1.173.0 map 4: the risk lane pays
+    var a = X(s, 'hp') + (FOES[id].boss ? X(s, 'boss') : 0) + (G(s, 'load') ? D.GIFT_LOAD_HP : 0);   // v1.63.0 Laden Pack
     return a ? Math.ceil(h * (1 + a) - 1e-9) : h;
   };
   D.newRun = function (code, now) {
@@ -1771,7 +1910,7 @@
     D.questCheck(run);   // v1.39.0: the kit's quest item starts its quest
     return run;
   };
-  D.mapOf = function (s) { return s.floor === D.DEEP ? D.deepMap(s.seed) : D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor); };
+  D.mapOf = function (s) { return s.floor === D.DEEP ? D.deepMap(s.seed) : D.floorMap(s.seed, s.floor, s.level, s.roadFloor === s.floor, s.mapV === 3 ? 3 : D.MAP_V); };   // v1.173.0: a map-3 run keeps its map
   // ---- secret floor 4 (foe dice round 2) ----
   // Opens after the floor 3 boss at level 3 (v1.89.0; was 5) with any threat (1+ threat point): 'A dark stair' (phase 'stair'). The run is
   // won already. A straight line: Gold Camp (camp gold spends, as many as you can pay) -> Camp -> the Drain Maw.
@@ -3734,7 +3873,7 @@
     else if (id === 'trap') weakFoe(f, 2 + T(s, 'trap'), ev);
     else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
     else if (id === 'nock') {
-      var nb = v + cd.add;   // it_84c2660a: the die (+: +1), this turn only
+      var nb = D.nockOf(v) + cd.add;   // v1.173.0 the user: half the die, round up (+: +1), this turn only (it_84c2660a: the die)
       if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn };
       ev.push({ k: 'nock', n: f.nock.n });
     }
@@ -5573,7 +5712,7 @@
     o.v = D.SAVE_V;              // a v2 save (v1.23 and before) carries on in the order it had
     // v1.40.0: a run saved on the old one-shape map (rooms 0-8) starts its floor again from the start room
     // on the new map, with all it has (cards, health, gold, keys). A boss already beaten keeps its reward.
-    if (o.mapV !== D.MAP_V) {
+    if (o.mapV !== D.MAP_V && o.mapV !== 3) {   // v1.173.0: a map-3 save plays on on its own map (D.mapOf)
       var fl = o.floor - 1;
       if (!(o.floor >= 1 && o.floor <= D.FLOORS) || !Array.isArray(o.path) || !Array.isArray(o.cleared)) return null;
       var oldV = o.mapV; o.mapV = D.MAP_V;

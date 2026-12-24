@@ -7,7 +7,7 @@ const { bot, pickGift } = require('../tools/dice-sim.js');
 
 const code = (w, i) => 'R2' + w + '-' + String(i).padStart(5, '0');   // v1.89.0: level 2 (was 3; level 3 now has no re-rolls, 2 elites and bosses that get up)
 // A run with the Trail Luck box (or none), walked to the next floor's start: past its boss (an empty reward).
-function run(c, own) { return M.apply(D.newRun(c), own == null ? ['trail'] : own); }
+function run(c, own) { const s = D.newRun(c); s.mapV = 3; return M.apply(s, own == null ? ['trail'] : own); }   // v1.173.0: map 3, the rooms these pins were made on (map 4: logic-mapforks)
 function nextFloor(s) {
   s.at = D.mapOf(s).boss; s.path[s.floor - 1].push(s.at); s.phase = 'reward'; s.offer = [];
   assert.ok(D.take(s, -1));
