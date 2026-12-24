@@ -2,6 +2,10 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Fix: Home tap sizes (v1.183.3)
+
+The Worlds back button (`.mhead .wback`) and the marks chip (`.home .wmk`) are 48 px tall, up from exactly 44. Layout rounding sometimes made them 43.9 px, which failed the e2e 44 px tap check.
+
 ## Coloured bugs, stage themes, split paths, challenge key rows (v1.182.0)
 
 Design `offline-apps-design/bug-path-2/combo-balance` (user: Storm Rod + Rain Barrel cleared every stage, 5 marks too).

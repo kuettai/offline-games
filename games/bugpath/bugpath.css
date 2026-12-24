@@ -536,7 +536,8 @@ body.on-home header.bar, body.on-home main.bp { display: none; }
 .mkh { margin-left: 4px; font: 700 .72rem/1 var(--font); color: #2d6f9e; }
 .home .stg .mkd { margin-top: 1px; }
 /* v1.158.1 (rain-marks) the marks chip is a button: a small pill with a 44 px tap area round it */
-.home .wmk { display: inline-flex; align-items: center; vertical-align: middle; min-height: 44px; min-width: 44px; margin: -12px 0 -12px 4px; padding: 0 4px; border: 0; background: none; box-shadow: none; font: 700 .78rem/1.2 var(--font); color: #2d6f9e; }
+/* v1.183.3: the marks chip and the Worlds back button are 48 px tall. At exactly 44 px, layout rounding made them 43.9 and the 44 px tap check failed. */
+.home .wmk { display: inline-flex; align-items: center; vertical-align: middle; min-height: 48px; min-width: 48px; margin: -14px 0 -14px 4px; padding: 0 4px; border: 0; background: none; box-shadow: none; font: 700 .78rem/1.2 var(--font); color: #2d6f9e; }
 .home .wmk .wmkp { padding: 2px 8px; border: 1.5px solid #2d6f9e; border-radius: 10px; background: #fff; }
 .home .wmk.off { font-weight: 400; color: var(--muted); }
 .home .wmk.off .wmkp { border: 1.5px dashed var(--muted); }
@@ -757,7 +758,7 @@ body.on-home #bpbg { display: none; }
 @media (orientation: landscape) and (min-width: 560px) { .wcar .world { flex-basis: 300px; } .wcar .wart { height: 120px; } .wcar { padding-left: 10px; padding-right: 10px; } }
 .wmap { display: flex; flex-direction: column; gap: 8px; }
 .mhead { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
-.mhead .wback { min-height: 44px; padding: 0 10px 0 6px; gap: 2px; font-weight: 700; }
+.mhead .wback { min-height: 48px; padding: 0 10px 0 6px; gap: 2px; font-weight: 700; }
 .mhead .mt { margin: 0; font-family: var(--serif); font-size: 1.2rem; line-height: 1.1; min-width: 0; }
 .mhead .mt .wn { font-size: 1.4rem; }
 .mhead .wst { text-align: right; font-weight: 700; white-space: nowrap; }

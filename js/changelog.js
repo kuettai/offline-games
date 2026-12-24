@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.183.3', date: '2026-12-24', items: [
+      'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.'
+    ] },
     { version: 'v1.183.2', date: '2026-12-24', items: [
       'Pip Swap: level 1.9 (Spool it) is fair now. It asks for 22 green, not 30, and gives 15 moves, not 13. Green drops as often as every other colour.',
       'Pip Swap: World 1 is easier for a first-time player. Its levels give more moves. No goal asks for more than about 1.5 of a colour a move. Your stars stay.'
@@ -53,13 +56,6 @@
       'Make specials: 4 in a line is a Zip (clears its row or column), an L or T is a Snap (3 \u00d7 3), 5 in a line is a Spool (clears one kind). Swap two specials for a combo.',
       'Goals: score, collect, felt, thimbles, lint and knots. Moves left at the end turn into Zips. Stars at the score marks.',
       'No lives and no timers: Again is free. A hint glows after 5 seconds (Hints on the map turns it off). Play by touch, mouse or keys.'
-    ] },
-    { version: 'v1.177.0', date: '2026-12-24', items: [
-      'New game: Pip Burrow (Adventure, next to Pip Climb). Walk a pencil maze in first person, room by room, and map it as you go.',
-      'Find the key to open the gold door, climb down the ladder, and beat the Gloom at the exit on floor 2. The same maze code is the same maze.',
-      'Fights are one die roll at a time: the face lights on the foe\u2019s strip. Back off and come back later, but a red MUST foe blocks the door.',
-      'Strange rooms: the compass spins, dark rooms you feel your way through, a room that turns, one-way flaps, map scraps and a Pile Up dice nook to 21.',
-      'Buy a Club, a Pot Lid, a Blade and a Clover at the Mole\u2019s stall. Mark the map with your own crosses, question marks and walls, and tap a room to travel.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
