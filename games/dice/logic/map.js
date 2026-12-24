@@ -13,6 +13,7 @@
   function restOffer() { return priv.restOffer.apply(this, arguments); }   // in a later part
   function startFight() { return priv.startFight.apply(this, arguments); }   // in a later part
   function temperCan() { return priv.temperCan.apply(this, arguments); }   // in a later part
+  priv.dsOf = dsOf; priv.goldOffer = goldOffer;
   // ---- floor map ----
   // v1.40.0: a branching map on every floor, from the seed (Slay the Spire style). v1.47.0: always 6 rows:
   // row 0 the start (1 room, a fight), rows 1-4 have 2 or 3 rooms each, row 5 the boss (1 room).
@@ -597,6 +598,4 @@
     return true;
   };
 
-
-  priv.dsOf = dsOf; priv.goldOffer = goldOffer;
 })(typeof window !== 'undefined' ? window : globalThis);

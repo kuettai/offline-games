@@ -24,6 +24,9 @@
   function notchStop() { return priv.notchStop.apply(this, arguments); }   // in a later part
   function passiveBlock() { return priv.passiveBlock.apply(this, arguments); }   // in a later part
   function sdReroll() { return priv.sdReroll.apply(this, arguments); }   // in a later part
+  priv.armsDice = armsDice; priv.dieSides = dieSides; priv.foeTake = foeTake; priv.freeDie = freeDie;
+  priv.mkDie = mkDie; priv.restless = restless; priv.rollFor = rollFor; priv.sdRoll = sdRoll; priv.snap = snap;
+  priv.startFight = startFight; priv.startTurn = startTurn;
   function startFight(s, foeId, start, elite, key) {
     var hp = D.foeHpOf(s, foeId, elite);
     s.phase = 'fight';
@@ -614,8 +617,4 @@
     return out;
   };
 
-
-  priv.armsDice = armsDice; priv.dieSides = dieSides; priv.foeTake = foeTake; priv.freeDie = freeDie;
-  priv.mkDie = mkDie; priv.restless = restless; priv.rollFor = rollFor; priv.sdRoll = sdRoll; priv.snap = snap;
-  priv.startFight = startFight; priv.startTurn = startTurn;
 })(typeof window !== 'undefined' ? window : globalThis);

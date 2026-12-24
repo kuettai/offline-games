@@ -8,6 +8,7 @@
       fdFester = priv.fdFester, fdRevive = priv.fdRevive, fdSummonTick = priv.fdSummonTick, foeTake = priv.foeTake,
       gain = priv.gain, halfway = priv.halfway, has = priv.has, ouch = priv.ouch, startTurn = priv.startTurn,
       thornsEv = priv.thornsEv, tr = priv.tr, ward = priv.ward, winFight = priv.winFight, youWeak = priv.youWeak;
+  priv.endRun = endRun; priv.lost = lost;
   D.POINTS = { fight: 100, elite: 250, boss: 300, room: 20, fast: 20, hp: 10, deep: 500 };
 
   // End your turn: burn, then the foe's move, then your next roll. Returns events.
@@ -246,6 +247,4 @@
     if (s.floor === D.DEEP) s.over.deep = s.deepWon ? 'won' : 'lost';
   }
 
-
-  priv.endRun = endRun; priv.lost = lost;
 })(typeof window !== 'undefined' ? window : globalThis);

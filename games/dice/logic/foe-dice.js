@@ -5,6 +5,9 @@
   var priv = D._p;   // names shared between the rule parts (CODE-STRUCTURE.md)
   var T = priv.T, X = priv.X, has = priv.has, mix = priv.mix, ouch = priv.ouch, tr = priv.tr;
   function passiveBlock() { return priv.passiveBlock.apply(this, arguments); }   // in a later part
+  priv.addFd = addFd; priv.fdApply = fdApply; priv.fdCurseTick = fdCurseTick; priv.fdFester = fdFester;
+  priv.fdFrost = fdFrost; priv.fdN = fdN; priv.fdOf = fdOf; priv.fdRevive = fdRevive;
+  priv.fdSummonTick = fdSummonTick; priv.stuckDice = stuckDice;
   // Dice you cannot use this turn (die.stuck): Dice Thief takes the highest, Sticky one at random, Doubles one of a pair.
   D.STUCK = { thief: 'taken by the Dice Thief', sticky: 'stuck (Sticky)', pair: 'lost (Doubles: a pair)' };
   // v1.82.0 the Magician: the die is locked instead (rolled, never re-rolled, still placed).
@@ -245,8 +248,4 @@
     } else ev.push({ k: 'fdchip', id: x.id, j: j, n: dv, from: from, to: x.v });
   }
 
-
-  priv.addFd = addFd; priv.fdApply = fdApply; priv.fdCurseTick = fdCurseTick; priv.fdFester = fdFester;
-  priv.fdFrost = fdFrost; priv.fdN = fdN; priv.fdOf = fdOf; priv.fdRevive = fdRevive;
-  priv.fdSummonTick = fdSummonTick; priv.stuckDice = stuckDice;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,6 +6,7 @@
   var CARDS = priv.CARDS, P = priv.P, T = priv.T, W = priv.W, isBeast = priv.isBeast, isBow = priv.isBow,
       isHands = priv.isHands, isShield = priv.isShield, wOn = priv.wOn;
   function has() { return priv.has.apply(this, arguments); }   // in a later part
+  priv.cardOf = cardOf; priv.pfx = pfx; priv.upLv = upLv; priv.youWeak = youWeak;
   // ---- v1.56.0 weapon paths: the base -> + step of a starting weapon is a pick of two paths (D.pickPath). ----
   // Path A follows the weapon tree's branch A theme, Path B its branch B (dice-meta.js M.WT). The run's g.path ('A' or
   // 'B'; none: the weapon's old path, CARDS[id].oldPath or 'A') picks up / up2 below in place of the card's old up / up2.
@@ -321,6 +322,4 @@
     return a + b >= duo.lo && a + b <= duo.hi;
   };
 
-
-  priv.cardOf = cardOf; priv.pfx = pfx; priv.upLv = upLv; priv.youWeak = youWeak;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,6 +14,7 @@
   function passiveBlock() { return priv.passiveBlock.apply(this, arguments); }   // in a later part
   function weakFoe() { return priv.weakFoe.apply(this, arguments); }   // in a later part
   function winFight() { return priv.winFight.apply(this, arguments); }   // in a later part
+  priv.dmgFoe = dmgFoe; priv.heal = heal; priv.wolfOk = wolfOk;
   function dmgFoe(f, n) {
     var b = Math.min(f.block, n);
     f.block -= b;
@@ -147,6 +148,4 @@
     }
     return s;
   };
-
-  priv.dmgFoe = dmgFoe; priv.heal = heal; priv.wolfOk = wolfOk;
 })(typeof window !== 'undefined' ? window : globalThis);

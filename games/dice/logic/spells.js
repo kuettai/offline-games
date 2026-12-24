@@ -17,6 +17,9 @@
   function notchPre() { return priv.notchPre.apply(this, arguments); }   // in a later part
   function notchStop() { return priv.notchStop.apply(this, arguments); }   // in a later part
   function winFight() { return priv.winFight.apply(this, arguments); }   // in a later part
+  priv.addWeak = addWeak; priv.afterHits = afterHits; priv.bowShot = bowShot; priv.cornered = cornered;
+  priv.mirrorSkin = mirrorSkin; priv.splitFx = splitFx; priv.weakFoe = weakFoe; priv.wtAdd = wtAdd;
+  priv.wtAfter = wtAfter;
   D.SPLIT = { trapWeak: 1, trapCor: 1, trapTo: 0, trapRest: 1, trapTurns: 2, hammerWeak: 2, spearBlock: 2, bowWeak: 1, focusAura: 1, holdHi: 5, holdKeepHi: 3, spiteHi: 2, spiteGrudge: 2 };
   function splitFx(s, f, c, cd, v, ev) {
     var id = cd.id, one = D.splitLine(id, v) === 0, X = D.SPLIT;
@@ -541,8 +544,4 @@
     return out.join(', ');
   };
 
-
-  priv.addWeak = addWeak; priv.afterHits = afterHits; priv.bowShot = bowShot; priv.cornered = cornered;
-  priv.mirrorSkin = mirrorSkin; priv.splitFx = splitFx; priv.weakFoe = weakFoe; priv.wtAdd = wtAdd;
-  priv.wtAfter = wtAfter;
 })(typeof window !== 'undefined' ? window : globalThis);

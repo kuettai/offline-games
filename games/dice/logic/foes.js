@@ -7,6 +7,8 @@
       stream = priv.stream;
   function fdOf() { return priv.fdOf.apply(this, arguments); }   // in a later part
   function heal() { return priv.heal.apply(this, arguments); }   // in a later part
+  priv.firstHit = firstHit; priv.halfway = halfway; priv.has = has; priv.hit = hit; priv.ouch = ouch;
+  priv.sigDone = sigDone; priv.tr = tr; priv.traitHurt = traitHurt; priv.ward = ward;
   // ---- artifacts: passive, no gear slot, up to 5. From elites, bosses and keyed chests. ----
   var ARTS = {
     rabbit:   { name: 'Rabbit Foot', text: 'Your first die each turn is 1 higher.' },
@@ -392,7 +394,5 @@
     if (tr(f, 'phase')) { f.half = true; f.guard += D.PHASE_T.guard; f.rage += D.PHASE_T.rage; ev.push({ k: 'trait', id: 'phase', n: D.PHASE_T.guard }); }
   }
 
-  priv.ARTS = ARTS; priv.FOES = FOES; priv.firstHit = firstHit; priv.halfway = halfway; priv.has = has;
-  priv.hit = hit; priv.ouch = ouch; priv.sigDone = sigDone; priv.tr = tr; priv.traitHurt = traitHurt;
-  priv.ward = ward;
+  priv.ARTS = ARTS; priv.FOES = FOES;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,6 +14,7 @@
   function questReward() { return priv.questReward.apply(this, arguments); }   // in a later part
   function weakFoe() { return priv.weakFoe.apply(this, arguments); }   // in a later part
   function winFight() { return priv.winFight.apply(this, arguments); }   // in a later part
+  priv.handDeal = handDeal; priv.handStart = handStart; priv.sdReroll = sdReroll;
   // ---- v1.82.0 the Magician 2: 10 d10 a turn, two zones of 5 (offline-apps-design/magician-2; v1.70.0 magician-build.md) ----
   // f.hands: a Magician fight. f.dice: the turn's 10 dice ({ v, on: -1, z: 'A' / 'B' once placed (no z: not placed),
   // lock: why it is locked (rolled, never re-rolled, still placed), magic: a Magic die }). Placing a die keeps it: a
@@ -487,6 +488,4 @@
     if (o.heal) ev.push({ k: 'heal', n: heal(s, o.heal) });
     afterHits(s, f, ev, ev0);
   }
-
-  priv.handDeal = handDeal; priv.handStart = handStart; priv.sdReroll = sdReroll;
 })(typeof window !== 'undefined' ? window : globalThis);

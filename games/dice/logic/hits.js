@@ -9,6 +9,13 @@
       tr = priv.tr, upLv = priv.upLv;
   function lost() { return priv.lost.apply(this, arguments); }   // in a later part
   function weakFoe() { return priv.weakFoe.apply(this, arguments); }   // in a later part
+  priv.addAura = addAura; priv.addBlock = addBlock; priv.addChill = addChill; priv.addGrove = addGrove;
+  priv.addMana = addMana; priv.armsForm = armsForm; priv.arrowBurn = arrowBurn; priv.b3Start = b3Start;
+  priv.bigHit = bigHit; priv.boostable = boostable; priv.corCap = corCap; priv.cutAny = cutAny;
+  priv.druidFight = druidFight; priv.fireCap = fireCap; priv.fuseBlow = fuseBlow; priv.gain = gain;
+  priv.groveOpened = groveOpened; priv.hitFoe = hitFoe; priv.hitSize = hitSize; priv.mastery = mastery;
+  priv.oilBurn = oilBurn; priv.passiveBlock = passiveBlock; priv.pierceFoe = pierceFoe; priv.scornOf = scornOf;
+  priv.wellLv = wellLv;
   // One hit from your card: Weak takes 1 off each hit, Corrode adds its stacks. Returns the damage past the foe's guard.
   // v1.28.0 Heavy Plate (f.plate): 1 less a hit too.
   // v1.31.0 traits: Dull (cutA: a die showing 1, the first hit, block, mana or heal it makes) and Odd or Even (cutD:
@@ -264,12 +271,4 @@
     f.grove = has(s, 'acorn') ? Math.min(D.ACORN_KEEP, s.acorn || 0) : 0;
     f.gdice = 0; f.boost = {}; f.restTo = 0; f.forms = 0; f.owl = false; f.immTo = 0; f.seedN = 0;
   }
-
-  priv.addAura = addAura; priv.addBlock = addBlock; priv.addChill = addChill; priv.addGrove = addGrove;
-  priv.addMana = addMana; priv.armsForm = armsForm; priv.arrowBurn = arrowBurn; priv.b3Start = b3Start;
-  priv.bigHit = bigHit; priv.boostable = boostable; priv.corCap = corCap; priv.cutAny = cutAny;
-  priv.druidFight = druidFight; priv.fireCap = fireCap; priv.fuseBlow = fuseBlow; priv.gain = gain;
-  priv.groveOpened = groveOpened; priv.hitFoe = hitFoe; priv.hitSize = hitSize; priv.mastery = mastery;
-  priv.oilBurn = oilBurn; priv.passiveBlock = passiveBlock; priv.pierceFoe = pierceFoe; priv.scornOf = scornOf;
-  priv.wellLv = wellLv;
 })(typeof window !== 'undefined' ? window : globalThis);

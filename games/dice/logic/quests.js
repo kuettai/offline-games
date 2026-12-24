@@ -15,6 +15,8 @@
   function leaveRoom() { return priv.leaveRoom.apply(this, arguments); }   // in a later part
   function offer() { return priv.offer.apply(this, arguments); }   // in a later part
   function roadArt() { return priv.roadArt.apply(this, arguments); }   // in a later part
+  priv.notchAfter = notchAfter; priv.notchPre = notchPre; priv.notchStop = notchStop; priv.questReward = questReward;
+  priv.winFight = winFight;
   // A battle won: points (fight 100, elite 250, boss 300; +20 in 3 turns or fewer), gold,
   // maybe a key, and max health +2.
   function winFight(s, ev) {
@@ -345,7 +347,4 @@
     });
     return out;
   };
-
-  priv.notchAfter = notchAfter; priv.notchPre = notchPre; priv.notchStop = notchStop; priv.questReward = questReward;
-  priv.winFight = winFight;
 })(typeof window !== 'undefined' ? window : globalThis);

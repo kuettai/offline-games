@@ -7,6 +7,8 @@
       arms = priv.arms, cardOf = priv.cardOf, dieSides = priv.dieSides, goldOffer = priv.goldOffer, has = priv.has,
       heal = priv.heal, honeCan = priv.honeCan, mix = priv.mix, noGain = priv.noGain, noGainWhy = priv.noGainWhy,
       stream = priv.stream, temperCan = priv.temperCan;
+  priv.G = G; priv.indexOfGear = indexOfGear; priv.leaveRoom = leaveRoom; priv.nextFloor = nextFloor;
+  priv.offer = offer; priv.restOffer = restOffer; priv.roadArt = roadArt;
   // ---- Trail Gifts (v1.63.0; design id omen, offline-apps-design/mechanics-v2/omens.md) ----
   // Opened by the Common tree box Trail Luck (perk gifts). At the start of floors 2 and 3, before the first room
   // (phase 'gift'), pick 1 of 3; each lasts the run (s.gifts: ids, in the order taken). The 3 come from their own
@@ -374,7 +376,4 @@
     if (gd.length) { s.phase = 'gift'; s.giftOffer = gd; }
   }
 
-
-  priv.G = G; priv.indexOfGear = indexOfGear; priv.leaveRoom = leaveRoom; priv.nextFloor = nextFloor;
-  priv.offer = offer; priv.restOffer = restOffer; priv.roadArt = roadArt;
 })(typeof window !== 'undefined' ? window : globalThis);

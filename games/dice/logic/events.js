@@ -11,6 +11,7 @@
   function indexOfGear() { return priv.indexOfGear.apply(this, arguments); }   // in a later part
   function leaveRoom() { return priv.leaveRoom.apply(this, arguments); }   // in a later part
   function startFight() { return priv.startFight.apply(this, arguments); }   // in a later part
+  priv.classPool = classPool; priv.honeCan = honeCan; priv.nextFx = nextFx; priv.temperCan = temperCan;
   // ---- event rooms (v1.47.0) ----
   // A short scene and 2-3 choices. Data: { name, scene, lines(s) -> [{ say, sub, why }], pick(s, i, r) }.
   // pick returns the result line, or { step } to pick a card next (D.eventLines shows the cards, then Back).
@@ -232,6 +233,4 @@
     s.nx = x.pack > 0 ? { pack: x.pack } : null;
   }
 
-
-  priv.classPool = classPool; priv.honeCan = honeCan; priv.nextFx = nextFx; priv.temperCan = temperCan;
 })(typeof window !== 'undefined' ? window : globalThis);
