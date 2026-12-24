@@ -1,6 +1,8 @@
 // Pip Swap logic: start boards, legal swaps, lines (3, 4, L/T, 5), specials and combos, chains, gravity past holes and
-// under lint, every goal and blocker, stars and leftover moves, shuffle when stuck, the 40 levels (valid, and the bot
-// wins each one often enough within its moves), the Daily (stable from the date), the save, and the wiring.
+// under lint, every goal and blocker, stars and leftover moves, shuffle when stuck, the 80 levels in 4 worlds (valid,
+// and the human-like bot wins each one in its band within its moves), the Daily (stable from the date), the save, and the
+// wiring. v1.179.0: a Zip or Snap swiped with any button fires (no line needed), the hint finds a combo, orders, double
+// knots, mildew, bobbins, needle eyes, stars from moves left, worlds that open in order, old saves never lose stars.
 // Run: node --test tests/logic-pipswap.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,16 +12,17 @@ const E = require('../games/pipswap/pipswap.js');
 
 const N = 8, at = (r, c) => r * N + c;
 const FULL = ['########', '########', '########', '########', '########', '########', '########', '########'];
-const defOf = (rows, goals, extra) => Object.assign({ n: 1, name: 't', rows: rows || FULL, goals: goals || [{ t: 'score', n: 999999 }], m: 20, s: [1000, 2000], kinds: 5 }, extra || {});
+const defOf = (rows, goals, extra) => Object.assign({ n: 1, name: 't', rows: rows || FULL, goals: goals || [{ t: 'score', n: 999999 }], m: 20, s: [3, 6], kinds: 5 }, extra || {});
 // A board with no line anywhere: kind (2r + c) % 5 (rows and columns never repeat 3 in a row).
 const fill = (r, c) => (2 * r + c) % 5;
 function board(cells, rows, goals, extra) {
   const S = E.start(defOf(rows, goals, extra), 1);
   for (let i = 0; i < 64; i++) S.p[i] = S.mask[i] && !S.lint[i] ? fill(Math.floor(i / N), i % N) : -1;
-  // cells: { 'r,c': token } with token '3' plain, '3h' row Zip, '3v' column Zip, '3s' Snap, 'P' Spool, 'T' thimble, '3k' knot
+  // cells: { 'r,c': token } with token '3' plain, '3h' row Zip, '3v' column Zip, '3s' Snap, 'P' Spool, 'T' thimble, '3k' knot,
+  // '3d' double knot, '3b5' a bobbin with 5 left
   for (const k in cells) {
     const [r, c] = k.split(',').map(Number), t = cells[k];
-    S.p[at(r, c)] = t === 'P' ? E.SPOOL : t === 'T' ? E.THIMBLE : +t[0] + ({ h: 8, v: 16, s: 24, k: 64 }[t[1]] || 0);
+    S.p[at(r, c)] = t === 'P' ? E.SPOOL : t === 'T' ? E.THIMBLE : t[1] === 'b' ? +t[0] + E.BOB + (+t.slice(2) << 9) : +t[0] + ({ h: 8, v: 16, s: 24, k: 64, d: 192 }[t[1]] || 0);
   }
   return S;
 }
@@ -31,7 +34,7 @@ test('pipswap: no line on any start board, and always a swap (every level, 5 see
     const S = E.start(lv, s * 977);
     assert.equal(E.hasRuns(S), false, `level ${lv.n} seed ${s}: no ready line`);
     assert.ok(E.legalMoves(S).length > 0, `level ${lv.n} seed ${s}: a swap`);
-    assert.equal(S.K, lv.n > 20 ? 6 : 5);
+    assert.equal(S.K, lv.kinds || (lv.n > 20 ? 6 : 5));
     S.p.forEach((v, i) => { if (!S.mask[i] || S.lint[i]) assert.equal(v, -1); else assert.ok(v >= 0); });
   }
 });
@@ -206,14 +209,16 @@ test('pipswap: goals and blockers: score, collect, felt (2 layers), lint (2 laye
   E.move(S, at(1, 2), at(0, 2)); assert.equal(S.over, 'won');
 });
 
-test('pipswap: stars from score marks; leftover moves become Zips; a loss when moves run out', () => {
-  assert.equal(E.starsFor(100, [1000, 2000]), 1); assert.equal(E.starsFor(1000, [1000, 2000]), 2); assert.equal(E.starsFor(2500, [1000, 2000]), 3);
-  const S = board({ '0,0': '1', '0,1': '1', '1,2': '1' }, null, [{ t: 'score', n: 60 }], { m: 6, s: [1e6, 2e6] });
-  const o = E.move(S, at(1, 2), at(0, 2));
-  assert.equal(S.over, 'won'); assert.equal(S.finish, 5, '5 moves left became 5 Zips'); assert.equal(S.moves, 0);
-  assert.equal(o.steps.filter((s) => s.type === 'finish').length, 5);
-  assert.ok(S.score > 60 + 5 * 100, 'the Zips scored');
-  assert.equal(S.stars, 1);
+test('pipswap: stars from moves left (not score); leftover moves become Zips; a loss when moves run out', () => {
+  assert.equal(E.starsFor(1, [3, 6]), 1); assert.equal(E.starsFor(3, [3, 6]), 2); assert.equal(E.starsFor(5, [3, 6]), 2); assert.equal(E.starsFor(6, [3, 6]), 3);
+  for (const [m, s, st] of [[6, [6, 7], 1], [6, [5, 7], 2], [6, [3, 5], 3]]) {
+    const S = board({ '0,0': '1', '0,1': '1', '1,2': '1' }, null, [{ t: 'score', n: 60 }], { m, s });
+    const o = E.move(S, at(1, 2), at(0, 2));
+    assert.equal(S.over, 'won'); assert.equal(S.left, 5, 'met with 5 moves left'); assert.equal(S.stars, st, s + ': ' + st + ' stars');
+    assert.equal(S.finish, 5, '5 moves left became 5 Zips'); assert.equal(S.moves, 0);
+    assert.equal(o.steps.filter((x) => x.type === 'finish').length, 5);
+    assert.ok(S.score > 60 + 5 * 100, 'the Zips scored, but the stars did not change');
+  }
   const L = board({ '0,0': '1', '0,1': '1', '1,2': '1' }, null, [{ t: 'score', n: 1e6 }], { m: 1 });
   E.move(L, at(1, 2), at(0, 2));
   assert.equal(L.over, 'lost'); assert.equal(L.stars, 0);
@@ -238,8 +243,9 @@ test('pipswap: no swap left: the board shuffles itself (a small 3 x 3 board)', (
   assert.equal(K.p[at(2, 2)], 1 + 64); assert.equal(K.p[at(5, 5)], E.THIMBLE);
 });
 
-test('pipswap: the 40 levels are valid: 8 x 8 text, goals that exist on the board, moves and marks', () => {
-  assert.equal(E.LEVELS.length, 40);
+test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the board, moves and moves-left star marks', () => {
+  assert.equal(E.LEVELS.length, 80);
+  assert.deepEqual(E.WORLDS.map((w) => [w.from, w.to]), [[1, 20], [21, 40], [41, 60], [61, 80]]);
   E.LEVELS.forEach((lv, j) => {
     assert.equal(lv.n, j + 1); assert.ok(lv.name);
     assert.equal(lv.rows.length, 8); lv.rows.forEach((r) => assert.ok(E.CH.test(r), lv.n + ': ' + r));
@@ -247,24 +253,177 @@ test('pipswap: the 40 levels are valid: 8 x 8 text, goals that exist on the boar
     assert.ok(open >= 30, lv.n + ': enough squares');
     assert.ok(lv.goals.length >= 1 && lv.goals.length <= 3);
     lv.goals.forEach((g) => {
-      assert.ok(['score', 'collect', 'felt', 'lint', 'knot', 'thimble'].includes(g.t));
-      if (g.t === 'felt') assert.ok(L.felt.some(Boolean)); if (g.t === 'lint') assert.ok(L.lint.some(Boolean)); if (g.t === 'knot') assert.ok(L.knot.some(Boolean));
+      assert.ok(['score', 'collect', 'felt', 'lint', 'knot', 'thimble', 'mold', 'bobbin', 'make'].includes(g.t));
+      if (g.t === 'felt') assert.ok(L.felt.some(Boolean)); if (g.t === 'lint') assert.ok(L.lint.some((x, i) => x && !L.mold[i])); if (g.t === 'knot') assert.ok(L.knot.some(Boolean));
+      if (g.t === 'mold') assert.ok(L.mold.some(Boolean)); if (g.t === 'bobbin') assert.ok(L.bob.length > 0 && g.n >= L.bob.length);
+      if (g.t === 'make') assert.ok(['zip', 'snap', 'spool'].includes(g.sp) && g.n > 0);
       if (g.t === 'collect') assert.ok(g.k >= 0 && g.k < E.kindsOf(lv) && g.n > 0);
       if (g.t === 'thimble') assert.ok(g.n >= L.th.length && g.n > 0);
       if (g.t === 'score') assert.ok(g.n > 0);
     });
     if (!lv.goals.some((g) => g.t === 'felt')) assert.ok(!L.felt.some(Boolean), lv.n + ': felt only with a felt goal');
-    assert.ok(lv.m >= 8 && lv.m <= 60); assert.ok(lv.s[0] > 0 && lv.s[1] > lv.s[0]);
+    if (!lv.goals.some((g) => g.t === 'mold')) assert.ok(!L.mold.some(Boolean), lv.n + ': mildew only with a mildew goal');
+    if (L.bob.length) assert.ok(lv.goals.some((g) => g.t === 'bobbin'), lv.n + ': bobbins only with a bobbin goal');
+    assert.ok(lv.m >= 8 && lv.m <= 60, lv.n + ': moves ' + lv.m);
+    assert.ok(lv.s[0] >= 1 && lv.s[1] > lv.s[0] && lv.s[1] <= lv.m, lv.n + ': star marks ' + lv.s + ' are moves left, under ' + lv.m);
+    // the world's kinds; World 1 has none of World 2's or later blockers
+    if (lv.n <= 20) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && !L.eyes.length, lv.n + ': World 1 is lines, specials and felt');
+    if (lv.n <= 40) assert.ok(!L.mold.some(Boolean) && !L.bob.length && !L.eyes.length && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
+    (lv.eyes || []).forEach((e) => { assert.ok(L.mask[e[0] * 8 + e[1]] && L.mask[e[2] * 8 + e[3]], lv.n + ': eyes on squares'); });
     L.lint.forEach((x, i) => { if (x) assert.equal(L.felt[i], 0, 'no felt under lint'); });
   });
 });
 
-test('pipswap: the bot wins every level within its moves often enough (40 seeds a level, 30% at least)', () => {
+// tools/pipswap-sim.js sets m for the human-like bot at the band's rate (new thing 85%, 1-10 90%, 11-20 70%, 21-80 55%).
+test('pipswap: the human-like bot wins every level within its moves near its band (60 seeds a level)', () => {
+  const rate = (lv) => (lv.tip ? 0.85 : lv.n <= 10 ? 0.9 : lv.n <= 20 ? 0.7 : 0.55);
   for (const lv of E.LEVELS) {
     let won = 0;
-    for (let s = 1; s <= 40; s++) if (E.botRun(lv, 31337 + s * 131).won) won++;
-    assert.ok(won >= 12, `level ${lv.n}: bot won ${won} of 40`);
+    for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: true }).won) won++;
+    const r = won / 60;
+    assert.ok(r >= rate(lv) - 0.22 && r <= Math.min(1, rate(lv) + 0.22), `level ${lv.n}: human-like bot won ${won} of 60 (band ${rate(lv)})`);
   }
+});
+
+test('pipswap: each world brings its things on one level first (a tip), then mixes them', () => {
+  const firstOf = (pred) => E.LEVELS.find(pred);
+  const L = (lv) => E.parse(lv);
+  const intro = [
+    ['Zip', firstOf((lv) => /z|v/.test(lv.rows.join(''))), 1], ['Snap', firstOf((lv) => lv.rows.join('').includes('s')), 1],
+    ['Spool', firstOf((lv) => lv.rows.join('').includes('o')), 1], ['combo', E.level(25), 2],
+    ['order', firstOf((lv) => lv.goals.some((g) => g.t === 'make')), 3], ['double knot', firstOf((lv) => L(lv).knot.some((k) => k > 1)), 3],
+    ['mildew', firstOf((lv) => L(lv).mold.some(Boolean)), 3], ['bobbin', firstOf((lv) => L(lv).bob.length > 0), 4], ['needle eye', firstOf((lv) => (lv.eyes || []).length > 0), 4]
+  ];
+  for (const [what, lv, w] of intro) {
+    assert.ok(lv && lv.tip, what + ': its first level says what is new');
+    assert.equal(E.worldOf(lv.n), w - 1, what + ' comes in World ' + w);
+    assert.ok(lv.goals.length <= 2, what + ': an easy first level');
+  }
+  assert.ok(E.LEVELS.filter((lv) => L(lv).mold.some(Boolean)).length >= 5 && E.LEVELS.filter((lv) => L(lv).bob.length).length >= 5 && E.LEVELS.filter((lv) => (lv.eyes || []).length).length >= 5);
+  E.WORLDS.forEach((w) => assert.ok(w.name && w.about && w.teaches.length));
+});
+
+test('pipswap: swipe to fire: a Zip or Snap swapped with any button fires there, line or not, for one move', () => {
+  // a row Zip at (5,5) swapped right with a plain button: no line, still legal, fires row 5 from (5,6)
+  let S = board({ '5,5': '2h' });
+  assert.equal(E.canSwap(S, at(5, 5), at(5, 6)), true);
+  assert.ok(E.legalMoves(S).some((m) => m[0] === at(5, 5) && m[1] === at(5, 6)), 'in the legal moves (hint, bot, shuffle check)');
+  let o = E.move(S, at(5, 5), at(5, 6));
+  assert.equal(o.ok, true); assert.equal(S.moves, 19, 'one move');
+  let c = clears(o)[0];
+  assert.equal(c.swiped, at(5, 6)); assert.deepEqual(c.fired.map((f) => [f.i, f.sp]), [[at(5, 6), E.ZH]]);
+  for (let j = 0; j < 8; j++) assert.ok(c.cleared.includes(at(5, j)), 'row 5 cleared');
+  // a column Zip swapped down: its column
+  S = board({ '2,3': '1v' }); o = E.move(S, at(2, 3), at(3, 3)); c = clears(o)[0];
+  for (let j = 0; j < 8; j++) assert.ok(c.cleared.includes(at(j, 3)), 'column 3');
+  // a Snap swapped up with a plain button: the 3 x 3 round its new square
+  S = board({ '4,4': '0s' }); o = E.move(S, at(4, 4), at(3, 4)); c = clears(o)[0];
+  assert.equal(c.fired[0].i, at(3, 4)); for (const [r, cc] of [[2, 3], [2, 5], [4, 3], [4, 5], [3, 4]]) assert.ok(c.cleared.includes(at(r, cc)));
+  assert.equal(c.cleared.length, 9);
+  // the plain button can be the one swiped: the special still fires where it lands
+  S = board({ '4,4': '0s' }); o = E.move(S, at(3, 4), at(4, 4)); assert.equal(clears(o)[0].fired[0].i, at(3, 4));
+  // with a thimble too; a knot still cannot move
+  S = board({ '4,4': '0h', '4,5': 'T' }); assert.equal(E.canSwap(S, at(4, 4), at(4, 5)), true);
+  S = board({ '4,4': '0h', '4,5': '1k' }); assert.equal(E.canSwap(S, at(4, 4), at(4, 5)), false);
+  // a plain swap with no line still slides back
+  S = board({}); assert.equal(E.move(S, at(5, 5), at(5, 6)).ok, false);
+  // the bot and the hint use it: a lone Zip on a board with no line is a move
+  S = board({ '0,0': '3h' }); assert.ok(E.hint(S), 'a hint');
+});
+
+test('pipswap: the hint shows a combo when one is ready; every combo has its words', () => {
+  const S = board({ '6,1': '2h', '6,2': '3s', '0,0': '1', '0,1': '1', '1,2': '1' });
+  const h = E.hint(S);
+  assert.deepEqual(h, [at(6, 1), at(6, 2)], 'the combo, not the line of 3');
+  const html = fs.readFileSync(path.join(__dirname, '../games/pipswap/index.html'), 'utf8');
+  for (const c of ['Zip + Zip', 'Zip + Snap', 'Snap + Snap', 'Spool + Zip', 'Spool + Snap', 'Spool + Spool']) assert.ok(html.includes('<th scope="row">' + c + '</th>'), 'How to play: ' + c);
+  const ui = fs.readFileSync(path.join(__dirname, '../games/pipswap/pipswap-ui.js'), 'utf8');
+  for (const c of ['spool+spool', 'spool+zip', 'spool+snap', 'zip+zip', 'zip+snap', 'snap+snap']) assert.ok(ui.includes("'" + c + "'"), 'comboWords: ' + c);
+});
+
+test('pipswap: orders count the specials made; double knots take 2', () => {
+  let S = board({ '3,0': '2', '3,1': '2', '3,3': '2', '2,2': '2' }, null, [{ t: 'make', sp: 'zip', n: 1 }]);
+  E.move(S, at(2, 2), at(3, 2));
+  assert.equal(S.goals[0].got, 1); assert.equal(S.over, 'won');
+  S = board({ '3,0': '2', '3,1': '2', '3,3': '2', '2,2': '2' }, null, [{ t: 'make', sp: 'snap', n: 1 }]);
+  E.move(S, at(2, 2), at(3, 2)); assert.equal(S.goals[0].got, 0, 'a Zip is not a Snap');
+  // a double knot: the first match cuts one knot, the second the other; it cannot be swapped till both are gone
+  S = board({ '0,0': '1', '0,1': '1', '0,2': '1d', '1,3': '1' }, null, [{ t: 'knot', n: 2 }]);
+  S.goals[0].n = 2;
+  assert.equal(E.canSwap(S, at(0, 2), at(1, 2)), false);
+  E.move(S, at(1, 3), at(0, 3));
+  assert.equal(S.goals[0].got, 1); assert.ok(E.knotted(S.p[at(0, 2)]) && !(S.p[at(0, 2)] & E.KNOT2), 'one knot left');
+  assert.equal(E.parse(defOf(['d#######', '########', '########', '########', '########', '########', '########', '########'])).knot[0], 2);
+});
+
+test('pipswap: mildew: cleared by a match next to it or a blast; grows after a move that takes none', () => {
+  const rows = ['########', '########', '########', '########', '########', '########', '########', 'm#######'];
+  let S = board({}, rows, [{ t: 'mold' }]);
+  assert.equal(S.goals[0].n, 1); assert.equal(S.mold[at(7, 0)], 1); assert.equal(S.lint[at(7, 0)], 1);
+  // a match far away: no mildew taken, so it grows onto a button next to it
+  S.p[at(0, 0)] = 1; S.p[at(0, 1)] = 1; S.p[at(1, 2)] = 1;
+  let o = E.move(S, at(1, 2), at(0, 2));
+  const gr = o.steps.filter((x) => x.type === 'grow');
+  assert.equal(gr.length, 1, 'it grew'); assert.ok([at(6, 0), at(7, 1)].includes(gr[0].i));
+  assert.equal(S.goals[0].n, 2, 'the goal counts the new patch'); assert.equal(E.goalLeft(S, S.goals[0]), 2);
+  // a row Zip fired on row 7 clears it (a blast)
+  S = board({ '7,3': '0h' }, rows, [{ t: 'mold' }]);
+  o = E.move(S, at(7, 3), at(7, 2));
+  assert.ok(o.steps.some((x) => x.type === 'clear' && x.mold.includes(at(7, 0))), 'the blast took the mildew'); assert.equal(S.over, 'won');
+});
+
+test('pipswap: bobbins count down a move at a time; clear one or lose at 0', () => {
+  let S, o;
+  // the refill can chain into it: take the first refill seed where the far match leaves the bobbin alone
+  for (let rs = 1; rs < 50; rs++) {
+    S = board({ '5,5': '2b2' }, null, [{ t: 'bobbin', n: 1 }]); S.rs = rs;
+    assert.equal(E.bobN(S.p[at(5, 5)]), 2); assert.equal(E.kind(S.p[at(5, 5)]), 2, 'it is still a button of its kind');
+    S.p[at(0, 0)] = 1; S.p[at(0, 1)] = 1; S.p[at(1, 2)] = 1;
+    o = E.move(S, at(1, 2), at(0, 2));
+    if (E.bobs(S).length && !S.over) break;
+  }
+  assert.ok(o.steps.some((x) => x.type === 'tick')); assert.equal(E.bobN(S.p[E.bobs(S)[0]]), 1);
+  S.p[at(0, 0)] = 4; S.p[at(0, 1)] = 4; S.p[at(1, 2)] = 4; S.p[at(0, 2)] = 3;
+  E.move(S, at(1, 2), at(0, 2));
+  if (E.bobs(S).length) { assert.equal(S.over, 'lost'); assert.equal(S.why, 'bobbin'); }
+  // clear it: a line through it
+  S = board({ '5,5': '2b3', '5,3': '2', '5,4': '2', '4,6': '2' }, null, [{ t: 'bobbin', n: 1 }]);
+  E.move(S, at(4, 6), at(5, 6));
+  assert.equal(S.goals[0].got, 1); assert.equal(S.over, 'won');
+});
+
+test('pipswap: needle eyes: buttons fall out of one square and into its twin', () => {
+  const rows = ['#####...', '#####...', '#####...', '#####...', '...#####', '...#####', '...#####', '...#####'];
+  const S = E.start(defOf(rows, null, { eyes: [[3, 0, 4, 5], [3, 1, 4, 6], [3, 2, 4, 7]] }), 3);
+  assert.deepEqual(S.eyes[0], [at(3, 0), at(4, 5)]);
+  const top = S.p[at(3, 0)];
+  S.p[at(7, 5)] = -1;
+  const f = E.fall(S);
+  assert.ok(f.moves.some((m) => m[0] === at(3, 0) && m[1] === at(4, 5)), 'through the eye');
+  assert.equal(S.p[at(4, 5)], top);
+  assert.ok(f.spawns.every((x) => Math.floor(x.i / 8) <= 3 || x.i % 8 <= 4), 'new buttons come in at the top block');
+  assert.equal(E.exits(S).includes(at(3, 0)), false, 'an eye is not a thimble exit');
+});
+
+test('pipswap: worlds open in order; old saves keep every star', () => {
+  const sv = E.blankSave();
+  assert.equal(E.worldOpen(sv, 0), true); assert.equal(E.worldOpen(sv, 1), false);
+  assert.equal(E.levelOpen(sv, 1), true); assert.equal(E.levelOpen(sv, 2), false); assert.equal(E.levelOpen(sv, 21), false);
+  for (let n = 1; n <= 20; n++) sv.best[n] = { st: 1, sc: 1 };
+  assert.equal(E.worldOpen(sv, 1), true); assert.equal(E.levelOpen(sv, 21), true); assert.equal(E.levelOpen(sv, 22), false);
+  // a v1.178 save: 25 levels won with score stars, a game in play with score marks
+  const old = { v: 1, best: {}, days: { '2026-12-20': { st: 3, sc: 9000 } }, hint: true, tries: 2 };
+  for (let n = 1; n <= 25; n++) old.best[n] = { st: 1 + (n % 3), sc: 5000 + n };
+  const g = E.start(E.level(26), 5); g.marks = [9000, 12000]; delete g.ml; delete g.mold; delete g.eyes; delete g.moldCut; delete g.left;
+  old.cur = g;
+  const back = E.readSave(JSON.stringify(old));
+  for (let n = 1; n <= 25; n++) assert.equal(back.best[n].st, old.best[n].st, 'level ' + n + ' keeps its stars');
+  assert.equal(E.totalStars(back), E.totalStars(old)); assert.equal(back.days['2026-12-20'].st, 3);
+  assert.equal(E.unlocked(back), 26); assert.equal(E.levelOpen(back, 26), true); assert.equal(E.worldOpen(back, 1), true);
+  assert.deepEqual(back.cur.ml, E.level(26).s, 'the game in play gets the level\'s moves-left marks'); assert.equal(back.cur.marks, undefined);
+  const m = E.botPick(back.cur); assert.equal(E.move(back.cur, m[0], m[1]).ok, true, 'and plays on');
+  // a new win with fewer stars never lowers the best (the UI keeps max)
+  assert.equal(Math.max(1, back.best[2].st), back.best[2].st);
 });
 
 test('pipswap: the Daily is the same level all day, a new one each day, and winnable', () => {
@@ -276,7 +435,7 @@ test('pipswap: the Daily is the same level all day, a new one each day, and winn
     const key = '2027-01-' + String(d).padStart(2, '0'), x = E.daily(key);
     seen.add(x.rows.join('') + JSON.stringify(x.goals));
     assert.equal(x.day, key); assert.ok(x.rows.every((r) => E.CH.test(r)));
-    assert.ok(x.m >= 12 && x.m <= 40 && x.s[1] > x.s[0]);
+    assert.ok(x.m >= 12 && x.m <= 40 && x.s[1] > x.s[0] && x.s[0] >= 1 && x.s[1] <= x.m, key + ' moves-left marks ' + x.s);
     let won = 0; for (let s = 1; s <= 6; s++) if (E.botRun(x, s * 7).won) won++;
     assert.ok(won >= 1, key + ' winnable');
   }
@@ -299,7 +458,7 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
   const live = JSON.parse(JSON.stringify(S)), m2 = E.botPick(live);
   E.move(live, m2[0], m2[1]); E.move(sv.cur, m2[0], m2[1]);
   assert.deepEqual(sv.cur.p, live.p);
-  assert.equal(E.readSave(JSON.stringify({ v: 1, cur: Object.assign({}, S, { id: 77 }) })).cur, null, 'no such level');
+  assert.equal(E.readSave(JSON.stringify({ v: 1, cur: Object.assign({}, S, { id: 777 }) })).cur, null, 'no such level');
   assert.equal(E.unlocked({ best: {} }), 1); assert.equal(E.unlocked({ best: { 1: {}, 2: {} } }), 3);
   assert.equal(E.dailyStreak({ days: { '2026-12-23': {}, '2026-12-24': {}, '2026-12-21': {} } }, '2026-12-24'), 2);
   assert.equal(E.dailyStreak({ days: { '2026-12-23': {} } }, '2026-12-24'), 1, 'yesterday still counts');
@@ -316,5 +475,5 @@ test('pipswap: wired in: menu (Quick play, daily), stats, precache, light only, 
   assert.ok(/id: 'pipswap', name: 'Pip Swap'[^\n]*group: 'quick', daily: true/.test(menu));
   assert.ok(fs.readFileSync(path.join(ROOT, 'js/stats.js'), 'utf8').includes("id: 'pipswap'"));
   const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'pipswap-ui.js', 'pipswap.css', 'index.html'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
-  assert.ok(size < 140000, 'small: ' + size);
+  assert.ok(size < 200000, 'small: ' + size);
 });

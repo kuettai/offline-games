@@ -27,7 +27,16 @@
       <p class="msum" id="m-sum"></p>
       <button class="btn daily" id="daily" type="button"><span class="tag">Daily</span> <span id="daily-day"></span> <span id="daily-done" class="muted"></span></button>
     </div>
-    <div id="worlds"></div>
+    <section class="wpick" id="wpick" aria-labelledby="wpick-h"><h2 id="wpick-h" class="wph">Worlds</h2>
+      <div class="wcar" id="wcar"></div>
+      <p class="foot">Swipe for the next world. Tap one to open its map.</p></section>
+    <section class="wmap" id="wmap" hidden aria-labelledby="wm-h">
+      <div class="mhead"><button class="btn wback" id="wback" type="button" aria-label="All worlds"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Worlds</span></button>
+        <h2 id="wm-h" class="mt"></h2><span class="wst" id="wm-st"></span></div>
+      <p class="wteach" id="wm-teach"></p>
+      <div id="worlds" class="road"></div>
+      <div class="lcard" id="lcard" hidden aria-live="polite"></div>
+    </section>
     <div class="mset" role="group" aria-label="Settings">
       <button class="btn" id="b-hint" type="button" aria-pressed="true" title="After 5 seconds with no swap, one swap glows">Hints</button>
       <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
@@ -39,12 +48,11 @@
     <div class="side">
       <p class="lvl"><span class="tag dtag" id="daily-tag" hidden>Daily</span> <span id="lvl"></span></p>
       <div class="hud">
-        <div class="moves"><b id="moves">0</b><span>moves</span></div>
+        <div class="moves"><b id="moves">0</b><span>moves</span><i class="mst" id="mst" aria-hidden="true"></i></div>
         <div class="goals" id="goals" role="list" aria-label="Goals"></div>
       </div>
       <div class="score">
-        <div class="srow"><span>Score</span><b id="score">0</b></div>
-        <div class="bar2" aria-hidden="true"><i id="sbar"></i><em id="mk1">★</em><em id="mk2">★</em><em id="mk3">★</em></div>
+        <div class="srow"><span>Score <b id="score">0</b></span><span id="stline"></span></div>
       </div>
       <p class="tagline" aria-hidden="true"><i id="tag"></i></p>
     </div>
@@ -58,15 +66,24 @@
 
   <section class="ps how" id="v-how" hidden aria-labelledby="how-t">
     <h2 id="how-t">How to play</h2>
-    <p>Swap two buttons side by side to line up <b>3 or more</b> of a kind, in a row or a column. Swipe a button toward its neighbour, or tap one and then the other. A swap that makes no line slides back and costs nothing.</p>
+    <p>Swap two buttons side by side to line up <b>3 or more</b> of a kind, in a row or a column. Swipe a button toward its neighbour, or tap one and then the other. A swap that makes no line slides back and costs nothing. A Zip or Snap fires on any swap, line or not (one move).</p>
     <p>Each level has a <b>goal</b> and a number of <b>moves</b>. Meet the goal before the moves run out. Buttons fall, new ones drop in, and lines that fall together clear too (Chain &times;2, &times;3).</p>
     <h3>Special buttons</h3>
     <table class="rules">
-      <tr><th scope="row">4 in a line</th><td><b>Zip</b>: clears its whole row (a row of 4) or column (a column of 4). The zipper band shows which.</td></tr>
-      <tr><th scope="row">L or T</th><td><b>Snap</b>: clears the 3 &times; 3 around it.</td></tr>
+      <tr><th scope="row">4 in a line</th><td><b>Zip</b>: clears its whole row (a row of 4) or column (a column of 4). The zipper band shows which. Swipe it to fire it.</td></tr>
+      <tr><th scope="row">L or T</th><td><b>Snap</b>: clears the 3 &times; 3 around it. Swipe it to fire it.</td></tr>
       <tr><th scope="row">5 in a line</th><td><b>Spool</b>: has no kind. Swap it with a button: every button of that kind goes.</td></tr>
-      <tr><th scope="row">Swap 2 specials</th><td>Zip + Zip: a cross. Zip + Snap: 3 rows and 3 columns. Snap + Snap: the 5 &times; 5. Spool + Zip or Snap: every button of that kind turns into one and fires. Spool + Spool: the whole board.</td></tr>
     </table>
+    <h3>Combos: swap 2 specials</h3>
+    <table class="rules combos" id="combos">
+      <tr><th scope="row">Zip + Zip</th><td>A cross: its row and its column.</td></tr>
+      <tr><th scope="row">Zip + Snap</th><td>A big cross: 3 rows and 3 columns.</td></tr>
+      <tr><th scope="row">Snap + Snap</th><td>A big blast: the 5 &times; 5.</td></tr>
+      <tr><th scope="row">Spool + Zip</th><td>Every button of the Zip&rsquo;s kind turns into a Zip and fires.</td></tr>
+      <tr><th scope="row">Spool + Snap</th><td>Every button of the Snap&rsquo;s kind turns into a Snap and fires.</td></tr>
+      <tr><th scope="row">Spool + Spool</th><td>The whole board.</td></tr>
+    </table>
+    <p class="muted">When a combo is ready, the hint shows it first.</p>
     <h3>Goals and blockers</h3>
     <table class="rules">
       <tr><th scope="row">Score</th><td>Reach the score.</td></tr>
@@ -74,10 +91,14 @@
       <tr><th scope="row">Felt</th><td>Green patches under squares. Clear a button on one to take it. Dark felt has 2 layers.</td></tr>
       <tr><th scope="row">Thimble</th><td>Falls like a button but never matches. It leaves through the marks under the bottom.</td></tr>
       <tr><th scope="row">Lint</th><td>Fills a square; nothing falls through it, and new buttons appear under it. A match next to it, or a blast on it, takes 1 layer (a 2 shows 2 layers).</td></tr>
-      <tr><th scope="row">Knot</th><td>A button tied up: it cannot be swapped, but it still matches. Its first match cuts the knot.</td></tr>
+      <tr><th scope="row">Knot</th><td>A button tied up: it cannot be swapped, but it still matches. Its first match cuts the knot. A double knot (a 2) takes 2.</td></tr>
+      <tr><th scope="row">Order</th><td>Make that many Zips, Snaps or Spools.</td></tr>
+      <tr><th scope="row">Mildew</th><td>A damp green patch. A match next to it, or a blast on it, clears it. After a move that clears none, it grows onto a button next to it.</td></tr>
+      <tr><th scope="row">Bobbin</th><td>A button with a count. Each move takes 1 off. Clear it before it hits 0, or the level is lost.</td></tr>
+      <tr><th scope="row">Needle eye</th><td>Buttons fall into an eye at the bottom of a square and come out of the eye of the same colour.</td></tr>
     </table>
-    <p><b>Stars:</b> 1 for the goal, 2 and 3 at the score marks on the bar. When you meet the goal, every move left becomes a Zip that fires, so moves you save still score.</p>
-    <p class="muted">No lives and no timers: Again is free. No swap left? The board shuffles itself. Wait 5 seconds and a hint glows (turn Hints off on the map). Levels open in order; 40 levels in 2 worlds, and a new Daily level each day.</p>
+    <p><b>Stars</b> come from the moves you have left when the goal is met: 1 star for the goal; 2 and 3 when you have the level&rsquo;s count left or more (the level card says, like &ldquo;2 stars: 4 left, 3 stars: 8 left&rdquo;). The stars under the moves go grey when one is out of reach. Then every move left becomes a Zip that fires, for score.</p>
+    <p class="muted">No lives and no timers: Again is free. No swap left? The board shuffles itself. Wait 5 seconds and a hint glows (turn Hints off on the map). 80 levels in 4 worlds, each with new things to learn; win a world to open the next. A new Daily level each day.</p>
     <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
   </section>
 

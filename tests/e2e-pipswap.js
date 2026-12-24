@@ -3,7 +3,10 @@
 // Swaps by touch (tap, tap), mouse (a drag) and keys (Space, arrow); a bad swap slides back; the idle hint and H;
 // a win (stars, map, next level open), Again, a loss (a saved game with 1 move left), the Daily and ?daily; Back and
 // Esc; 390 x 844, 320 x 568 and 844 x 390 with no side scroll; reduced motion and Effects off land at once;
-// light only; 0 outside requests and no page errors.
+// light only; 0 outside requests and no page errors. v1.179.0: the Worlds carousel (4 cards in order, locks, keys) and a
+// world's road (1-20 in order, the next one glowing, a level card with the star marks), Back to Worlds; a Zip swiped
+// with no line fires; a combo and the hint that points at it; World 3 and 4 blockers on the board (mildew, bobbins,
+// needle eyes, double knots); the moves-left stars under the moves; an old save keeps its stars and opens World 2.
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -17,6 +20,7 @@ const SUB = '/' + path.basename(ROOT) + '/';
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const GAME = ORIGIN + SUB + 'games/pipswap/';
 const KEY = 'og.pipswap.v1';
+const E = require('../games/pipswap/pipswap.js');
 
 let failures = 0;
 function check(ok, msg) {
@@ -65,10 +69,34 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(await page.isVisible('#v-map') && !(await page.isVisible('#v-play')), 'a new player starts on the map');
     check(/Exit/.test(await head(page)), 'the map has Exit');
     check(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', 'light theme');
-    check(await page.locator('.node').count() === 40 && await page.locator('.node[disabled]').count() === 39, '40 level buttons, 39 locked');
+    check(await page.isVisible('#wpick') && await page.isHidden('#wmap'), 'it opens on Worlds');
+    check(await page.locator('.wcard').count() === 4 && await page.locator('.wcard.locked').count() === 3, '4 world cards, 3 locked');
+    const names = await page.$$eval('.wcard .wn', (x) => x.map((e) => e.textContent));
+    check(names.join('|') === '1 \u00b7 The Sewing Tin|2 \u00b7 The Quilt Basket|3 \u00b7 The Button Jar|4 \u00b7 The Tailor\u2019s Bench', 'cards in play order: ' + names.join(', '));
+    check(/Win World 1 to open/.test(await page.textContent('.wcard[data-w="1"]')), 'a locked card says what opens it');
     check((await page.textContent('#play-next')) === 'Play level 1', 'Play level 1');
-    await shot(page, 'map-390');
+    await shot(page, 'worlds-390');
+    await page.click('.wcard[data-w="1"]');
+    check(await page.isVisible('#wpick') && /Win every level of World 1/.test(await page.textContent('#toast')), 'a locked world stays shut and says why');
+    // keys on the carousel
+    await page.focus('.wcard[data-w="0"]'); await page.keyboard.press('ArrowRight');
+    check(await page.evaluate(() => document.activeElement.dataset.w) === '1', 'keys: an arrow moves to the next world');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#wmap:not([hidden])');
+    check(/Back/.test(await head(page)), 'a world map has Back');
+    check((await page.textContent('#wm-h')) === '1 \u00b7 The Sewing Tin', 'World 1 map');
+    const order = await page.$$eval('#worlds .node', (x) => x.map((e) => +e.dataset.lv));
+    check(order.join(',') === Array.from({ length: 20 }, (_, i) => i + 1).join(','), 'levels 1-20 in order on one road');
+    check(await page.locator('#worlds .node[disabled]').count() === 19 && await page.getAttribute('#worlds .node.now', 'data-lv') === '1', '19 locked, level 1 glows');
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390: the world map has no side scroll');
     await page.click('.node[data-lv="1"]');
+    check(await page.isVisible('#lcard') && new RegExp('2 stars: ' + E.level(1).s[0] + ' left, 3 stars: ' + E.level(1).s[1] + ' left').test(await page.textContent('#lcard')), 'tap: the level card with its star marks: ' + await page.textContent('#lcard'));
+    await shot(page, 'map-390');
+    await page.keyboard.press('Escape');
+    check(await page.isHidden('#lcard'), 'Esc closes the level card');
+    await page.click('header.bar a[data-exit]');
+    check(await page.isVisible('#wpick') && /Exit/.test(await head(page)), 'Back: Worlds again, with Exit');
+    await page.click('.wcard[data-w="0"]'); await page.click('.node[data-lv="1"]'); await page.click('#lc-go');
     await page.waitForSelector('#v-play:not([hidden])');
     check(/Back/.test(await head(page)), 'the play screen has Back');
     check(await page.locator('#grid [role="gridcell"]').count() === 64 && await page.locator('#grid [role="row"]').count() === 8, 'role=grid: 8 rows of 8 cells');
@@ -76,7 +104,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(await page.getAttribute('#cv', 'aria-hidden') === 'true', 'the canvas is hidden from screen readers');
     check(await fits(page), '390: the board fits, no side scroll');
     let st = await S(page);
-    check(st.moves === 19 && st.id === 1, 'level 1: 19 moves');
+    const M1 = E.level(1).m;
+    check(st.moves === M1 && st.id === 1, 'level 1: ' + M1 + ' moves');
+    check((await page.textContent('#mst')).replace(/\s/g, '') === '\u2605\u2605\u2605', 'three stars under the moves at the start');
     await shot(page, 'play-390');
     // touch: tap one, then the other
     let h = await hint(page);
@@ -90,13 +120,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot(page, 'anim-mid-390');
     await idle(page);
     st = await S(page);
-    check(st.moves === 18 && st.used === 1, 'touch: tap, tap swaps (18 moves)');
-    check(/Matched|Zip|Snap|Spool|Chain/.test(await page.textContent('#say')), 'the line says what happened: ' + await page.textContent('#say'));
+    check(st.moves === M1 - 1 && st.used === 1, 'touch: tap, tap swaps');
+    check(/Matched|Zip|Snap|Spool|Chain|fired/.test(await page.textContent('#say')), 'the line says what happened: ' + await page.textContent('#say'));
     // mouse: a drag toward the neighbour
     h = await hint(page); a = await center(page, h[0]); b = await center(page, h[1]);
     await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 3 }); await page.mouse.move(b[0], b[1], { steps: 3 }); await page.mouse.up();
     await idle(page);
-    check((await S(page)).moves === 17, 'mouse: a drag swaps (17 moves)');
+    check((await S(page)).moves === M1 - 2, 'mouse: a drag swaps');
     // keys: Space picks, an arrow swaps
     h = await hint(page);
     await page.focus(`#grid .cell[data-i="${h[0]}"]`);
@@ -104,7 +134,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(/Picked/.test(await page.textContent('#say')), 'keys: Space picks');
     await page.keyboard.press(keyDir(h[0], h[1]));
     await idle(page);
-    check((await S(page)).moves === 16, 'keys: an arrow swaps (16 moves)');
+    check((await S(page)).moves === M1 - 3, 'keys: an arrow swaps');
     // keys: arrows move the focus; Esc drops a pick
     await page.focus('#grid .cell[data-i="0"]');
     await page.keyboard.press('ArrowRight');
@@ -116,7 +146,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     a = await center(page, bad); b = await center(page, bad + 1);
     await page.touchscreen.tap(a[0], a[1]); await sleep(40); await page.touchscreen.tap(b[0], b[1]);
     await idle(page);
-    check((await S(page)).moves === 16 && /slides back/.test(await page.textContent('#say')), 'a swap with no line slides back, no move spent');
+    check((await S(page)).moves === M1 - 3 && /slides back/.test(await page.textContent('#say')), 'a swap with no line slides back, no move spent');
     // the idle hint glows after 5 s; H says it
     await sleep(5400);
     const hp = await page.evaluate(() => window.__pipswap.hint());
@@ -124,15 +154,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot(page, 'hint-390');
     await page.focus('#grid .cell[data-i="0"]');
     await page.keyboard.press('h');
-    check(/^Hint: swap the .+ at row \d, column \d (right|down), with the/.test(await page.textContent('#say')), 'H says the hint in words');
+    check(/^(A combo is ready! )?Hint: swap the .+ at row \d, column \d (right|down), with the/.test(await page.textContent('#say')), 'H says the hint in words');
     // the hint switch
     await page.click('header.bar a[data-exit]');
     await page.waitForSelector('#v-map:not([hidden])');
-    check(/Exit/.test(await head(page)) && (await page.textContent('#play-next')) === 'Go on with level 1', 'Back to the map; it offers to go on with level 1');
+    check(await page.isVisible('#wmap') && /Back/.test(await head(page)) && (await page.textContent('#play-next')) === 'Go on with level 1', 'Back to World 1\u2019s map; it offers to go on with level 1');
+    await page.click('#wback');
+    check(await page.isVisible('#wpick') && /Exit/.test(await head(page)), 'Worlds: Exit');
     await page.click('#b-hint');
     check(await page.getAttribute('#b-hint', 'aria-pressed') === 'false', 'Hints off');
     await page.click('#play-next'); await page.waitForSelector('#v-play:not([hidden])');
-    check((await S(page)).moves === 16, 'go on: the same game (16 moves)');
+    check((await S(page)).moves === M1 - 3, 'go on: the same game');
     await sleep(5400);
     check(await page.evaluate(() => window.__pipswap.hint()) === null, 'Hints off: no glow');
     // Esc on the play screen: the map
@@ -148,7 +180,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(sv.v === 1 && sv.cur && sv.cur.id === 1 && sv.hint === false, 'saved: og.pipswap.v1 with the game in play');
     // reload: the game comes back on the play screen
     await page.reload(); await page.waitForSelector('#v-play:not([hidden])');
-    check((await S(page)).moves === 16 && /Welcome back/.test(await page.textContent('#say')), 'reload: the game comes back');
+    check((await S(page)).moves === M1 - 3 && /Welcome back/.test(await page.textContent('#say')), 'reload: the game comes back');
     await cx.close();
   }
 
@@ -169,8 +201,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.waitForSelector('#overlay.show', { timeout: 4000 }).catch(() => {});
     const st = await S(page);
     check(st.over === 'won' && await page.isVisible('#overlay.show'), 'level 1 won: the panel shows');
-    check((await page.textContent('#ov-title')) === 'Level 1 done' && /points, [123] stars?\./.test(await page.textContent('#ov-text')), 'the panel: ' + await page.textContent('#ov-text'));
-    check(st.finish === 0 || /became/.test(await page.textContent('#ov-sm')), 'leftover moves became Zips: ' + await page.textContent('#ov-sm'));
+    check((await page.textContent('#ov-title')) === 'Level 1 done' && /Goal met with \d+ moves? left: [123] stars?\./.test(await page.textContent('#ov-text')), 'the panel: ' + await page.textContent('#ov-text'));
+    check(st.stars === E.starsFor(st.left, E.level(1).s) && st.finish === st.left, 'stars from the moves left (' + st.left + '), then they became Zips');
+    check(/2 stars: \d+ left, 3 stars: \d+ left/.test(await page.textContent('#ov-sm')), 'the win says the star marks: ' + await page.textContent('#ov-sm'));
     await shot(page, 'win-390');
     const sv = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
     check(sv.best['1'] && sv.best['1'].st === st.stars && sv.cur === null, 'saved: stars for level 1, no game in play');
@@ -178,7 +211,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(stats && stats.won === 1 && stats.sums.stars === st.stars && stats.best.chain.score >= 1, 'stats: a win, stars, best chain');
     await page.click('#ov-again');
     const a2 = await S(page);
-    check(!a2.over && a2.moves === 19 && a2.id === 1 && !(await page.isVisible('#overlay.show')), 'Again: level 1 from the start, a new board');
+    check(!a2.over && a2.moves === E.level(1).m && a2.id === 1 && !(await page.isVisible('#overlay.show')), 'Again: level 1 from the start, a new board');
     await page.click('header.bar a[data-exit]'); await page.waitForSelector('#v-map:not([hidden])');
     check(!(await page.isDisabled('.node[data-lv="2"]')) && await page.isDisabled('.node[data-lv="3"]'), 'level 2 is open, 3 still locked');
     check(/[123] stars?/.test(await page.getAttribute('.node[data-lv="1"]', 'aria-label')), 'level 1 shows its stars');
@@ -188,7 +221,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- a loss: a saved game on level 2 with 1 move left ----
   {
     const lose = await (async () => {
-      const E = require('../games/pipswap/pipswap.js');
       const g = E.start(E.level(2), 5); g.moves = 1; g.used = 19;
       return JSON.stringify({ v: 1, best: { 1: { st: 2, sc: 9000 } }, days: {}, cur: g, hint: true, tries: 3 });
     })();
@@ -204,7 +236,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot(page, 'loss-390');
     await page.click('#ov-again');
     const st = await S(page);
-    check(st.id === 2 && st.moves === 20 && !st.over, 'Again after a loss: level 2 with all its moves');
+    check(st.id === 2 && st.moves === E.level(2).m && !st.over, 'Again after a loss: level 2 with all its moves');
     const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.pipswap);
     check(stats.played === 1 && stats.won === 0, 'stats: a loss');
     await cx.close();
@@ -214,8 +246,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const [W, H] of [[320, 568], [844, 390]]) {
     const { cx, page } = await open({ W, H, scheme: 'dark', motion: W === 844 });
     check(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', `${W}x${H}: light even when the phone is dark`);
-    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${W}x${H}: the map has no side scroll`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${W}x${H}: Worlds has no side scroll`);
+    await shot(page, `worlds-${W}x${H}`);
+    await page.click('.wcard[data-w="0"]'); await page.click('.node[data-lv="1"]');
+    check(await page.isVisible('#lcard') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${W}x${H}: a world map and its level card, no side scroll`);
+    const cardIn = await page.evaluate(() => { const b = document.querySelector('#lc-go').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= 0; });
+    check(cardIn, `${W}x${H}: the card's Play is on screen`);
     await shot(page, `map-${W}x${H}`);
+    await page.click('#wback');
     await page.click('#daily'); await page.waitForSelector('#v-play:not([hidden])');
     const st = await S(page);
     check(st.id === 'daily' && await page.isVisible('#daily-tag'), `${W}x${H}: the Daily opens`);
@@ -240,6 +278,70 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const s2 = await S(two.page);
     check(JSON.stringify(s2.mask) === JSON.stringify(s1.mask) && JSON.stringify(s2.goals) === JSON.stringify(s1.goals), 'the Daily is the same level on another visit');
     await two.cx.close();
+  }
+
+  // ---- swipe a Zip with no line: it fires; a combo; the hint points at it (saved games) ----
+  {
+    const g = E.start(E.level(3), 11);
+    let zi = -1, nb = -1;
+    for (let i = 0; i < 64 && zi < 0; i++) if (E.fires(g.p[i])) for (const j of [i + 1, i - 1, i + 8, i - 8]) {
+      if (j < 0 || j > 63 || !E.adjacent(i, j) || !g.mask[j] || E.special(g.p[j])) continue;
+      const t = JSON.parse(JSON.stringify(g)); const x = t.p[i]; t.p[i] = t.p[j]; t.p[j] = x;
+      if (!E.hasRuns(t)) { zi = i; nb = j; break; }
+    }
+    const { cx, page } = await open({ save: JSON.stringify({ v: 1, best: { 1: { st: 1, sc: 1 }, 2: { st: 1, sc: 1 } }, days: {}, cur: g, hint: true, tries: 1 }) });
+    await page.waitForSelector('#v-play:not([hidden])');
+    check(zi >= 0, 'level 3 has a Zip to swipe with no line');
+    const a = await center(page, zi), b = await center(page, nb);
+    await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(b[0], b[1], { steps: 4 }); await page.mouse.up();
+    await idle(page);
+    const st = await S(page);
+    check(st.used === 1 && st.moves === g.moves - 1, 'swiped a Zip with no line: one move spent');
+    check(/The (Zip|Snap) fired/.test(await page.textContent('#say')) || st.score > 0, 'it fired: ' + await page.textContent('#say'));
+    check(st.score >= 8 * 20, 'its whole line cleared (score ' + st.score + ')');
+    await cx.close();
+  }
+  {
+    const g = E.start(E.level(25), 4);
+    const pair = E.hint(g);
+    const { cx, page } = await open({ save: JSON.stringify({ v: 1, best: {}, days: {}, cur: g, hint: true, tries: 1 }) });
+    await page.waitForSelector('#v-play:not([hidden])');
+    check(E.special(g.p[pair[0]]) && E.special(g.p[pair[1]]) && JSON.stringify(await hint(page)) === JSON.stringify(pair), 'the hint points at a combo');
+    await page.focus('#grid .cell[data-i="0"]'); await page.keyboard.press('h');
+    check(/^A combo is ready!/.test(await page.textContent('#say')), 'H says a combo is ready');
+    const a = await center(page, pair[0]), b = await center(page, pair[1]);
+    await page.touchscreen.tap(a[0], a[1]); await sleep(40); await page.touchscreen.tap(b[0], b[1]);
+    await idle(page);
+    check(/^(Zip|Snap|Spool) \+ (Zip|Snap|Spool)/.test(await page.textContent('#say')), 'a combo and its words: ' + await page.textContent('#say'));
+    await shot(page, 'combo-390');
+    await cx.close();
+  }
+
+  // ---- World 3 and 4 blockers on the board; an old save keeps its stars and opens World 2 ----
+  for (const [n, pat, nm] of [[45, /mildew/, 'mildew'], [43, /double knot on/, 'double knot'], [61, /bobbin, \d+ left/, 'bobbin'], [63, /needle eye 1 (below|above)/, 'needle eye']]) {
+    const g = E.start(E.level(n), 21);
+    const old = { v: 1, best: {}, days: {}, cur: g, hint: true, tries: 1 };
+    const { cx, page } = await open({ save: JSON.stringify(old), motion: n === 63 });
+    await page.waitForSelector('#v-play:not([hidden])');
+    const labels = await page.$$eval('#grid .cell', (x) => x.map((e) => e.getAttribute('aria-label')).join(' | '));
+    check(pat.test(labels), `level ${n}: the board says ${nm}`);
+    check(new RegExp(E.level(n).tip.split('.')[0]).test(await page.textContent('#say')) || /Welcome back/.test(await page.textContent('#say')), `level ${n}: opens`);
+    const h = await hint(page); const a = await center(page, h[0]), b = await center(page, h[1]);
+    await page.touchscreen.tap(a[0], a[1]); await sleep(40); await page.touchscreen.tap(b[0], b[1]);
+    await idle(page);
+    check((await S(page)).used === 1 && await fits(page), `level ${n}: a move plays, the board fits`);
+    await shot(page, `w34-${nm.replace(' ', '-')}-390`);
+    await cx.close();
+  }
+  {
+    const best = {}; for (let n = 1; n <= 25; n++) best[n] = { st: 1 + (n % 3), sc: 5000 };
+    const { cx, page } = await open({ save: JSON.stringify({ v: 1, best, days: {}, cur: null, hint: true, tries: 1 }) });
+    const total = Object.values(best).reduce((x, y) => x + y.st, 0);
+    check((await page.textContent('#m-sum')).startsWith(total + ' of 240 stars'), 'an old save keeps every star: ' + await page.textContent('#m-sum'));
+    check(await page.locator('.wcard.locked').count() === 2 && !(await page.locator('.wcard[data-w="1"].locked').count()), 'World 2 open, 3 and 4 locked');
+    await page.click('.wcard[data-w="1"]');
+    check(await page.getAttribute('#worlds .node.now', 'data-lv') === '26' && await page.locator('#worlds .node[disabled]').count() === 14, 'World 2: level 26 glows, 27-40 locked');
+    await cx.close();
   }
 
   check(outside.size === 0, '0 outside requests' + (outside.size ? ': ' + [...outside].join(' ') : ''));

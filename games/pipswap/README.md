@@ -2,7 +2,8 @@
 
 A swap-and-match level puzzle (Quick play). Swap two sewing buttons side by side to make 3 or more in a line.
 Lines of 4, 5 and L or T shapes make special pieces. Buttons fall, new ones drop in, and falling lines clear too.
-Each level has a goal and a set number of moves. Design: `offline-apps-design/match3-game/README.md` (every star pick).
+Each level has a goal and a set number of moves. Design: `offline-apps-design/match3-game/README.md` (every star pick);
+v1.181.0 worlds 3 and 4, swipe to fire, moves-left stars: `offline-apps-design/match3-game/world3/PR.md`.
 
 Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`): an art-led game keeps one palette.
 
@@ -10,19 +11,35 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 
 | File | What |
 |---|---|
-| `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, gravity, goals, shuffle, the greedy bot and hint, Daily, save checks. No drawing. |
-| `levels.js` | The 40 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, star marks `s` |
-| `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, thimble, the cloth |
-| `pipswap-ui.js` | Map, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
+| `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, gravity (and needle eyes), goals, blockers, shuffle, the bot (best swap, or human-like) and hint, worlds, Daily, save checks. No drawing. |
+| `levels.js` | The 80 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes` |
+| `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
+| `pipswap-ui.js` | Worlds carousel, a world's road and level card, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
 | `pipswap.css` | Layout for 390 x 844, 320 x 568 and 844 x 390 |
-| `tools/pipswap-sim.js` | (not shipped) the bot plays every level; `--write` sets moves and star marks |
+| `tools/pipswap-sim.js` | (not shipped) the human-like bot plays every level; `--write` sets moves and star marks |
+
+## Worlds
+
+Each world teaches its own things: one easy level brings each one in (its `tip` is the first line you read), then the
+levels mix them. A world opens when every level of the one before is won; levels open in order inside a world.
+
+| World | Levels | Kinds | New here | First level of each |
+|---|---|---|---|---|
+| 1 The Sewing Tin | 1-20 | 5 | lines of 3, Zip, Snap, Spool, felt | 3 Zip it, 4 Felt patch, 6 Snap it, 9 Spool it |
+| 2 The Quilt Basket | 21-40 | 6 | 6 kinds, thimbles, lint, knots, combos | 21 The basket, 22 Thimble drop, 24 Lint, 25 Combo!, 26 Knots |
+| 3 The Button Jar | 41-60 | 6 | orders, double knots, mildew | 41 Orders, 43 Double knots, 45 Mildew |
+| 4 The Tailor’s Bench | 61-80 | 6 | bobbins, needle eyes | 61 Bobbins, 63 Needle eye |
 
 ## Rules
 
-- Board up to 8 x 8. Level text: `#` square, `.` hole, `f`/`F` felt (1/2 layers), `l`/`L` lint (1/2 layers), `k` knot, `K` knot on felt, `t` a thimble at the start.
-- Kinds: World 1 (The Sewing Tin, 1-20) 5 kinds; World 2 (The Quilt Basket, 21-40) 6 kinds. Red round, yellow square,
-  green flower, blue triangle, purple heart, brown star: each kind has its own colour, shape and holes.
-- A swap must make a line, or be a combo (two specials, or a Spool with a button). Else it slides back, no move spent.
+- Board up to 8 x 8. Level text: `#` square, `.` hole, `f`/`F` felt (1/2 layers), `l`/`L` lint (1/2 layers), `k` knot,
+  `K` knot on felt, `d` double knot, `t` a thimble, `m` mildew, `b` a bobbin, `z`/`v` row/column Zip, `s` Snap, `o` Spool
+  at the start. `eyes: [[r, c, r2, c2]]` needle eyes.
+- Kinds: World 1 5 kinds; Worlds 2-4 6 kinds (a level can set `kinds`). Red round, yellow square, green flower, blue
+  triangle, purple heart, brown star: each kind has its own colour, shape and holes.
+- A swap must make a line, or be a combo (two specials, or a Spool with a button), or move a Zip or Snap (v1.181.0,
+  swipe to fire: swapped with any button or a thimble, it fires on the square it lands on, line or not; one move). Else
+  it slides back, no move spent. The hint, the bot, the no-swap shuffle check and the move count all treat it as a move.
 - Specials: 4 in a row: row Zip (clears its row); 4 in a column: column Zip; L or T: Snap (3 x 3); 5 in a line: Spool
   (no kind; swap it with a button: every button of that kind). Made on the swapped square, else where the lines cross, else the middle.
 - Combos: Zip + Zip a cross; Zip + Snap 3 rows and 3 columns; Snap + Snap 5 x 5; Spool + Zip or Snap: every button of
@@ -32,23 +49,37 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
   buttons appear under it; a match next to it or a blast on it takes a layer. Knot: cannot be swapped, still matches;
   its first match or blast cuts it and the button stays. Thimble: falls, never matches, leaves from the lowest square of
   its column; more drop in until the goal's count is made.
-- Win: every goal met. Each move left becomes a Zip on a random button and fires (sewing finish). Stars: 1 for the
-  goal, 2 and 3 at the level's score marks. Lose: moves run out. Again is free; a new seed each try.
+- Orders (`make` goal, v1.181.0): make n Zips, Snaps or Spools (counted when made). Double knot: two knots, a match or
+  blast cuts one at a time. Mildew: lint with one layer that grows: after a move that clears none, one patch spreads to
+  a plain button next to it (the goal is all of it, the count grows with it). Bobbin: a button with a count (`bob`,
+  default 10); each move takes 1 off; clear it (a match or blast) before 0, or the level is lost; more drop in until the
+  goal's count. Needle eyes: the run of squares that ends at an eye's way in goes on from its way out, so buttons fall
+  through to another column; new buttons only come in at the top of the first run.
+- Win: every goal met. Stars (v1.181.0) come from the moves left at that point: 1 for the goal, 2 and 3 with at least
+  `s[0]` / `s[1]` moves left. Then each move left becomes a Zip on a random button and fires (sewing finish): score
+  only, never stars. Lose: moves run out, or a bobbin hits 0. Again is free; a new seed each try.
 - No swap left: the board shuffles (not knots or thimbles) until a swap works and no line is ready.
-- Hint: after 5 s with no touch, the bot's swap glows in gold (Hints switch on the map). H says it in words.
-- Daily: a level a day from the date (`PipSwap.daily(key)`): a cut shape, 1-2 goals, moves at the bot's 70% mark
-  over 12 seeds. Streak of days won shows on the map.
+- Hint: after 5 s with no touch, a swap glows in gold (Hints switch on the map): a special + special combo when one is
+  ready, else the bot's best swap. H says it in words ("A combo is ready! Hint: swap ...").
+- Daily: a level a day from the date (`PipSwap.daily(key)`): a cut shape, 1-2 goals, moves at the human-like bot's 70%
+  mark over 12 seeds, star marks from its moves left. Streak of days won shows on the map.
 
 ## Levels and the sim
 
-`node tools/pipswap-sim.js 200 --write`: the bot plays each level 200 seeds with up to 80 moves, then moves are set to
-its win rate per band (1-10: 90%, 11-20: 70%, 21-40: 55%), and the marks from its scores with those moves (2 stars:
-median, 3 stars: 85th). The table is in the build PR (`offline-apps-design/match3-game/build/PR.md`).
+`node tools/pipswap-sim.js 200 --write`: a human-like bot (`PipSwap.HUMAN`: it sees 60% of the swaps, 85% of those with
+a special, and 8% of moves takes any swap it sees; no look-ahead) plays each level 200 seeds with up to 80 moves. Moves
+are set to its win rate per band (a level with a `tip`: 85%; 1-10: 90%, 11-20: 70%, 21-80: 55%), and the star marks
+from the moves it had left in its wins with those moves (2 stars: the middle win, 3 stars: the top quarter,
+`PipSwap.starMarks`). The table is in `offline-apps-design/match3-game/world3/PR.md`.
 
 ## Screen, motion and access
 
-Map: two worlds of 20 levels on a tape measure, a Daily button, Hints and Effects, Play level N. Play: moves, goals,
-the score bar with 3 star marks, the board, one live line. Motion follows `anim.html`: swap 0.36 s with a lift, match
+Map (v1.181.0, the Bug Path way): Worlds, a sideways carousel of 4 world cards in play order (art, stars x/60, a lock
+and "Win World N to open"), a Daily button, Hints and Effects, Play level N. Tap a world: its road of 20 levels on a
+tape measure in 1-20 order, the next one ringed, Back to Worlds (header Back, Esc). Tap a level: a card with its goals,
+moves and star marks ("2 stars: 4 left, 3 stars: 8 left") and Play. Play: moves with the stars still in reach under
+them (one goes grey and a tag says so when the moves drop below its mark), goals, the score and the next star mark, the
+board, one live line. Motion follows `anim.html`: swap 0.36 s with a lift, match
 swell and pop with bits, special made 0.5 s with a gold ring, falls with a small bounce, a Zip band, a shake on blasts,
 Chain tags. Reduced motion or Effects off: each step lands at once; the words still say it.
 
@@ -58,11 +89,16 @@ map). The header shows Back on the play screen and How to play (js/app.js `OGBac
 
 ## Save
 
-`og.pipswap.v1`: `{ v: 1, best: { n: { st, sc } }, days: { date: { st, sc } }, cur: <the game in play>, hint, tries }`.
-`PipSwap.readSave` checks every part; another `v` starts fresh. Stats id `pipswap` (levels played and won, streak,
+`og.pipswap.v1`: `{ v: 1, best: { n: { st, sc, lf } }, days: { date: { st, sc, lf } }, cur: <the game in play>, hint, tries }`
+(`lf`: the most moves left in a win, from v1.181.0). `PipSwap.readSave` checks every part; another `v` starts fresh.
+Saves from before v1.181.0 keep the stars they won (stars are only ever raised), keep their unlocks (levels keep
+their numbers; World 2 opens when 1-20 are won), and a game in play gets its level's moves-left marks
+(`PipSwap.upgradeGame`). Stats id `pipswap` (levels played and won, streak,
 best chain, stars, Daily wins, leftover Zips).
 
 ## Tests
 
-`tests/logic-pipswap.test.js` (rules, levels, bot rate, Daily, save) and `tests/e2e-pipswap.js` (touch, mouse, keys,
-win, loss, Again, hint, 3 sizes, reduced motion, offline requests).
+`tests/logic-pipswap.test.js` (rules, swipe to fire, combos, each blocker, levels and worlds, the human-like bot in its
+band on every level, Daily, save and old saves) and `tests/e2e-pipswap.js` (Worlds and a world's road, the level card,
+touch, mouse, keys, swipe-fire, a combo and its hint, World 3 and 4 boards, win, loss, Again, 3 sizes, reduced motion,
+offline requests).
