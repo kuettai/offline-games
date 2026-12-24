@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.172.0', date: '2026-12-24', items: [
+      'New game: Pip Flip (Card games). Push your luck with 2-4 players on one phone, or against Pip bots.',
+      'Each go: Flip one card or Stay. A second card of a number you have is a Bust: 0 this round. Seven different numbers is a Seven row: +15, and the round ends for everyone.',
+      'Action cards: Spare saves one bust, Gust makes a player flip 3 cards, Nap makes a player stay, Peek lets you take or bury the next card. +2 to +6 and \u00d72 are bonus cards: never a bust.',
+      'Each seat is a person or an Easy, Medium or Hard bot. Names, play to 100, 150 or 200, and a bust chance chip are in New game. A game in progress is saved.'
+    ] },
     { version: 'v1.171.0', date: '2026-12-24', items: [
       'Pip Climb: every ? room has a picture now. See the bone dice game, the rope bridge, the glowing toadstools and more.',
       'The pictures take the colours of your floor: grass, desert, volcano. The dark stair has one too.',

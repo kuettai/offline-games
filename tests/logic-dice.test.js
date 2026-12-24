@@ -5062,7 +5062,7 @@ test('v1.58.0 Druid: codes RHB/RHW/RHY/RHO (rules 3, no N), the class, beasts op
 });
 test('v1.58.0 Druid Grove: up to 2 dice a turn, any face, pips add up across turns; 12 transforms at once', () => {
   const s = fightAt('RHB-48213', [6, 5, 4, 2]);
-  delete s.gear[0].dn;   // the base Bear (+5 attack, +4 block)
+  delete s.gear[0].dn;   // the base Bear (+3 attack, +4 block)
   const f = s.fight;
   assert.equal(f.grove, 0);
   assert.ok(D.place(s, 0, 0).ok); assert.equal(f.grove, 6);
@@ -5093,7 +5093,7 @@ test('v1.58.0 Druid boosts: once per card, kept across turns, never stack, refre
   assert.equal(g.boost[claw], 1, 'kept across turns');
   g.dice = [{ v: 5, on: -1 }, { v: 3, on: -1 }, { v: 4, on: -1 }, { v: 4, on: -1 }];
   const before = g.hp; D.place(s, 0, claw);
-  assert.equal(before - g.hp, 5 + 5, 'the Bear boost: the die + 5');
+  assert.equal(before - g.hp, 5 + 3, 'the Bear boost: the die + 3');
   assert.equal(g.boost[claw], 0, 'spent on the first use');
   D.place(s, 1, twig);
   assert.equal(g.pBlock, 3 + 4, 'block card: the die + 4');

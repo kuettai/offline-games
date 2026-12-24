@@ -201,7 +201,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   once. A transform gives every attack / block gear card (`D.boostable`) one use of the beast's **boost** (`f.boost[c]`; Long
   Shape: 2 uses); a card with one left gets none more (no stacking); spent on the card's next use (`f.bst` while it resolves:
   `atk` on its first hit, `x2` each hit twice, `blk` on its first block, `burn` after an attack, `miss` 1 = `f.evade`, 0.5 =
-  `f.halfE`: the next foe hit deals half); boosts end with the fight. `D.BOOST` [`-`, base]: Bear +2/+2, +5 attack/+4 block;
+  `f.halfE`: the next foe hit deals half); boosts end with the fight. `D.BOOST` [`-`, base]: Bear +2/+2, +3 attack/+4 block (v1.178.1: 5 -> 3);
   Wolf +2, hits twice; Wyvern burn 1 + block 1, burn 2 + half hit (Glide: a full miss); Owl (no boosts, the rest of the fight,
   `f.owl`; Grove shut): 1 free re-roll a turn (`f.orr`), then +1 die and every card +1 die a turn. Then the Grove **rests**
   `D.groveRest(s)` turns (3; Root Memory, Waking Bear, Long Run, Sky Grove: 1 less each, 1 at least; `f.restTo`, `D.restLeft`)

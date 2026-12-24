@@ -92,7 +92,7 @@
   D.GROVE_NEED = 12; D.GROVE_DICE = 2; D.GROVE_REST = 3; D.SEED_ADD = 4; D.ACORN_KEEP = 6; D.MOULT_BLK = 1; D.RAIN_HEAL = 2;
   D.FERAL_HEAL = 3; D.MEND_PIPS = 3; D.BURL_KEEP = 4; D.OT_DIE_MAX = 8;
   D.BOOST = {
-    bear: [{ atk: 2, blk: 2 }, { atk: 5, blk: 4 }],   // tune (200 codes): +4/+4 full L5 4.5%; +5/+5 empty L3 5.0%
+    bear: [{ atk: 2, blk: 2 }, { atk: 3, blk: 4 }],   // v1.178.1 atk 5 -> 3 (map 4: full L3 95 -> 87, L5 max threats 37.5 -> 15.5; pip-bear-tune)
     wolf: [{ atk: 2 }, { x2: 1 }],
     wyvern: [{ burn: 1, blk: 1 }, { burn: 2, miss: 0.5 }],
     owl: [{ rr: 1 }, { die: 1, per: 1 }]
@@ -220,7 +220,7 @@
   // Druid codes always play rules 3. Opened by Druid wins only (wonD). The beast is the run's weapon: its card is the
   // Grove (up to 2 dice a turn, pips add up; at D.GROVE_NEED you transform). One beast a run.
   D.BEASTS = [
-    { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 5 more once; each block card blocks 4 more once.' },
+    { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 3 more once; each block card blocks 4 more once.' },
     { ch: 'W', id: 'wolf', cls: 'druid', name: 'Wolf', open: 0, rule: 'Transform: each attack card hits twice, once.' },
     { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once. Burn goes up to 3.' },
     { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
@@ -857,7 +857,7 @@
     return c.lines ? c.lines.map(function (t) { return t.replace(/\{v\}/g, 'X'); }) : null;
   };
   // v1.33.0: what a weapon's '-' takes away, in words (How to play, the glossary).
-  D.MINUS = { bear: 'Boosts +2, not +5 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20132, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
+  D.MINUS = { bear: 'Boosts +2, not +3 / +4.', wolf: 'Boosts: attacks +2, not twice.', wyvern: 'Boosts: burn 1; a block card blocks 1 more (no half hit).', owl: 'The Owl: 1 free re-roll a turn only.', sword: 'Deals the die \u22121.', dual: 'Takes 1\u20132, not 1\u20134.', long: 'Takes 1\u20134; blocks 4 minus the die.', fire: 'Takes 4 or 6 (no 2).',
     short: 'Takes 1\u20133, not 1\u20134.', longbow: 'Up to 2 dice a shot, not 3.', cross: 'Takes 5+, not 4+.', acid: 'Deals half, round down, \u22121.',
     oak: 'No +1 mana a die.', firestaff: 'Fire Coat burns no more.', rune: 'Chill up to 3, not 4.', storm: 'Only Jolt costs 1 less (not Arc).',
     tower: 'Takes 5\u20136, not 4\u20136.', spiked: 'Thorns the die \u22122, not \u22121.', mace: 'Takes 3\u20136, not 2\u20136.', bash: 'Deals your block \u22121.', hands: 'Zone B hits 1 less.' };
