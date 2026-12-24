@@ -173,5 +173,43 @@
     g.save(); g.fillStyle = '#a0743c';
     g.beginPath(); g.moveTo(x - s * 0.14, y); g.lineTo(x + s * 0.14, y); g.lineTo(x, y + s * 0.14); g.closePath(); g.fill(); g.restore();
   }
-  window.PSArt = { KINDS: KINDS, button: button, spool: spool, felt: felt, lint: lint, knot: knot, thimble: thimble, cloth: cloth, exit: exit, roundRect: roundRect };
+  // v1.179.0 World 3 and 4 (design offline-apps-design/match3-game/world3). A double knot: two crossed threads and a 2.
+  function knot2(g, x, y, s) {
+    knot(g, x, y, s);
+    g.save(); g.translate(x, y); g.rotate(Math.PI / 2); knot(g, 0, 0, s * 0.9); g.restore();
+    badge(g, x + s * 0.3, y - s * 0.3, s, '2', '#7a4b2a');
+  }
+  function badge(g, x, y, s, t, ink) {
+    g.save(); g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = s * 0.035;
+    g.beginPath(); g.arc(x, y, s * 0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = '800 ' + Math.round(s * 0.2) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, x, y + s * 0.01); g.restore();
+  }
+  // Mildew: a damp green-grey patch that fills a square and grows; dark spots.
+  function mold(g, x, y, s) {
+    var r = s * 0.42, i, a;
+    g.save(); g.fillStyle = '#9fb08a'; g.strokeStyle = '#5f7350'; g.lineWidth = s * 0.03;
+    g.beginPath();
+    for (i = 0; i <= 12; i++) { a = i * Math.PI / 6; var rr = r * (i % 2 ? 0.86 : 1); if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g.moveTo(x + rr, y); }
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#6d8259';
+    [[-0.18, -0.12, 0.09], [0.16, -0.18, 0.06], [0.1, 0.14, 0.1], [-0.2, 0.18, 0.05], [0.24, 0.04, 0.04]].forEach(function (d) { g.beginPath(); g.arc(x + d[0] * s, y + d[1] * s, d[2] * s, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+  }
+  // A bobbin: a button wound with red thread, its count on a tag. Low counts turn the tag red.
+  function bobbin(g, x, y, s, n) {
+    g.save(); g.strokeStyle = '#c0392b'; g.lineWidth = s * 0.05; g.lineCap = 'round';
+    for (var i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x - s * 0.38, y + i * s * 0.1 - s * 0.05); g.lineTo(x + s * 0.38, y + i * s * 0.1 + s * 0.05); g.stroke(); }
+    g.restore();
+    badge(g, x + s * 0.28, y - s * 0.28, s * 1.25, String(n), n <= 3 ? '#c0392b' : '#333');
+  }
+  // A needle eye: an oval slot at a square's bottom (the way in) or top (the way out), one colour a pair.
+  var EYE = ['#2f6fc0', '#8e44ad', '#16a085', '#d35400'];
+  function eye(g, x, y, s, out, k) {
+    g.save(); g.fillStyle = '#5b5b5b'; g.strokeStyle = EYE[k % EYE.length]; g.lineWidth = s * 0.06;
+    var yy = out ? y - s * 0.44 : y + s * 0.44;
+    g.beginPath(); g.ellipse(x, yy, s * 0.22, s * 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
+  }
+  window.PSArt = { KINDS: KINDS, button: button, spool: spool, felt: felt, lint: lint, knot: knot, knot2: knot2, mold: mold, bobbin: bobbin, eye: eye, EYE: EYE, badge: badge, thimble: thimble, cloth: cloth, exit: exit, roundRect: roundRect };
 })();

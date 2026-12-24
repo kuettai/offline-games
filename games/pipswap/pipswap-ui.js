@@ -1,4 +1,5 @@
-// Pip Swap UI: the map (two worlds, Daily, Hints and Effects), the play screen (moves, goals, score bar, the board on a
+// Pip Swap UI: the map (v1.179.0 the Bug Path way: a Worlds carousel of cards, then one world's road of levels and a
+// level card; Daily, Hints and Effects), the play screen (moves, goals, score bar, the board on a
 // canvas with a role="grid" of squares over it for touch, mouse, keys and screen readers), the end panel, How to play,
 // the save (og.pipswap.v1) and stats. The engine (pipswap.js) does every rule; a move returns its steps, and this file
 // plays them one by one (swap, clear, fall, exit, shuffle, finish) on one time-based loop that sleeps when nothing moves.
@@ -13,7 +14,9 @@
   var KIND = ['Red', 'Yellow', 'Green', 'Blue', 'Purple', 'Brown'];
   var NEW = { felt: 'New: felt. Clear a button on a green patch to take it.', thimble: 'New: thimbles. They never match: clear the buttons under them so they fall out the bottom.',
     lint: 'New: lint. Match next to it to take a layer. Nothing falls through it.', knot: 'New: knots. A tied button cannot be swapped, but it still matches. Its first match cuts the knot.',
-    collect: 'Clear the buttons the goal shows.', score: 'Swap two buttons side by side to make 3 in a line.' };
+    collect: 'Clear the buttons the goal shows.', score: 'Swap two buttons side by side to make 3 in a line.',
+    mold: 'New: mildew. Match next to it or blast it. After a move that clears none, it grows.', bobbin: 'New: bobbins. Clear each before its count hits 0.',
+    make: 'New: orders. Make the specials the goal shows.' };
 
   var sv = load(), S = null, def = null, view = null, sel = -1, focusI = 0, busy = false, hintPair = null, hintTimer = 0;
   var queue = [], cur = null, t0 = 0, raf = 0, fxs = [], shownScore = 0, shownGot = [], dailyCache = {}, from = 'map';
@@ -39,6 +42,9 @@
       else if (t === 'thimble') A.thimble(x, s / 2, s / 2, s);
       else if (t === 'knot') { A.button(x, 0, s / 2, s / 2, s * 0.9, {}); A.knot(x, s / 2, s / 2, s * 0.9); }
       else if (t === 'collect') A.button(x, k, s / 2, s / 2, s, {});
+      else if (t === 'mold') A.mold(x, s / 2, s / 2, s);
+      else if (t === 'bobbin') { A.button(x, 3, s / 2, s / 2, s * 0.9, {}); A.bobbin(x, s / 2, s / 2, s * 0.9, 5); }
+      else if (t === 'make') { if (k === 'spool') A.spool(x, s / 2, s / 2, s * 0.9); else A.button(x, 1, s / 2, s / 2, s * 0.9, { sp: k === 'snap' ? 'snap' : 'zh' }); }
       else { x.fillStyle = '#b8860b'; x.font = '700 ' + Math.round(s * 0.8) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\u2605', s / 2, s / 2 + 1); }
     };
   }
@@ -56,49 +62,57 @@
   function show(v) {
     vMap.hidden = v !== 'map'; vPlay.hidden = v !== 'play'; vHow.hidden = v !== 'how';
     if (!window.OGBack) return;
-    if (v === 'map') OGBack.clear();
+    if (v === 'map') { if (mapW >= 0) OGBack.set(showWorldsFocus); else OGBack.clear(); }
     else if (v === 'play') OGBack.set(toMap, { esc: false });
     else OGBack.set(hideHow);
   }
-  function toMap() { stopHint(); finishAnim(); save(); buildMap(); show('map'); window.scrollTo(0, 0); var nb = $('play-next'); if (nb) nb.focus({ preventScroll: true }); }
+  function toMap() {
+    stopHint(); finishAnim(); save(); var w = S && S.id !== 'daily' ? E.worldOf(S.id) : -1; buildMap(); show('map'); window.scrollTo(0, 0);
+    if (w >= 0) showWorld(w, false); else showWorlds();
+    var nb = $('play-next'); if (nb) nb.focus({ preventScroll: true });
+  }
   function openHow() { from = vPlay.hidden ? 'map' : 'play'; stopHint(); show('how'); window.scrollTo(0, 0); $('how-back').focus({ preventScroll: true }); }
   function hideHow() { show(from); window.scrollTo(0, 0); if (from === 'play') { layout(); armHint(); } }
 
-  // ---- map ----
+  // ---- map: Worlds (a card a world in play order, a sideways carousel), then a world's road and a level card ----
+  var mapW = -1, cardLv = 0;   // -1: the Worlds carousel; else the world whose road shows
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function wStars(w) { var st = 0; for (var n = w.from; n <= w.to; n++) st += sv.best[n] ? sv.best[n].st : 0; return st; }
+  function wWon(w) { var k = 0; for (var n = w.from; n <= w.to; n++) if (sv.best[n]) k++; return k; }
+  function starTxt(ml) { return '2 stars: ' + ml[0] + ' left, 3 stars: ' + ml[1] + ' left'; }
+  function nextIn(wi) { var w = E.WORLDS[wi]; for (var n = w.from; n <= w.to; n++) if (!sv.best[n] && E.levelOpen(sv, n)) return n; return 0; }
+  // the world to start on: the one with the next level to play
+  function curWorld() { var w = E.worldOf(Math.min(E.unlocked(sv), E.LEVELS.length)); return E.worldOpen(sv, w) ? w : 0; }
+  function worldArt(wi) {
+    var BG = ['#c9b48a', '#d9a77a', '#9fc3dc', '#b89a7a'];
+    return function (x, W, H) {
+      x.fillStyle = BG[wi]; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(255,255,255,.18)'; for (var i = 1; i < 6; i++) x.fillRect(0, i * H / 6, W, 1);
+      var bs = Math.min(34, W / 7);
+      for (var k = 0; k < 6; k++) A.button(x, (k + wi) % (wi ? 6 : 5), W * (k + 0.5) / 6, H * 0.5 + (k % 2 ? 14 : -12), bs, {});
+      if (wi === 1) A.thimble(x, W * 0.9, H * 0.22, 26);
+      if (wi === 2) A.mold(x, W * 0.92, H * 0.8, 26);
+      if (wi === 3) { A.eye(x, W * 0.5, H * 0.94, 40, false, 0); }
+    };
+  }
   function buildMap() {
-    var host = $('worlds'), un = E.unlocked(sv), tot = E.totalStars(sv), streak = E.dailyStreak(sv);
-    host.innerHTML = '';
+    var tot = E.totalStars(sv), streak = E.dailyStreak(sv);
     $('m-sum').textContent = tot + ' of ' + (E.LEVELS.length * 3) + ' stars' + (streak ? ' \u00b7 Daily streak ' + streak : '');
+    var car = $('wcar'); car.innerHTML = '';
     E.WORLDS.forEach(function (w, wi) {
-      var sec = document.createElement('section'), st = 0, n;
-      for (n = w.from; n <= w.to; n++) st += sv.best[n] ? sv.best[n].st : 0;
-      sec.className = 'world';
-      sec.innerHTML = '<h2>World ' + (wi + 1) + ' \u00b7 ' + w.name + '</h2><p class="wsub">Levels ' + w.from + '-' + w.to + ' \u00b7 ' + st + ' of ' + ((w.to - w.from + 1) * 3) + ' stars' + (wi ? ' \u00b7 6 kinds' : '') + '</p>';
-      var tr = document.createElement('div'); tr.className = 'track'; sec.appendChild(tr); host.appendChild(sec);
-      var cols = 4, rows = Math.ceil((w.to - w.from + 1) / cols), rh = 80, tw = Math.min(360, host.clientWidth || 360);
-      tr.style.height = (rows * rh + 10) + 'px';
-      var pts = [];
-      for (n = w.from; n <= w.to; n++) {
-        var j = n - w.from, r = Math.floor(j / cols), c = r % 2 ? cols - 1 - j % cols : j % cols;
-        var x = tw * (c + 0.5) / cols, y = 36 + r * rh;
-        pts.push([x, y]);
-        var lv = E.level(n), b = sv.best[n], lock = n > un, el = document.createElement('button');
-        el.type = 'button'; el.className = 'node' + (n === un && !b ? ' now' : ''); el.dataset.lv = n;
-        el.style.left = x + 'px'; el.style.top = y + 'px';
-        if (lock) el.disabled = true;
-        el.setAttribute('aria-label', 'Level ' + n + ', ' + lv.name + (lock ? ', locked' : b ? ', ' + b.st + (b.st === 1 ? ' star' : ' stars') : ', not won yet') + '. Goal: ' + lv.goals.map(function (q) { return E.goalText({ t: q.t, k: q.k, n: q.n || '' }).trim(); }).join(', '));
-        el.appendChild(canvasIcon(function (x2, s) { A.button(x2, (n - 1) % 5, s / 2, s / 2, s * 1.05, { plain: 1 }); }, 56));
-        el.insertAdjacentHTML('beforeend', '<b aria-hidden="true">' + (lock ? '\uD83D\uDD12' : n) + '</b>');
-        if (b) el.insertAdjacentHTML('beforeend', '<span class="st" aria-hidden="true">' + '\u2605\u2605\u2605'.slice(0, b.st) + '<span class="off">' + '\u2605\u2605\u2605'.slice(b.st) + '</span></span>');
-        var gt = lv.goals.filter(function (q) { return q.t !== 'score' && q.t !== 'collect'; })[0];
-        if (gt) { var gi = document.createElement('span'); gi.className = 'gi'; gi.setAttribute('aria-hidden', 'true'); gi.appendChild(canvasIcon(goalIcon(gt.t), 20)); el.appendChild(gi); }
-        tr.appendChild(el);
-      }
-      var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L');
-      tr.insertAdjacentHTML('afterbegin', '<svg class="tape" aria-hidden="true" viewBox="0 0 ' + tw + ' ' + (rows * rh + 10) + '"><path d="' + d + '" fill="none" stroke="#e6c35a" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#7a6a40" stroke-width="16" stroke-dasharray="1.2 8" stroke-linejoin="round" opacity=".6"/></svg>');
-      tr.style.width = tw + 'px';
+      var open = E.worldOpen(sv, wi), st = wStars(w), max = (w.to - w.from + 1) * 3, c = document.createElement('section');
+      var prev = E.WORLDS[wi - 1], lockTxt = prev ? 'Win World ' + wi + ' to open' : '';
+      c.className = 'wcard' + (open ? '' : ' locked'); c.dataset.w = wi; c.tabIndex = 0; c.setAttribute('role', 'button');
+      c.setAttribute('aria-label', 'World ' + (wi + 1) + ', ' + w.name + '. ' + w.about + ' ' + (open ? st + ' of ' + max + ' stars. Open its map.' : 'Locked. ' + lockTxt + ', ' + wWon(prev) + ' of 20 won.'));
+      var art = document.createElement('canvas'); art.className = 'wart'; art.setAttribute('aria-hidden', 'true'); c.appendChild(art);
+      c.insertAdjacentHTML('beforeend', '<div class="wb"><b class="wn">' + (wi + 1) + ' \u00b7 ' + w.name + '</b><small>' + w.about + '</small>' +
+        (open ? '<span class="wsr">\u2605 ' + st + '/' + max + '</span><span class="pbar"><i style="width:' + (100 * st / max).toFixed(1) + '%"></i></span>'
+          : '<span class="wsr lk">' + LOCK + ' ' + lockTxt + ' \u00b7 ' + wWon(prev) + '/20</span>') + '</div>');
+      car.appendChild(c);
     });
-    var next = Math.min(un, E.LEVELS.length), pb = $('play-next');
+    paintCards();
+    if (mapW >= 0) buildRoad(mapW);
+    var cw = mapW >= 0 ? mapW : curWorld(), next = nextIn(cw) || Math.min(E.unlocked(sv), E.LEVELS.length), pb = $('play-next');
     pb.textContent = sv.cur ? (sv.cur.id === 'daily' ? 'Go on with the Daily' : 'Go on with level ' + sv.cur.id) : 'Play level ' + next;
     pb.dataset.lv = sv.cur ? sv.cur.id : next;
     var dk = E.dayKey(), dd = sv.days[dk];
@@ -106,7 +120,99 @@
     $('daily-done').textContent = dd ? '\u2605\u2605\u2605'.slice(0, dd.st) + ' done' : '';
     $('b-hint').setAttribute('aria-pressed', String(sv.hint));
   }
-  $('worlds').addEventListener('click', function (e) { var b = e.target.closest('.node'); if (b && !b.disabled) startLevel(+b.dataset.lv); });
+  function paintCards() {
+    Array.prototype.forEach.call($('wcar').querySelectorAll('canvas.wart'), function (c) {
+      var W = c.parentNode.clientWidth || 280, H = 100, d = Math.min(2, window.devicePixelRatio || 1), x = c.getContext('2d');
+      c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0);
+      worldArt(+c.parentNode.dataset.w)(x, W, H);
+    });
+  }
+  function buildRoad(wi) {
+    var host = $('worlds'), w = E.WORLDS[wi], nx = nextIn(wi);
+    host.innerHTML = '';
+    $('wm-h').textContent = (wi + 1) + ' \u00b7 ' + w.name;
+    $('wm-st').textContent = '\u2605 ' + wStars(w) + '/' + ((w.to - w.from + 1) * 3);
+    $('wm-teach').textContent = 'New here: ' + w.teaches.join(', ') + '.';
+    var tr = document.createElement('div'); tr.className = 'track'; host.appendChild(tr);
+    var cols = 4, rows = Math.ceil((w.to - w.from + 1) / cols), rh = innerHeight < 640 || innerWidth > innerHeight ? 68 : 80, tw = Math.min(360, host.clientWidth || 360), n, pts = [];
+    tr.style.height = (rows * rh + 10) + 'px';
+    for (n = w.from; n <= w.to; n++) {
+      var j = n - w.from, r = Math.floor(j / cols), c = r % 2 ? cols - 1 - j % cols : j % cols;
+      var x = tw * (c + 0.5) / cols, y = 32 + r * rh;
+      pts.push([x, y]);
+      var lv = E.level(n), b = sv.best[n], lock = !E.levelOpen(sv, n), el = document.createElement('button');
+      el.type = 'button'; el.className = 'node' + (n === nx ? ' now' : '') + (n === cardLv ? ' sel' : ''); el.dataset.lv = n;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      if (lock) el.disabled = true;
+      el.setAttribute('aria-label', 'Level ' + n + ', ' + lv.name + (lock ? ', locked' : b ? ', ' + b.st + (b.st === 1 ? ' star' : ' stars') : ', not won yet') + '. Goal: ' + goalsOf(lv) + '. ' + starTxt(lv.s) + '.');
+      el.appendChild(canvasIcon(function (x2, s) { A.button(x2, (n - 1) % 5, s / 2, s / 2, s * 1.05, { plain: 1 }); }, 56));
+      el.insertAdjacentHTML('beforeend', '<b aria-hidden="true">' + (lock ? '\uD83D\uDD12' : n) + '</b>');
+      if (b) el.insertAdjacentHTML('beforeend', '<span class="st" aria-hidden="true">' + '\u2605\u2605\u2605'.slice(0, b.st) + '<span class="off">' + '\u2605\u2605\u2605'.slice(b.st) + '</span></span>');
+      var gt = lv.goals.filter(function (q) { return q.t !== 'score' && q.t !== 'collect'; })[0];
+      if (gt) { var gi = document.createElement('span'); gi.className = 'gi'; gi.setAttribute('aria-hidden', 'true'); gi.appendChild(canvasIcon(goalIcon(gt.t, gt.sp), 20)); el.appendChild(gi); }
+      tr.appendChild(el);
+    }
+    var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L');
+    tr.insertAdjacentHTML('afterbegin', '<svg class="tape" aria-hidden="true" viewBox="0 0 ' + tw + ' ' + (rows * rh + 10) + '"><path d="' + d + '" fill="none" stroke="#e6c35a" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#7a6a40" stroke-width="16" stroke-dasharray="1.2 8" stroke-linejoin="round" opacity=".6"/></svg>');
+    tr.style.width = tw + 'px';
+  }
+  // a level's goals in words, with the totals the board gives (felt, lint, knots, mildew)
+  function goalsOf(lv) { var st = E.start(lv, 1); return st.goals.map(goalWords).join(', '); }
+  // The level card under the road: name, goals, moves, the star marks, best; Play.
+  function levelCard(n) {
+    var lv = E.level(n), b = sv.best[n], el = $('lcard');
+    cardLv = n;
+    el.innerHTML = '<h3>Level ' + n + ' \u00b7 ' + lv.name + '</h3><p>Goal: ' + goalsOf(lv) + '. ' + lv.m + ' moves.</p>' +
+      '<p class="lst">' + starTxt(lv.s) + '</p>' +
+      (b ? '<p class="muted">Best: ' + b.st + (b.st === 1 ? ' star' : ' stars') + ' \u00b7 ' + fmt(b.sc) + ' points</p>' : '') +
+      '<div class="row"><button class="btn" type="button" id="lc-x">Close</button><button class="btn primary" type="button" id="lc-go">Play</button></div>';
+    el.hidden = false; vMap.classList.add('cardon');
+    Array.prototype.forEach.call($('worlds').querySelectorAll('.node'), function (x) { x.classList.toggle('sel', +x.dataset.lv === n); });
+    $('lc-go').onclick = function () { startLevel(n); };
+    $('lc-x').onclick = function () { closeCard(true); };
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  function closeCard(focus) {
+    $('lcard').hidden = true; vMap.classList.remove('cardon'); var was = cardLv; cardLv = 0;
+    var nb = $('worlds').querySelector('.node[data-lv="' + was + '"]');
+    if (nb) { nb.classList.remove('sel'); if (focus) nb.focus({ preventScroll: true }); }
+  }
+  function showWorlds() {
+    mapW = -1; $('wpick').hidden = false; $('wmap').hidden = true; closeCard(false); vMap.classList.remove('inworld');
+    if (window.OGBack && !vMap.hidden) OGBack.clear();
+    var c = $('wcar').children[curWorld()]; if (c) $('wcar').scrollLeft = c.offsetLeft - ($('wcar').clientWidth - c.clientWidth) / 2;
+    var pb = $('play-next'); if (!sv.cur) { var nx = nextIn(curWorld()) || Math.min(E.unlocked(sv), E.LEVELS.length); pb.textContent = 'Play level ' + nx; pb.dataset.lv = nx; }
+  }
+  function showWorld(wi, focus) {
+    mapW = wi; $('wpick').hidden = true; $('wmap').hidden = false; closeCard(false); vMap.classList.add('inworld');
+    buildRoad(wi); window.scrollTo(0, 0);
+    if (window.OGBack && !vMap.hidden) OGBack.set(showWorldsFocus);
+    if (focus) { var nb = $('worlds').querySelector('.node.now') || $('worlds').querySelector('.node:not([disabled])'); if (nb) nb.focus({ preventScroll: true }); else $('wback').focus({ preventScroll: true }); }
+    var nx = nextIn(wi), pb = $('play-next');
+    if (!sv.cur && nx) { pb.textContent = 'Play level ' + nx; pb.dataset.lv = nx; }
+  }
+  function showWorldsFocus() { var w = mapW; showWorlds(); var c = $('wcar').children[w >= 0 ? w : 0]; if (c) c.focus({ preventScroll: true }); }
+  function tapCard(c) {
+    var wi = +c.dataset.w;
+    if (c.classList.contains('locked')) {
+      c.classList.remove('shake'); void c.offsetWidth; if (!reduced()) c.classList.add('shake');
+      toast('Win every level of World ' + wi + ' to open World ' + (wi + 1) + '.'); return;
+    }
+    showWorld(wi, true);
+  }
+  $('wcar').addEventListener('click', function (e) { var c = e.target.closest('.wcard'); if (c) tapCard(c); });
+  $('wcar').addEventListener('keydown', function (e) {
+    var c = e.target.closest('.wcard'); if (!c) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCard(c); return; }
+    var k = e.key, to = k === 'ArrowRight' || k === 'ArrowDown' ? c.nextElementSibling : k === 'ArrowLeft' || k === 'ArrowUp' ? c.previousElementSibling : k === 'Home' ? c.parentNode.firstElementChild : k === 'End' ? c.parentNode.lastElementChild : undefined;
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' }); }
+  });
+  $('wback').addEventListener('click', showWorldsFocus);
+  $('worlds').addEventListener('click', function (e) { var b = e.target.closest('.node'); if (b && !b.disabled) levelCard(+b.dataset.lv); });
+  // Esc with the level card open closes only the card (before OGBack's Esc takes the map back to Worlds)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !vMap.hidden && !$('lcard').hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeCard(true); } }, true);
   $('play-next').addEventListener('click', function () { var v = this.dataset.lv; if (sv.cur && String(sv.cur.id) === v) resume(sv.cur); else startLevel(+v); });
   $('daily').addEventListener('click', startDaily);
   $('b-hint').addEventListener('click', function () { sv.hint = !sv.hint; this.setAttribute('aria-pressed', String(sv.hint)); save(); toast(sv.hint ? 'Hints on: after 5 seconds a swap glows.' : 'Hints off. H still says one.'); });
@@ -125,18 +231,18 @@
     if (sv.cur && sv.cur.id === 'daily' && sv.cur.day === k) { resume(sv.cur); return; }
     def = dailyDef(k); begin(E.start(def, def.seed + sv.tries++));
   }
-  function resume(st) { def = st.id === 'daily' ? dailyDef(st.day) : E.level(st.id); begin(st, true); }
+  function resume(st) { def = st.id === 'daily' ? dailyDef(st.day) : E.level(st.id); begin(E.upgradeGame(st, def), true); }
   function begin(st, resumed) {
     finishAnim(); S = st; sel = -1; hintPair = null; fxs = []; ov.classList.remove('show');
-    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice() };
-    shownScore = S.score; shownGot = S.goals.map(function (q) { return q.got; });
+    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() };
+    shownScore = S.score; shownGot = S.goals.map(function (q) { return q.got; }); starCap = capOf(S.moves);
     rowsTxt = { rows: [] };
     for (var r = 0; r < N; r++) { var row = ''; for (var c = 0; c < N; c++) row += S.mask[r * N + c] ? '#' : '.'; rowsTxt.rows.push(row); }
     show('play'); window.scrollTo(0, 0);
-    $('lvl').textContent = S.id === 'daily' ? S.day + ' \u00b7 ' + def.goals.length + (def.goals.length > 1 ? ' goals' : ' goal') : 'Level ' + S.id + (innerWidth >= 360 ? ' \u00b7 ' + (S.id > 20 ? E.WORLDS[1].name : E.WORLDS[0].name) : '') + ' \u00b7 ' + def.name;
+    $('lvl').textContent = S.id === 'daily' ? S.day + ' \u00b7 ' + def.goals.length + (def.goals.length > 1 ? ' goals' : ' goal') : 'Level ' + S.id + (innerWidth >= 360 ? ' \u00b7 ' + E.WORLDS[E.worldOf(S.id)].name : '') + ' \u00b7 ' + def.name;
     $('daily-tag').hidden = S.id !== 'daily';
-    buildGoals(); buildGrid(); layout(); hud();
-    var intro = resumed ? 'Welcome back. ' + S.moves + ' moves left.' : (newIdea() || '') + ' ' + goalLine() + ' ' + S.moves + ' moves.';
+    buildGoals(); buildGrid(); layout(); hud(); starsHud(S.moves);
+    var intro = resumed ? 'Welcome back. ' + S.moves + ' moves left.' : (newIdea() || '') + ' ' + goalLine() + ' ' + S.moves + ' moves. ' + starTxt(S.ml) + '.';
     say(intro.trim());
     save(); armHint();
     focusI = firstOpen(); setFocus(focusI, false);
@@ -145,11 +251,18 @@
     if (S.id === 'daily') return '';
     var seen = {};
     for (var n = 1; n < S.id; n++) E.level(n).goals.forEach(function (q) { seen[q.t] = 1; });
+    if (def.tip) return def.tip;
     var fresh = def.goals.filter(function (q) { return !seen[q.t]; })[0];
     return fresh ? NEW[fresh.t] : '';
   }
   function goalLine() { return 'Goal: ' + S.goals.map(function (q) { return goalWords(q); }).join(', ') + '.'; }
-  function goalWords(q) { return q.t === 'score' ? 'score ' + fmt(q.n) : q.t === 'collect' ? q.n + ' ' + KIND[q.k].toLowerCase() + ' ' + E.SHAPES[q.k] + 's' : q.t === 'felt' ? q.n + ' felt' : q.t === 'lint' ? q.n + ' lint' : q.t === 'knot' ? q.n + ' knots' : q.n + ' thimbles'; }
+  function goalWords(q) {
+    if (q.t === 'make') return 'make ' + q.n + ' ' + (q.sp === 'spool' ? 'Spool' : q.sp === 'snap' ? 'Snap' : 'Zip') + (q.n === 1 ? '' : 's');
+    if (q.t === 'mold') return 'all mildew';
+    if (q.t === 'bobbin') return q.n + ' bobbins';
+    return q.t === 'score' ? 'score ' + fmt(q.n) : q.t === 'collect' ? q.n + ' ' + KIND[q.k].toLowerCase() + ' ' + E.SHAPES[q.k] + 's' : q.t === 'felt' ? q.n + ' felt' : q.t === 'lint' ? q.n + ' lint' : q.t === 'knot' ? q.n + ' knots' : q.n + ' thimbles';
+  }
+  function leftWords(q, l) { return q.t === 'collect' ? l + ' ' + KIND[q.k].toLowerCase() : q.t === 'make' ? l + ' ' + (q.sp === 'spool' ? 'Spool' : q.sp === 'snap' ? 'Snap' : 'Zip') + (l === 1 ? '' : 's') + ' to make' : l + ' ' + ({ felt: 'felt', lint: 'lint', knot: 'knots', thimble: 'thimbles', mold: 'mildew', bobbin: 'bobbins' })[q.t]; }
   function firstOpen() { for (var i = 0; i < N * N; i++) if (S.mask[i]) return i; return 0; }
 
   // ---- HUD ----
@@ -157,8 +270,8 @@
     var el = $('goals'); el.innerHTML = '';
     S.goals.forEach(function (q, j) {
       var d = document.createElement('div'); d.className = 'goal'; d.setAttribute('role', 'listitem'); d.id = 'goal' + j;
-      d.appendChild(canvasIcon(goalIcon(q.t, q.k), 30));
-      d.insertAdjacentHTML('beforeend', '<span>' + (q.t === 'score' ? 'Score' : q.t === 'collect' ? KIND[q.k] : q.t === 'knot' ? 'Knots' : q.t === 'thimble' ? 'Thimbles' : q.t[0].toUpperCase() + q.t.slice(1)) + '</span><b></b>');
+      d.appendChild(canvasIcon(goalIcon(q.t, q.t === 'make' ? q.sp : q.k), 30));
+      d.insertAdjacentHTML('beforeend', '<span>' + (q.t === 'score' ? 'Score' : q.t === 'collect' ? KIND[q.k] : q.t === 'knot' ? 'Knots' : q.t === 'thimble' ? 'Thimbles' : q.t === 'mold' ? 'Mildew' : q.t === 'bobbin' ? 'Bobbins' : q.t === 'make' ? (q.sp === 'spool' ? 'Spools' : q.sp === 'snap' ? 'Snaps' : 'Zips') : q.t[0].toUpperCase() + q.t.slice(1)) + '</span><b></b>');
       el.appendChild(d);
     });
   }
@@ -171,13 +284,18 @@
       d.classList.toggle('done', !left);
       d.setAttribute('aria-label', (q.t === 'score' ? 'Score ' + fmt(q.n) : goalWords(q)) + (left ? ', ' + (q.t === 'score' ? fmt(left) + ' to go' : left + ' left') : ', done'));
     });
-    var top = Math.max(S.marks[1] * 1.12, 1), sc = shownScore;
-    $('score').textContent = fmt(sc);
-    $('sbar').style.width = Math.min(100, 100 * sc / top) + '%';
-    var met = goalsMetShown(), m1 = $('mk1'), m2 = $('mk2'), m3 = $('mk3');
-    var sg = S.goals.filter(function (q) { return q.t === 'score'; })[0];
-    m1.style.left = (sg ? Math.min(96, 100 * sg.n / top) : 4) + '%'; m2.style.left = (100 * S.marks[0] / top) + '%'; m3.style.left = (100 * S.marks[1] / top) + '%';
-    m1.classList.toggle('on', met); m2.classList.toggle('on', met && sc >= S.marks[0]); m3.classList.toggle('on', met && sc >= S.marks[1]);
+    $('score').textContent = fmt(shownScore);
+  }
+  // The stars still in reach under the moves: 3 while the moves left are at the 3-star mark or more, then 2, then 1.
+  var starCap = 3;
+  function capOf(m) { return S.over === 'won' ? S.stars : m >= S.ml[1] ? 3 : m >= S.ml[0] ? 2 : 1; }
+  function starsHud(m) {
+    var cap = capOf(m), el = $('mst');
+    el.innerHTML = '\u2605\u2605\u2605'.slice(0, cap) + '<span class="off">' + '\u2605\u2605\u2605'.slice(cap) + '</span>';
+    $('moves').parentNode.setAttribute('aria-label', m + ' moves left. ' + (cap === 3 ? '3 stars if you finish with ' + S.ml[1] + ' left' : cap === 2 ? '2 stars if you finish with ' + S.ml[0] + ' left' : '1 star'));
+    $('stline').textContent = cap === 3 ? '\u2605\u2605\u2605 at ' + S.ml[1] + ' left' : cap === 2 ? '\u2605\u2605 at ' + S.ml[0] + ' left' : '';
+    if (cap < starCap && !S.over) { tag(cap === 2 ? '3 stars gone' : '2 stars gone'); el.classList.remove('drop'); void el.offsetWidth; if (!calm()) el.classList.add('drop'); }
+    starCap = cap;
   }
   function goalsMetShown() { return S.goals.every(function (q, j) { return q.t === 'score' ? shownScore >= q.n : shownGot[j] >= q.n; }); }
   function countShown(ev) {
@@ -186,6 +304,8 @@
       S.goals.forEach(function (q, j) {
         if (q.t === 'felt') shownGot[j] += ev.felt.length; else if (q.t === 'lint') shownGot[j] += ev.lint.length;
         else if (q.t === 'knot') shownGot[j] += ev.knots.length; else if (q.t === 'collect') shownGot[j] += ev.kinds[q.k];
+        else if (q.t === 'mold') shownGot[j] += ev.mold.length; else if (q.t === 'bobbin') shownGot[j] += ev.bob;
+        else if (q.t === 'make') shownGot[j] += ev.made.filter(function (m) { return E.makeKind(m.v) === q.sp; }).length;
       });
     } else if (ev.type === 'exit') S.goals.forEach(function (q, j) { if (q.t === 'thimble') shownGot[j] += ev.cells.length; });
   }
@@ -234,11 +354,13 @@
     var r = Math.floor(i / N) + 1, c = i % N + 1, head = 'Row ' + r + ', column ' + c + ': ';
     if (!S.mask[i]) return head + 'no square';
     var v = S.p[i], bits = [];
-    if (S.lint[i]) bits.push((S.lint[i] > 1 ? '2-layer ' : '') + 'lint');
+    if (S.lint[i] && S.mold[i]) bits.push('mildew');
+    else if (S.lint[i]) bits.push((S.lint[i] > 1 ? '2-layer ' : '') + 'lint');
     else if (v >= 0) bits.push(E.pieceName(v));
     else bits.push('empty');
     if (S.felt[i]) bits.push('on ' + (S.felt[i] > 1 ? '2-layer ' : '') + 'felt');
     if (E.exits(S).indexOf(i) >= 0 && S.goals.some(function (q) { return q.t === 'thimble'; })) bits.push('exit below');
+    S.eyes.forEach(function (e, k) { if (e[0] === i) bits.push('needle eye ' + (k + 1) + ' below'); if (e[1] === i) bits.push('needle eye ' + (k + 1) + ' above'); });
     return head + bits.join(', ');
   }
   function labelAll() {
@@ -345,23 +467,27 @@
       if (s.type === 'shuffle') shuffled = true;
     });
     if (first && first.combo) words.push(comboWords(first));
-    else if (first && first.groups) {
+    else if (first && first.swiped != null && !first.groups.length) words.push(first.fired.length && first.fired[0].sp === E.SNAP ? 'The Snap fired.' : 'The Zip fired.');
+    else if (first && first.groups && first.groups.length) {
       var gr = first.groups[0];
       words.push('Matched ' + gr.cells.length + ' ' + KIND[gr.k].toLowerCase() + (first.groups.length > 1 ? ' and more' : '') + '.');
     }
     made.forEach(function (v) { var sp = E.spec(v); words.push(sp === 4 ? 'A Spool!' : sp === E.SNAP ? 'A Snap!' : 'A Zip!'); });
     if (chain > 1) words.push('Chain \u00d7' + chain + '.');
-    if (S.over === 'won') words.push('Goal met!' + (S.finish ? ' ' + S.finish + ' moves left became Zips.' : ''));
-    else if (S.over === 'lost') words.push('Out of moves.');
+    if (S.over === 'won') words.push('Goal met with ' + S.left + (S.left === 1 ? ' move' : ' moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star.' : ' stars.') + (S.finish ? ' ' + S.finish + ' moves left became Zips.' : ''));
+    else if (S.over === 'lost') words.push(S.why === 'bobbin' ? 'A bobbin ran out.' : 'Out of moves.');
     else {
-      S.goals.forEach(function (q) { var l = E.goalLeft(S, q); if (q.t !== 'score') words.push(l ? (q.t === 'collect' ? l + ' ' + KIND[q.k].toLowerCase() : l + ' ' + ({ felt: 'felt', lint: 'lint', knot: 'knots', thimble: 'thimbles' })[q.t]) + ' left.' : goalWords(q) + ': done.'); });
+      if (steps.some(function (s) { return s.type === 'grow'; })) words.push('The mildew grew.');
+      var low = E.bobs(S).filter(function (i) { return E.bobN(S.p[i]) <= 3; });
+      if (low.length) words.push('A bobbin has ' + Math.min.apply(null, low.map(function (i) { return E.bobN(S.p[i]); })) + ' left!');
+      S.goals.forEach(function (q) { var l = E.goalLeft(S, q); if (q.t !== 'score') words.push(l ? leftWords(q, l) + ' left.' : goalWords(q) + ': done.'); });
       words.push(S.moves + (S.moves === 1 ? ' move' : ' moves') + ' left.');
     }
     if (shuffled) words.push('No swaps were left: the board shuffled.');
     return words.join(' ');
   }
   function comboWords(s) {
-    return { 'spool+spool': 'Spool + Spool: the whole board!', 'spool+zip': 'Spool + Zip: every ' + KIND[s.k].toLowerCase() + ' became a Zip!', 'spool+snap': 'Spool + Snap: every ' + KIND[s.k].toLowerCase() + ' became a Snap!',
+    return { 'spool+spool': 'Spool + Spool: the whole board!', 'spool+zip': 'Spool + Zip: every ' + (KIND[s.k] || '').toLowerCase() + ' became a Zip!', 'spool+snap': 'Spool + Snap: every ' + (KIND[s.k] || '').toLowerCase() + ' became a Snap!',
       spool: 'Spool: every ' + (KIND[s.k] || '').toLowerCase() + ' button went.', 'zip+zip': 'Zip + Zip: a cross!', 'zip+snap': 'Zip + Snap: 3 rows and 3 columns!', 'snap+snap': 'Snap + Snap: the 5 \u00d7 5!' }[s.combo] || '';
   }
 
@@ -389,23 +515,25 @@
       else if (s.fired.some(function (f) { return f.sp === 3; })) tag('Snap!');
       if (s.made.length && s.step < 2 && !s.combo) tag(E.spec(s.made[0].v) === 4 ? 'Spool made' : E.spec(s.made[0].v) === E.SNAP ? 'Snap made' : 'Zip made');
     } else if (s.type === 'shuffle') tag('Shuffle');
+    else if (s.type === 'grow') tag('Mildew grew');
+    else if (s.type === 'tick' && s.zero.length) tag('Bobbin out!');
     else if (s.type === 'finish') tag('Sewing finish');
   }
   // the board after a step
   function land(s) {
-    if (s.board) view = { p: s.board.p.slice(), felt: s.board.felt.slice(), lint: s.board.lint.slice() };
+    if (s.board) view = { p: s.board.p.slice(), felt: s.board.felt.slice(), lint: s.board.lint.slice(), mold: s.board.mold.slice() };
     countShown(s);
     if (s.type === 'swap' || s.type === 'finish') $('moves').textContent = s.type === 'finish' ? s.left : +$('moves').textContent - 1;
     hudShown();
   }
   function hudShown() {
-    var m = +$('moves').textContent; hud(); $('moves').textContent = m;
+    var m = +$('moves').textContent; hud(); $('moves').textContent = m; starsHud(m);
   }
   function done(words) {
     busy = false; cur = null;
-    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice() };
+    view = { p: S.p.slice(), felt: S.felt.slice(), lint: S.lint.slice(), mold: S.mold.slice() };
     shownScore = S.score; shownGot = S.goals.map(function (q) { return q.got; });
-    hud(); labelAll(); draw();
+    hud(); starsHud(S.moves); labelAll(); draw();
     if (words) say(words);
     if (S.over) setTimeout(endPanel, calm() ? 0 : 350);
     else armHint();
@@ -460,7 +588,8 @@
       });
       s.knots.forEach(function (i) {
         var p = E.rc(i); if (cover[i]) return; cover[i] = 1;
-        spr.push({ v: view.p[i], keys: [key(0, p[0], p[1]), key(0.15, p[0], p[1], { v: view.p[i] & ~E.KNOT }), key(0.2, p[0], p[1], { s: 1.1, v: view.p[i] & ~E.KNOT, e: 'out' }), key(0.3, p[0], p[1], { v: view.p[i] & ~E.KNOT, e: 'in' })] });
+        var cut = view.p[i] & E.KNOT2 ? view.p[i] & ~E.KNOT2 : view.p[i] & ~E.KNOT;
+        spr.push({ v: view.p[i], keys: [key(0, p[0], p[1]), key(0.15, p[0], p[1], { v: cut }), key(0.2, p[0], p[1], { s: 1.1, v: cut, e: 'out' }), key(0.3, p[0], p[1], { v: cut, e: 'in' })] });
         fx('snip', 0.12, i, { life: 0.35 });
       });
       s.felt.forEach(function (i) { fx('puff', 0.12 + delay(i), i, { life: 0.45 }); });
@@ -477,6 +606,11 @@
       s.moves.forEach(function (m) {
         var a = E.rc(m[0]), b = E.rc(m[1]), d2 = b[0] - a[0], du = 0.12 + 0.07 * Math.sqrt(Math.max(1, d2));
         cover[m[0]] = 1; cover[m[1]] = 1;
+        if (a[1] !== b[1]) {   // through a needle eye: in at one, out at the other
+          var ei = S.eyes.filter(function (e) { return e[1] % N === b[1]; })[0], o = ei ? E.rc(ei[0]) : a, n2 = ei ? E.rc(ei[1]) : b;
+          spr.push({ v: view.p[m[0]], keys: [key(0, a[0], a[1]), key(du * 0.45, o[0] + 0.4, o[1], { s: 0.3, a: 0, e: 'in' }), key(du * 0.5, n2[0] - 0.4, n2[1], { s: 0.3, a: 0 }), key(du, b[0], b[1], { e: 'out' })] });
+          dur = Math.max(dur, du); return;
+        }
         spr.push({ v: view.p[m[0]], keys: [key(0, a[0], a[1]), key(du, b[0], b[1], { e: 'fall' })] });
         dur = Math.max(dur, du);
       });
@@ -495,6 +629,11 @@
       dur = 0.32;
     } else if (s.type === 'shuffle') {
       dur = 0.5;
+    } else if (s.type === 'grow') {
+      swapFelt = 0.2; fx('fluff', 0, s.i, { life: 0.4 }); dur = 0.35;
+    } else if (s.type === 'tick') {
+      s.cells.forEach(function (i) { fx('ring', 0, i, { life: 0.3, n: 0.3 }); });
+      dur = s.zero.length ? 0.6 : 0.2; if (s.zero.length) shake = 2.5;
     } else if (s.type === 'finish') {
       var p2 = E.rc(s.i); cover[s.i] = 1;
       spr.push({ v: s.v, keys: [key(0, p2[0], p2[1], { s: 0.6 }), key(0.16, p2[0], p2[1], { s: 1.28, e: 'out' }), key(0.3, p2[0], p2[1], { e: 'in' })] });
@@ -541,7 +680,8 @@
     else {
       var sp = E.spec(v);
       A.button(g, E.kind(v), 0, 0, s, { sp: sp === 1 ? 'zh' : sp === 2 ? 'zv' : sp === 3 ? 'snap' : '' });
-      if (E.knotted(v)) A.knot(g, 0, 0, s);
+      if (E.bob(v)) A.bobbin(g, 0, 0, s, E.bobN(v));
+      if (E.knotted(v)) { if (v & E.KNOT2) A.knot2(g, 0, 0, s); else A.knot(g, 0, 0, s); }
     }
     g.restore();
   }
@@ -554,6 +694,7 @@
     var after = cur && cur.board && T >= swapFelt ? cur.board : view;
     for (i = 0; i < N * N; i++) if (S.mask[i] && after.felt[i]) A.felt(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell, after.felt[i]);
     if (S.goals.some(function (q) { return q.t === 'thimble'; })) E.exits(S).forEach(function (j) { A.exit(g, ox + (j % N) * cell + cell / 2, oy + Math.floor(j / N) * cell + cell + 3, cell); });
+    S.eyes.forEach(function (e, k) { A.eye(g, ox + (e[0] % N) * cell + cell / 2, oy + Math.floor(e[0] / N) * cell + cell / 2, cell, false, k); A.eye(g, ox + (e[1] % N) * cell + cell / 2, oy + Math.floor(e[1] / N) * cell + cell / 2, cell, true, k); });
     // the hint: two squares outlined in gold, a slow pulse (still with reduced motion)
     if (hintPair && !cur) {
       var pu = calm() ? 1 : 0.65 + 0.35 * Math.sin(now * 4);
@@ -573,8 +714,8 @@
     }
     if (cur) spr.forEach(function (sp) { var o = pose(sp, T); piece(o.v != null ? o.v : sp.v, ox + o.c * cell + cell / 2, oy + o.r * cell + cell / 2, cell, o.s, o.a); });
     g.restore();
-    var lint = cur && cur.board && T >= swapFelt ? cur.board.lint : view.lint;
-    for (i = 0; i < N * N; i++) if (S.mask[i] && lint[i]) A.lint(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell, lint[i]);
+    var lb = cur && cur.board && T >= swapFelt ? cur.board : view, lint = lb.lint, mold = lb.mold || [];
+    for (i = 0; i < N * N; i++) if (S.mask[i] && lint[i]) { if (mold[i]) A.mold(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell); else A.lint(g, ox + (i % N) * cell + cell / 2, oy + Math.floor(i / N) * cell + cell / 2, cell, lint[i]); }
     if (sel >= 0 && !cur) {
       g.save(); g.strokeStyle = '#24548a'; g.lineWidth = 3; g.beginPath();
       A.roundRect(g, ox + (sel % N) * cell + 2, oy + Math.floor(sel / N) * cell + 2, cell - 4, cell - 4, cell * 0.2); g.stroke(); g.restore();
@@ -615,8 +756,8 @@
   function sayHint() {
     if (!S || S.over || busy) return;
     var h = E.hint(S); if (!h) return;
-    var a = E.rc(h[0]), b = E.rc(h[1]), dir = h[1] - h[0] === 1 ? 'right' : 'down';
-    say('Hint: swap the ' + E.pieceName(S.p[h[0]]) + ' at row ' + (a[0] + 1) + ', column ' + (a[1] + 1) + ' ' + dir + ', with the ' + E.pieceName(S.p[h[1]]) + ' at row ' + (b[0] + 1) + ', column ' + (b[1] + 1) + '.');
+    var a = E.rc(h[0]), b = E.rc(h[1]), dir = h[1] - h[0] === 1 ? 'right' : 'down', cb = E.special(S.p[h[0]]) && E.special(S.p[h[1]]);
+    say((cb ? 'A combo is ready! ' : '') + 'Hint: swap the ' + E.pieceName(S.p[h[0]]) + ' at row ' + (a[0] + 1) + ', column ' + (a[1] + 1) + ' ' + dir + ', with the ' + E.pieceName(S.p[h[1]]) + ' at row ' + (b[0] + 1) + ', column ' + (b[1] + 1) + '.');
     hintPair = h; draw(); loop();
   }
 
@@ -625,7 +766,7 @@
     var won = S.over === 'won', daily = S.id === 'daily';
     if (won) {
       var bag = daily ? sv.days : sv.best, k = daily ? S.day : S.id, was = bag[k];
-      bag[k] = { st: Math.max(S.stars, was ? was.st : 0), sc: Math.max(S.score, was ? was.sc : 0) };
+      bag[k] = { st: Math.max(S.stars, was ? was.st : 0), sc: Math.max(S.score, was ? was.sc : 0), lf: Math.max(S.left, was && was.lf ? was.lf : 0) };
     }
     save();
     if (window.Stats) Stats.record('pipswap', { result: won ? 'win' : 'loss', level: 'chain', score: S.chain, daily: daily && won,
@@ -636,10 +777,10 @@
     var won = S.over === 'won', daily = S.id === 'daily', last = S.id === E.LEVELS.length;
     $('ov-title').textContent = won ? (daily ? 'Daily done' : 'Level ' + S.id + ' done') : 'Out of moves';
     $('ov-stars').innerHTML = won ? '\u2605\u2605\u2605'.slice(0, S.stars) + '<span class="off">' + '\u2605\u2605\u2605'.slice(S.stars) + '</span>' : '';
-    $('ov-text').innerHTML = won ? '<b>' + fmt(S.score) + '</b> points, ' + S.stars + (S.stars === 1 ? ' star' : ' stars') + '.' :
-      S.goals.filter(function (q) { return E.goalLeft(S, q); }).map(function (q) { var l = E.goalLeft(S, q); return q.t === 'score' ? fmt(l) + ' points to go' : l + ' ' + (q.t === 'collect' ? KIND[q.k].toLowerCase() : { felt: 'felt', lint: 'lint', knot: 'knots', thimble: 'thimbles' }[q.t]) + ' left'; }).join(', ') + '. Again is free.';
+    $('ov-text').innerHTML = won ? 'Goal met with <b>' + S.left + '</b> ' + (S.left === 1 ? 'move' : 'moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star' : ' stars') + '. <b>' + fmt(S.score) + '</b> points.' :
+      (S.why === 'bobbin' ? 'A bobbin ran out. ' : '') + S.goals.filter(function (q) { return E.goalLeft(S, q); }).map(function (q) { var l = E.goalLeft(S, q); return q.t === 'score' ? fmt(l) + ' points to go' : leftWords(q, l) + ' left'; }).join(', ') + '. Again is free.';
     var b = daily ? sv.days[S.day] : sv.best[S.id];
-    $('ov-sm').textContent = won ? (S.finish ? S.finish + (S.finish === 1 ? ' move left became a Zip. ' : ' moves left became Zips. ') : '') + 'Best ' + fmt(b ? b.sc : S.score) + ' \u00b7 3 stars at ' + fmt(S.marks[1]) : '';
+    $('ov-sm').textContent = won ? starTxt(S.ml) + '. Best score ' + fmt(b ? b.sc : S.score) + '.' : starTxt(S.ml) + '.';
     $('ov-next').hidden = !won || daily || last;
     $('ov-again').className = won ? 'btn' : 'btn primary';
     ov.classList.add('show');
@@ -654,9 +795,9 @@
   // ---- open ----
   if (FX && FX.bind) FX.bind();
   deco();
-  buildMap();
+  buildMap(); showWorlds();
   // after js/app.js (loaded next) has set up OGBack, so a game that comes back gets its Back
-  var go = function () { if (!S) { if (sv.cur) resume(sv.cur); else show('map'); } };
+  var go = function () { if (!S) { if (sv.cur) resume(sv.cur); else { show('map'); showWorlds(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
   window.__pipswap = { state: function () { return S; }, busy: function () { return busy; }, hint: function () { return hintPair; }, cell: function () { return { cell: cell, ox: ox, oy: oy }; } };
 })();
