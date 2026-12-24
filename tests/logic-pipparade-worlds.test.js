@@ -147,15 +147,27 @@ test('pipparade loot: a world\u2019s stages 1-4 share one drop a day, its boss h
   assert.deepEqual(GR.fix({ won: [3, 24, 25, -1], played: [0] }).won, [3, 24]);
 });
 
-test('pipparade old saves: each room\u2019s stars go to its world\u2019s 5 stages, today\u2019s wins to its boss, the run ends', () => {
-  const old = { v: 1, run: { stage: 2 }, stars: { 0: 3, 1: 2, 2: 1 }, charm: 'bottle', heroes: { pip: { xp: 120 } }, party: ['pip', 'peg', 'brew'], skills: { pip: 1 }, captain: 'pip', gear: { own: { needle: 1 }, won: [0, 2], played: [0, 1, 2] } };
+test('pipparade old saves (v1.175.1): stars reset, reached worlds open at x.1, opened heroes kept, XP and gear kept, once', () => {
+  // a save from before v1.175.0 (no wv): Hallway, Kitchen, Bathroom won, so Stairs was open too
+  const old = { v: 1, run: { stage: 2 }, stars: { 0: 3, 1: 2, 2: 1 }, charm: 'bottle', heroes: { pip: { xp: 120 } }, party: ['pip', 'peg', 'brew'], skills: { pip: 1 }, captain: 'pip', gear: { own: { needle: 1 }, dust: 7, won: [0, 2], played: [0, 1, 2] } };
   PQ.toWorlds(old);
-  assert.equal(old.wv, 2); assert.equal(old.run, null);
-  for (let i = 0; i < 15; i++) assert.equal(old.stars[i], [3, 2, 1][Math.floor(i / 5)]);
-  assert.equal(old.stars[15], undefined, 'the Stairs were not open: still shut (needs 3.5 won)');
-  assert.deepEqual(old.gear.won, [4, 14]); assert.deepEqual(old.gear.played, [4, 9, 14]);
-  assert.equal(old.heroes.pip.xp, 120); assert.equal(old.captain, 'pip'); assert.equal(old.charm, 'bottle'); assert.equal(old.gear.own.needle, 1);
-  const again = JSON.parse(JSON.stringify(old)); PQ.toWorlds(again); assert.deepEqual(again, old, 'runs once');
+  assert.equal(old.wv, 3); assert.equal(old.run, null); assert.equal(old.reset, 1);
+  assert.deepEqual(old.stars, {}); assert.deepEqual(old.wopen, [0, 1, 2, 3]); assert.deepEqual(old.met.sort(), ['brew', 'nip', 'peg', 'pip', 'zap']);
+  assert.deepEqual(old.gear.won, []); assert.deepEqual(old.gear.played, []);
+  assert.equal(old.heroes.pip.xp, 120); assert.equal(old.captain, 'pip'); assert.equal(old.charm, 'bottle'); assert.equal(old.gear.own.needle, 1); assert.equal(old.gear.dust, 7); assert.deepEqual(old.skills, { pip: 1 });
+  delete old.reset; const again = JSON.parse(JSON.stringify(old)); PQ.toWorlds(again); assert.deepEqual(again, old, 'runs once');
+  // a save the v1.175.0 move spread (wv added last): Hallway and Kitchen copied to 0-9, then 1.1 won again
+  const moved = { v: 1, run: null, stars: { 0: 3, 1: 3, 2: 3, 3: 3, 4: 3, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2 }, charm: 'light', heroes: { zap: { xp: 70 } }, party: ['pip', 'zap', 'brew'], gear: { own: {}, won: [4, 9], played: [4] } };
+  moved.wv = 2; PQ.toWorlds(moved);
+  assert.equal(moved.wv, 3); assert.deepEqual(moved.stars, {}); assert.deepEqual(moved.wopen, [0, 1, 2]); assert.deepEqual(moved.gear.won, []);
+  assert.ok(moved.met.includes('tuff') && moved.met.includes('zap')); assert.equal(moved.heroes.zap.xp, 70); assert.equal(moved.party.join(), 'pip,zap,brew');
+  // a fresh v1.175.0 save ({ v, wv, run, ... }): real stars, left alone
+  const fresh = { v: 1, wv: 2, run: null, stars: { 0: 3, 1: 1 }, charm: 'light', gear: { won: [1], played: [1] } };
+  PQ.toWorlds(fresh);
+  assert.equal(fresh.wv, 3); assert.deepEqual(fresh.stars, { 0: 3, 1: 1 }); assert.deepEqual(fresh.gear.won, [1]); assert.equal(fresh.wopen, undefined); assert.equal(fresh.reset, undefined);
+  const f2 = JSON.parse(JSON.stringify(fresh)); PQ.toWorlds(f2); assert.deepEqual(f2, fresh, 'runs once');
+  // a brand-new old save with nothing won: only the Hallway
+  const none = { v: 1, run: null, stars: {}, charm: 'light' }; PQ.toWorlds(none); assert.deepEqual(none.wopen, [0]); assert.deepEqual(none.met.sort(), ['brew', 'peg', 'pip']);
 });
 
 test('pipparade party check: the stage card says which answers the party brings', () => {

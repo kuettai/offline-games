@@ -10,7 +10,7 @@
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked: play on */ } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var save = read(KEY);
-  if (!save || save.v !== 1) save = { v: 1, wv: 2, run: null, stars: {}, charm: 'light' };
+  if (!save || save.v !== 1) save = { v: 1, wv: 3, run: null, stars: {}, charm: 'light' };
   if (save.run) PQ.fix(save.run);
   if (save.run && !PQ.valid(save.run)) save.run = null;
   if (!save.stars) save.stars = {};
@@ -20,10 +20,10 @@
   if (!Array.isArray(save.party) || save.party.length !== 3) save.party = PQ.ORDER.slice();
   if (!save.skills) save.skills = {}; // v2 proto: the skill each hero brings (0-2)
   if (save.captain === undefined || (save.captain !== null && !H[save.captain])) save.captain = null; // v1.147.0: the crowned hero (old saves: none)
-  // v1.175.0 worlds: 5 rooms became 5 worlds of 5 stages. An old save (no wv): each old room's stars go to all 5 stages of
-  // its world (so every world it had open stays open), today's wins move to the world's boss stage, a fight in progress
-  // ends (its waves no longer exist). Hero XP, the party, skills, the Captain and gear are kept as they are.
+  // v1.175.0 worlds: 5 rooms became 5 worlds of 5 stages. v1.175.1: an old save, or one the v1.175.0 move gave wrong stars,
+  // starts its stars again; worlds it reached stay open at x.1, heroes it opened stay open (PQ.toWorlds). XP and gear stay.
   PQ.toWorlds(save);
+  var wasReset = !!save.reset; delete save.reset;
   save.gear = PQGear.fix(save.gear); // v1.163.0: the bag, worn gear, dust, pity and today's wins (old saves: an empty bag)
   PQGear.newDay(save.gear, PQGear.today());
   var farm = window.OGMail ? OGMail.take(localStorage, 'pipparade') : 0;   // v1.167.0 Pip Farm Trade (js/mail.js): dust once
@@ -53,7 +53,7 @@
     if (window.OGBack) { if (v === 'how') OGBack.set(function () { back(backTo); }); else if (v === 'lib') OGBack.set(function () { back(libFrom); }, { esc: false }); else if (v !== 'home') OGBack.clear(); } // home: renderHome sets it (a world's map)
     window.scrollTo(0, 0);
   }
-  function unlocked(i) { return i === 0 || !!save.stars[i - 1]; }
+  function unlocked(i) { return i === 0 || !!save.stars[i - 1] || (i % 5 === 0 && (save.wopen || []).indexOf(i / 5) >= 0); }
   function stName(i) { return PQWorlds.code(i) + ' ' + ST[i].name; }
   // v1.175.0: what worlds.js reads. next(w): the first open stage of world w not won yet (null: all won or none open).
   function worldCtx() {
@@ -64,7 +64,7 @@
   function openWorld(w) { U.world = w; renderHome(); window.scrollTo(0, 0); var f = $('stages').querySelector('.snode.sel') || $('b-worlds'); if (f) f.focus(); }
   function closeWorld() { var w = U.world; U.world = null; renderHome(); var f = $('worlds').querySelector('[data-w="' + w + '"]'); if (f) { f.focus(); if (f.scrollIntoView) f.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
   function starTotal() { var n = 0; for (var k in save.stars) n += save.stars[k] || 0; return n; }
-  function heroOpen(id) { return starTotal() >= PQ.UNLOCK[id]; }
+  function heroOpen(id) { return starTotal() >= PQ.UNLOCK[id] || (save.met || []).indexOf(id) >= 0; }
   function lvOf(id) { return PQ.levelOf(save.heroes[id].xp); }
   function levels() { var o = {}; PQ.ALL.forEach(function (id) { o[id] = lvOf(id); }); return o; }
   function xpBar(id) { var x = save.heroes[id].xp, l = lvOf(id), a = PQ.LEVELS[l - 1], b = PQ.LEVELS[l]; return b == null ? 100 : Math.round(100 * (x - a) / (b - a)); }
@@ -192,7 +192,7 @@
   // libFrom: the view that opened the Library (home, how or game); Back goes there, and a fight comes back paused with its panel.
   $('how-body').innerHTML = PQLib.how();
   var lib = { tab: 'heroes', card: null }, libFrom = 'home';
-  function libCtx() { return { stars: starTotal(), stageOpen: unlocked, level: lvOf, xp: function (id) { return save.heroes[id].xp; }, gear: save.gear }; }
+  function libCtx() { return { stars: starTotal(), met: save.met || [], stageOpen: unlocked, level: lvOf, xp: function (id) { return save.heroes[id].xp; }, gear: save.gear }; }
   function renderLib() { $('v-lib').innerHTML = PQLib.page(libCtx(), lib, land()); }
   function openLib(tab) { if (U.view !== 'lib') libFrom = U.view; lib.tab = tab || 'heroes'; lib.card = null; show('lib'); }
   function back(to) { show(to); if (to === 'game') { if (S && S.phase !== 'won' && S.phase !== 'lost') pausePanel(); else show('home'); } }
@@ -867,7 +867,7 @@
       // v1.175.0: open heroes on the bench get PQ.BENCH of it, so a new party for the next world is not far behind
       var bench = Math.floor(gain * PQ.BENCH); U.bench = bench;
       if (bench) PQ.ALL.forEach(function (id) { if (S.party.indexOf(id) < 0 && heroOpen(id)) save.heroes[id].xp += bench; });
-      U.opened = PQ.ALL.filter(function (id) { return PQ.UNLOCK[id] > before && PQ.UNLOCK[id] <= starTotal(); });
+      U.opened = PQ.ALL.filter(function (id) { return PQ.UNLOCK[id] > before && PQ.UNLOCK[id] <= starTotal() && (save.met || []).indexOf(id) < 0; });
       save.run = null; write(KEY, save);
       var ex = won ? { stars: S.stars } : {}; if (won && S.stage === ST.length - 1) ex.boss = 1; // the Dust King (the stats sum) if (U.loot.got) ex.loot = 1;
       if (window.Stats) Stats.record('pipparade', { result: won ? 'win' : 'loss', level: 's' + PQWorlds.code(S.stage), extra: ex });
@@ -949,5 +949,8 @@
     bg: function () { var g = U.bg; return g ? { key: g.key, boss: g.boss, step: g.B.step, fw: g.B.fw, tile: g.B.tile, band: g.B.band, amb: g.B.amb.length, anims: g.anims.length, wv: g.wv } : null; },
     manual: function () { U.manual = true; pause(); }, start: function (st, ch, seed, party, sk, cap) { var p = party || save.party, k = sk || skills(); start(gearRun(PQ.newRun(st, ch, seed, p, levels(), k, cap === undefined ? captain() : cap, PQGear.stats(save.gear, p, k)))); if (U.manual) pause(); } };
   show('home');
-  if (farm) { var tt = $('pq-toast'), m = 'Pip Farm sent you ' + farm + ' dust.'; tt.textContent = m; say(m); setTimeout(function () { tt.textContent = ''; }, 3200); }   // v1.167.0
+  var note = [];
+  if (wasReset) note.push('Stars were reset after the new worlds update. Your heroes, levels and gear are kept.'); // v1.175.1, once
+  if (farm) note.push('Pip Farm sent you ' + farm + ' dust.'); // v1.167.0
+  if (note.length) { var tt = $('pq-toast'), m = note.join(' '); tt.textContent = m; say(m); setTimeout(function () { tt.textContent = ''; }, wasReset ? 6000 : 3200); }
 })();

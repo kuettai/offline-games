@@ -167,11 +167,15 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(!(await page.isDisabled('[data-hero="tuff"]')) && !(await page.isDisabled('[data-hero="nip"]')) && !(await page.isDisabled('[data-hero="zap"]')), 'proto: 9 stars open Zap, Nip and Tuff (old save migrated)');
     const sv0 = await page.evaluate(() => window.PQUI.save());
     check(sv0.heroes && sv0.heroes.tuff && sv0.heroes.tuff.xp === 0 && sv0.party.length === 3, 'proto: the save gets heroes and party');
-    check(sv0.wv === 2 && sv0.stars[0] === 3 && sv0.stars[4] === 3 && sv0.stars[14] === 3 && !sv0.stars[15], 'v1.175.0: the old rooms\u2019 stars moved to their worlds (Hallway, Kitchen, Bathroom)');
-    check(await page.locator('#stages .snode:not([disabled])').count() === 5, 'v1.175.0: the old save keeps the world open');
+    check(sv0.wv === 3 && Object.keys(sv0.stars).length === 0 && sv0.wopen.join() === '0,1,2,3' && !sv0.reset, 'v1.175.1: the old save\u2019s stars reset, worlds 1-4 stay open');
+    check(/Stars were reset after the new worlds update\. Your heroes, levels and gear are kept\./.test(await page.textContent('#pq-toast')), 'v1.175.1: the reset note shows');
+    check(await page.locator('#stages .snode:not([disabled])').count() === 1, 'v1.175.1: in a world only x.1 is open again');
+    check(await page.locator('#worlds .world.locked').count() === 1 && await page.locator('#worlds [data-w="4"].locked').count() === 1, 'v1.175.1: worlds 1-4 open on the world pick, the Attic shut');
+    await page.reload(); await page.addScriptTag({ content: BOT }); await openW(page, 0);
+    check(!/Stars were reset/.test(await page.textContent('#pq-toast')) && (await page.evaluate(() => window.PQUI.save().wv)) === 3, 'v1.175.1: the note shows once');
     for (const id of ['pip', 'peg']) await page.click(`[data-hero="${id}"]`);
     for (const id of ['tuff', 'zap']) await page.click(`[data-hero="${id}"]`);
-    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.heroes.zap.xp = 70; v.heroes.tuff.xp = 30; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.heroes.zap.xp = 70; v.heroes.tuff.xp = 30; v.stars = { 0: 3, 1: 3 }; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
     await page.reload(); await page.addScriptTag({ content: BOT }); await openW(page, 0);
     check(/Lv 2/.test(await page.textContent('[data-hero="zap"]')), 'proto: XP 70 = Zap level 2 on the home');
     await page.click('[data-st="2"]');
