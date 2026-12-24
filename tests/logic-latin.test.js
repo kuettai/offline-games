@@ -173,13 +173,25 @@ test('latin games: broken clues are flagged, right ones are not', () => {
   assert.deepEqual(C.broken(cg, [2, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), [true, false], 'a full cage that misses');
 });
 
-test('latin games: generation is fast enough for a phone (p95 per size)', () => {
+// Speed: the work each puzzle takes (Latin.WORK: line checks plus constraint cells pruned) is the same on every run,
+// so it is checked first and never depends on how busy the machine is. BUDGET is the p95 work of 100 codes per size at
+// v1.188.1 plus 25%: more work than that is a real slowdown. Wall time is still checked (p95 under 60 ms, a phone at
+// ~5x stays near 300 ms), but only on a quiet machine; when other jobs load it (1-minute load average over a
+// quarter of the cores) the wall limit widens to 300 ms. The test said 62-73 ms under load before (v1.188.1).
+const BUDGET = { C4: 1430, C5: 3310, C6: 13150, C7: 47110, F4: 3850, F5: 12370, F6: 60440, F7: 683670, T4: 2090, T5: 4980, T6: 22070, T7: 75450 };
+test('latin games: generation is fast enough for a phone (p95 work per size; wall time when the machine is quiet)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 300 : 60;
   for (const [L, M] of GAMES) {
     for (const n of M.SIZES) {
-      const ts = [];
-      for (let s = 0; s < 100; s++) { const t = process.hrtime.bigint(); M.fromCode(`${L}${n}-${2000 + s}`); ts.push(Number(process.hrtime.bigint() - t) / 1e6); }
-      ts.sort((a, b) => a - b);
-      assert.ok(ts[94] < 60, `${L}${n} p95 ${ts[94].toFixed(1)} ms (phone ~5x must stay near 300 ms)`);
+      const ts = [], ws = [];
+      for (let s = 0; s < 100; s++) {
+        const t = process.hrtime.bigint(), u = Latin.WORK.u;
+        M.fromCode(`${L}${n}-${2000 + s}`);
+        ws.push(Latin.WORK.u - u); ts.push(Number(process.hrtime.bigint() - t) / 1e6);
+      }
+      ts.sort((a, b) => a - b); ws.sort((a, b) => a - b);
+      assert.ok(ws[94] <= BUDGET[L + n], `${L}${n} p95 work ${ws[94]} (budget ${BUDGET[L + n]})`);
+      assert.ok(ts[94] < wallMax, `${L}${n} p95 ${ts[94].toFixed(1)} ms (limit ${wallMax} ms${busy ? ', machine busy' : ''}; phone ~5x must stay near 300 ms)`);
     }
   }
 });
