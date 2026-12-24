@@ -94,7 +94,8 @@ const SECTIONS = [
   { id: 'offline', t: 3, tags: ['offline'] },
 ]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
-const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'], 'games/dice/event-art.js': ['events', 'art'],
+const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/meta/trees.js': ['tree', 'lib'], 'games/dice/meta/weapon-trees.js': ['tree', 'lib'],
+  'games/dice/meta/pacts.js': ['pacts', 'tree', 'lib'], 'games/dice/meta/player.js': ['tree', 'pacts', 'threats'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'], 'games/dice/event-art.js': ['events', 'art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
   'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
 const WORD_TAGS = { pause: /pause|\bpz-|resign/i, quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
