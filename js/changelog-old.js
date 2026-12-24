@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.168.0', date: '2026-12-23', items: [
+      'Pip Climb: switch a hero tree off for your runs. In Your perks on the start screen, Common, your class and your subclass each have an On/Off switch.',
+      'Pip Climb: a tree that is off keeps its boxes (no refund). Your next runs start without them, so you can play a harder run or test a build.',
+      'Pip Climb: a run with a tree off shows a dashed tag, like Off: Class, and earns the same Pips, XP and quests. Your progress counts wins with a tree off.'
+    ] },
     { version: 'v1.167.0', date: '2026-12-23', items: [
       'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
       'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
