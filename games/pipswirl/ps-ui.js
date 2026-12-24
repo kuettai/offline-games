@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   var PS = window.PipSwirl, P = window.PSProg, A = window.PSArt, T = window.PSText, Fight = window.PSFight, FX = window.FX || null;
+  var C = window.PSClimb, CU = window.PSClimbUI, H = window.PSHelper;
   var KEY = 'og.pipswirl.v1';
   var $ = function (id) { return document.getElementById(id); };
   var esc = T.esc;
@@ -77,7 +78,8 @@
     A.backdrop(g, w, h, 0);
     var s = Math.min(62, h * 0.26, w * 0.16);
     PS.PLACES.forEach(function (pl, i) {
-      var sp = SPOTS[i], x = sp[0] * w, y = sp[1] * h + s * 0.3;
+      var sp = SPOTS[i]; if (!sp) return; // the camp map has 8 spots; Long Climb lives in Places and Build
+      var x = sp[0] * w, y = sp[1] * h + s * 0.3;
       if (prog.built.indexOf(pl.id) >= 0) {
         A.building(g, x, y, s, pl.id);
         g.save(); g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(pl.name, x, y + 12); g.fillStyle = '#1d1a22'; g.fillText(pl.name, x, y + 12); g.restore();
@@ -88,7 +90,7 @@
     if (S.run) $('cont-what').textContent = placeName(S.run.place) + ', wave ' + (S.run.wave + 1) + ', turn ' + (S.run.turn + 1);
     // today
     P.newDay(prog, today());
-    var open = PS.STAGES.map(function (st) { return st.id; }).filter(function (id) { return P.isOpen(prog, id); }).concat(prog.built.filter(function (id) { return id !== 'board'; }));
+    var open = PS.STAGES.map(function (st) { return st.id; }).filter(function (id) { return P.isOpen(prog, id); }).concat(prog.built.filter(function (id) { return id !== 'board' && id !== 'climb'; }));
     var left = open.filter(function (id) { return prog.today.indexOf(id) < 0; }).length;
     var chips = prog.today.filter(function (id) { return id !== 'qday'; }).map(function (id) { return '<span class="chip done">\u2713 ' + esc(placeName(id)) + '</span>'; });
     var next = PS.STAGES.filter(function (st, i) { return P.stageOpen(prog, i) && prog.first.indexOf(st.id) < 0; })[0];
@@ -100,18 +102,18 @@
     var st = P.starTotal(prog), nextS = next ? 'next: ' + next.name : 'all clear';
     $('t-hill-s').textContent = '\u2605 ' + st + ' of 24 \u00b7 ' + nextS; $('t-hill-b').style.width = (100 * st / 24) + '%';
     var built = prog.built.length;
-    $('t-spec-s').textContent = built ? built + ' place' + (built > 1 ? 's' : '') + (prog.built.indexOf('board') >= 0 ? ' \u00b7 Quest of the day' : '') : 'Build places to play here'; $('t-spec-b').style.width = (100 * built / 8) + '%';
+    $('t-spec-s').textContent = built ? built + ' place' + (built > 1 ? 's' : '') + (prog.built.indexOf('board') >= 0 ? ' \u00b7 Quest of the day' : '') : 'Build places to play here'; $('t-spec-b').style.width = (100 * built / PS.PLACES.length) + '%';
     var ready = PS.PLACES.filter(function (pl) { return P.canBuild(prog, pl.id); });
     var plots = PS.PLACES.filter(function (pl) { return P.plotOpen(prog, pl.id) && prog.built.indexOf(pl.id) < 0; });
     $('t-build-s').textContent = ready.length ? ready[0].name + ' is ready to build' : plots.length ? plots.length + ' plot' + (plots.length > 1 ? 's' : '') + ' open' : 'First clears open plots';
-    $('t-build-b').style.width = (100 * built / 8) + '%';
+    $('t-build-b').style.width = (100 * built / PS.PLACES.length) + '%';
     var hc = P.heroCount(prog), rec = ['coalby', 'misty'].filter(function (id) { return !P.has(prog, id); })[0];
     $('t-team-s').textContent = hc + ' of 15' + (rec ? ' \u00b7 recruit ' + PS.HEROES[rec].name : ''); $('t-team-b').style.width = (100 * hc / 15) + '%';
     Array.prototype.forEach.call(document.querySelectorAll('#mode-set [data-mode]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === S.mode)); });
   }
   $('camp').addEventListener('click', function (e) {
     var r = $('campc').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, best = -1, bd = 0.02;
-    PS.PLACES.forEach(function (pl, i) { var d = Math.pow(SPOTS[i][0] - x, 2) + Math.pow(SPOTS[i][1] - y, 2); if (d < bd && (prog.built.indexOf(pl.id) >= 0 || P.plotOpen(prog, pl.id))) { bd = d; best = i; } });
+    PS.PLACES.forEach(function (pl, i) { if (!SPOTS[i]) return; var d = Math.pow(SPOTS[i][0] - x, 2) + Math.pow(SPOTS[i][1] - y, 2); if (d < bd && (prog.built.indexOf(pl.id) >= 0 || P.plotOpen(prog, pl.id))) { bd = d; best = i; } });
     if (best < 0) return;
     var pl = PS.PLACES[best];
     if (prog.built.indexOf(pl.id) >= 0) openPlace(pl.id); else show('build');
@@ -136,6 +138,7 @@
       var line = built ? (pl.quests ? '<span class="pv">' + prog.quests.length + ' of 18 quests' + (prog.today.indexOf('qday') < 0 ? ' \u00b7 Quest of the day: +' + P.QDAY : ' \u00b7 \u2713 Quest of the day') + '</span>' : previewLine(pl.id))
         : plot ? '<span class="pv">Build: ' + cost(pl.cost, true) + '</span>' : '<span class="pv">Plot opens after ' + esc(placeName(pl.after)) + '</span>';
       if (built && pl.weekly) line += '<span class="pv">This week: ' + esc(P.weekRule(today()).name) + '</span>';
+      if (built && pl.climb) line = CU.line(prog, today());
       return '<button type="button" class="pc st" data-place="' + pl.id + '"' + (built || plot ? '' : ' disabled') + ' aria-label="' + pl.name + (built ? '' : plot ? ', not built yet' : ', locked') + '">' +
         A.tag('place:' + pl.id + (built ? '' : ':off'), 40) + '<span class="mid"><b>' + esc(pl.name) + '</b><small>' + esc(pl.twist) + '</small>' + line + '</span>' +
         '<span class="end">' + (built ? (prog.first.indexOf(pl.id) >= 0 ? '<span class="won">\u2713 won</span>' : '') : plot ? '<span class="lock">Build</span>' : '<span class="lock">Locked</span>') + '</span></button>';
@@ -224,6 +227,7 @@
   function openPlace(id) {
     var pl = PS.place(id);
     if (pl.quests) { show('quests'); return; }
+    if (pl.climb) { CU.card(ctx()); return; }
     var stage = PS.isStage(id), steep = !!pl.steep, sid = steep ? pl.steep : id, foes = {};
     var steepOk = (stage || steep) && P.steepOpen(prog, sid + 'h');
     var path = stage || steep ? '<div class="seg sm path" role="group" aria-label="Path"><button type="button" data-act="easy" aria-pressed="' + !steep + '">Easy path</button>' +
@@ -231,6 +235,9 @@
       (steepOk ? '' : '<p class="small">Steep path: win this stage with 3 stars to open it.</p>') : '';
     pl.waves.forEach(function (w) { w.forEach(function (f) { foes[f] = 1; }); });
     var t = P.teamFor(prog, id), rule = pl.weekly ? P.weekRule(today()) : null, pv = P.preview(prog, id, today());
+    var hp = t.length ? H.offer(prog, id, t[0].id) : '', HH = hp ? PS.HEROES[hp] : null;
+    var help = hp ? '<div class="helper" id="ps-helper">' + A.tag('hero:' + hp, 44) + '<div><p><b class="hh">A friend can help.</b> <b>' + esc(HH.name) + '</b> walks with you this fight.</p>' +
+      '<p>\u265b ' + esc(PS.leadText(hp, 1)) + '</p><p class="small">Only ' + esc(HH.name) + '\u2019s leader skill joins; ' + esc(HH.name) + ' does not fight. You lost here twice in a row. Stars and drops stay the same.</p></div></div>' : '';
     var weak = PS.weakTo(id, rule ? rule.id : '').slice(0, 2);
     var rw = pv.kind === 'first' ? (pv.n ? 'First clear: ' + sh(pv.sh, pv.n, 14) : 'First clear:') + (pv.hero ? ' + ' + esc(PS.HEROES[pv.hero].name) : '') + (pv.crest ? (pv.n || pv.hero ? ' + ' : ' ') + sh('C', pv.crest, 14) + ' Crest' + (pv.crest > 1 ? 's' : '') : '') + '. First win today: ' + sh(pv.sh, pv.today, 14)
       : pv.kind === 'today' ? 'First win today: ' + sh(pv.sh, pv.n, 14) + ' (+' + P.COMBO8 + ' for an 8+ combo turn)' : 'Won today. Each win now: ' + sh(pv.sh, pv.n, 14);
@@ -241,16 +248,22 @@
       '<p class="foes-l">' + Object.keys(foes).map(function (f) { return '<span>' + A.tag('foe:' + f, 34) + '<small>' + esc(PS.FOES[f].name) + '</small></span>'; }).join('') + '</p>' +
       (weak.length ? '<p class="weak" id="ps-weak">Weak to: ' + weak.map(function (k) { return '<span>' + A.tag('orb:' + k, 16) + esc(PS.NAME[k]) + '</span>'; }).join(' ') + '</p>' : '') +
       '<p class="small">' + pl.waves.length + ' waves' + (stage && pl.kinds === 4 ? ' \u00b7 4 orb kinds' : '') + (pl.only ? ' \u00b7 ' + esc(pl.team) : '') + '</p>' +
-      '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) + (t.length ? T.tsLine(t.map(function (h) { return h.id; })) : '') +
-      '<div class="row2"><button class="btn primary" type="button" data-act="play"' + (t.length ? '' : ' disabled') + '>Play</button><button class="btn" type="button" data-act="team">Team</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act, b) {
+      '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) + (t.length ? T.tsLine(t.map(function (h) { return h.id; })) : '') + help +
+      '<div class="row2">' + (hp ? '<button class="btn primary" type="button" data-act="helper">Go with ' + esc(HH.name) + '</button>' : '') +
+      '<button class="btn' + (hp ? '' : ' primary') + '" type="button" data-act="play"' + (t.length ? '' : ' disabled') + '>' + (hp ? 'Play alone' : 'Play') + '</button><button class="btn" type="button" data-act="team">Team</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act, b) {
       if (act === 'pick') { prog.pick = b.getAttribute('data-pick'); write(); openPlace(id); return; }
       if (act === 'easy') { if (steep) openPlace(sid); return; }
       if (act === 'steep') { if (!steep && steepOk) openPlace(sid + 'h'); return; }
       closePanel();
       if (act === 'play') startFight(id);
+      if (act === 'helper') startFight(id, null, hp);
       if (act === 'team') show('team');
     });
   }
+
+  // What ps-climb-ui.js needs from this screen.
+  function pickSeg() { return '<div class="lab">Reward shard</div><div class="seg sm" id="pick" role="group" aria-label="Reward shard">' + PS.SHARDS.map(function (k) { return '<button type="button" data-pick="' + k + '" aria-pressed="' + (prog.pick === k) + '">' + A.tag('shard:' + k, 14) + P.SHNAME[k] + '</button>'; }).join('') + '</div>'; }
+  function ctx() { return { prog: prog, today: today(), panel: panel, closePanel: closePanel, startFight: startFight, show: show, write: write, sh: sh, teamLine: teamLine, pickSeg: pickSeg, say: say, stop: function () { Fight.stop(); } }; }
 
   // ---- a panel (dialog) ----
   var panelFn = null, panelBack = null;
@@ -275,21 +288,29 @@
 
   // ---- the fight ----
   function seed() { return (Date.now() ^ (Math.random() * 1e9)) | 0 || 7; }
-  function startFight(id, st) {
+  function startFight(id, st, helper) {
     var pl = PS.place(id);
     if (!st) {
       var rule = pl.weekly ? P.weekRule(today()).id : '';
-      st = PS.newBattle({ place: id, team: P.teamFor(prog, id), seed: window.__psSeed || seed(), rule: rule, mode: S.mode });
+      st = PS.newBattle({ place: id, team: P.teamFor(prog, id), seed: window.__psSeed || seed(), rule: rule, mode: S.mode, helper: helper || '', date: today() });
     }
     S.run = st; U.quest = null; write();
     show('fight');
     $('sub-t') && ($('sub-t').textContent = '');
     Fight.start(st, { mode: S.mode, save: function () { write(); }, onEnd: endFight, onTurn: function () { } });
-    say(pl.name + '. Wave ' + (st.wave + 1) + ' of ' + pl.waves.length + '. ' + st.foes.map(function (f) { return PS.FOES[f.id].name + ' strikes in ' + f.d; }).join('. ') + '.');
+    say(pl.name + '. Wave ' + (st.wave + 1) + ' of ' + pl.waves.length + '. ' + (st.helper ? PS.HEROES[st.helper].name + ' helps: ' + PS.leadText(st.helper, 1) + '. ' : '') + st.foes.map(function (f) { return PS.FOES[f.id].name + ' strikes in ' + f.d; }).join('. ') + '.');
+    if (st.helper && st.turn === 0) toast(PS.HEROES[st.helper].name + ' helps: ' + PS.leadText(st.helper, 1));
   }
   function endFight(st) {
     var won = st.over === 'won', id = st.place, out = null, n = PS.stars(st), wasStars = prog.stars[id] || 0;
     S.run = null;
+    if (PS.place(id).climb) { // Long Climb: keep what you earned
+      out = C.end(prog, won ? C.WAVES : st.wave, today()); write();
+      if (window.Stats) Stats.record('pipswirl', { result: won ? 'win' : 'end', level: id, extra: { climbWaves: out.cleared } });
+      CU.result(ctx(), st, out); if (won && FX) { FX.confetti(); FX.vibrate(30); }
+      return;
+    }
+    H.note(prog, id, won);
     if (won) out = P.win(prog, id, { stars: n, combo8: st.combo8, best: st.best }, today());
     else if (st.best && !(prog.best[id] >= st.best)) prog.best[id] = st.best;
     write();
@@ -322,11 +343,12 @@
   function pauseOpen() {
     if (U.view !== 'fight' || !$('ov').hidden) return;
     var fs = Fight.state(); U.paused = true; Fight.pause(true);
-    var quest = !!U.quest;
+    var quest = !!U.quest, climb = !quest && fs && PS.place(fs.st.place).climb;
     panel('<h2 id="ov-h">Paused</h2><div class="lab">Drag</div><div class="seg" role="group" aria-label="Drag">' +
       [['timer', 'Timer 5 s'], ['calm', 'Calm'], ['tap', 'Tap path']].map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<div class="row2"><button class="btn primary" type="button" data-act="resume">Resume</button><button class="btn" type="button" data-act="how">How to play</button>' +
-      '<button class="btn" type="button" data-act="quit">' + (quest ? 'Leave quest' : 'Give up') + '</button><button class="btn" type="button" data-act="camp">Camp (keep the fight)</button></div>' + (quest ? '' : '<p class="small">Give up counts as a loss. Camp keeps the fight for Continue.</p>'), function (act, b) {
+      '<button class="btn" type="button" data-act="quit">' + (quest ? 'Leave quest' : climb ? CU.leaveText(fs.st) : 'Give up') + '</button><button class="btn" type="button" data-act="camp">Camp (keep the fight)</button></div>' +
+      (quest ? '' : climb ? '<p class="small">Leave ends today\u2019s climb; you keep what you earned. Camp keeps the climb for Continue.</p>' : '<p class="small">Give up counts as a loss. Camp keeps the fight for Continue.</p>'), function (act, b) {
       if (act === 'mode') { setMode(b.getAttribute('data-mode')); Array.prototype.forEach.call($('ov-panel').querySelectorAll('[data-mode]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); return; }
       closePanel(); U.paused = false; Fight.pause(false);
       if (act === 'how') { howFrom = 'fight'; show('how'); }

@@ -281,7 +281,7 @@ test('build, recruit and level costs; plots open with first clears', () => {
   p.sh.L = 24; assert.equal(P.canBuild(p, 'trialL'), false); p.sh.L = 25; assert.equal(P.build(p, 'trialL'), true); assert.equal(p.sh.L, 0);
   assert.equal(P.build(p, 'trialL'), false, 'built once');
   assert.equal(P.isOpen(p, 'trialL'), true);
-  const total = PS.PLACES.reduce((a, pl) => a + Object.values(pl.cost).reduce((x, y) => x + y, 0), 0); assert.equal(total, 310);
+  const total = PS.PLACES.reduce((a, pl) => a + Object.values(pl.cost).reduce((x, y) => x + y, 0), 0); assert.equal(total, 350, "8 places 310 + Long Climb 40");
   assert.deepEqual(PS.place('board').cost, { L: 15, W: 15 }); assert.deepEqual(PS.place('rush').cost, { E: 30, G: 30 }); assert.deepEqual(PS.place('gate').cost, { E: 20, W: 20, L: 20, G: 20 });
   // recruit only Coalby and Misty, 40 each
   assert.equal(P.recruitCost('hollow'), null); assert.deepEqual(P.recruitCost('coalby'), { E: 40 });
@@ -640,4 +640,73 @@ test('balance v1.185.0: Brook with only the 3 start heroes 85%+ casual (100 seed
   const rate = (place, team, prof, n, lv) => { let w = 0; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place, team: team.map((id) => ({ id, lv: lv || 1 })), seed: 9000 + i * 17 }); w += Bot.playHuman(st, prof, i + 1).won; } return 100 * w / n; };
   const brook = rate('s2', ['cinder', 'ripple', 'sprout'], 'casual', 100); assert.ok(brook >= 85, 'Brook start team ' + brook);
   const steep = rate('s4h', ['cinder', 'ripple', 'sprout', 'glint'], 'casual', 60); assert.ok(steep <= 30, 'Bramble Steep casual ' + steep);
+});
+
+// ---- v1.188.0: Long Climb and Helper ----
+const Climb = require('../games/pipswirl/ps-climb.js');
+const Helper = require('../games/pipswirl/ps-helper.js');
+test('Long Climb: 20 waves from the local date (same all day, new each day), each a bit harder, a 30% rest every 5 waves', () => {
+  const P0 = PS.place('climb'); assert.ok(P0 && P0.climb && P0.waves.length === 20 && P0.after === 's8'); assert.deepEqual(P0.cost, { E: 20, G: 20 });
+  const mk = (date) => PS.newBattle({ place: 'climb', team: [{ id: 'cinder' }, { id: 'ripple' }], seed: 1, date });
+  const a = [], b = [], c = [];
+  for (let w = 0; w < 20; w++) { a.push(Climb.pick({ date: '2026-12-25' }, w).join()); b.push(Climb.pick({ date: '2026-12-25' }, w).join()); c.push(Climb.pick({ date: '2026-12-26' }, w).join()); }
+  assert.deepEqual(a, b, 'the same date: the same climb'); assert.notDeepEqual(a, c, 'a new date: a new climb');
+  assert.deepEqual([0, 2, 3, 9, 10, 19].map((w) => Climb.count(w)), [1, 1, 2, 2, 3, 3]);
+  assert.ok(a.every((ids) => ids.split(',').every((id) => Climb.POOL.includes(id))));
+  const st = mk('2026-12-25'); assert.equal(st.foes.map((f) => f.id).join(), a[0]);
+  // wave 5 foes: +50% HP, +30% hit over wave 1's numbers
+  const f0 = PS.foeOf('toad', P0, ''), g = Object.assign({}, f0); Climb.grow(g, 5);
+  assert.equal(g.max, Math.round(f0.max * 1.5)); assert.equal(g.hit, Math.round(f0.hit * 1.3));
+  // team HP carries over; after waves 5, 10, 15 the team heals 30%
+  st.hp = 10; st.foes.forEach((f) => { f.hp = 0; }); st.wave = 4; st.foes = [Object.assign({}, st.foes[0], { hp: 1 })];
+  st.b.c = ['E', 'W', 'E', 'E', 'L', 'S'].concat(st.b.c.slice(6)); st.kinds = ['X'];
+  PS.turn(st, [1, 0], 'timer');
+  assert.equal(st.wave, 5); assert.equal(st.rested, Math.round(st.hpMax * 0.3)); assert.equal(st.hp, 10 + st.rested);
+  assert.ok(PS.valid(JSON.parse(JSON.stringify(st))), 'a saved climb is valid');
+});
+
+test('Long Climb: one try a day (local date); Leave or a loss ends it and keeps what you earned; old saves get a fresh climb', () => {
+  const p = P.fresh(); p.pick = 'W';
+  assert.ok(Climb.canStart(p, '2026-12-25')); assert.ok(Climb.start(p, '2026-12-25')); assert.equal(Climb.canStart(p, '2026-12-25'), false);
+  let out = Climb.end(p, 12, '2026-12-25');
+  assert.deepEqual(out.sh, { W: 6 }); assert.equal(out.cr, 0); assert.equal(p.sh.W, 6); assert.equal(p.climb.best, 12); assert.ok(out.best);
+  assert.equal(Climb.canStart(p, '2026-12-25'), false, 'today is done'); assert.ok(Climb.canStart(p, '2026-12-26'), 'tomorrow');
+  Climb.start(p, '2026-12-26'); out = Climb.end(p, 20, '2026-12-26');
+  assert.deepEqual(out.sh, { W: 12 }); assert.equal(out.cr, 1); assert.equal(p.climb.best, 20);
+  Climb.start(p, '2026-12-27'); out = Climb.end(p, 4, '2026-12-27'); assert.deepEqual(out.sh, {}); assert.equal(out.best, false);
+  assert.deepEqual(Climb.earned(9), { sh: 3, cr: 0 });
+  // the save: cleaned, kept, and a v1.186 save without it gets a fresh climb
+  const s = P.load(JSON.parse(JSON.stringify({ v: 1, prog: p }))); assert.deepEqual(s.prog.climb, p.climb);
+  assert.deepEqual(P.load({ v: 1, prog: { climb: { day: 'x', done: 1, last: 99, best: -3 } } }).prog.climb, { day: '', done: false, last: 0, best: 0 });
+  assert.deepEqual(P.load({ v: 1, prog: { sh: { E: 4 } } }).prog.climb, Climb.fresh());
+  assert.ok(P.load({ v: 1, prog: { built: ['climb', 'rush'] } }).prog.built.includes('climb'));
+});
+
+test('Helper: offered after 2 losses in a row at a place; only its leader skill joins (tier 1); a win clears it; never in quests or the climb', () => {
+  const p = P.fresh();
+  assert.equal(Helper.offer(p, 's4', 'cinder'), '');
+  Helper.note(p, 's4', false); assert.equal(Helper.offer(p, 's4', 'cinder'), '');
+  Helper.note(p, 's4', false); assert.equal(Helper.offer(p, 's4', 'cinder'), 'dusk');
+  assert.equal(Helper.offer(p, 's4', 'dusk'), 'moss', 'never the team leader');
+  Helper.note(p, 's4', true); assert.equal(Helper.offer(p, 's4', 'cinder'), '', 'a win ends the offer');
+  Helper.note(p, 'climb', false); Helper.note(p, 'climb', false); assert.equal(Helper.offer(p, 'climb', 'cinder'), '');
+  Helper.note(p, 'board', false); assert.equal(p.lost.board, undefined);
+  // in the fight: one more leader, no hero on the team
+  const st = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }, { id: 'ripple' }, { id: 'sprout' }], seed: 3, helper: 'dusk' });
+  assert.equal(st.team.length, 3); assert.equal(st.helper, 'dusk');
+  assert.deepEqual(st.leads.map((l) => [l.id, l.t, l.v, l.tier]), [['cinder', 'elem', 1.3, 0], ['dusk', 'dial', 1, 0]]);
+  assert.deepEqual(st.foes.map((f) => f.d), st.foes.map((f) => f.dial + 1), 'Dusk: foes wait 1 more turn');
+  const m = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }], seed: 3, helper: 'moss' });
+  assert.equal(m.hpMax, Math.round(120 * 1.15), 'Moss: team HP x1.15, no HP of its own');
+  const same = PS.newBattle({ place: 's2', team: [{ id: 'dusk', lv: 3 }], seed: 3, helper: 'dusk' }); assert.equal(same.leads.length, 1, 'the leader is not doubled');
+  // the save keeps the count and drops unknown places
+  assert.deepEqual(P.load({ v: 1, prog: { lost: { s4: 2, nowhere: 3, s5: -1 } } }).prog.lost, { s4: 2 });
+});
+
+test('balance v1.188.0: Long Climb, a casual Lv 2 team clears 5 waves 75%+ (60 dates); a good Lv 3 team rarely clears all 20', () => {
+  const reach = (team, prof, lv, n) => { const r = []; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place: 'climb', team: team.map((id) => ({ id, lv })), seed: 9000 + i * 17, date: '2026-01-' + String(1 + (i % 28)).padStart(2, '0') }); const x = Bot.playHuman(st, prof, i + 1, { cap: 400 }); r.push(x.won ? 20 : st.wave); } return r; };
+  const cas = reach(['cinder', 'ripple', 'sprout', 'glint'], 'casual', 2, 60);
+  assert.ok(cas.filter((w) => w >= 5).length / 60 >= 0.75, 'casual 5+ ' + cas.join());
+  const good = reach(['glint', 'goldie', 'dusk', 'sable'], 'good', 3, 40);
+  assert.ok(good.filter((w) => w >= 20).length / 40 <= 0.15, 'good all 20 ' + good.join());
 });
