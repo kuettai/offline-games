@@ -13,7 +13,7 @@ const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipparade');
 const SHOTS = process.argv[3] || '';
 const SUB = '/' + path.basename(ROOT) + '/';
 const BOT = fs.readFileSync(path.join(ROOT, 'tools', 'pipparade-bot.js'), 'utf8');
-const WIN_SEED = 1, LOSE_SEED = 14; // 1.1 Coat Hooks with Night Light: the bot wins seed 1 and loses seed 14 (tools/pipparade-sim.js play)
+const WIN_SEED = 1, LOSE_SEED = 41; // 1.1 Coat Hooks with Night Light: the bot wins seed 1 and loses seed 41 (tools/pipparade-sim.js play; v1.187.0 retune)
 
 let failures = 0, passes = 0;
 function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL ' + msg); } if (process.env.VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg); }
@@ -143,7 +143,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
       // How to play
       await page.click('#b-pause'); await page.click('#ov-how');
       const hw = await page.evaluate(() => document.getElementById('v-how').innerText.split(/\s+/).filter(Boolean).length);
-      check(await page.isVisible('#v-how') && await page.locator('#how-body .hl2').count() === 6 && await page.isVisible('#how-body [data-lib]') && hw <= 90, `${tag}: How to play is 6 short lines and a Library button (${hw} words)`);
+      check(await page.isVisible('#v-how') && await page.locator('#how-body .hl2').count() === 8 && await page.isVisible('#how-body [data-lib]') && hw <= 118, `${tag}: How to play is 8 short lines and a Library button (${hw} words)`);
       check(!(await overflow(page)), `${tag}: How to play has no sideways scroll`);
       await page.click('header.bar a[data-exit]');
       check(await page.isVisible('#v-game') && await page.isVisible('#ov-go'), `${tag}: Back returns to the paused fight`);
@@ -542,7 +542,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     check(st1 === 40, `${tag}: a 1-block hit-stop is 40 ms (${st1})`);
     if (theme === 'light') await shot(page, 'pq-feel-hit-390');
     // a 3-chain: 120 ms stop
-    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'pip', 'pip']; S.foes.forEach((f) => { f.hp = f.max; }); window.PQUI.advance(0); });
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'pip', 'pip']; S.relayT = 0; S.foes.forEach((f) => { f.max = f.hp = 999; }); window.PQUI.advance(0); });
     await page.click('#lane [data-i="0"]');
     await page.waitForTimeout(330);
     if (SHOTS) await shot(page, `pq-feel-3chain-${theme}-390`);
@@ -550,7 +550,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const st3 = await page.evaluate(() => window.PQUI.feel().stat.stops.slice(-1)[0]);
     check(st3 === 120, `${tag}: a 3-chain hit-stop is 120 ms (${st3})`);
     // fast taps: 6 taps in a row, every hit shown once, bars end on the engine's HP
-    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'peg', 'brew', 'pip', 'peg', 'brew', 'pip', 'peg']; S.foes.forEach((f) => { f.hp = f.max; }); window.PQUI.advance(0); });
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['pip', 'peg', 'brew', 'pip', 'peg', 'brew', 'pip', 'peg']; S.relayT = 0; S.foes.forEach((f) => { f.max = f.hp = 999; }); window.PQUI.advance(0); });
     for (let k = 0; k < 6; k++) await page.click('#lane [data-i="0"]', { delay: 0 });
     await page.waitForTimeout(1600);
     const fz = await page.evaluate(() => window.PQUI.feel());

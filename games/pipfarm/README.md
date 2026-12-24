@@ -68,6 +68,6 @@ node --test tests/logic-pipfarm.test.js  # number format, pay, weeding, exact av
 # Categories card, roll, shop, auto-roller, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, dark, offline, 0 outside requests:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8600-8624 node tests/e2e-pipfarm.js <outDir>
 node --test tests/logic-pipfarm-trade.test.js   # Trade: price, 1 a game a day, save field, mailbox send/take/bad boxes, precache
-# Trade rows, the cap over a reload, a gift landing in Pip Climb (never opened), Bug Path and Pip Parade (old saves kept), claimed once, no mail no change:
+# Trade rows, the cap over a reload, a gift landing in Pip Climb (never opened), Bug Path and Pip Parade (a worlds save kept; a pre-worlds save still gets its dust through the v1.175.1 stars reset), claimed once, no mail no change:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8640-8649 node tests/e2e-pipfarm-trade.js <outDir>
 ```

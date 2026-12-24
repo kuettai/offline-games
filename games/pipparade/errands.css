@@ -1,0 +1,20 @@
+/* Pip Parade Errands panel (v1.187.0, errandsui.js): 3 cards under Start on the world screen. */
+.pq .errs { display: grid; gap: 6px; }
+.pq .errs[hidden] { display: none; }
+.pq .err { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 12px; background: var(--glass); box-shadow: var(--shadow); }
+.pq .err .eic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--chipbg); }
+.pq .err .eic svg { width: 26px; height: 26px; }
+.pq .err .et { min-width: 0; display: grid; gap: 3px; }
+.pq .err .et b { font-size: .76rem; line-height: 1.2; overflow-wrap: anywhere; }
+.pq .err .et .sh { display: none; }
+.pq .err .ep { display: flex; align-items: center; gap: 6px; font-size: .66rem; color: var(--muted); }
+.pq .err .pr { flex: 1; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; min-width: 30px; }
+.pq .err .pr i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
+.pq .err.done .pr i { background: var(--green); }
+.pq .err .erw { font-size: .62rem; font-weight: 800; padding: 3px 6px; border-radius: 8px; background: var(--goldbg); color: var(--goldtxt); text-align: center; max-width: 76px; line-height: 1.2; }
+.pq .err .gb.sm { min-height: 36px; padding: 4px 8px; font-size: .72rem; }
+.pq .err .etk { grid-column: 3 / 5; display: grid; line-height: 1.1; background: var(--green); color: #fff; }
+.pq .err .etk small { font-size: .58rem; font-weight: 700; }
+.pq .err.wq { box-shadow: inset 3px 0 0 var(--gold), var(--shadow); }
+.pq .errd { margin: 4px 0; font-size: .8rem; }
+@media (max-width: 360px) { .pq .err .et .lg { display: none; } .pq .err .et .sh { display: inline; } .pq .err { gap: 6px; padding: 6px; } }
