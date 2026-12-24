@@ -25,7 +25,7 @@
   function how() {
     var line = function (ic, t) { return '<div class="hl2"><span class="ic2" aria-hidden="true">' + ic + '</span><p>' + t + '</p></div>'; };
     return '<section class="pc how2">' +
-      line(A('king'), 'Win every wave. Beat the <b>' + esc(FO.king.name) + '</b> in the ' + esc(ST[ST.length - 1].name) + '.') +
+      line(A('king'), '5 worlds, 5 stages each. Stage 5 is the boss. Each world asks a question: <b>pick the party that answers it</b>.') +
       line(mini('pip', 1), 'Tap a block: its hero uses a skill.') +
       line(mini('peg', 2) + '<span class="gap"></span>' + mini('brew', 3, 1), '2 in a row <b>x' + PQ.MUL[2] + '</b>. 3 in a row <b>x' + PQ.MUL[3] + '</b> + bonus.') +
       line('<span class="redbar"><i></i></span>', 'Red bar? Tap a <b>guard</b> block. The hit drops to <b>' + QUARTER + '</b>.') +
@@ -38,16 +38,17 @@
   // ---- what is open
   function heroOpen(ctx, id) { return ctx.stars >= PQ.UNLOCK[id]; }
   function foeOpen(ctx, k) { for (var i = 0; i < ST.length; i++) if (ctx.stageOpen(i) && ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return true; return false; }
-  function firstRoom(k) { for (var i = 0; i < ST.length; i++) if (ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return ST[i].name; return ''; }
-  function rooms(k) { return ST.filter(function (s) { return s.waves.some(function (w) { return w.indexOf(k) >= 0; }); }).map(function (s) { return s.name; }); }
+  // v1.175.0: a foe's worlds (stage names are per stage, world names are the rooms)
+  function firstRoom(k) { for (var i = 0; i < ST.length; i++) if (ST[i].waves.some(function (w) { return w.indexOf(k) >= 0; })) return PQ.WORLDS[ST[i].w].name + ' (' + (ST[i].w + 1) + '.' + ST[i].n + ')'; return ''; }
+  function rooms(k) { var o = []; ST.forEach(function (s) { var n = PQ.WORLDS[s.w].name; if (o.indexOf(n) < 0 && s.waves.some(function (w) { return w.indexOf(k) >= 0; })) o.push(n); }); return o; }
   function counts(ctx) {
     return { heroes: [PQ.ALL.filter(function (id) { return heroOpen(ctx, id); }).length, PQ.ALL.length],
       foes: [FOE_KEYS.filter(function (k) { return foeOpen(ctx, k); }).length, FOE_KEYS.length],
       big: [BIGS.filter(function (k) { return foeOpen(ctx, k); }).length, BIGS.length],
-      blocks: [3, 3], charms: [Object.keys(CH).length, Object.keys(CH).length], gear: ctx.gear && G.PQGear ? [G.PQGear.found(ctx.gear), G.PQGear.IDS.length] : [0, 0] };
+      blocks: [3, 3], fx: [Object.keys(PQ.STATUS).length, Object.keys(PQ.STATUS).length], charms: [Object.keys(CH).length, Object.keys(CH).length], gear: ctx.gear && G.PQGear ? [G.PQGear.found(ctx.gear), G.PQGear.IDS.length] : [0, 0] };
   }
   function seen(ctx) { var c = counts(ctx), a = 0, b = 0; for (var k in c) { a += c[k][0]; b += c[k][1]; } return [a, b]; }
-  var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['big', 'Big hits'], ['blocks', 'Blocks'], ['charms', 'Charms'], ['gear', 'Gear']];
+  var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['big', 'Big hits'], ['fx', 'Effects'], ['blocks', 'Blocks'], ['charms', 'Charms'], ['gear', 'Gear']];
 
   function lock(need) { return '<div class="pc tile lock" aria-label="Not open yet: ' + esc(need) + '"><span class="q" aria-hidden="true">?</span><b aria-hidden="true">?</b><small>' + esc(need) + '</small></div>'; }
   function tile(kind, k, name, sub, on, tag) {
@@ -92,7 +93,8 @@
   }
 
   // ---- Foes
-  var FOE_SUB = { bunny: 'hits the front', flicker: 'hits anyone', lid: 'half damage', medic: 'heals foes', king: 'calls bunnies' };
+  var FOE_SUB = { bunny: 'hits the front', flicker: 'hits anyone', lid: 'half damage', medic: 'heals foes', king: 'calls bunnies', can: 'armour', jar: 'ward', ember: 'burns', drip: 'wets', mite: 'dazes', moth: 'grimes',
+    umb: 'umbrella', toast: 'burns all', duke: 'wets all', spring: 'charged, Boing' };
   function foeList(ctx, sel) {
     var ks = FOE_KEYS.filter(function (k) { return foeOpen(ctx, k); }).concat(FOE_KEYS.filter(function (k) { return !foeOpen(ctx, k); }));
     return '<div class="tiles">' + ks.map(function (k) {
@@ -100,18 +102,29 @@
       return foeOpen(ctx, k) ? tile('foe', k, f.name, f.kind + (FOE_SUB[k] ? ' · ' + FOE_SUB[k] : ''), k === sel, f.boss ? '<span class="tag boss">boss</span>' : '') : lock('meet it in the ' + firstRoom(k));
     }).join('') + '</div><p class="lnote">Long waves make foes angry: <b>+' + pct(PQ.rage({ waveT: PQ.RAGE }) - 1) + '</b> hit each ' + PQ.RAGE + ' s.</p>';
   }
+  function stWords(k, n) { var q = PQ.STATUS[k]; return q.dot ? n + ' ' + q.name + ' (' + q.dot + ' a second each, ' + q.t + ' s, past shields' + (q.heal ? ', heals x' + q.heal : '') + ')' : k === 'wet' ? 'Wet ' + n + ' s (auto hits at half speed, skills x' + PQ.WET_SKILL + ')' : 'Daze ' + n + ' s (no auto hits, its blocks wait)'; }
+  function cleanWords() { return 'Clean it: Brew’s Sip (its hero; a 3-chain: all), Brew Up (all), a Bubble 3-chain, Full Pot, the Warm Bottle. A Soap Chip makes it shorter; resist cuts it.'; }
   function bigRow(f) {
     var b = f.big;
     return '<div class="sub">Big hit</div><div class="skrow"><div class="top"><b>' + esc(b.name) + '</b><span class="chip red">' + b.n + (b.all ? ' to every hero' : ' to the front hero') + '</span></div>' +
-      '<div class="wind"><span class="redbar"><i></i></span><span>' + b.wind + ' s</span></div><p>Answer: a guard block. See Big hits.</p></div>';
+      '<div class="wind"><span class="redbar"><i></i></span><span>' + b.wind + ' s</span></div><p>' + (b.on ? 'Then ' + stWords(b.on[0], b.on[1]) + '. ' : '') + 'Answer: a guard block. See Big hits.</p></div>';
   }
   function foeCard(ctx, k) {
     var f = FO[k], parts = [];
     if (f.lid) parts.push('<div class="bad"><p><b>Lid up:</b> takes half damage.</p></div><div class="ans"><span class="h">Answer</span><p>Knock the lid off with a 3 in a row of</p>' + who(LIDS) + '</div>');
     if (f.heal) parts.push('<div class="bad"><p><b>Heals</b> the most hurt foe ' + f.heal + ' every ' + f.every + ' s.</p></div><div class="ans"><span class="h">Answer</span><p>Beat it first, or hit every foe at once.</p></div>');
     if (f.far) parts.push('<div class="bad"><p><b>Ranged:</b> hits any hero, not only the front one.</p></div>');
-    if (f.boss) parts.push('<div class="bad"><p><b>Boss.</b> Calls a ' + esc(FO.bunny.name) + ' at 2/3 and 1/3 HP.</p></div>');
-    if (!f.far && !f.heal && !f.boss && !f.lid) parts.push('<div class="bad"><p><b>Melee:</b> hits the front hero.</p></div>');
+    if (f.boss && f.calls) parts.push('<div class="bad"><p><b>Boss.</b> Calls a ' + esc(FO[f.calls].name) + (f.callN === 4 ? ' at every fifth of its HP' : ' at 2/3 and 1/3 HP') + '.</p></div>');
+    // v1.175.0 rows, armour / ward, elements, statuses and the boss tricks
+    parts.push('<div class="bad"><p><b>' + (f.row === 'b' ? 'Back row' : 'Front row') + ':</b> ' + (f.row === 'b' ? 'your hits go to the front first. Peg hits the back row x' + PQ.REACH + '; skills that hit many reach it too.' : 'normal hits land here first.') + '</p></div>');
+    if (f.arm) parts.push('<div class="bad"><p><b>Armour ' + pct(f.arm) + ':</b> Physical hits lose ' + pct(f.arm) + '.</p></div><div class="ans"><span class="h">Answer</span><p>Spell: Zap, Nip’s Shadow, Night Light. A Nail File cuts armour.</p></div>');
+    if (f.ward) parts.push('<div class="bad"><p><b>Ward ' + pct(f.ward) + ':</b> Spell hits lose ' + pct(f.ward) + '.</p></div><div class="ans"><span class="h">Answer</span><p>Physical: Tuff, Pip, Nip, Peg. A Glow Stick cuts ward.</p></div>');
+    if (f.el) parts.push('<div class="bad"><p><b>' + esc(PQ.EL[f.el].name) + ':</b> its hits are ' + esc(PQ.EL[f.el].name) + '; resist cuts them (cap ' + pct(PQ.RES_CAP) + ').</p></div>');
+    if (f.on) parts.push('<div class="bad"><p><b>' + esc(PQ.STATUS[f.on[0]].name) + ':</b> ' + (f.on[2] < 1 ? pct(f.on[2]) + ' of its hits' : 'each hit') + ' gives ' + stWords(f.on[0], f.on[1]) + '.</p></div><div class="ans"><span class="h">Answer</span><p>' + cleanWords() + '</p></div>');
+    if (f.big && f.big.umb) parts.push('<div class="bad"><p><b>Umbrella:</b> opens for ' + f.big.umb + ' s; hits land at ' + pct(PQ.UMB) + '.</p></div><div class="ans"><span class="h">Answer</span><p>A guard block while it winds up keeps it shut; a lid-off 3-chain closes it.</p></div>');
+    if (f.charged) parts.push('<div class="bad"><p><b>Charged:</b> takes ' + pct(PQ.CHARGED) + ' while one of its ' + esc(FO[f.calls].name) + 's stands.</p></div><div class="ans"><span class="h">Answer</span><p>Hit the back row: Peg, or skills that hit many.</p></div>');
+    if (f.big && f.big.knock) parts.push('<div class="bad"><p><b>Knock-back:</b> Boing breaks the front hero’s shield.</p></div>');
+    if (!f.far && !f.heal && !f.boss && !f.lid && !f.arm && !f.ward) parts.push('<div class="bad"><p><b>Melee:</b> hits the front hero.</p></div>');
     var hit = f.hit ? '<span class="chip">Hit ' + f.hit + ' every ' + f.every + ' s</span>' : '<span class="chip">Heal ' + f.heal + ' every ' + f.every + ' s</span>';
     return '<section class="pc lcard" aria-label="' + esc(f.name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(f.name) + ' <small>' + esc(f.kind) + '</small></h3>' +
       '<div class="chips"><span class="chip">HP ' + f.hp + '</span>' + hit + (f.boss ? '<span class="chip gold">boss</span>' : '') + '</div></div>' + parts.join('') + (f.big ? bigRow(f) : '') +
@@ -124,11 +137,22 @@
       var f = FO[k], b = f.big;
       if (!foeOpen(ctx, k)) return lock('meet it in the ' + firstRoom(k));
       return '<section class="pc lcard" aria-label="' + esc(b.name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(b.name) + ' <small>' + esc(f.name) + '</small></h3>' +
-        '<div class="chips"><span class="chip red">' + b.n + (b.all ? ' to every hero' : ' to the front hero') + '</span><span class="chip">every ' + b.every + ' s</span></div></div>' +
+        '<div class="chips"><span class="chip red">' + (b.umb ? 'umbrella ' + b.umb + ' s' : b.n + (b.all ? ' to every hero' : ' to the front hero')) + '</span><span class="chip">every ' + b.every + ' s</span>' + (b.on ? '<span class="chip">+ ' + esc(PQ.STATUS[b.on[0]].name) + '</span>' : '') + '</div></div>' +
         '<div class="wind"><span class="redbar"><i></i></span><span>' + b.wind + ' s warning</span></div>' +
-        '<div class="ans"><span class="h">Answer: a guard block before the bar is full</span><p>It lands at <b>' + QUARTER + '</b>: ' + Math.round(b.n * PQ.BLOCKED) + ', not ' + b.n + '.</p>' + who(GUARDS) + '</div>' +
+        '<div class="ans"><span class="h">Answer: a guard block before the bar is full</span><p>' + (b.umb ? 'The umbrella stays shut.' : 'It lands at <b>' + QUARTER + '</b>: ' + Math.round(b.n * PQ.BLOCKED) + ', not ' + b.n + (b.on ? ', and ' + QUARTER + ' of its ' + esc(PQ.STATUS[b.on[0]].name) : '') + '.') + '</p>' + who(GUARDS) + '</div>' +
         '<div class="bad"><p><b>A stun</b> only holds the bar. <b>No guard</b> in the party: full hit.</p></div></section>';
     }).join('');
+  }
+  // v1.175.0 Effects: damage types, rows, elements and resist, the statuses and how to clean them
+  function effects() {
+    var dt = function (t) { return PQ.ALL.filter(function (id) { return H[id].dt === t && id !== 'brew'; }).map(function (id) { return H[id].name; }); };
+    var row = function (ic, h, t) { return '<div class="pc crow"><span class="bx fxi" aria-hidden="true">' + A(ic) + '</span><div><b>' + h + '</b><p>' + t + '</p></div></div>'; };
+    return '<div class="chain3">' +
+      row('arm', 'Physical and Spell', 'Physical: ' + esc(dt('p').join(', ')) + '. Spell: ' + esc(dt('s').join(', ')) + ', Nip\u2019s Shadow, Brew\u2019s auto hits, Night Light. Armour cuts Physical, ward cuts Spell.') +
+      row('back', 'Front and back row', 'Hits go to the front row first. Peg hits the back row x' + PQ.REACH + '. Skills that hit many reach it too.') +
+      PQ.ELS.map(function (e) { var q = PQ.STATUS[PQ.EL[e].st]; return row(e, esc(PQ.EL[e].name) + ' \u00b7 ' + esc(q.name), esc(stWords(PQ.EL[e].st, q.dot ? 1 : 3)) + '.'); }).join('') +
+      row('clean', 'Clean and resist', esc(cleanWords()) + ' Resist (world gear, +' + pct(PQ.SHIELD_RES) + ' with a shield up) cuts an element\u2019s hits, its DoT and its time, up to ' + pct(PQ.RES_CAP) + '.') +
+      '</div>';
   }
   function blocks() {
     var r = [[1, 'One block', 'The skill once.'], [2, 'x' + PQ.MUL[2], 'Two in a row.'], [3, 'x' + PQ.MUL[3] + ' + bonus', 'Three in a row.']];
@@ -147,7 +171,7 @@
       var it = GR.ITEMS[id];
       return g.own[id] == null ? '<div class="pc tile lock" aria-label="Not found yet"><span class="q" aria-hidden="true">?</span><b aria-hidden="true">?</b><small>' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></div>'
         : '<button class="pc tile gtl' + (id === sel ? ' on' : '') + '" type="button" data-card="' + id + '" aria-pressed="' + (id === sel) + '">' + U.tile(id, { g: g, sm: 1, aria: false }) + '<b>' + esc(it.name) + '</b><small>' + GR.RAR[it.r].name + ' ' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></button>';
-    }).join('') + '</div><p class="lnote">Each stage\u2019s <b>first win today</b> drops gear (3 stars: better; the ' + esc(ST[ST.length - 1].name) + ': Rare or better). Later wins that day: +' + GR.REPEAT_XP + ' XP. ' +
+    }).join('') + '</div><p class="lnote">Each world drops gear twice a day: the <b>first win</b> of its stages 1-4 (3 stars: better) and its <b>boss</b> (the ' + esc(PQ.WORLDS[4].name) + '\u2019s: Rare or better). A world drops its own gear x' + GR.HOME + ' as often. Later wins that day: +' + GR.REPEAT_XP + ' XP. ' +
       'A double melts into dust; dust makes gear +1 and +2. A party wears <b>1 Epic</b>. Change gear on Home: tap a slot.</p>';
   }
   function gearCard(ctx, id) {
@@ -155,7 +179,8 @@
     return '<section class="pc lcard" aria-label="' + esc(it.name) + '"><div class="lhead"><span class="face gface">' + U.tile(id, { g: g, aria: false }) + '</span><h3>' + esc(it.name) + ' <small>' + (it.slot === 'tool' ? 'Tool' : 'Trinket') + '</small></h3>' +
       '<div class="chips">' + U.rtag(id) + (it.for ? '<span class="chip">' + esc(H[it.for].name) + ' only</span>' : '<span class="chip">any hero</span>') + (g.own[id] ? '<span class="chip blue">+' + g.own[id] + '</span>' : '') + '</div></div>' +
       [0, 1, 2].map(function (k) { return '<div class="skrow' + (k === (g.own[id] | 0) ? '' : ' shut') + '"><div class="top"><b>+' + k + '</b>' + (k ? '<span class="chip">' + GR.UP_COST[k - 1] + ' dust</span>' : '') + '</div><p>' + esc(cap(GR.says(id, k))) + '.</p></div>'; }).join('') +
-      (it.for ? '<p class="lfoot">Works when ' + esc(H[it.for].name) + ' brings ' + esc(H[it.for].sk[it.skill].name) + '.</p>' : '') + '</section>';
+      (it.for ? '<p class="lfoot">Works when ' + esc(H[it.for].name) + ' brings ' + esc(H[it.for].sk[it.skill].name) + '.</p>' : '') +
+      (it.home ? '<p class="lfoot">Drops most in: ' + esc(it.home.map(function (w) { return PQ.WORLDS[w].name; }).join(', ')) + '.' + (it.party ? ' One hero wears it, the whole party gets it.' : '') + '</p>' : '') + '</section>';
   }
 
   // The page. st = { tab, card }: card is a hero or foe id (Heroes / Foes); wide = list and card side by side.
@@ -174,7 +199,7 @@
       card = gc;
       var gl = gearList(ctx, gc), gcd = gc ? gearCard(ctx, gc) : '';
       body = wide ? '<div class="lib2"><div class="lcol">' + gl + '</div><div class="lcol">' + gcd + '</div></div>' : gc ? '<button class="gb cback" type="button" data-list="1">\u2039 All gear</button>' + gcd : gl;
-    } else body = tab === 'big' ? bigs(ctx) : tab === 'blocks' ? blocks() : charms();
+    } else body = tab === 'big' ? bigs(ctx) : tab === 'fx' ? effects() : tab === 'blocks' ? blocks() : charms();
     return '<div class="ltop"><div class="lbar"><button class="gb" type="button" id="lib-back">Back</button><h2 id="h-lib">Library</h2><span class="seen">' + s[0] + ' of ' + s[1] + ' seen</span></div>' +
       '<div class="ltabs" role="group" aria-label="Library tabs">' + TABS.filter(function (t) { return t[0] !== 'gear' || ctx.gear; }).map(function (t) {
         return '<button class="lt" type="button" data-tab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '" aria-label="' + t[1] + ', ' + c[t[0]][0] + ' of ' + c[t[0]][1] + ' seen">' + t[1] + '<small>' + c[t[0]][0] + '/' + c[t[0]][1] + '</small></button>'; }).join('') +

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="pipparade.css">
   <link rel="stylesheet" href="gear.css">
   <link rel="stylesheet" href="bg.css">
+  <link rel="stylesheet" href="worlds.css">
 </head>
 <body class="pqbody">
   <header class="bar">
@@ -32,11 +33,19 @@
         <div><div class="t">Fight in progress</div><h3 id="cont-what"></h3><p id="cont-sub"></p></div>
         <button class="gb go" id="b-cont" type="button">Continue</button>
       </div>
-      <div class="party" aria-hidden="true"><span data-art="brew"></span><span data-art="peg"></span><span data-art="pip"></span></div>
+      <!-- v1.175.0 worlds: the picker (a card a world), then a world's map, its stage card and the party setup -->
+      <div class="wpick" id="wpick">
+        <div class="party" aria-hidden="true"><span data-art="brew"></span><span data-art="peg"></span><span data-art="pip"></span></div>
+        <div class="lab" id="l-worlds">Worlds: each asks a question, your party is the answer</div>
+        <div id="worlds"></div>
+        <p class="daynote" id="daynote"></p>
+        <div class="row2 hl"><button class="gb" id="b-how" type="button">How to play</button><button class="gb libb" id="b-lib" type="button" data-lib="heroes"><span class="bk" data-art="star"></span>Library <small id="lib-n"></small></button><button class="gb" id="b-bag" type="button">Bag <small id="bag-n"></small></button></div>
+      </div>
+      <div class="wsetup" id="wsetup" hidden>
+      <div class="whead"><button class="gb sm" id="b-worlds" type="button" aria-label="All worlds">‹ Worlds</button><h2 id="w-name"></h2><span class="wst2" id="w-stars"></span></div>
       <div class="hcols"><div class="hcol">
-      <div class="lab" id="l-stage">Stage</div>
-      <div class="stages" id="stages" role="group" aria-labelledby="l-stage"></div>
-      <p class="daynote" id="daynote"></p>
+      <div class="stages" id="stages" role="group" aria-label="Stages"></div>
+      <div id="scard"></div>
       <div class="lab" id="l-party">Party</div>
       <div class="picks" id="party" role="group" aria-labelledby="l-party"></div>
       <div class="lab" id="l-cap">Captain: tap 1 hero for the crown (Lv 3+)</div>
@@ -51,8 +60,8 @@
       <div class="lab" id="l-charm">Charm</div>
       <div class="charms" id="charms" role="group" aria-labelledby="l-charm"></div>
       <button class="gb go" id="b-start" type="button">Start</button>
-      <div class="row2 hl"><button class="gb" id="b-how" type="button">How to play</button><button class="gb libb" id="b-lib" type="button" data-lib="heroes"><span class="bk" data-art="star"></span>Library <small id="lib-n"></small></button><button class="gb" id="b-bag" type="button">Bag <small id="bag-n"></small></button></div>
       </div></div>
+      </div>
     </section>
 
     <!-- The fight -->
@@ -93,6 +102,7 @@
   <script src="../../js/mail.js"></script>
   <script src="art.js"></script>
   <script src="library.js"></script>
+  <script src="worlds.js"></script>
   <script src="gearui.js"></script>
   <script src="bg.js"></script>
   <script src="ui.js"></script>

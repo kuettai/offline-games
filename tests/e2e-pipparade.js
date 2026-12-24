@@ -13,7 +13,7 @@ const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipparade');
 const SHOTS = process.argv[3] || '';
 const SUB = '/' + path.basename(ROOT) + '/';
 const BOT = fs.readFileSync(path.join(ROOT, 'tools', 'pipparade-bot.js'), 'utf8');
-const WIN_SEED = 1, LOSE_SEED = 5; // Hallway with Night Light: the bot wins seed 1 and loses seed 6 (tools/pipparade-sim.js play)
+const WIN_SEED = 1, LOSE_SEED = 14; // 1.1 Coat Hooks with Night Light: the bot wins seed 1 and loses seed 14 (tools/pipparade-sim.js play)
 
 let failures = 0, passes = 0;
 function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL ' + msg); } if (process.env.VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg); }
@@ -48,6 +48,8 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.reload();
     await page.addScriptTag({ content: BOT });
   }
+  // v1.175.0 worlds: Home opens on the world cards; the party, skills, gear, charm and Start sit in a world's view.
+  async function openW(page, w) { if (await page.isVisible('#wpick')) await page.click(`#worlds [data-w="${w || 0}"]`); }
   // Plays the fight to its end: time moves 0.5 s, then the bot's pick is clicked on the page.
   async function playOut(page) {
     for (let k = 0; k < 2400; k++) {
@@ -65,8 +67,15 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const { context, page } = await open(W);
     await fresh(page, theme);
     check(await page.textContent('header.bar h1') === 'Pip Parade' && (await page.title()).startsWith('Pip Parade'), `${tag}: the page is called Pip Parade`);
-    check(await page.locator('#stages [data-st]').count() === 5, `${tag}: 5 stages on the home`);
-    check(!(await page.isDisabled('[data-st="0"]')) && await page.isDisabled('[data-st="1"]') && await page.isDisabled('[data-st="4"]'), `${tag}: only stage 1 open at first`);
+    check(await page.locator('#worlds [data-w]').count() === 5 && await page.locator('#worlds .world.locked').count() === 4, `${tag}: 5 world cards on the home, 4 locked`);
+    check(await page.isHidden('#wsetup') && await page.isHidden('#b-start'), `${tag}: the world cards come first`);
+    await shot(page, `pq-worlds-${theme}-${W}`);
+    await page.click('#worlds [data-w="2"]');
+    check(await page.isVisible('#wpick') && /locked/.test(await page.textContent('#live')), `${tag}: a locked world says what opens it`);
+    await openW(page, 0);
+    check(await page.locator('#stages [data-st]').count() === 5 && await page.locator('#stages .snode.boss').count() === 1, `${tag}: a world's map: 5 stages, the 5th the boss`);
+    check(!(await page.isDisabled('[data-st="0"]')) && await page.isDisabled('[data-st="1"]') && await page.isDisabled('[data-st="4"]'), `${tag}: only stage 1.1 open at first`);
+    check(/1\.1/.test(await page.textContent('#scard')) && await page.locator('#scard .pa').count() >= 0, `${tag}: the stage card names 1.1`);
     check(await page.locator('#charms [data-ch]').count() === 2, `${tag}: 2 charms`);
     check(!(await overflow(page)), `${tag}: home has no sideways scroll`);
     await shot(page, `pq-home-${theme}-${W}`);
@@ -87,14 +96,14 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await shot(page, `pq-fight-${theme}-${W}`);
     const end = await playOut(page);
     check(end === 'won', `${tag}: the bot wins the Hallway through the page (${end})`);
-    check(await page.isVisible('#ov') && /Hallway cleared/.test(await page.textContent('#ov-panel')), `${tag}: the win panel`);
+    check(await page.isVisible('#ov') && /1\.1 Coat Hooks cleared/.test(await page.textContent('#ov-panel')), `${tag}: the win panel`);
     const sv = await page.evaluate(() => window.PQUI.save());
     check(sv.run === null && sv.stars[0] >= 1, `${tag}: save has stars and no run`);
     const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1') || '{}'));
     check(JSON.stringify(stats).includes('pipparade'), `${tag}: Stats recorded the win`);
     await shot(page, `pq-won-${theme}-${W}`);
     await page.click('#ov-home');
-    check(!(await page.isDisabled('[data-st="1"]')), `${tag}: the win opens stage 2`);
+    check(await page.isVisible('#wsetup') && !(await page.isDisabled('[data-st="1"]')), `${tag}: Home returns to the world's map; the win opens 1.2`);
 
     // a loss
     await page.evaluate((s) => window.PQUI.start(0, 'light', s), LOSE_SEED);
@@ -105,7 +114,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
 
     if (W === 390 && theme === 'light') {
       // keys, pause, resume from the save
-      await page.evaluate(() => window.PQUI.start(1, 'bottle', 99));
+      await page.evaluate(() => window.PQUI.start(5, 'bottle', 99));
       await page.evaluate(() => window.PQUI.advance(5));
       const a = await st(page);
       await page.focus('#lane [data-i="0"]');
@@ -117,12 +126,13 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
       await page.keyboard.press('Escape');
       check(await page.isHidden('#ov'), `${tag}: Escape resumes`);
       await page.click('#b-pause'); await page.click('#ov-quit');
-      check(await page.isVisible('#cont') && /Kitchen/.test(await page.textContent('#cont-what')), `${tag}: Home shows Continue for the Kitchen fight`);
+      await page.click('#b-worlds');
+      check(await page.isVisible('#cont') && /2\.1 Bread Bin/.test(await page.textContent('#cont-what')), `${tag}: the world cards show Continue for the 2.1 fight`);
       await page.reload();
       await page.click('#b-cont');
       await page.evaluate(() => window.PQUI.manual());
       const c = await st(page);
-      check(c.stage === 1 && c.t === b.t && JSON.stringify(c.lane) === JSON.stringify(b.lane), `${tag}: Continue resumes the same fight (t ${c.t})`);
+      check(c.stage === 5 && c.t === b.t && JSON.stringify(c.lane) === JSON.stringify(b.lane), `${tag}: Continue resumes the same fight (t ${c.t})`);
       // real time runs on its own
       await page.reload(); await page.click('#b-cont');
       const t1 = (await st(page)).t; await page.waitForTimeout(1200); const t2 = (await st(page)).t;
@@ -145,7 +155,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   // proto: party pick and unlocks, XP and levels, a wind-up blocked by Guard on the page, the lane slides (same elements)
   {
     const { context, page } = await open(390);
-    await fresh(page, 'light');
+    await fresh(page, 'light'); await openW(page, 0);
     check(await page.locator('#party [data-hero]').count() === 6, 'proto: 6 heroes in the party picker');
     check(await page.isDisabled('[data-hero="zap"]') && await page.isDisabled('[data-hero="tuff"]'), 'proto: new heroes locked at 0 stars');
     await page.click('[data-hero="peg"]');
@@ -153,19 +163,21 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.click('[data-hero="peg"]');
     // an old v1 save (no heroes, no party) still loads; 9 stars open every hero
     await page.evaluate(() => localStorage.setItem('og.pipparade.v1', JSON.stringify({ v: 1, run: null, stars: { 0: 3, 1: 3, 2: 3 }, charm: 'light' })));
-    await page.reload(); await page.addScriptTag({ content: BOT });
+    await page.reload(); await page.addScriptTag({ content: BOT }); await openW(page, 0);
     check(!(await page.isDisabled('[data-hero="tuff"]')) && !(await page.isDisabled('[data-hero="nip"]')) && !(await page.isDisabled('[data-hero="zap"]')), 'proto: 9 stars open Zap, Nip and Tuff (old save migrated)');
     const sv0 = await page.evaluate(() => window.PQUI.save());
     check(sv0.heroes && sv0.heroes.tuff && sv0.heroes.tuff.xp === 0 && sv0.party.length === 3, 'proto: the save gets heroes and party');
+    check(sv0.wv === 2 && sv0.stars[0] === 3 && sv0.stars[4] === 3 && sv0.stars[14] === 3 && !sv0.stars[15], 'v1.175.0: the old rooms\u2019 stars moved to their worlds (Hallway, Kitchen, Bathroom)');
+    check(await page.locator('#stages .snode:not([disabled])').count() === 5, 'v1.175.0: the old save keeps the world open');
     for (const id of ['pip', 'peg']) await page.click(`[data-hero="${id}"]`);
     for (const id of ['tuff', 'zap']) await page.click(`[data-hero="${id}"]`);
     await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.heroes.zap.xp = 70; v.heroes.tuff.xp = 30; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
-    await page.reload(); await page.addScriptTag({ content: BOT });
+    await page.reload(); await page.addScriptTag({ content: BOT }); await openW(page, 0);
     check(/Lv 2/.test(await page.textContent('[data-hero="zap"]')), 'proto: XP 70 = Zap level 2 on the home');
-    await page.click('[data-st="1"]');
+    await page.click('[data-st="2"]');
     check(await page.locator('#skills .skr').count() === 3 && await page.locator('#skills [data-sk]').count() === 9, 'proto: a skill row for each picked hero, 3 skills each');
     check(await page.isDisabled('[data-sk="zap:2"]') && !(await page.isDisabled('[data-sk="zap:1"]')) && await page.isDisabled('[data-sk="brew:1"]'), 'proto: skills open by level (Zap Lv 2: 2 of 3, Brew Lv 1: 1 of 3)');
-    check(await page.isVisible('#skwarn') && /Big Bonk/.test(await page.textContent('#skwarn')), 'proto: the Kitchen with no guard skill warns');
+    check(await page.isVisible('#skwarn') && /Big Bonk/.test(await page.textContent('#skwarn')), 'proto: 1.3 Doormat with no guard skill warns');
     await page.click('[data-sk="tuff:1"]'); await page.click('[data-sk="zap:1"]');
     check(await page.isHidden('#skwarn') && await page.getAttribute('[data-sk="tuff:1"]', 'aria-pressed') === 'true', 'proto: Tuff Wall picked, the warning goes');
     check((await page.evaluate(() => window.PQUI.save())).skills.tuff === 1, 'proto: the skill pick is saved');
@@ -214,11 +226,13 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.waitForSelector('#ov', { state: 'visible', timeout: 5000 }).catch(() => null);
     check(P === 'won' && /XP/.test(await page.textContent('#ov-panel')) && /Level 3!/.test(await page.textContent('#ov-panel')), 'proto: the win panel shows XP and Zap levels up (' + P + ')');
     const sv1 = await page.evaluate(() => window.PQUI.save());
-    check(sv1.heroes.zap.xp > 70 && sv1.heroes.tuff.xp > 0 && sv1.heroes.pip.xp === 0, 'proto: XP is saved for the party only');
+    const gain1 = sv1.heroes.tuff.xp - 30;
+    check(sv1.heroes.zap.xp === 70 + gain1 && gain1 > 0 && sv1.heroes.pip.xp === Math.floor(gain1 * 0.5) && sv1.heroes.peg.xp === Math.floor(gain1 * 0.5), 'proto: the party gets full XP, the bench half (v1.175.0)');
+    check(/bench: \+\d+ XP/.test(await page.textContent('#ov-panel')), 'v1.175.0: the win panel names the bench XP');
     await shot(page, 'proto-5-xp');
     await page.click('#ov-home'); await page.waitForTimeout(2500);
     // the boss with a wind-up, for a picture
-    await page.evaluate(() => window.PQUI.start(4, 'light', 3, ['tuff', 'nip', 'brew'], { tuff: 1, nip: 0, brew: 0 }));
+    await page.evaluate(() => window.PQUI.start(24, 'light', 3, ['tuff', 'nip', 'brew'], { tuff: 1, nip: 0, brew: 0 }));
     await page.evaluate(() => { const S = window.PQUI.get(); window.PQUI.advance(2); S.wave = 2; S.foes = []; S.phase = 'walk'; S.walk = 0.1; window.PQUI.advance(0.3); });
     await page.evaluate(() => { const S = window.PQUI.get(); const k = S.foes.find((f) => f.kind === 'king'); k.big = 0.1; k.hp = 380; S.lane = ['nip', 'nip', 'brew', 'brew', 'tuff', 'tuff', 'tuff']; window.PQUI.advance(1); });
     await page.waitForTimeout(400);
@@ -240,6 +254,9 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await fresh(page, theme);
     await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 3, 2: 3 }; v.heroes.tuff.xp = 30; v.heroes.pip.xp = 30; v.party = ['tuff', 'pip', 'brew']; v.skills = { tuff: 1, pip: 1 }; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
     await page.reload(); await page.addScriptTag({ content: BOT });
+    await shot(page, `land-worlds-${theme}-${LW}`);
+    check(!(await overflow(page)) && await page.locator('#worlds .world').count() === 5, `${tag}: the world cards fit, no sideways scroll`);
+    await openW(page, 0);
     const box = (sel) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
     const cols = await page.evaluate(() => [...document.querySelectorAll('#v-home .hcol')].map((c) => Math.round(c.getBoundingClientRect().left)));
     check(cols.length === 2 && cols[1] > cols[0] + 200, `${tag}: home in two columns (${cols})`);
@@ -287,7 +304,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   {
     // portrait has no peek, no chips, no Exit in pause
     const { context, page } = await open(390);
-    await fresh(page, 'light');
+    await fresh(page, 'light'); await openW(page, 0);
     await page.click('#b-start');
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.advance(4); });
     check(await page.locator('#peek .u.ghost').count() === 0 && await page.isHidden('#hchips') && await page.isVisible('header.bar'), 'portrait: no next-wave peek, no hero chips, the app bar stays');
@@ -297,8 +314,8 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   }
 
   // v1.145.0 the Library: tabs, '?' tiles, a hero card, numbers from the PQ tables, pause -> Library -> back to the same fight
-  const SAVE6 = { v: 1, run: null, stars: { 0: 3, 1: 2, 2: 1 }, charm: 'light', heroes: { pip: { xp: 90 }, peg: { xp: 85 }, brew: { xp: 40 }, zap: { xp: 0 }, nip: { xp: 0 }, tuff: { xp: 0 } }, party: ['pip', 'peg', 'brew'], skills: {} };
-  const SAVEALL = Object.assign({}, SAVE6, { stars: { 0: 3, 1: 3, 2: 3, 3: 3, 4: 3 } });
+  const SAVE6 = { v: 1, wv: 2, run: null, stars: { 0: 3, 1: 2, 2: 1 }, charm: 'light', heroes: { pip: { xp: 90 }, peg: { xp: 85 }, brew: { xp: 40 }, zap: { xp: 0 }, nip: { xp: 0 }, tuff: { xp: 0 } }, party: ['pip', 'peg', 'brew'], skills: {} };
+  const SAVEALL = Object.assign({}, SAVE6, { stars: Object.fromEntries([...Array(25).keys()].map((i) => [i, 3])) });
   async function withSave(page, sv, theme) {
     await fresh(page, theme);
     await page.evaluate((v) => localStorage.setItem('og.pipparade.v1', JSON.stringify(v)), sv);
@@ -311,19 +328,21 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const { context, page } = await open(W);
     // a new save: 3 heroes, 1 foe (Hallway), no big hit
     await fresh(page, theme);
-    check(await libN(page) === '9/40', `${tag}: Home shows the Library button with 9/40 on a new save (22 gear, v1.163.0) (${await libN(page)})`);
+    check(await libN(page) === '13/65', `${tag}: Home shows the Library button with 13/65 on a new save (29 gear, 15 foes, 4 effects: v1.175.0) (${await libN(page)})`);
     await page.click('#b-lib');
-    check(await page.isVisible('#v-lib') && await page.locator('#v-lib .lt').count() === 6, `${tag}: the Library opens with 6 tabs (Gear, v1.163.0)`);
+    check(await page.isVisible('#v-lib') && await page.locator('#v-lib .lt').count() === 7, `${tag}: the Library opens with 7 tabs (Effects, v1.175.0)`);
     check(await locks(page) === 3, `${tag}: new save: 3 heroes are '?' (${await locks(page)})`);
-    await page.click('[data-tab="foes"]'); check(await locks(page) === 4, `${tag}: new save: 4 foes are '?'`);
-    await page.click('[data-tab="big"]'); check(await locks(page) === 2 && await page.locator('#v-lib .lcard').count() === 0, `${tag}: new save: both big hits are '?'`);
+    await page.click('[data-tab="foes"]'); check(await locks(page) === 14, `${tag}: new save: 14 foes are '?'`);
+    await page.click('[data-tab="big"]'); check(await locks(page) === 6 && await page.locator('#v-lib .lcard').count() === 0, `${tag}: new save: all 6 big hits are '?'`);
+    await page.click('[data-tab="fx"]'); check(await page.locator('#v-lib .crow').count() === 7 && /Physical and Spell/.test(await page.textContent('#v-lib .lbody')), `${tag}: Effects: damage types, rows, 4 elements, clean`);
+    await shot(page, `lib-fx-${theme}-${W}`);
     check(!(await page.isVisible('#lib-back')), `${tag}: upright, the Library's own Back is hidden (the header has Back)`); await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
     // 6 stars, Stairs open
     await withSave(page, SAVE6, theme);
-    check(await libN(page) === '15/40', `${tag}: Home count 15/40 (${await libN(page)})`);
+    check(await libN(page) === '19/65', `${tag}: Home count 19/65 (${await libN(page)})`);
     await page.click('#b-lib');
-    const want = { heroes: [1, 5], foes: [1, 4], big: [1, 0], blocks: [0, 0], charms: [0, 0] };
-    for (const t of ['heroes', 'foes', 'big', 'blocks', 'charms']) {
+    const want = { heroes: [1, 5], foes: [11, 4], big: [5, 0], fx: [0, 0], blocks: [0, 0], charms: [0, 0] };
+    for (const t of ['heroes', 'foes', 'big', 'fx', 'blocks', 'charms']) {
       await page.click(`[data-tab="${t}"]`);
       const pressed = await page.getAttribute(`[data-tab="${t}"]`, 'aria-pressed'), nLock = await locks(page), nTile = await page.locator('#v-lib [data-card]').count();
       const body = (await page.textContent('#v-lib .lbody')).trim().length;
@@ -350,7 +369,10 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await withSave(page, SAVEALL, theme);
     await page.click('#b-lib'); await page.click('[data-tab="foes"]');
     check(await locks(page) === 0 && await page.locator('[data-card="king"] .tag.boss').count() === 1, `${tag}: all stages open: no '?' foe, the Dust King has a boss tag`);
-    await page.click('[data-tab="big"]'); check(await page.locator('#v-lib .lcard').count() === 2, `${tag}: all stages open: 2 big hit cards`);
+    await page.click('[data-tab="big"]'); check(await page.locator('#v-lib .lcard').count() === 6, `${tag}: all stages open: 6 big hit cards`);
+    await page.click('[data-tab="foes"]'); await page.click('[data-card="spring"]');
+    check(/Charged/.test(await page.textContent('#v-lib .lcard')) && /Back row|Front row/.test(await page.textContent('#v-lib .lcard')), `${tag}: the Spring Lord card explains Charged and its row`);
+    await page.click('[data-list]'); await page.click('[data-card="can"]'); check(/Armour 70%/.test(await page.textContent("#v-lib .lcard")), `${tag}: the Tin Can card: Armour 70%, answer Spell`);
     await page.keyboard.press('Escape'); check(await page.isVisible('#v-home'), `${tag}: Escape leaves the Library`);
     // How to play -> Library -> Back -> How to play
     await page.click('#b-how'); await page.click('#how-body [data-lib]');
@@ -358,7 +380,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-how'), `${tag}: Back returns to How to play`);
     // pause -> Library -> Back: the same fight, paused, then it runs on
     await page.click('header.bar a[data-exit]');
-    await page.click('#b-start');
+    await openW(page, 0); await page.click('#b-start');
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(1, 'light', 3); window.PQUI.advance(6); });
     const a = await st(page);
     await page.click('#b-pause'); await page.click('#ov-lib');
@@ -396,7 +418,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
 
   // v1.147.0 the Captain: the crown pick (old save: none), the 5 gold pips fill, the gold block drops (and waits while the lane
   // is full), each hero's Ultimate fires from its gold block (Iron Hug only in a wind-up); portrait 390/320, landscape 844/568, light and dark
-  const CAPSAVE = () => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 3, 2: 3, 3: 3 }; ['tuff', 'pip', 'nip', 'peg', 'zap'].forEach((id) => { v.heroes[id].xp = 160; }); v.heroes.brew.xp = 40;
+  const CAPSAVE = () => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 3, 2: 3, 3: 3 }; delete v.wv; ['tuff', 'pip', 'nip', 'peg', 'zap'].forEach((id) => { v.heroes[id].xp = 160; }); v.heroes.brew.xp = 40;
     v.party = ['pip', 'peg', 'brew']; v.skills = { pip: 1 }; delete v.captain; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); };
   for (const [VW, VH, theme] of [[390, 844, 'light'], [320, 640, 'light'], [390, 844, 'dark'], [844, 390, 'light'], [844, 390, 'dark'], [568, 320, 'light']]) {
     const tag = `captain ${VW}x${VH} ${theme}`, land = VW > VH;
@@ -408,7 +430,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     page.on('dialog', (d) => d.accept());
     await fresh(page, theme);
     await page.evaluate(CAPSAVE);
-    await page.reload(); await page.addScriptTag({ content: BOT });
+    await page.reload(); await page.addScriptTag({ content: BOT }); await openW(page, 0);
     const inView = (sel) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; }, sel);
     // home: an old save has no Captain; Brew (Lv 2) cannot wear the crown
     check(await page.locator('#caps [data-cap]').count() === 3 && await page.locator('#caps [aria-pressed="true"]').count() === 0, `${tag}: 3 Captain chips, none crowned (old save)`);
@@ -543,10 +565,96 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await context.close();
   }
 
+  // v1.175.0 worlds: the cards, a world's map and stage card with the party check, a boss fight with a Burn icon and a
+  // resist chip, the back row and armour badges, the umbrella, the loot card naming its world; 390 / 320 / 844x390, light and dark
+  const WSAVE = { v: 1, wv: 2, run: null, charm: 'light', stars: Object.fromEntries([...Array(9).keys()].map((i) => [i, 2])),
+    heroes: { pip: { xp: 160 }, peg: { xp: 160 }, brew: { xp: 160 }, tuff: { xp: 90 }, nip: { xp: 90 }, zap: { xp: 160 } }, party: ['pip', 'peg', 'brew'], skills: { pip: 1 }, captain: null,
+    gear: { own: { mitt: 2 }, on: { brew: [null, 'mitt'] }, dust: 0, pity: [0, 0], day: '', won: [], played: [] } };
+  for (const [VW, VH, theme] of [[390, 844, 'light'], [320, 640, 'dark'], [844, 390, 'light'], [390, 844, 'dark']]) {
+    const tag = `worlds ${VW}x${VH} ${theme}`;
+    const { context, page } = await open(VW, { viewport: { width: VW, height: VH } });
+    await fresh(page, theme);
+    await page.evaluate((v) => localStorage.setItem('og.pipparade.v1', JSON.stringify(v)), WSAVE);
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    check(await page.locator('#worlds .world.locked').count() === 3 && /Next: <b>2\.5/.test(await page.innerHTML('#worlds [data-w="1"]')), `${tag}: worlds 1-2 open, the Kitchen card says Next: 2.5`);
+    check(!(await overflow(page)), `${tag}: the world cards have no sideways scroll`);
+    await page.click('#worlds [data-w="1"]');
+    check(await page.isVisible('#wsetup') && /Kitchen/.test(await page.textContent('#w-name')) && await page.getAttribute('#stages [data-st="9"]', 'aria-pressed') === 'true', `${tag}: the Kitchen map opens on its next stage, 2.5 (the boss)`);
+    const card = await page.textContent('#scard');
+    check(['Heat', 'Weak to Spell', 'Back row', 'Burn', 'Hot Crumbs', 'Front', 'Back'].every((t) => card.includes(t)), `${tag}: the stage card shows the world's question`);
+    const fit = () => page.evaluate(() => [...document.querySelectorAll('#scard .pa')].map((x) => (x.classList.contains('ok') ? '+' : '-') + x.firstChild.nextSibling.textContent).join(' '));
+    const f1 = await fit();
+    check(/-Spell hitter/.test(f1) && /\+Back-row reach/.test(f1) && /\+Clean/.test(f1) && /\+Heat resist/.test(f1) && /\+Guard/.test(f1), `${tag}: the party check: ${f1}`);
+    await page.click('[data-hero="peg"]'); await page.click('[data-hero="zap"]');
+    const f2 = await fit();
+    check(/\+Spell hitter/.test(f2) && /\+Back-row reach/.test(f2), `${tag}: swap Peg for Zap (Spark hits many): the check follows (${f2})`);
+    check(!(await overflow(page)), `${tag}: the world's map has no sideways scroll`);
+    await shot(page, `pq-wmap-${theme}-${VW}`);
+    if (VW === 390 && theme === 'light') { // Escape / the header Back go back to the world cards
+      await page.click('header.bar a[data-exit]'); check(await page.isVisible('#wpick'), `${tag}: the header Back returns to the world cards`);
+      await page.click('#worlds [data-w="1"]');
+    }
+    // the boss: Hot Crumbs lands, a Burn icon with its stacks, Brew's Oven Mitt gives the party Heat resist
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(9, 'light', 4, ['pip', 'zap', 'brew'], { pip: 1, zap: 1, brew: 0 }); window.PQUI.advance(2);
+      const S = window.PQUI.get(); S.wave = 1; S.foes = []; S.phase = 'walk'; S.walk = 0.1; window.PQUI.advance(0.3); });
+    let S = await st(page);
+    check(S.foes.some((f) => f.kind === 'ember') && await page.locator('#units .u.f.back').count() >= 1 && await page.locator('#units .u .fbs').count() >= 1, `${tag}: back-row foes stand apart, the Tin Can wears its armour badge`);
+    const xs = await page.evaluate(() => { const r = [...document.querySelectorAll('#units .u.f')].map((e) => [e.classList.contains('back'), e.offsetLeft]); return r; });
+    check(xs.filter((x) => x[0]).every((b) => xs.filter((x) => !x[0]).every((f) => b[1] > f[1])), `${tag}: the back row stands behind the front row (${JSON.stringify(xs)})`);
+    await page.evaluate(() => { const S = window.PQUI.get(); S.wave = 2; S.foes = []; S.phase = 'walk'; S.walk = 0.1; window.PQUI.advance(0.3);
+      const t = S.foes.find((f) => f.kind === 'toast'); t.big = 0.1; t.cd = 99; S.heroes.forEach((h) => { h.cd = 99; }); window.PQUI.advance(2.8); });
+    S = await st(page);
+    check(S.heroes.every((h) => h.burn === 3), `${tag}: Hot Crumbs gives every hero Burn 3`);
+    const land = VW > VH, sts = land ? '#hchips .sts' : '#heroes .sts';
+    check(await page.locator(`${sts} .sti.s-burn`).count() === 3 && /^3$/.test((await page.textContent(`${sts} .sti.s-burn b`)).trim()), `${tag}: a Burn icon with its 3 stacks on each hero`);
+    if (!land) {
+      check(await page.locator('#heroes .sts .sti.res').count() === 3 && /-15%/.test(await page.textContent('#heroes .sts .sti.res')), `${tag}: the Oven Mitt +2: a Heat resist chip (15%) on every card`);
+      check(/Burn 3/.test(await page.getAttribute('#heroes .sts', 'aria-label')) && /Heat resist 15%/.test(await page.getAttribute('#heroes .sts', 'aria-label')), `${tag}: the card's status says it in words`);
+    }
+    const hp0 = S.heroes.map((h) => h.hp);
+    await page.evaluate(() => window.PQUI.advance(1));
+    S = await st(page);
+    check(S.heroes.every((h, i) => h.hp < hp0[i]), `${tag}: the Burn ticks`);
+    await page.waitForTimeout(250);
+    await shot(page, `pq-wboss-${theme}-${VW}`);
+    // Brew Sip 3-chain cleans everyone
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['brew', 'brew', 'brew']; window.PQUI.advance(0); });
+    await page.click('#lane [data-i="0"]');
+    S = await st(page);
+    check(S.heroes.every((h) => !h.burn) && await page.locator(`${sts} .sti.s-burn`).count() === 0, `${tag}: a Sip 3-chain cleans every hero, the icons go`);
+    // a win: the loot card names the Kitchen's own gear
+    await page.evaluate(() => { const S = window.PQUI.get(); S.foes.forEach((f) => { f.hp = 1; }); S.meter = 20; window.PQUI.advance(0.1); });
+    await page.click('#b-charm'); await page.evaluate(() => window.PQUI.advance(2));
+    await page.waitForSelector('#ov', { state: 'visible', timeout: 5000 }).catch(() => null);
+    check(/2\.5 Toaster Top cleared/.test(await page.textContent('#ov-panel')) && await page.locator('#ov-panel .loot').count() === 1, `${tag}: the win panel and its boss loot card`);
+    check(!(await overflow(page)), `${tag}: the win panel has no sideways scroll`);
+    await shot(page, `pq-wloot-${theme}-${VW}`);
+    const sv = await page.evaluate(() => window.PQUI.save());
+    check(sv.stars[9] >= 1 && sv.gear.won.includes(9), `${tag}: the save has 2.5 won today`);
+    await page.click('#ov-home');
+    check(!(await page.isDisabled('#stages [data-st="9"]')) && await page.locator('#worlds [data-w="2"].locked').count() === 0, `${tag}: the win opens the Bathroom`);
+    await context.close();
+  }
+  // the umbrella: Umbrella Up on the page, a lid-off 3-chain knocks it off
+  {
+    const { context, page } = await open(390);
+    await fresh(page, 'light');
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(4, 'light', 2, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }); window.PQUI.advance(2);
+      const S = window.PQUI.get(); S.wave = 2; S.foes = []; S.phase = 'walk'; S.walk = 0.1; window.PQUI.advance(0.3);
+      const u = S.foes.find((f) => f.kind === 'umb'); u.big = 0.1; S.heroes.forEach((h) => { h.cd = 99; }); window.PQUI.advance(3); });
+    let S = await st(page);
+    check(S.foes[0].umb > 0 && /Umbrella/.test(await page.textContent('#units .u.f.umb .tag')), 'umbrella: Umbrella Up shows on the boss');
+    await page.evaluate(() => { const S = window.PQUI.get(); S.lane = ['peg', 'peg', 'peg']; window.PQUI.advance(0); });
+    await page.click('#lane [data-i="0"]');
+    S = await st(page);
+    check(S.foes[0].umb === 0 && await page.locator('#units .u.f.umb').count() === 0, 'umbrella: a Shot 3-chain (lid-off) knocks it off');
+    await context.close();
+  }
+
   // reduced motion
   {
     const { context, page } = await open(320, { reducedMotion: 'reduce' });
-    await fresh(page, 'light');
+    await fresh(page, 'light'); await openW(page, 0);
     await page.click('#b-start');
     await page.evaluate(() => { window.PQUI.manual(); window.PQUI.advance(6); });
     const an = await page.evaluate(() => { const b = document.querySelector('#lane .blk'); return b ? getComputedStyle(b).animationName : 'none'; });

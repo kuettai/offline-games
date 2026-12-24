@@ -440,7 +440,7 @@
     best: null,
     sums: [{ key: 'firstClears', label: 'First clears' }, { key: 'stars', label: 'Stars earned' }, { key: 'combos8', label: 'Fights with an 8+ combo' }, { key: 'quests', label: 'Quests done' }]
   });
-  // Pip Parade: a win clears one stage (level = s1..s5); sums: stars earned, Dust King beaten.
+  // Pip Parade: a win clears one stage (level = s1..s5 before v1.175.0, then s1.1..s5.5); sums: stars earned, Dust King beaten.
   register({
     id: 'pipparade', name: 'Pip Parade', href: 'games/pipparade/',
     fields: ['played', { id: 'won', label: 'Stages won' }, 'winPct', 'streak', 'bestStreak'],

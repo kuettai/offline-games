@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.175.0', date: '2026-12-24', items: [
+      'Pip Parade: the 5 rooms are 5 worlds now, 5 stages each (1.1 to 5.5). Stage 5 is the world\u2019s own boss, each with its own trick.',
+      'Pip Parade: each world asks a question; your party is the answer. Tin Cans shrug off Physical (bring Zap), Jam Jars shrug off Spell. Peg hits the back row harder.',
+      'Pip Parade: Burn and Grime hurt every second, Wet slows, Daze stops a hero. Brew cleans them, so does the Warm Bottle. A shield adds a bit of resist.',
+      'Pip Parade: 7 world gear. The Oven Mitt, Shower Cap, Rubber Boot and Dust Mask give the party resist. Bench heroes get half XP; heroes go up to level 7.',
+      'Pip Parade: your stars carry over. A room you had won counts for all 5 stages of its world.'
+    ] },
     { version: 'v1.174.0', date: '2026-12-24', items: [
       'New game: Pip Swirl (Adventure). Drag one orb around the board: every orb it passes swaps with it. Let go, and every line of 3 or more pops. Each set is a combo, and the combo makes every hit bigger.',
       'Your 4 heroes hit for the sets of their own kind. Ember beats Leaf, Leaf beats Wave, Wave beats Ember; Sun and Moon beat each other. Heart sets heal. Foes strike when their dial reaches 0.',
@@ -56,11 +63,6 @@
       'Bug Path: a kid walks the house. Tap a stage to walk there, then tap it again to play. Stairs join the rooms.',
       'Bug Path: every stage still shows its stars, marks, star crumbs and challenge flag. Arrow keys walk the kid too, and Enter plays.'
     ] },
-    { version: 'v1.168.2', date: '2026-12-23', items: [
-      'Pip Climb: a fight now fits your screen. All your gear shows without scrolling, on small phones and with the phone on its side.',
-      'Pip Climb: one Pause button in a fight, at the top as on the map. Exit to menu is in Pause now.',
-      'Pip Climb: long tips under your gear wrap in full and never scroll.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

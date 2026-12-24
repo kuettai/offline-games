@@ -73,7 +73,8 @@
       }
       else if (k === 'charm') { cue(null, null, 2, 150, { kb: 10, shake: 2, stag: 40 }); out.push({ at: now, k: 'now', e: e }); }
       else if (k === 'hit' && when('f-' + e.u) >= 0) imp('f-' + e.u, e, e.crit ? (e.n ? 'Crit ' + e.n : 'KO!') : String(e.n), e.auto || (cur && cur.quiet) ? 'sm' : e.crit ? 'crit' : (cur ? cur.p : 1) >= 3 || e.n >= 40 ? 'huge' : 'dmg');
-      else if (k === 'hurt') imp('h-' + e.h, e, e.n ? '-' + e.n : e.soak ? 'Shield' : '0', 'hurtn');
+      else if (k === 'dot') cue(null, null, 1, 0, { quiet: 1, kb: 0, stag: 0 }); // v1.175.0 a DoT tick: its hurts show at once, quiet
+      else if (k === 'hurt') imp('h-' + e.h, e, e.n ? '-' + e.n : e.soak ? 'Shield' : '0', 'hurtn' + (e.el ? ' el-' + e.el : '') + (e.dot ? ' dotn' : ''));
       else if (k === 'heal') { if (e.n) imp('h-' + e.h, e, '+' + e.n, 'heal'); }
       else if (k === 'fheal') imp('f-' + e.u, e, '+' + e.n, 'heal');
       else if (k === 'shield') out.push({ at: when('h-' + e.h), k: 'tag', u: 'h-' + e.h, num: 'Shield', cls: 'sh', e: e });

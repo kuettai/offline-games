@@ -7,12 +7,12 @@
   function bot(S, PQ) {
     if (S.phase !== 'fight') return null;
     var all = PQ.groups(S.lane), gold = all.filter(function (x) { return PQ.isGold(x.c); })[0];
-    var g = all.filter(function (x) { return !PQ.isGold(x.c); }), up = PQ.up(S), foes = PQ.live(S);
+    var g = all.filter(function (x) { return !PQ.isGold(x.c) && !PQ.hero(S, x.c).daze; }), up = PQ.up(S), foes = PQ.live(S);
     var sk = function (c) { return PQ.skillOf(S, c); };
     var guard = function (x) { return !!sk(x.c).guard; };
     var heals = function (x) { return x.c === 'brew' && !sk('brew').guard; };
     var winding = foes.some(function (f) { return f.wind > 0 && !f.blk; });
-    var bigOut = foes.some(function (f) { return PQ.FOES[f.kind].big; });
+    var bigOut = foes.some(function (f) { return PQ.FOES[f.kind].big; }), umbOut = foes.some(function (f) { return PQ.FOES[f.kind].big && PQ.FOES[f.kind].big.umb; });
     if (winding) {
       var ans = g.filter(guard).sort(function (a, b) { return b.n - a.n; })[0];
       if (ans) return { tap: ans.at };
@@ -20,12 +20,20 @@
     if (gold && PQ.canUlt(S, gold.c.slice(1)) && useGold(S, PQ, gold.c.slice(1), foes, up, winding)) return { tap: gold.at };
     if (S.meter >= PQ.METER) return { charm: 1 };
     if (!g.length) return null;
+    // v1.175.0: an open umbrella: a lid-off 3-chain closes it. Statuses: a Brew skill that cleans.
+    var umb = foes.some(function (f) { return f.umb > 0; });
+    var crack = g.filter(function (x) { return x.n === 3 && sk(x.c).lid; })[0];
+    if (umb && crack) return { tap: crack.at };
+    var dirty = up.filter(function (h) { return h.burn + h.grime >= 2 || h.wet > 1.5 || h.daze > 1; }).length;
+    var cl = g.filter(function (x) { if (x.c !== 'brew') return false; var q = sk('brew'); return q.name === 'Brew Up' || q.name === 'Sip' || (q.name === 'Bubble' && x.n === 3); }).sort(function (a, b) { return b.n - a.n; })[0];
+    if (cl && dirty >= (sk('brew').name === 'Sip' && cl.n < 3 ? 1 : 2)) return { tap: cl.at };
     var hurt = function (f) { return up.some(function (h) { return h.hp < h.max * f; }); };
     var low = hurt(0.4), fallen = S.heroes.some(function (h) { return h.down; });
     var brew = g.filter(heals).sort(function (a, b) { return b.n - a.n; })[0];
     if (low && brew && (sk('brew').name !== 'Brew Up' || brew.n === 3 || hurt(0.25))) return { tap: brew.at };
     if (fallen && brew && brew.n === 3) return { tap: brew.at };
-    var keep = function (x) { return bigOut && guard(x); }; // hold guard blocks for the next wind-up
+    var keep = function (x) { return bigOut && guard(x) || (umbOut && x.n < 3 && sk(x.c).lid && !umb); }; // hold guard blocks for the next wind-up
+
     var three = g.filter(function (x) { return x.n === 3 && !keep(x) && (!heals(x) || hurt(0.8)); });
     if (three.length) return { tap: three[0].at };
     if (S.lane.length >= PQ.LANE) {
