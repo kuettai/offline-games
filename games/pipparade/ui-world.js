@@ -1,4 +1,4 @@
-// Pip Parade page, part 2 of 5 (v1.188.0 split from ui.js): Home, the world cards and a world's map, the party,
+// Pip Parade page, part 2 of 5 (v1.190.0 split from ui.js): Home, the world cards and a world's map, the party,
 // Captain, gear and skills setup, the charm pick, Start, How to play and the Library's views and clicks.
 (function () {
   'use strict';
@@ -51,9 +51,10 @@
     $('gears').innerHTML = PQGearUI.gearRow();
     $('bag-n').textContent = PQGear.found(save.gear) + '/' + PQGear.IDS.length;
     $('b-bag').setAttribute('aria-label', 'Bag, ' + PQGear.found(save.gear) + ' of ' + PQGear.IDS.length + ' gear found, ' + save.gear.dust + ' dust');
+    if (!PQ.charmOpen(save.charm, save.stars)) save.charm = 'light'; // v1.190.0 boss charms open with their boss's first win
     $('charms').innerHTML = Object.keys(PQ.CHARMS).map(function (k) {
-      var c = PQ.CHARMS[k];
-      return '<button class="pc ch" type="button" data-ch="' + k + '" aria-pressed="' + (save.charm === k) + '"><span class="face">' + PQArt.svg(k) + '</span><div><h3>' + esc(c.name) + '</h3><p>' + esc(c.says) + '</p></div></button>';
+      var c = PQ.CHARMS[k], on = PQ.charmOpen(k, save.stars), from = c.from != null ? PQWorlds.code(c.from) : '';
+      return '<button class="pc ch' + (on ? '' : ' lk') + '" type="button" data-ch="' + k + '" aria-pressed="' + (save.charm === k) + '"' + (on ? '' : ' disabled aria-label="' + esc(c.name) + ', locked: beat ' + from + ' to open"') + '><span class="face">' + PQArt.svg(k) + '</span><div><h3>' + esc(c.name) + '</h3><p>' + (on ? esc(c.says) : 'Beat ' + from + ' to open') + '</p></div></button>';
     }).join('');
     save.party = save.party.filter(heroOpen);
     if (save.captain && !captain()) save.captain = null; // left the party

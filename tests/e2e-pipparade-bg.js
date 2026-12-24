@@ -122,7 +122,7 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
   // the Attic: the boss room comes on the wave-3 walk, not before; boss shakes 50% / 75%, the King's hits 1.5x (cap 7)
   {
     const { context, page } = await open(390, 844, 'light');
-    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(24, 'light', 11, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.advance(3); });
+    await page.evaluate(() => { window.PQUI.manual(); window.PQUI.start(24, 'light', 11, ['pip', 'peg', 'brew'], { pip: 0, peg: 0, brew: 0 }, null); window.PQUI.get().heroes.forEach((h) => { h.max = h.hp = 9999; }); window.PQUI.advance(3); }); // v1.190.0: the Attic is harder, the party must last for the shake checks
     check((await bg(page)).boss === false, 'boss: Attic waves 1 and 2 are the plain room');
     await page.evaluate(() => { const S = window.PQUI.get(); S.wave = 1; S.foes = []; window.PQUI.advance(0.1); });
     await page.waitForTimeout(600);

@@ -36,7 +36,7 @@
     ln.querySelectorAll('.blk[data-i]').forEach(function (el) {
       var i = +el.getAttribute('data-i'), x = null;
       for (var k = 0; k < g.length; k++) if (i >= g[k].at && i < g[k].at + g[k].n) x = g[k];
-      var lit = on && x && !PQ.isGold(x.c) && x.c !== S.relayH, to = lit ? Math.min(3, x.n + 1) : 0, last = lit && i === x.at + x.n - 1;
+      var lit = on && x && !PQ.special(x.c) && x.c !== S.relayH, to = lit ? Math.min(3, x.n + 1) : 0, last = lit && i === x.at + x.n - 1;
       el.classList.toggle('rly', !!lit);
       var b = el.querySelector('.rup');
       if (last) { if (!b) { b = document.createElement('span'); b.className = 'rup'; b.setAttribute('aria-hidden', 'true'); el.appendChild(b); } b.textContent = 'x' + to; }
@@ -53,6 +53,8 @@
     if (e.k === 'relayon') { if (skill) skill.insertAdjacentHTML('beforeend', ' <b class="rlyw">Relay! Tap another hero: one size bigger.</b>'); say('Relay on: the next other hero fires one size bigger.'); return true; }
     if (e.k === 'relay') { float('h-' + e.h, 'Relay x' + e.n, 'big rlyf'); say(H[e.h].name + ' Relay: a ' + e.n + '-chain.'); return true; }
     if (e.k === 'relayoff') return true;
+    if (e.k === 'silver') { float('h-' + e.h, 'Trick ready', 'big trf'); say(H[e.h].name + ': a silver Trick block is in the lane.'); return true; } // v1.190.0
+    if (e.k === 'trick') { float('h-' + e.h, 'Trick!', 'big trf'); return true; }
     if (e.k === 'tick') { float('f-' + e.u, '+' + e.n + ' s', 'tickf'); return true; } // the clock's words in the scene label say the rest
     return false;
   }

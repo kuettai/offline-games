@@ -1,4 +1,4 @@
-// Pip Parade page, part 5 of 5 (v1.188.0 split from ui.js): the end panel (XP, loot, errands), pause, the menu,
+// Pip Parade page, part 5 of 5 (v1.190.0 split from ui.js): the end panel (XP, loot, errands), pause, the menu,
 // keys, page hide, the test hooks (window.PQUI) and the boot (show Home, the one-time notes).
 (function () {
   'use strict';
@@ -42,6 +42,7 @@
       // v1.163.0: the day rule and loot (gear.js): full XP on a stage's first play / first win today, else +1; a first win drops gear.
       U.loot = PQGear.award(save.gear, ui.S.stage, won, ui.S.stars, PQ.xpGain(ui.S), PQGear.isBoss(ui.S.stage), Math.random, PQGear.today());
       var gain = U.loot.xp;
+      U.newCharm = won && !save.stars[ui.S.stage] ? Object.keys(PQ.CHARMS).filter(function (k) { return PQ.CHARMS[k].from === ui.S.stage; })[0] || null : null; // v1.190.0
       if (won) save.stars[ui.S.stage] = Math.max(save.stars[ui.S.stage] || 0, ui.S.stars);
       U.gain = ui.S.party.map(function (id) { var l0 = lvOf(id); save.heroes[id].xp += gain; return { id: id, xp: gain, up: lvOf(id) > l0 ? lvOf(id) : 0 }; });
       // v1.175.0: open heroes on the bench get PQ.BENCH of it, so a new party for the next world is not far behind
@@ -59,7 +60,7 @@
       (won ? starsHtml(ui.S.stars, 'bigstars') + PQGearUI.loot(U.loot, won, ui.S.stage, ui.S.stars) + '<p>' + ['', 'Won.', 'Won with all three standing.', 'All three standing and 60% HP or more.'][ui.S.stars] + '</p>'
         : '<span class="face">' + PQArt.svg(ST[ui.S.stage].n === 5 && ui.S.wave === ST[ui.S.stage].waves.length - 1 ? ST[ui.S.stage].waves[ui.S.wave][0] : 'bunny') + '</span><p>Wave ' + (ui.S.wave + 1) + ' of ' + ST[ui.S.stage].waves.length + '. Try a different charm, or wait for more 3-chains.</p>' + PQGearUI.loot(U.loot, won, ui.S.stage, ui.S.stars)) +
       '<div class="xpl">' + (U.gain || []).map(function (x) { return '<span class="c-' + x.id + '"><i class="face">' + PQArt.svg(x.id) + '</i>' + H[x.id].name + ' +' + x.xp + ' XP' + (x.up ? ' <b>Level ' + x.up + '!</b>' : '') + '</span>'; }).join('') + '</div>' + (U.bench ? '<p class="benchx">Heroes on the bench: +' + U.bench + ' XP each.</p>' : '') +
-      PQErrUI.endNote(U.errs) + ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
+      PQErrUI.endNote(U.errs) + (U.newCharm ? '<p class="opened">New charm: <b>' + esc(PQ.CHARMS[U.newCharm].name) + '</b>. ' + esc(PQ.CHARMS[U.newCharm].says) + '. Pick it under Charm.</p>' : '') + ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
       '<div class="row2">' + (next ? '<button class="gb go" type="button" id="ov-next">Next stage</button>' : '') + (U.loot && U.loot.got && U.loot.got.fresh ? '<button class="gb wear" type="button" id="ov-wear">Wear it</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-again">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button></div>';
     openOv();
     var st = ui.S.stage;

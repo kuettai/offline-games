@@ -9,6 +9,8 @@ if (process.env.NODRAIN) for (const k in PQ.DRAIN) PQ.DRAIN[k] = 0; // and no Ti
 if (process.env.BOTTLE) PQ.CHARMS.bottle.v = process.env.BOTTLE.split(',').map(Number); // try Warm Bottle numbers: heal,shield,clean
 // SET='FOES.spring.big.n=40;STAGES.19.hp=1.9;DRAIN.peg0=2': try numbers without editing the engine
 (process.env.SET || '').split(';').filter(Boolean).forEach((x) => { const [k, v] = x.split('='), p = k.split('.'); let o = PQ; while (p.length > 1) o = o[p.shift()]; o[p[0]] = isNaN(+v) ? JSON.parse(v) : +v; });
+if (process.env.LEVELS) { const L = process.env.LEVELS.split(',').map(Number); PQ.LEVELS.length = 0; L.forEach((x) => PQ.LEVELS.push(x)); } // try a level curve
+if (process.env.NOTRICK) PQ.TRICK.lv = 99;
 const fair = require('./pipparade-bot.js');
 const casual = require('./pipparade-casual.js');
 const BOT = process.env.BOT || 'casual', CHARM = process.env.CHARM || 'light';

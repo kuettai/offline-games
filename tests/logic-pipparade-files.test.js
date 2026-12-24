@@ -1,4 +1,4 @@
-// Pip Parade code structure (v1.188.0): every script and style file stays small (page scripts under 40 KB, any file under
+// Pip Parade code structure (v1.190.0): every script and style file stays small (page scripts under 40 KB, any file under
 // 80 KB), every one is precached by sw.js, and index.html loads the page scripts in their order with no inline script.
 const test = require('node:test');
 const assert = require('node:assert');

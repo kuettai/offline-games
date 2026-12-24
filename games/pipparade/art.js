@@ -114,6 +114,11 @@
     // charms
     light: F + '<circle cx="50" cy="44" r="26" fill="url(#pqGlow)" opacity=".5"/><path d="M36 50a14 14 0 1 1 28 0v14H36z" fill="url(#pqGlow)"/><rect x="34" y="64" width="32" height="12" rx="4" fill="url(#pqSilver)"/>' + eyes(50, 50, 5) + smile(46, 56, 4),
     bottle: F + '<rect x="28" y="34" width="44" height="50" rx="16" fill="url(#pqPink)"/><rect x="42" y="22" width="16" height="14" rx="3" fill="url(#pqRed)"/><path d="M36 50h28M36 58h28M36 66h28" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>' + eyes(50, 56, 6) + smile(45, 64, 5),
+    // v1.190.0 boss charms
+    fort: F + '<path d="M18 80 L50 26 L82 80 Z" fill="url(#pqBlue)"/><path d="M30 80 L50 46 L70 80 Z" fill="#fff" fill-opacity=".35"/><rect x="42" y="62" width="16" height="18" rx="6" fill="url(#pqViolet)"/>' + eyes(50, 52, 6) + smile(45, 58, 5),
+    cube: F + '<rect x="24" y="26" width="52" height="52" rx="12" fill="#cfeeff"/><rect x="24" y="26" width="52" height="52" rx="12" fill="url(#pqSilver)" opacity=".45"/><path d="M32 36h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' + eyes(50, 52, 6) + smile(45, 62, 5),
+    salts: F + '<path d="M30 40h40l-4 40H34z" fill="url(#pqTeal)"/><rect x="28" y="32" width="44" height="10" rx="4" fill="url(#pqViolet)"/><circle cx="40" cy="24" r="5" fill="#e0c8ff"/><circle cx="54" cy="18" r="4" fill="#c8f2ea"/><circle cx="62" cy="26" r="3" fill="#e0c8ff"/>' + eyes(50, 56, 6) + smile(45, 66, 5),
+    key: F + '<circle cx="38" cy="50" r="17" fill="none" stroke="url(#pqGold)" stroke-width="9"/><path d="M54 50h28M74 50v12M66 50v8" stroke="url(#pqGold)" stroke-width="8" stroke-linecap="round"/>' + eyes(38, 50, 5),
     crown: '<path d="M10 72L16 28l20 22 14-32 14 32 20-22 6 44z" fill="#f5c542" stroke="#9a6406" stroke-width="6" stroke-linejoin="round"/><rect x="11" y="70" width="78" height="14" rx="5" fill="#d18a0b" stroke="#9a6406" stroke-width="5"/><circle cx="50" cy="56" r="7" fill="#fff"/>',
     star: star(50, 50, 40),
     starOff: star(50, 50, 40, 'pqDust')

@@ -47,7 +47,7 @@
     return { heroes: [PQ.ALL.filter(function (id) { return heroOpen(ctx, id); }).length, PQ.ALL.length],
       foes: [FOE_KEYS.filter(function (k) { return foeOpen(ctx, k); }).length, FOE_KEYS.length],
       big: [BIGS.filter(function (k) { return foeOpen(ctx, k); }).length, BIGS.length],
-      blocks: [3, 3], fx: [Object.keys(PQ.STATUS).length, Object.keys(PQ.STATUS).length], charms: [Object.keys(CH).length, Object.keys(CH).length], gear: ctx.gear && G.PQGear ? [G.PQGear.found(ctx.gear), G.PQGear.IDS.length] : [0, 0] };
+      blocks: [3, 3], fx: [Object.keys(PQ.STATUS).length, Object.keys(PQ.STATUS).length], charms: [Object.keys(CH).filter(function (k) { return CH[k].from == null || ctx.stageOpen(CH[k].from + 1); }).length, Object.keys(CH).length], gear: ctx.gear && G.PQGear ? [G.PQGear.found(ctx.gear), G.PQGear.IDS.length] : [0, 0] };
   }
   function seen(ctx) { var c = counts(ctx), a = 0, b = 0; for (var k in c) { a += c[k][0]; b += c[k][1]; } return [a, b]; }
   var TABS = [['heroes', 'Heroes'], ['foes', 'Foes'], ['big', 'Big hits'], ['fx', 'Effects'], ['blocks', 'Blocks'], ['charms', 'Charms'], ['gear', 'Gear']];
@@ -161,11 +161,13 @@
     return '<div class="chain3">' + r.map(function (x) { return '<div class="pc crow"><span class="bx" aria-hidden="true">' + mini('pip', x[0], x[0] === 3) + '</span><div><b>' + x[1] + '</b><p>' + x[2] + ' Charm +' + PQ.GAIN[x[0]] + '.</p></div></div>'; }).join('') + '</div>' +
       '<p class="lnote">A new block each ' + PQ.SPAWN + ' s. Lane full at <b>' + PQ.LANE + '</b>: no new blocks. A fallen hero\'s blocks leave. The hero with the most HP stands in front.</p>' +
       '<p class="lnote"><b>Relay:</b> a 3-chain lights it for ' + PQ.RELAY.t + ' s. The next block or chain of another hero fires one size bigger: 1 as a 2-chain, 2 as a 3-chain with its bonus. <b>Tick back:</b> ' +
-      Object.keys(PQ.DRAIN).map(function (k) { return PQ.HEROES[k.slice(0, -1)].name + ' ' + PQ.HEROES[k.slice(0, -1)].sk[+k.slice(-1)].name + ' ' + PQ.DRAIN[k] + ' s'; }).join(', ') + ' a block push a foe\'s next big hit back (not while it winds up).</p>' + capNote();
+      Object.keys(PQ.DRAIN).map(function (k) { return PQ.HEROES[k.slice(0, -1)].name + ' ' + PQ.HEROES[k.slice(0, -1)].sk[+k.slice(-1)].name + ' ' + PQ.DRAIN[k] + ' s'; }).join(', ') + ' a block push a foe\'s next big hit back (not while it winds up).</p>' +
+      '<p class="lnote"><b>Tricks:</b> a hero at Lv ' + PQ.TRICK.lv + '+ (not the Captain) fills ' + PQ.TRICK.bar + ' silver pips from its blocks. Then a <b>silver block</b> drops in: its skill as a 3-chain with the bonus. It never chains and does not fill the charm.</p>' + capNote();
   }
-  function charms() {
-    return Object.keys(CH).map(function (k) { return '<section class="pc lcard" aria-label="' + esc(CH[k].name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(CH[k].name) + '</h3><div class="chips"><span class="chip gold">full at ' + PQ.METER + '</span></div></div><p class="lnote">' + esc(CH[k].says) + '.</p></section>'; }).join('') +
-      '<p class="lnote">Pick 1 before a stage. Blocks you use fill it: ' + PQ.GAIN.slice(1).join(', ') + '.</p>';
+  function charms(ctx) { // v1.190.0: a boss charm shows as ? until its boss is beaten
+    return Object.keys(CH).map(function (k) { var f = CH[k].from; if (f != null && !ctx.stageOpen(f + 1)) return lock('Beat ' + (Math.floor(f / 5) + 1) + '.' + (f % 5 + 1)); return '<section class="pc lcard" aria-label="' + esc(CH[k].name) + '"><div class="lhead"><span class="face">' + A(k) + '</span><h3>' + esc(CH[k].name) + '</h3><div class="chips"><span class="chip gold">full at ' + PQ.METER + '</span></div></div><p class="lnote">' + esc(CH[k].says) + '.</p></section>'; }).join('') +
+      '<p class="lnote">Night Light and the Warm Bottle are yours from the start. The first four bosses each give one on their first win (' +
+      Object.keys(CH).filter(function (k) { return CH[k].from != null; }).map(function (k) { var f = CH[k].from; return esc(CH[k].name) + ' ' + (Math.floor(f / 5) + 1) + '.' + (f % 5 + 1); }).join(', ') + '). Pick 1 before a stage. Blocks you use fill it: ' + PQ.GAIN.slice(1).join(', ') + '.</p>';
   }
 
   // ---- Gear (v1.163.0): 22 tiles, '?' until found; a card with the +0 / +1 / +2 words, who can use it, where it drops.
@@ -203,7 +205,7 @@
       card = gc;
       var gl = gearList(ctx, gc), gcd = gc ? gearCard(ctx, gc) : '';
       body = wide ? '<div class="lib2"><div class="lcol">' + gl + '</div><div class="lcol">' + gcd + '</div></div>' : gc ? '<button class="gb cback" type="button" data-list="1">\u2039 All gear</button>' + gcd : gl;
-    } else body = tab === 'big' ? bigs(ctx) : tab === 'fx' ? effects() : tab === 'blocks' ? blocks() : charms();
+    } else body = tab === 'big' ? bigs(ctx) : tab === 'fx' ? effects() : tab === 'blocks' ? blocks() : charms(ctx);
     return '<div class="ltop"><div class="lbar"><button class="gb" type="button" id="lib-back">Back</button><h2 id="h-lib">Library</h2><span class="seen">' + s[0] + ' of ' + s[1] + ' seen</span></div>' +
       '<div class="ltabs" role="group" aria-label="Library tabs">' + TABS.filter(function (t) { return t[0] !== 'gear' || ctx.gear; }).map(function (t) {
         return '<button class="lt" type="button" data-tab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '" aria-label="' + t[1] + ', ' + c[t[0]][0] + ' of ' + c[t[0]][1] + ' seen">' + t[1] + '<small>' + c[t[0]][0] + '/' + c[t[0]][1] + '</small></button>'; }).join('') +

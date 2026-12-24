@@ -1,4 +1,4 @@
-// Pip Parade page, part 3 of 5 (v1.188.0 split from ui.js): the fight: start, the frame loop, the scene's units,
+// Pip Parade page, part 3 of 5 (v1.190.0 split from ui.js): the fight: start, the frame loop, the scene's units,
 // the room behind it (bg.js), hero cards, the block lane and taps.
 (function () {
   'use strict';
@@ -25,7 +25,7 @@
   function ultSays() { return ui.ultSays.apply(this, arguments); }
   function vs() { return ui.vs.apply(this, arguments); }
   function write() { return ui.write.apply(this, arguments); }
-  ui.X = X; ui.advance = advance; ui.after = after; ui.anyWind = anyWind; ui.bgAmp = bgAmp; ui.bgBoss = bgBoss; ui.bgPaint = bgPaint; ui.bgRest = bgRest; ui.bgShake = bgShake; ui.bgWalk = bgWalk; ui.bgX = bgX; ui.blockEl = blockEl; ui.dropBlocks = dropBlocks; ui.flyFrom = flyFrom; ui.foePos = foePos; ui.frame = frame; ui.laneSig = laneSig; ui.pause = pause; ui.pop = pop; ui.render = render; ui.renderLane = renderLane; ui.renderPeek = renderPeek; ui.renderStatus = renderStatus; ui.resume = resume; ui.setArt = setArt; ui.skillLine = skillLine; ui.start = start; ui.syncIds = syncIds; ui.tapAt = tapAt; ui.unitEl = unitEl;
+  ui.X = X; ui.advance = advance; ui.after = after; ui.anyWind = anyWind; ui.bgAmp = bgAmp; ui.bgBoss = bgBoss; ui.bgPaint = bgPaint; ui.bgRest = bgRest; ui.bgShake = bgShake; ui.bgWalk = bgWalk; ui.bgX = bgX; ui.blockEl = blockEl; ui.dropBlocks = dropBlocks; ui.flyFrom = flyFrom; ui.foePos = foePos; ui.frame = frame; ui.laneSig = laneSig; ui.pause = pause; ui.pop = pop; ui.render = render; ui.renderLane = renderLane; ui.renderPeek = renderPeek; ui.renderStatus = renderStatus; ui.resume = resume; ui.setArt = setArt; ui.skillLine = skillLine; ui.start = start; ui.syncIds = syncIds; ui.tapAt = tapAt; ui.tpips = tpips; ui.unitEl = unitEl;
   // ---- the fight -----------------------------------------------------------------------------
   function start(run) {
     ui.S = run; U.world = ST[ui.S.stage].w; U.stage = ui.S.stage; U.recorded = false; U.saveT = 0; ui.S.fx = []; U.ids = []; U.cols = []; U.nid = 0; U.chains = {}; U.laneSig = '';
@@ -203,18 +203,18 @@
     renderPeek();
     // hero chips in the top bar (landscape; hidden in portrait) and hero cards: rebuilt only when their shape changes;
     // drawBars() fills the HP words and bars from the shown HP (they wait for the hit)
-    var csig = ui.S.heroes.map(function (h) { return h.id + (h.down && !vs('h-' + h.id).q ? 'd' : '') + (ui.S.sk[h.id] | 0); }).join() + '|' + ui.S.cap + ui.S.star;
+    var csig = ui.S.heroes.map(function (h) { return h.id + (h.down && !vs('h-' + h.id).q ? 'd' : '') + (ui.S.sk[h.id] | 0); }).join() + '|' + ui.S.cap + ui.S.star + JSON.stringify(ui.S.tr || {});
     if (U.cardSig !== csig) {
       U.cardSig = csig;
       $('hchips').innerHTML = ui.S.heroes.map(function (h) {
         var c = h.id === ui.S.cap, dn = h.down && !vs('h-' + h.id).q;
         return '<span class="hchip c-' + h.id + (dn ? ' down' : '') + (c ? ' capt' : '') + '" data-hc="' + h.id + '"><span class="face">' + PQArt.svg(h.id) + '</span><b></b>' +
-          '<span class="hb"><s></s><i></i></span>' + (c ? crown() + pips(ui.S.star) : '') + '<span class="sts"></span></span>';
+          '<span class="hb"><s></s><i></i></span>' + (c ? crown() + pips(ui.S.star) : '') + tpips(h.id) + '<span class="sts"></span></span>';
       }).join('');
       $('heroes').innerHTML = ui.S.heroes.map(function (h) {
         var c = h.id === ui.S.cap, dn = h.down && !vs('h-' + h.id).q;
         return '<div class="pc hc c-' + h.id + (dn ? ' down' : '') + (c ? ' capt' + (ui.S.star >= PQ.CAP.bar ? ' full' : '') : '') + '" data-hc="' + h.id + '"' + (c ? ' aria-label="Captain ' + H[h.id].name + ', ' + PQ.ULT[h.id].name + ' ' + ui.S.star + ' of ' + PQ.CAP.bar + '"' : '') + '><span class="face">' + PQArt.svg(h.id) + '</span><h3>' + (c ? crown() : '') + H[h.id].name + ' <small>' + PQ.skillOf(ui.S, h.id).name + '</small></h3><span class="hp"></span>' +
-          '<span class="hpbar"><s></s><i></i></span>' + (c ? pips(ui.S.star) : '') + PQGearUI.fightMark(ui.S, h.id) + '<span class="sts" role="status"></span></div>';
+          '<span class="hpbar"><s></s><i></i></span>' + (c ? pips(ui.S.star) : '') + tpips(h.id) + PQGearUI.fightMark(ui.S, h.id) + '<span class="sts" role="status"></span></div>';
       }).join('');
     }
     drawBars();
@@ -227,6 +227,8 @@
     cb.setAttribute('aria-label', PQ.CHARMS[ui.S.charm].name + ', charm ' + ui.S.meter + ' of ' + PQ.METER + (full ? ', ready: ' + PQ.CHARMS[ui.S.charm].says : ''));
   }
   // Each block keeps its element (by id), so it slides: in from the right, left to close a gap. A new chain glows.
+  // v1.190.0 Tricks: a hero at Lv 5+ (not the Captain) fills 1 of TRICK.bar silver pips per block used
+  function tpips(id) { var n = ui.S.tr && ui.S.tr[id]; if (n == null) return ''; var t = ''; for (var i = 0; i < PQ.TRICK.bar; i++) t += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="pips sv" aria-label="Trick ' + n + ' of ' + PQ.TRICK.bar + '">' + t + '</span>'; }
   function laneSig() { return ui.S.lane.join(',') + '|' + ui.S.heroes.map(function (h) { return h.down + (h.daze > 0 ? 'z' : ''); }).join('') + '|' + (anyWind() ? 1 : 0); }
   function renderStatus() { PQCues.status(ui.S, calm()); } // v1.175.0 status icons (moved to cues.js in v1.187.0)
   function anyWind() { return PQ.live(ui.S).some(function (f) { return f.wind > 0 && !f.blk; }); }
@@ -263,6 +265,7 @@
         if (!el) {
           el = document.createElement('button'); el.type = 'button'; el.setAttribute('data-b', id);
           el.innerHTML = PQ.isGold(x.c) ? '<span class="ic">' + PQArt.svg('b-' + x.c.slice(1)) + '</span>' + crown('gc') + '<span class="ul">ULT</span><span class="n"></span>'
+            : PQ.isSilver(x.c) ? '<span class="ic">' + PQArt.svg('b-' + x.c.slice(1)) + '</span><span class="ul">TRICK</span><span class="n"></span>'
             : '<span class="ic">' + PQArt.svg('b-' + x.c) + '</span><span class="n"></span>';
           el.style.setProperty('--i', PQ.LANE); lane.appendChild(el); void el.offsetWidth; // start off the right end
         } else if (+el.getAttribute('data-i') !== i) slid = true;
@@ -272,6 +275,12 @@
           var gid = x.c.slice(1), ready = PQ.canUlt(ui.S, gid) || (ui.S.phase === 'walk' && !PQ.ULT[gid].wind);
           el.className = 'blk gold g1' + (ready ? '' : ' wait') + (wind && PQ.ULT[gid].wind ? ' guardme' : '');
           el.setAttribute('aria-label', 'Gold block: ' + H[gid].name + ' Ultimate, ' + ultSays(gid) + (ready ? '' : ' Waits for a big attack.'));
+          continue;
+        }
+        if (PQ.isSilver(x.c)) { // v1.190.0 a hero's silver Trick block: its skill as a 3-chain, never chains
+          var sid = x.c.slice(1), sdz = PQ.hero(ui.S, sid).daze > 0;
+          el.className = 'blk silver c-' + sid + ' g1' + (ui.S.phase !== 'fight' || sdz ? ' wait' : '') + (wind && PQ.skillOf(ui.S, sid).guard ? ' guardme' : '');
+          el.setAttribute('aria-label', 'Silver block: ' + H[sid].name + ' Trick, ' + PQ.skillOf(ui.S, sid).name + ' as a 3-chain: ' + chainSays(sid, ui.S.sk[sid] | 0, 3).replace(/^x[\d.]+: /, '') + (sdz ? '. ' + H[sid].name + ' is dazed: it waits.' : ''));
           continue;
         }
         var dz = PQ.hero(ui.S, x.c).daze > 0; // v1.175.0 a dazed hero's blocks wait
@@ -299,6 +308,10 @@
       var gid = g.c.slice(1); $('skill').innerHTML = '<b>' + H[gid].name + ' · ' + esc(PQ.ULT[gid].name) + '!</b> ' + esc(PQ.ultText(gid).says) + '.';
       after(); return;
     }
+    if (g && PQ.isSilver(g.c)) {
+      var sf = U.ids.splice(g.at, 1), si = g.c.slice(1); U.cols.splice(g.at, 1);
+      flyFrom(si, sf); dropBlocks(sf, true); skillLine(si, 3); $('skill').insertAdjacentHTML('afterbegin', '<b class="trw">Trick!</b> '); after(); return;
+    }
     if (g) {
       var fired = U.ids.splice(g.at, g.n); U.cols.splice(g.at, g.n);
       flyFrom(g.c, fired); dropBlocks(fired, true);
@@ -309,7 +322,7 @@
   function flyFrom(id, ids) { U.orbsFrom = calm() ? null : { id: 'h-' + id, rects: ids.map(function (b) { var el = blockEl(b); return el ? el.getBoundingClientRect() : null; }).filter(Boolean) }; }
   function skillLine(c, n) { $('skill').innerHTML = '<b>' + H[c].name + ' · ' + PQ.skillOf(ui.S, c).name + (n > 1 ? ' x' + PQ.MUL[n] : '') + '</b> ' + esc(chainSays(c, ui.S.sk[c] | 0, n).replace(/^x[\d.]+: /, '')); }
   $('lane').addEventListener('click', function (e) { var b = e.target.closest('.blk[data-i]'); if (b) tapAt(+b.getAttribute('data-i')); });
-  $('lane').addEventListener('focusin', function (e) { var b = e.target.closest('[data-i]'); if (b && ui.S) { var p = PQ.preview(ui.S, +b.getAttribute('data-i')); if (p && p.gold) $('skill').innerHTML = 'Tap: <b>' + esc(p.name) + '</b> ' + esc(PQ.ultText(p.c.slice(1)).says) + '.'; else if (p) $('skill').innerHTML = 'Tap: <b>' + H[p.c].name + ' · ' + p.name + (p.n > 1 ? ' x' + PQ.MUL[p.n] : '') + '</b> ' + esc(chainSays(p.c, ui.S.sk[p.c] | 0, p.n).replace(/^x[\d.]+: /, '')); } });
+  $('lane').addEventListener('focusin', function (e) { var b = e.target.closest('[data-i]'); if (b && ui.S) { var p = PQ.preview(ui.S, +b.getAttribute('data-i')); if (p && p.gold) $('skill').innerHTML = 'Tap: <b>' + esc(p.name) + '</b> ' + esc(PQ.ultText(p.c.slice(1)).says) + '.'; else if (p && p.silver) $('skill').innerHTML = 'Tap: <b>' + H[p.c.slice(1)].name + ' Trick · ' + p.name + ' x' + PQ.MUL[3] + '</b> ' + esc(chainSays(p.c.slice(1), ui.S.sk[p.c.slice(1)] | 0, 3).replace(/^x[\d.]+: /, '')); else if (p) $('skill').innerHTML = 'Tap: <b>' + H[p.c].name + ' · ' + p.name + (p.n > 1 ? ' x' + PQ.MUL[p.n] : '') + '</b> ' + esc(chainSays(p.c, ui.S.sk[p.c] | 0, p.n).replace(/^x[\d.]+: /, '')); } });
   $('b-charm').addEventListener('click', function () { if (ui.S && (!U.paused || U.manual) && PQ.useCharm(ui.S)) { $('skill').innerHTML = '<b>' + PQ.CHARMS[ui.S.charm].name + '!</b> ' + esc(PQ.CHARMS[ui.S.charm].says); after(); } });
 
 })();

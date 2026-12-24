@@ -32,6 +32,7 @@
   // v1.175.0 worlds: 5 rooms became 5 worlds of 5 stages. v1.175.1: an old save, or one the v1.175.0 move gave wrong stars,
   // starts its stars again; worlds it reached stay open at x.1, heroes it opened stay open (PQ.toWorlds). XP and gear stay.
   PQ.toWorlds(save);
+  PQ.toCurve(save); // v1.190.0: the 9-level curve; old XP moves so no level drops
   var wasReset = !!save.reset; delete save.reset;
   save.gear = PQGear.fix(save.gear); // v1.163.0: the bag, worn gear, dust, pity and today's wins (old saves: an empty bag)
   PQGear.newDay(save.gear, PQGear.today());

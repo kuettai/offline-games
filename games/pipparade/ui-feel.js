@@ -1,4 +1,4 @@
-// Pip Parade page, part 4 of 5 (v1.188.0 split from ui.js): fight feel (v1.162.0): shows from the engine's fx,
+// Pip Parade page, part 4 of 5 (v1.190.0 split from ui.js): fight feel (v1.162.0): shows from the engine's fx,
 // moves, hit-stop, numbers, bars, canvas sparks.
 (function () {
   'use strict';
