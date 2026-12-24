@@ -53,6 +53,8 @@
   // What each level gives one hero: [{ lv, turns, lead (words), v, tier }]. Attack and HP never change.
   function levels(id) { return [1, 2, 3].map(function (lv) { return { lv: lv, turns: actTurns(id, lv), lead: leadText(id, lv), v: leadV(id, lv), tier: lv >= 3 ? 2 : 1 }; }); }
 
+  // Kin (ps-kin.js): Fur, Wing or Hardy; 3 of one kin turn on its bond, read like a team skill, on top of TS_MAX.
+  var Kin = typeof module !== 'undefined' && module.exports ? require('./ps-kin.js') : root.PSKin;
   // ---- team skills: small bonuses for heroes that fight together ----
   // need: { ids } (named heroes), { pair: [k, k] } (one hero of each kind), { same: 3 } (3 heroes of one kind),
   // { elems: 4 } (4 different kinds). Effects: secs/steps (drag time), heal (x), drop (that orb kind drops a bit more),
@@ -70,10 +72,11 @@
     { id: 'bloom', name: 'Rain Garden', need: { pair: ['W', 'L'] }, says: 'Heart heals \u00d71.1', fx: { heal: 1.1 } },
     { id: 'wildfire', name: 'Wildfire', need: { pair: ['E', 'L'] }, says: 'Ember orbs drop a bit more', fx: { drop: 'E' } }
   ];
-  function teamSkill(id) { for (var i = 0; i < TEAM_SKILLS.length; i++) if (TEAM_SKILLS[i].id === id) return TEAM_SKILLS[i]; return null; }
+  function teamSkill(id) { for (var i = 0; i < TEAM_SKILLS.length; i++) if (TEAM_SKILLS[i].id === id) return TEAM_SKILLS[i]; return Kin.bond(id); }
   // 'Ember + Wave', 'Cinder + Coalby', '3 of one element', '4 elements'.
   function needText(s) {
     var n = s.need;
+    if (s.kin) return Kin.NEED + ' ' + Kin.NAMES[s.kin] + ' heroes';
     if (n.ids) return n.ids.map(function (h) { return HEROES[h].name; }).join(' + ');
     if (n.pair) return NAME[n.pair[0]] + ' + ' + NAME[n.pair[1]];
     if (n.same) return n.same + ' heroes of one element';
@@ -91,7 +94,8 @@
       if (n.same) return Object.keys(cnt).some(function (k) { return cnt[k] >= n.same; });
       return Object.keys(cnt).length >= n.elems;
     });
-    return on.slice(0, TS_MAX).map(function (s) { return s.id; });
+    var out = on.slice(0, TS_MAX).map(function (s) { return s.id; }), kb = Kin.bondOf(ids);
+    return kb ? out.concat([kb]) : out;
   }
   // The kind 3+ heroes share (for Pack), or ''.
   function packKind(team) { var c = {}, out = ''; team.forEach(function (t) { c[t.k] = (c[t.k] || 0) + 1; if (c[t.k] >= 3) out = t.k; }); return out; }
@@ -308,7 +312,7 @@
     if (P.only) team = team.filter(function (t) { return P.only.indexOf(t.k) >= 0; });
     if (!team.length) throw new Error('empty team');
     var kinds = Array.isArray(P.kinds) ? P.kinds.slice() : P.kinds === 4 ? ['E', 'W', 'L', 'H'] : KINDS.slice();
-    var ts = Array.isArray(opts.ts) ? opts.ts.filter(function (id) { return teamSkill(id); }).slice(0, TS_MAX) : teamSkillsOf(team.map(function (t) { return t.id; }));
+    var ts = Array.isArray(opts.ts) ? opts.ts.filter(function (id) { return teamSkill(id); }).slice(0, TS_MAX + 1) : teamSkillsOf(team.map(function (t) { return t.id; }));
     var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: helperLead(leadsOf(team, rule === 'two'), opts.helper), kinds: kinds, ts: ts, helper: HEROES[opts.helper] ? opts.helper : '', date: opts.date || '',
       heal: P.heal || ['H'], diag: P.diag !== false, hedges: P.hedges || [], w: rule === 'small' ? 5 : 6, h: rule === 'small' ? 4 : 5,
       wave: 0, turn: 0, aim: 0, still: 0, spark: 0, fogNext: 0, best: 0, combo8: false, over: '', mode: opts.mode || 'timer' };
@@ -361,7 +365,8 @@
   }
   // One hit, before rounding: attack x (sets / 3) x combo x element x leaders (x 1/2 for Shell under 5 combos).
   function hitOf(st, h, f, share, n) {
-    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (f.trick === 'shell' && n < RULE.shell - tsSum(st, 'shell') ? 0.5 : 1);
+    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (st.boost && st.boost.k === h.k ? st.boost.x : 1) *
+      (f.trick === 'shell' && !st.shellOff && n < RULE.shell - tsSum(st, 'shell') ? 0.5 : 1);
   }
   // Prism: no damage from drags on a turn with fewer than 3 kinds of attack sets. Bubble: the first 4 hits do 0.
   function shield(st, f, d, dry) {
@@ -462,7 +467,7 @@
   // Danger: the foes at dial 1 whose hits together would KO the team now. Returns their indexes (empty: no danger).
   function danger(st) {
     if (st.over || !st.foes) return [];
-    var guard = leadMul(st, 'guard') * tsMul(st, 'guard'), sum = 0, out = [];
+    var guard = foeGuard(st), sum = 0, out = [];
     st.foes.forEach(function (f, i) { if (f.hp > 0 && f.d === 1) { sum += Math.round(f.hit * guard); out.push(i); } });
     return sum >= st.hp && out.length ? out : [];
   }
@@ -525,9 +530,9 @@
       if (wide) alive(st).forEach(function (f) { land(hi, f, Math.round(hitOf(st, h, f, wide, n) * leadMul(st, 'wide') * kx), true); });
       if (one) { var f = aimF && aimF.hp > 0 ? aimF : target(st); if (f) land(hi, f, Math.round(hitOf(st, h, f, one, n) * kx), false); }
     });
-    if (!alive(st).length) { log.wave = nextWave(st); tick(st); return log; }
+    if (!alive(st).length) { log.wave = nextWave(st); duoTurnEnd(st); tick(st); return log; }
     // foes count down and strike
-    var guard = leadMul(st, 'guard') * tsMul(st, 'guard');
+    var guard = foeGuard(st);
     st.foes.forEach(function (f, fi) {
       if (f.hp <= 0) return;
       if (--f.d > 0) return;
@@ -542,12 +547,17 @@
       if (st.rule === 'stone') log.stone = log.stone.concat(stoneN(st, 3));
       log.strikes.push(s);
     });
+    duoTurnEnd(st);
     if (st.hp <= 0) { st.over = 'lost'; return log; }
     if (st.rule === 'fog' && st.turn % 3 === 2) st.fogNext = 1; // hidden for every 3rd drag
     if (st.fogNext) { st.fogNext = 0; log.fog = hide(st, RULE.fog); }
     tick(st);
     return log;
   }
+  // Foe hits on the team: guard leaders, team skills and a Duo ward.
+  function foeGuard(st) { return leadMul(st, 'guard') * tsMul(st, 'guard') * (st.ward && st.ward.n > 0 ? st.ward.x : 1); }
+  // A Duo's one-turn bonus ends with the turn; a ward counts down its turns.
+  function duoTurnEnd(st) { st.boost = null; st.shellOff = 0; if (st.ward && --st.ward.n <= 0) st.ward = null; }
   function tick(st) { st.team.forEach(function (h) { if (h.cd > 0) h.cd--; }); }
   function stars(st) {
     if (st.over !== 'won') return 0;
@@ -675,7 +685,7 @@
 
   var api = { KINDS: KINDS, NAME: NAME, BEATS: BEATS, elemX: elemX, rnd: rnd, hash: hash, HEROES: HEROES, ORDER: ORDER, START: START, TIME: TIME, STILL: STILL,
     STEEP: STEEP, STEEP_SET: STEEP_SET, shield: shield, hurry: hurry, smartAim: smartAim, danger: danger, burrN: burrN, gl: gl,
-    helperLead: helperLead, foeOf: foeOf,
+    Kin: Kin, foeGuard: foeGuard, helperLead: helperLead, foeOf: foeOf,
     leadV: leadV, leadText: leadText, actTurns: actTurns, levels: levels, TEAM_SKILLS: TEAM_SKILLS, TS_MAX: TS_MAX, teamSkill: teamSkill, needText: needText,
     teamSkillsOf: teamSkillsOf, dropList: dropList, FOES: FOES, TRICK: TRICK, FURY: FURY, RULE: RULE, STAGES: STAGES, PLACES: PLACES, RULES: RULES, MIRROR: MIRROR,
     place: place, isStage: isStage, fresh: fresh, sets: sets, adj: adj, swap: swap, settle: settle, live: live,

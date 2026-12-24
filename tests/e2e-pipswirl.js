@@ -364,7 +364,7 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     check(await page.evaluate(() => [...document.querySelectorAll('#lib-tabs button')].every((b) => { const r = b.getBoundingClientRect(), p = b.parentNode.getBoundingClientRect(); return r.right <= p.right + 1 && r.right <= innerWidth; })), `${W}x${H} Library: all 5 tabs show`);
     if (W !== 844) await shot(page, 'lib-levels-' + W);
     await page.click('#lib-tabs [data-tab="team"]');
-    const ts = await page.evaluate(() => [...document.querySelectorAll('#lib-body .tsrow')].map((r) => [r.getAttribute('data-ts'), r.classList.contains('on')]));
+    const ts = await page.evaluate((ids) => [...document.querySelectorAll('#lib-body .tsrow[data-ts]')].filter((r) => ids.includes(r.getAttribute('data-ts'))).map((r) => [r.getAttribute('data-ts'), r.classList.contains('on')]), PS.TEAM_SKILLS.map((s) => s.id));
     check(ts.length === PS.TEAM_SKILLS.length && ts.filter((x) => x[1]).map((x) => x[0]).join() === 'rainbow,steam', `${W}x${H} Library: ${ts.length} team skills, Rainbow and Steam on for this team`);
     check(/Ember \+ Wave/.test(await page.textContent('#lib-body [data-ts="steam"]')) && await noSide(page), `${W}x${H} Library team skills: Steam needs Ember + Wave, no side scroll`);
     if (W !== 844) await shot(page, 'lib-team-' + W);
@@ -515,6 +515,44 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     cs = (await fstate(page)).st;
     check(cs.helper === 'dusk' && cs.leads.some((l) => l.id === 'dusk' && l.helper) && cs.team.every((h) => h.id !== 'dusk'), `${W}x${H} fight with Dusk: one more leader, not on the team`);
     await cx.close();
+  }
+
+  // ---- 14. v1.191.0: Duo move button and card in a fight, Kin bond line, Library Teams (kin bonds, Duo moves), How to play; 3 sizes ----
+  const DUO_PROG = Object.assign({}, PROG, { heroes: Object.assign({}, PROG.heroes, { coalby: 1, moss: 1, tansy: 1 }), team: ['cinder', 'coalby', 'ripple', 'glint'] });
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H, prog: DUO_PROG });
+    await page.evaluate(() => window.__ps.startFight('s3'));
+    await page.evaluate(() => { const st = window.PSFight.state().st; st.team.forEach((h) => { h.cd = 0; }); window.PSFight.redraw(); });
+    const du = await page.evaluate(() => { const b = document.querySelector('#team .duo-b'); return b ? { id: b.getAttribute('data-duo'), label: b.getAttribute('aria-label'), prev: b.previousElementSibling.getAttribute('data-hero') } : null; });
+    check(du && du.id === 'forge' && du.prev === '0' && /Forge, Cinder \+ Coalby/.test(du.label), `${W}x${H} fight: the Duo star sits between Cinder and Coalby`);
+    check(await apart(page, '#team .duo-b', '#team [data-hero="0"] .t') && await apart(page, '#team .duo-b', '#team [data-hero="1"] .t'), `${W}x${H} Duo star does not cover the hero names`);
+    check((await fitAll(page, '#team, #team .hc .t b, #team .duo-b')).length === 0 && await noSide(page), `${W}x${H} team row with the Duo star fits, no cut text`);
+    if (W !== 844) await shot(page, 'duo-fight-' + W);
+    await page.click('#team .duo-b');
+    check(/Duo move: Forge/.test(await page.textContent('#ov-panel')) && (await fitAll(page, '#ov-panel, #ov-panel p, #ov-panel .btn')).length === 0, `${W}x${H} Duo card: Forge, fits`);
+    if (W !== 844) await shot(page, 'duo-card-' + W);
+    await page.click('#ov [data-act="use"]');
+    const st = (await fstate(page)).st;
+    check(st.boost && st.boost.k === 'E' && st.team[0].cd === st.team[0].max && st.team[1].cd === st.team[1].max && !st.b.c.includes('H'), `${W}x${H} Duo used: Ember x1.5 this turn, both count again, no Hearts left`);
+    check(!(await page.$('#team .duo-b')), `${W}x${H} the Duo star goes once used`);
+    await cx.close();
+    // the Kin bond on the stage card; Library Teams
+    const k = await open({ W, H, prog: Object.assign({}, DUO_PROG, { team: ['sprout', 'moss', 'tansy'] }) });
+    await k.page.click('#t-hill'); await k.page.click('#stages [data-place="s2"]');
+    const kl = await k.page.evaluate(() => [...document.querySelectorAll('#ov-panel .tsl')].map((p) => p.textContent));
+    check(kl.some((t) => /Kin bond: 3 Hardy heroes, Hard Hides: Foe hits \u00d70\.95/.test(t)), `${W}x${H} stage card: Kin bond line (${kl.join(' / ')})`);
+    check((await fitAll(k.page, '#ov-panel .tsl')).length === 0, `${W}x${H} kin line fits`);
+    await k.page.click('#ov [data-act="close"]'); await k.page.click('[data-exit]'); await k.page.click('#b-lib');
+    await k.page.click('#lib-tabs [data-tab="team"]');
+    const lt = await k.page.textContent('#lib-body');
+    check(/Kin bonds/.test(lt) && /Warm Coats/.test(lt) && /Flock/.test(lt) && /Hard Hides/.test(lt) && /Duo moves/.test(lt) && (await k.page.$$('#lib-body [data-duo-l]')).length === 5, `${W}x${H} Library Teams: 3 kin bonds and 5 Duo moves`);
+    check((await fitAll(k.page, '#lib-body .lrow, #lib-body .lrow p, #lib-body .lrow small')).length === 0 && await noSide(k.page), `${W}x${H} Library Teams: no cut text`);
+    if (W !== 844) await shot(k.page, 'lib-teams-new-' + W);
+    await k.page.click('#lib-tabs [data-tab="heroes"]');
+    check(/Hardy/.test(await k.page.textContent('#lib-body')) && /Duo: Forge with Coalby/.test(await k.page.textContent('#lib-body')), `${W}x${H} Library heroes: kin and Duo partner`);
+    await k.page.click('[data-exit]'); await k.page.click('#b-how');
+    check(/Duo move/.test(await k.page.textContent('#v-how')) && /Kin/.test(await k.page.textContent('#v-how')) && (await fitAll(k.page, '#v-how table.rules td')).length === 0, `${W}x${H} How to play: Duo move and Kin rows fit`);
+    await k.cx.close();
   }
 
   const outside = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));

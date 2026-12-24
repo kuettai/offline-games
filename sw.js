@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.190.0';
+const CACHE_VERSION = 'v1.191.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -294,11 +294,14 @@ const PRECACHE = [
   './games/pipswirl/index.html',
   './games/pipswirl/pipswirl.css',
   './games/pipswirl/pipswirl.js',
+  './games/pipswirl/ps-kin.js',
   './games/pipswirl/ps-steep.js',
+  './games/pipswirl/ps-duo.js',
   './games/pipswirl/ps-climb.js',
   './games/pipswirl/ps-helper.js',
   './games/pipswirl/ps-climb-ui.js',
   './games/pipswirl/ps-climb.css',
+  './games/pipswirl/ps-team.css',
   './games/pipswirl/ps-prog.js',
   './games/pipswirl/ps-art.js',
   './games/pipswirl/ps-text.js',

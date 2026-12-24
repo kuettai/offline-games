@@ -222,6 +222,9 @@
       html += '<button type="button" class="hc' + (ready ? ' ready' : '') + '" data-hero="' + i + '" aria-label="' + heroName(h.id) + ', ' + NAMES[h.k] + (lead ? ', leader' : '') + ', Lv ' + h.lv +
         (F.q ? '' : ', skill ' + (ready ? 'ready' : 'in ' + h.cd + ' turn' + (h.cd > 1 ? 's' : ''))) + '">' + A.tag('hero:' + h.id, 30) +
         '<span class="t"><b>' + (lead ? '<i class="crown" aria-hidden="true">\u265b</i>' : '') + heroName(h.id) + '</b><span>' + (F.q ? NAMES[h.k] : ready ? 'Ready' : 'in ' + h.cd) + '</span></span></button>';
+      // a Duo move ready with the next card: a small star button between the two
+      var dp = F.q || !window.PSDuo ? null : PSDuo.ready(st).filter(function (p) { return p.i === i; })[0];
+      if (dp) { var dd = PSDuo.duo(dp.id); html += '<button type="button" class="duo-b" data-duo="' + dp.id + '" aria-label="Duo move ready: ' + dd.name + ', ' + heroName(dd.a) + ' + ' + heroName(dd.b) + '">\u2726</button>'; }
     });
     teamEl.innerHTML = html; A.fill(teamEl);
   }
@@ -504,6 +507,22 @@
     return res;
   }
 
+  // ---- Duo moves (ps-duo.js) ----
+  function useDuo(id) {
+    var st = F.st;
+    if (F.busy || F.drag || st.over) return null;
+    var res = PSDuo.use(st, id);
+    if (!res.ok) return res;
+    if (res.changed && res.changed.length && motion()) { var t0 = now(); res.changed.forEach(function (i) { F.D.pop[i] = { t0: t0, dur: 1 }; }); }
+    if (res.wave === 'next') { syncFoes(); placeFoes(); }
+    F.danger = PS.danger(st); snap(); renderAll(); phase('\u2726 ' + res.name + ': ' + res.says);
+    say('Duo move ' + res.name + '. ' + res.says);
+    if (F.opts.save) F.opts.save();
+    if (st.over && F.opts.onEnd) F.opts.onEnd(st, null);
+    if (FX && FX.vibrate) FX.vibrate(20);
+    return res;
+  }
+
   // ---- input: pointer ----
   function local(e) { var r = boardC.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   boardC.addEventListener('pointerdown', function (e) {
@@ -587,7 +606,7 @@
   function setMode(m) { if (!F || F.drag || F.busy) return false; F.mode = m; renderMode(); phase(idleText()); draw(); return true; }
   function pause(on) { if (!F) return; F.paused = on; if (on && F.drag) cancelDrag(); if (!on && F.resumeShow) { F.resumeShow = false; runSteps(); } }
   window.PSFight = {
-    start: start, stop: stop, setMode: setMode, useSkill: useSkill, pause: pause, layout: layout,
+    start: start, stop: stop, setMode: setMode, useSkill: useSkill, useDuo: useDuo, pause: pause, layout: layout,
     state: function () { return F; }, redraw: function () { if (F) { snap(); renderAll(); } },
     // test hooks: play a whole path as if dragged; finish a show at once
     drag: function (path) { if (!F || !pick(path[0])) return false; for (var i = 1; i < path.length; i++) if (!stepTo(path[i])) return false; if (F.drag) endDrag(); return true; },

@@ -16,6 +16,8 @@
       '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Beat every wave to win.</td></tr>' +
       '<tr><th scope="row">Aim</th><td><b>Smart aim</b> is on: each turn your heroes pick the best foe, one they can beat, else the next to strike (a dashed ring and Auto show the pick). Tap a foe to aim at it yourself; tap it again for smart aim.</td></tr>' +
       '<tr><th scope="row">Danger</th><td>' + A.tag('danger', 18) + ' A cracked red heart by a dial, and a red HP bar: the next strikes can knock your team out. Heal, or use a skill.</td></tr>' +
+      '<tr><th scope="row">Duo move</th><td>Two partners side by side (Cinder + Coalby, Ripple + Brine, Sprout + Moss, Glint + Goldie, Dusk + Sable), both skills ready: tap the \u2726 between their cards. Both skills fire, plus a bonus.</td></tr>' +
+      '<tr><th scope="row">Kin</th><td>Every hero is Fur, Wing or Hardy. 3 of one kin on the team turn on a kin bond: Warm Coats (team HP +5%), Flock (+1 s drag) or Hard Hides (foe hits \u00d70.95).</td></tr>' +
       '<tr><th scope="row">Helper</th><td>Lost a fight twice in a row? On the next try a friend offers help: only the friend\u2019s leader skill joins, as one more leader. The friend does not fight. Stars and drops stay the same.</td></tr>' +
       '<tr><th scope="row">Long Climb</th><td>Build it after Sun Peak. Once a day: 20 waves of random foes, each a bit harder; team HP carries over and every 5th wave heals 30%. Leave any time and keep what you earned: every 5 waves +3 shards, all 20 +1 Crest.</td></tr>' +
       '<tr><th scope="row">Steep path</th><td>Win a stage with 3 stars to open its Steep path: tougher foes, and a trick foe joins. First clear: 1 Crest. First win today: +4 shards.</td></tr>' +
@@ -59,7 +61,9 @@
   }
   function heroRow(id, prog) {
     var h = PS.HEROES[id], own = prog && P.has(prog, id), lv = own ? prog.heroes[id] : 0;
-    return '<div class="lrow">' + A.tag('hero:' + id + (prog && !own ? ':off' : ''), 40) + '<div><b>' + esc(h.name) + '</b> <small>' + esc(h.animal) + ', ' + PS.NAME[h.k] + ', attack ' + h.atk + ', HP ' + h.hp + (own ? ', Lv ' + lv : '') + '</small>' +
+    var dz = window.PSDuo ? PSDuo.DUOS.filter(function (d) { return d.a === id || d.b === id; })[0] : null;
+    return '<div class="lrow">' + A.tag('hero:' + id + (prog && !own ? ':off' : ''), 40) + '<div><b>' + esc(h.name) + '</b> <small>' + esc(h.animal) + ', ' + PS.NAME[h.k] + ', ' + PS.Kin.NAMES[PS.Kin.KIN[id]] + ', attack ' + h.atk + ', HP ' + h.hp + (own ? ', Lv ' + lv : '') + '</small>' +
+      (dz ? '<p class="duol">\u2726 Duo: ' + esc(dz.name) + ' with ' + esc(PS.HEROES[dz.a === id ? dz.b : dz.a].name) + '</p>' : '') +
       '<p>\u265b ' + esc(PS.leadText(id, lv || 1)) + '</p>' +
       '<p>Skill: ' + esc(h.act[2]) + '</p>' + lvTable(id, lv) + (own ? nextLv(prog, id) : '') +
       '<p class="earn">' + (own ? 'In your roster' : 'Get it: ' + esc(h.earn)) + '</p></div></div>';
@@ -68,7 +72,7 @@
   function tsLine(ids) {
     var on = PS.teamSkillsOf(ids);
     if (!on.length) return '<p class="tsl none">No team skill yet. Try 2 heroes of different elements, or a named pair.</p>';
-    return on.map(function (id) { var s = PS.teamSkill(id); return '<p class="tsl" data-ts="' + id + '">\u2726 Team skill: ' + esc(PS.needText(s)) + ', <b>' + esc(s.name) + '</b>: ' + esc(s.says) + '</p>'; }).join('');
+    return on.map(function (id) { var s = PS.teamSkill(id); return '<p class="tsl' + (s.kin ? ' kin' : '') + '" data-ts="' + id + '">\u2726 ' + (s.kin ? 'Kin bond' : 'Team skill') + ': ' + esc(PS.needText(s)) + ', <b>' + esc(s.name) + '</b>: ' + esc(s.says) + '</p>'; }).join('');
   }
   function tsRow(s, on) {
     return '<div class="lrow tsrow' + (on ? ' on' : '') + '" data-ts="' + s.id + '"><span class="tsi" aria-hidden="true">\u2726</span><div><b>' + esc(s.name) + '</b> <small>' + esc(PS.needText(s)) + '</small>' +
@@ -97,7 +101,11 @@
     if (tab === 'team') {
       var on = prog ? PS.teamSkillsOf(prog.team) : [];
       return '<p>Some heroes help each other. When the team has them, a team skill is on for the whole fight. Up to ' + PS.TS_MAX + ' are on: the first ones in this list. They are small: the drag still wins the fight.</p>' +
-        PS.TEAM_SKILLS.map(function (s) { return tsRow(s, on.indexOf(s.id) >= 0); }).join('');
+        PS.TEAM_SKILLS.map(function (s) { return tsRow(s, on.indexOf(s.id) >= 0); }).join('') +
+        '<h3>Kin bonds</h3><p>Every hero is Fur, Wing or Hardy. ' + PS.Kin.NEED + ' heroes of one kin turn on its bond, on top of the team skills (1 bond at most).</p>' +
+        PS.Kin.BONDS.map(function (s) { return tsRow(s, on.indexOf(s.id) >= 0).replace('</small>', ': ' + esc(PS.Kin.ABOUT[s.kin]) + '</small>'); }).join('') +
+        (window.PSDuo ? '<h3>Duo moves</h3><p>Two partners side by side, both skills ready: tap the \u2726 between their cards. Both skills fire, plus a bonus.</p>' +
+          PSDuo.DUOS.map(function (d) { return '<div class="lrow tsrow" data-duo-l="' + d.id + '"><span class="tsi" aria-hidden="true">\u2726</span><div><b>' + esc(d.name) + '</b> <small>' + esc(PS.HEROES[d.a].name) + ' + ' + esc(PS.HEROES[d.b].name) + '</small><p>' + esc(PSDuo.says(d)) + '</p></div></div>'; }).join('') : '');
     }
     if (tab === 'foes') return Object.keys(PS.FOES).map(foeRow).join('');
     if (tab === 'orbs') return ELEM.map(orbRow).join('') + '<div class="lrow">' + A.tag('orb:X', 36) + '<div><b>Stone</b><p>Matches nothing. It turns back after one drag.</p></div></div>' +
