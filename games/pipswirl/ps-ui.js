@@ -176,6 +176,7 @@
     $('slots').innerHTML = html;
     var L = prog.team[0];
     $('leadl').innerHTML = L ? '\u265b <b>' + esc(PS.HEROES[L].name) + '</b> leads: ' + esc(PS.leadText(L, prog.heroes[L])) : '';
+    $('tsl').innerHTML = T.tsLine(prog.team);
     var r = '';
     ['E', 'W', 'L', 'S', 'M'].forEach(function (k) {
       r += '<div class="rcol" role="group" aria-label="' + PS.NAME[k] + ' heroes">';
@@ -201,8 +202,8 @@
     if (own && inT < 0 && prog.team.length >= 4) btns += '<p class="small">The team is full: take one out first.</p>';
     panel('<h2 id="ov-h">' + A.tag('hero:' + id + (own ? '' : ':off'), 48) + esc(h.name) + ' <small>' + esc(h.animal) + '</small></h2>' +
       '<p>' + PS.NAME[h.k] + ' \u00b7 attack ' + h.atk + ' \u00b7 HP ' + h.hp + (own ? ' \u00b7 Lv ' + lv : '') + '</p>' +
-      '<p>\u265b <b>Leader</b>: ' + esc(PS.leadText(id, lv)) + (lv < 3 ? ' <small>(Lv 3: ' + esc(PS.leadText(id, 3)) + ')</small>' : '') + '</p>' +
-      '<p><b>Skill</b>: ' + esc(h.act[2]) + ' \u00b7 ' + PS.actTurns(id, lv) + ' turns' + (lv < 3 ? ' <small>(Lv 3: ' + PS.actTurns(id, 3) + ')</small>' : '') + '</p>' +
+      '<p>\u265b <b>Leader</b>: ' + esc(PS.leadText(id, lv)) + '</p>' +
+      '<p><b>Skill</b>: ' + esc(h.act[2]) + ' \u00b7 ' + PS.actTurns(id, lv) + ' turns</p>' + T.lvTable(id, own ? lv : 0) + (own ? T.nextLv(prog, id) : '') +
       (own ? '' : '<p class="earn">Get it: ' + esc(h.earn) + '</p>') +
       '<div class="row2">' + btns + '<button class="btn" type="button" data-act="close">Close</button></div>', function (act) {
       if (act === 'add') { prog.team.push(id); }
@@ -236,7 +237,7 @@
       '<p class="foes-l">' + Object.keys(foes).map(function (f) { return '<span>' + A.tag('foe:' + f, 34) + '<small>' + esc(PS.FOES[f].name) + '</small></span>'; }).join('') + '</p>' +
       (weak.length ? '<p class="weak" id="ps-weak">Weak to: ' + weak.map(function (k) { return '<span>' + A.tag('orb:' + k, 16) + esc(PS.NAME[k]) + '</span>'; }).join(' ') + '</p>' : '') +
       '<p class="small">' + pl.waves.length + ' waves' + (stage && pl.kinds === 4 ? ' \u00b7 4 orb kinds' : '') + (pl.only ? ' \u00b7 ' + esc(pl.team) : '') + '</p>' +
-      '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) +
+      '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) + (t.length ? T.tsLine(t.map(function (h) { return h.id; })) : '') +
       '<div class="row2"><button class="btn primary" type="button" data-act="play"' + (t.length ? '' : ' disabled') + '>Play</button><button class="btn" type="button" data-act="team">Team</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act, b) {
       if (act === 'pick') { prog.pick = b.getAttribute('data-pick'); write(); openPlace(id); return; }
       closePanel();

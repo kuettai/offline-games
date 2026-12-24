@@ -47,6 +47,28 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 
 Each has a leader skill (the first hero of the team; tier 2 at Lv 3) and a board skill (turns at Lv 1; Lv 2 -1, Lv 3 -1 more, never below 2). Levels never change attack or HP. Start: Cinder, Ripple, Sprout. Recruit Coalby (40 Ember) and Misty (40 Wave). The rest from first clears: Glint (Meadow), Dusk (Brook), Moss (Bramble), Goldie (Lantern Path), Sable (Moon Pool), Brine (Wave Trial), Flint (Ember Trial), Tansy (Straight Maze), Hollow (Boss Rush), Lumen (all 18 quests). Lv 2: 10 shards of the hero's kind (Sun and Moon: Glow), Lv 3: 20 + 1 Crest.
 
+The Library and the hero card show Lv 1 / Lv 2 / Lv 3 side by side (skill turns, leader value and tier, cost), mark the
+level you have, and the next level's cost (`PS.levels(id)`, `PSText.lvTable`).
+
+## Team skills (`PS.TEAM_SKILLS`)
+
+Small bonuses for heroes that fight together, on for the whole fight. At most 2 are on: the first ones in this list.
+They only help a good drag: none of them hits for you. Shown on the team screen, the stage card and the Library (Teams).
+
+| Team skill | Needs | Does |
+|---|---|---|
+| Hearth | Cinder + Coalby | Team HP +5% |
+| Tide Pool | Ripple + Brine | Foe hits ×0.95 |
+| Deep Roots | Sprout + Moss | Shell foes take full damage from 4 combos (not 5) |
+| Pack | 3 heroes of one element | Those 3 hit ×1.05 on drags |
+| Twilight | Sun + Moon | A turn with 5+ combos counts 1 more (once a turn) |
+| Rainbow | 4 different elements | A turn with sets of 4+ kinds: all hit ×1.1 |
+| Steam | Ember + Wave | +1 s drag (Calm, Tap: +2 steps) |
+| Rain Garden | Wave + Leaf | Heart heals ×1.1 |
+| Wildfire | Ember + Leaf | Ember orbs drop a bit more (6 of 31 refills, from 5 of 30) |
+
+Fresh boards never change; only refills lean. In a Trial only the heroes that may fight there count.
+
 ## Progress
 
 | Part | Rule |

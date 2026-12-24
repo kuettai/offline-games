@@ -182,12 +182,12 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     const { cx, page } = await open({ mode: 'calm' });
     await page.evaluate(() => window.__ps.startFight('s3'));
     let st = (await fstate(page)).st;
-    check((await page.textContent('#steps')) === '0 / 20' && await page.isVisible('#b-undo'), 'Calm: 0 / 20 steps, Undo shown');
+    check((await page.textContent('#steps')) === '0 / 22' && await page.isVisible('#b-undo'), 'Calm: 0 / 22 steps (Steam +2), Undo shown');
     // drag 3 steps without letting go, then check the counter (mouse)
     const a = 0, path = [0, 1, 2, 8];
     let p = await centre(page, a); await page.mouse.move(p.x, p.y); await page.mouse.down();
     for (const c of path.slice(1)) { p = await centre(page, c); await page.mouse.move(p.x, p.y, { steps: 6 }); }
-    check((await page.textContent('#steps')) === '3 / 20', 'Calm: 3 steps counted');
+    check((await page.textContent('#steps')) === '3 / 22', 'Calm: 3 steps counted');
     await page.mouse.up(); await idle(page);
     st = (await fstate(page)).st;
     check(st.turn === 1, 'Calm: a turn on let go');
@@ -197,9 +197,9 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     p = await centre(page, 12); await page.mouse.click(p.x, p.y);
     p = await centre(page, 13); await page.mouse.click(p.x, p.y);
     p = await centre(page, 19); await page.mouse.click(p.x, p.y);
-    check((await page.textContent('#steps')) === '2 / 20', 'Tap path: 2 steps');
+    check((await page.textContent('#steps')) === '2 / 22', 'Tap path: 2 steps');
     await page.click('#b-undo');
-    check((await page.textContent('#steps')) === '1 / 20', 'Undo: back to 1');
+    check((await page.textContent('#steps')) === '1 / 22', 'Undo: back to 1');
     await shot(page, 'tap-390');
     await page.click('#b-go'); await idle(page);
     st = (await fstate(page)).st;
@@ -343,6 +343,53 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await page.goto(BASE);
     await page.waitForSelector('[data-game="pipswirl"], a[href*="pipswirl"]', { timeout: 10000 }).catch(() => {});
     check(await page.evaluate(() => !!window.Menu && window.Menu.GAMES.some((g) => g.id === 'pipswirl' && g.group === 'adventure')), 'menu: Pip Swirl in Adventure');
+    await cx.close();
+  }
+
+  // ---- 11. Library levels side by side, team skills on the team screen and in the Library, 3 sizes ----
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H });
+    await page.click('#b-lib');
+    check((await page.$$('#lib-body .lvt')).length === 15, `${W}x${H} Library: a level table for each of 15 heroes`);
+    const cin = await page.evaluate(() => { const t = document.querySelector('#lib-body [data-lvt="cinder"]'); const row = t.closest('.lrow');
+      return { head: [...t.querySelectorAll('thead th')].map((x) => x.textContent), now: [...t.querySelectorAll('thead th.now')].map((x) => x.textContent), cur: t.querySelector('[aria-current]').textContent,
+        rows: [...t.querySelectorAll('tbody tr')].map((r) => r.textContent), next: row.querySelector('.nextlv').textContent }; });
+    check(cin.head.join('|') === 'Lv 1|Lv 2 now|Lv 3' && cin.now.join() === 'Lv 2 now' && cin.cur === 'Lv 2 now', `${W}x${H} Library: Cinder Lv 2 is marked now`);
+    check(cin.rows[0] === 'Skill6 turns5 turns4 turns' && /^\u265b Leader\u00d71\.3 tier 1\u00d71\.3 tier 1\u00d71\.5 tier 2$/.test(cin.rows[1]) && /Cost\u20141020 \+ 1/.test(cin.rows[2]), `${W}x${H} Library: Cinder skill 6/5/4, leader x1.3/x1.3/x1.5 tier 1/1/2, cost 10, 20 + 1 Crest`);
+    check(/Next: Lv 3 for 20 \+ 1 \(you have 26 and 2 Crests\)/.test(cin.next), `${W}x${H} Library: Cinder's next level cost: ${cin.next}`);
+    const off = await page.evaluate(() => { const t = document.querySelector('#lib-body [data-lvt="coalby"]'); return { now: t.querySelectorAll('.now').length, next: !!t.closest('.lrow').querySelector('.nextlv') }; });
+    check(off.now === 0 && !off.next, `${W}x${H} Library: a hero you have not got marks no level`);
+    check(/\+3 s/.test(await page.textContent('#lib-body [data-lvt="sprout"]')), `${W}x${H} Library: Sprout's Lv 3 leader +3 s`);
+    check(await noSide(page), `${W}x${H} Library heroes: no side scroll`);
+    check(await page.evaluate(() => [...document.querySelectorAll('#lib-tabs button')].every((b) => { const r = b.getBoundingClientRect(), p = b.parentNode.getBoundingClientRect(); return r.right <= p.right + 1 && r.right <= innerWidth; })), `${W}x${H} Library: all 5 tabs show`);
+    if (W !== 844) await shot(page, 'lib-levels-' + W);
+    await page.click('#lib-tabs [data-tab="team"]');
+    const ts = await page.evaluate(() => [...document.querySelectorAll('#lib-body .tsrow')].map((r) => [r.getAttribute('data-ts'), r.classList.contains('on')]));
+    check(ts.length === PS.TEAM_SKILLS.length && ts.filter((x) => x[1]).map((x) => x[0]).join() === 'rainbow,steam', `${W}x${H} Library: ${ts.length} team skills, Rainbow and Steam on for this team`);
+    check(/Ember \+ Wave/.test(await page.textContent('#lib-body [data-ts="steam"]')) && await noSide(page), `${W}x${H} Library team skills: Steam needs Ember + Wave, no side scroll`);
+    if (W !== 844) await shot(page, 'lib-team-' + W);
+    // the team screen
+    await page.click('[data-exit]'); await page.click('#t-team');
+    const tl = await page.evaluate(() => [...document.querySelectorAll('#tsl .tsl')].map((p) => p.textContent));
+    check(tl.length === 2 && tl[1] === '\u2726 Team skill: Ember + Wave, Steam: +1 s drag (Calm, Tap: +2 steps)' && /Rainbow/.test(tl[0]), `${W}x${H} team screen: ${tl.join(' / ')}`);
+    await page.click('#roster [data-hero="cinder"]');
+    check(await page.isVisible('#ov-panel .lvt') && (await page.textContent('#ov-panel .lvt [aria-current]')) === 'Lv 2 now' && /Next: Lv 3/.test(await page.textContent('#ov-panel .nextlv')), `${W}x${H} team hero card: level table, Lv 2 now, next cost`);
+    const fit = await page.evaluate(() => { const r = document.getElementById('ov-panel').getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1; });
+    check(fit && await noSide(page), `${W}x${H} team hero card fits`);
+    if (W !== 844) await shot(page, 'team-card-levels-' + W);
+    await page.click('#ov [data-act="close"]');
+    // take Ripple out: Steam goes, the line follows
+    await page.click('#roster [data-hero="ripple"]'); await page.click('#ov [data-act="out"]');
+    const tl2 = await page.evaluate(() => [...document.querySelectorAll('#tsl .tsl')].map((p) => p.getAttribute('data-ts')));
+    check(tl2.join() === 'wildfire', `${W}x${H} team screen: Ripple out, Steam off, Wildfire on (${tl2.join()})`);
+    if (W === 390) {
+      await page.click('#roster [data-hero="ripple"]'); await page.click('#ov [data-act="add"]');
+      await page.click('[data-exit]'); await page.click('#t-hill'); await page.click('#stages [data-place="s2"]');
+      check(/Steam/.test(await page.textContent('#ov-panel')), 'stage card: the team skills for this fight');
+      await page.click('#ov [data-act="play"]');
+      const st = (await fstate(page)).st;
+      check(st.ts.join() === 'rainbow,steam' && /Timer 6 s/.test(await page.textContent('#mode-fight')), 'fight: Rainbow and Steam on, Timer 6 s');
+    }
     await cx.close();
   }
 
