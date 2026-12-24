@@ -5928,7 +5928,7 @@ function changedTags(base) {
   const files = git(['diff', '--name-only', base]).split('\n').filter(Boolean);
   const tags = new Set();
   files.forEach((f) => (FILE_TAGS[f] || []).forEach((t) => tags.add(t)));
-  const code = files.filter((f) => /^games\/dice\/(dice|dice-ui)\.js$|^games\/dice\/(dice\.css|index\.html)$/.test(f));
+  const code = files.filter((f) => /^games\/dice\/(dice|dice-ui)\.js$|^games\/dice\/(logic|ui)\/[a-z0-9-]+\.js$|^games\/dice\/(dice\.css|index\.html)$|^games\/dice\/css\/[a-z0-9-]+\.css$/.test(f));
   if (code.length) {
     const lines = git(['diff', '-U0', base, '--'].concat(code)).split('\n').filter((l) => /^[+-][^+-]/.test(l));
     for (const t in WORD_TAGS) if (lines.some((l) => WORD_TAGS[t].test(l))) tags.add(t);
