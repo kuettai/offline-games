@@ -23,10 +23,18 @@
   var cell = 40, ox = 4, oy = 4, W = 0, H = 0, dpr = 1, g = cv.getContext('2d'), clipPath = null, rowsTxt = null;
   var qs = new URLSearchParams(location.search), fixedSeed = qs.has('seed') ? (+qs.get('seed') >>> 0) : null;
   if (window.Stats && !Stats.get('pipswap')) Stats.register(E.STATS);
+  // v1.184.0 items (items.js rules, items-ui.js screens)
+  var IT = window.PSItemsUI({
+    state: function () { return S; }, save: function () { return sv; }, persist: function () { save(); }, busy: function () { return busy; },
+    calm: function () { return calm(); }, levelMoves: function () { return def ? def.m : 0; },
+    say: function (t) { say(t); }, toast: function (t) { toast(t); }, tag: function (t) { tag(t); },
+    refresh: function () { stopHint(); hud(); starsHud(S.moves); labelAll(); draw(); armHint(); },
+    afterOut: function () { setFocus(focusI, true); }, recordEnd: function () { recordEnd(); }, overlay: ov
+  });
 
   function reduced() { return !!(mq && mq.matches); }
   function calm() { return reduced() || (FX && !FX.on()); }
-  function load() { var raw = null; try { raw = localStorage.getItem(E.KEY); } catch (e) { /* blocked */ } return E.readSave(raw); }
+  function load() { var raw = null; try { raw = localStorage.getItem(E.KEY); } catch (e) { /* blocked */ } var o = E.readSave(raw); o.items = window.PipSwapItems ? PipSwapItems.readBag(raw) : {}; return o; }
   function save() { sv.cur = S && !S.over ? S : null; try { localStorage.setItem(E.KEY, JSON.stringify(sv)); } catch (e) { /* full or blocked */ } }
   function toast(t) { toastEl.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.textContent = ''; }, 2200); }
   function fmt(n) { return Math.round(n).toLocaleString('en'); }
@@ -67,7 +75,7 @@
     else OGBack.set(hideHow);
   }
   function toMap() {
-    stopHint(); finishAnim(); save(); var w = S && S.id !== 'daily' ? E.worldOf(S.id) : -1; buildMap(); show('map'); window.scrollTo(0, 0);
+    IT.settle(); stopHint(); finishAnim(); save(); var w = S && S.id !== 'daily' ? E.worldOf(S.id) : -1; buildMap(); show('map'); window.scrollTo(0, 0);
     if (w >= 0) showWorld(w, false); else showWorlds();
     var nb = $('play-next'); if (nb) nb.focus({ preventScroll: true });
   }
@@ -164,7 +172,7 @@
     cardLv = n;
     el.innerHTML = '<h3>Level ' + n + ' \u00b7 ' + lv.name + '</h3><p>Goal: ' + goalsOf(lv) + '. ' + lv.m + ' moves.</p>' +
       '<p class="lst">' + starTxt(lv.s) + '</p>' +
-      (b ? '<p class="muted">Best: ' + b.st + (b.st === 1 ? ' star' : ' stars') + ' \u00b7 ' + fmt(b.sc) + ' points</p>' : '') +
+      (b ? '<p class="muted">Best: ' + b.st + (b.st === 1 ? ' star' : ' stars') + ' \u00b7 ' + fmt(b.sc) + ' points</p>' : '') + IT.bagLine() +
       '<div class="row"><button class="btn" type="button" id="lc-x">Close</button><button class="btn primary" type="button" id="lc-go">Play</button></div>';
     el.hidden = false; vMap.classList.add('cardon');
     Array.prototype.forEach.call($('worlds').querySelectorAll('.node'), function (x) { x.classList.toggle('sel', +x.dataset.lv === n); });
@@ -241,7 +249,8 @@
     show('play'); window.scrollTo(0, 0);
     $('lvl').textContent = S.id === 'daily' ? S.day + ' \u00b7 ' + def.goals.length + (def.goals.length > 1 ? ' goals' : ' goal') : 'Level ' + S.id + (innerWidth >= 360 ? ' \u00b7 ' + E.WORLDS[E.worldOf(S.id)].name : '') + ' \u00b7 ' + def.name;
     $('daily-tag').hidden = S.id !== 'daily';
-    buildGoals(); buildGrid(); layout(); hud(); starsHud(S.moves);
+    IT.reset();
+    buildGoals(); IT.build(); buildGrid(); layout(); hud(); starsHud(S.moves);
     var intro = resumed ? 'Welcome back. ' + S.moves + ' moves left.' : (newIdea() || '') + ' ' + goalLine() + ' ' + S.moves + ' moves. ' + starTxt(S.ml) + '.';
     say(intro.trim());
     save(); armHint();
@@ -288,15 +297,17 @@
   }
   // The stars still in reach under the moves: 3 while the moves left are at the 3-star mark or more, then 2, then 1.
   var starCap = 3;
-  function capOf(m) { return S.over === 'won' ? S.stars : m >= S.ml[1] ? 3 : m >= S.ml[0] ? 2 : 1; }
+  // v1.184.0: moves an item added do not count (E.starLeft), so the stars never jump up when one is used.
+  function capOf(m) { var l = E.starLeft(S, m); return S.over === 'won' ? S.stars : l >= S.ml[1] ? 3 : l >= S.ml[0] ? 2 : 1; }
   function starsHud(m) {
-    var cap = capOf(m), el = $('mst');
+    var cap = capOf(m), el = $('mst'), add = S.bought || 0;   // with an item used, the marks in real moves are the marks + added
     el.innerHTML = '\u2605\u2605\u2605'.slice(0, cap) + '<span class="off">' + '\u2605\u2605\u2605'.slice(cap) + '</span>';
-    $('moves').parentNode.setAttribute('aria-label', m + ' moves left. ' + (cap === 3 ? '3 stars if you finish with ' + S.ml[1] + ' left' : cap === 2 ? '2 stars if you finish with ' + S.ml[0] + ' left' : '1 star'));
-    $('stline').textContent = cap === 3 ? '\u2605\u2605\u2605 at ' + S.ml[1] + ' left' : cap === 2 ? '\u2605\u2605 at ' + S.ml[0] + ' left' : '';
+    $('moves').parentNode.setAttribute('aria-label', m + ' moves left. ' + (cap === 3 ? '3 stars if you finish with ' + (S.ml[1] + add) + ' left' : cap === 2 ? '2 stars if you finish with ' + (S.ml[0] + add) + ' left' : '1 star'));
+    $('stline').textContent = cap === 3 ? '\u2605\u2605\u2605 at ' + (S.ml[1] + add) + ' left' : cap === 2 ? '\u2605\u2605 at ' + (S.ml[0] + add) + ' left' : '';
     if (cap < starCap && !S.over) { tag(cap === 2 ? '3 stars gone' : '2 stars gone'); el.classList.remove('drop'); void el.offsetWidth; if (!calm()) el.classList.add('drop'); }
     starCap = cap;
   }
+
   function goalsMetShown() { return S.goals.every(function (q, j) { return q.t === 'score' ? shownScore >= q.n : shownGot[j] >= q.n; }); }
   function countShown(ev) {
     if (ev.type === 'clear') {
@@ -456,7 +467,7 @@
     var o = E.move(S, a, b);
     if (!o.ok) { say('No line there. The swap slides back; no move spent.'); play(o.steps, null); return; }
     save();
-    if (S.over) recordEnd();
+    if (S.over && !IT.holdLoss()) recordEnd();   // a loss an item can undo is counted when the panel is left (items-ui.js)
     play(o.steps, summary(o.steps));
     setFocus(b, gridEl.contains(document.activeElement));   // the picked button moved there; the focus goes with it
   }
@@ -474,7 +485,7 @@
     }
     made.forEach(function (v) { var sp = E.spec(v); words.push(sp === 4 ? 'A Spool!' : sp === E.SNAP ? 'A Snap!' : 'A Zip!'); });
     if (chain > 1) words.push('Chain \u00d7' + chain + '.');
-    if (S.over === 'won') words.push('Goal met with ' + S.left + (S.left === 1 ? ' move' : ' moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star.' : ' stars.') + (S.finish ? ' ' + S.finish + ' moves left became Zips.' : ''));
+    if (S.over === 'won') words.push('Goal met with ' + S.left + (S.left === 1 ? ' move' : ' moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star.' : ' stars.') + (S.bought ? ' Stars count ' + E.starLeft(S) + ' of them: added moves do not count.' : '') + (S.finish ? ' ' + S.finish + ' moves left became Zips.' : ''));
     else if (S.over === 'lost') words.push(S.why === 'bobbin' ? 'A bobbin ran out.' : 'Out of moves.');
     else {
       if (steps.some(function (s) { return s.type === 'grow'; })) words.push('The mildew grew.');
@@ -766,7 +777,7 @@
     var won = S.over === 'won', daily = S.id === 'daily';
     if (won) {
       var bag = daily ? sv.days : sv.best, k = daily ? S.day : S.id, was = bag[k];
-      bag[k] = { st: Math.max(S.stars, was ? was.st : 0), sc: Math.max(S.score, was ? was.sc : 0), lf: Math.max(S.left, was && was.lf ? was.lf : 0) };
+      bag[k] = { st: Math.max(S.stars, was ? was.st : 0), sc: Math.max(S.score, was ? was.sc : 0), lf: Math.max(E.starLeft(S), was && was.lf ? was.lf : 0) };
     }
     save();
     if (window.Stats) Stats.record('pipswap', { result: won ? 'win' : 'loss', level: 'chain', score: S.chain, daily: daily && won,
@@ -777,27 +788,30 @@
     var won = S.over === 'won', daily = S.id === 'daily', last = S.id === E.LEVELS.length;
     $('ov-title').textContent = won ? (daily ? 'Daily done' : 'Level ' + S.id + ' done') : 'Out of moves';
     $('ov-stars').innerHTML = won ? '\u2605\u2605\u2605'.slice(0, S.stars) + '<span class="off">' + '\u2605\u2605\u2605'.slice(S.stars) + '</span>' : '';
-    $('ov-text').innerHTML = won ? 'Goal met with <b>' + S.left + '</b> ' + (S.left === 1 ? 'move' : 'moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star' : ' stars') + '. <b>' + fmt(S.score) + '</b> points.' :
-      (S.why === 'bobbin' ? 'A bobbin ran out. ' : '') + S.goals.filter(function (q) { return E.goalLeft(S, q); }).map(function (q) { var l = E.goalLeft(S, q); return q.t === 'score' ? fmt(l) + ' points to go' : leftWords(q, l) + ' left'; }).join(', ') + '. Again is free.';
+    var use = won ? null : IT.panel();
+    $('ov-text').innerHTML = won ? 'Goal met with <b>' + S.left + '</b> ' + (S.left === 1 ? 'move' : 'moves') + ' left: ' + S.stars + (S.stars === 1 ? ' star' : ' stars') + '. <b>' + fmt(S.score) + '</b> points.' + (S.bought ? ' Stars count ' + E.starLeft(S) + ': added moves do not count.' : '') :
+      (S.why === 'bobbin' ? 'A bobbin ran out. ' : '') + S.goals.filter(function (q) { return E.goalLeft(S, q); }).map(function (q) { var l = E.goalLeft(S, q); return q.t === 'score' ? fmt(l) + ' points to go' : leftWords(q, l) + ' left'; }).join(', ') + (use ? '.' : '. Again is free.');
     var b = daily ? sv.days[S.day] : sv.best[S.id];
-    $('ov-sm').textContent = won ? starTxt(S.ml) + '. Best score ' + fmt(b ? b.sc : S.score) + '.' : starTxt(S.ml) + '.';
+    $('ov-sm').textContent = won ? starTxt(S.ml) + '. Best score ' + fmt(b ? b.sc : S.score) + '.' : starTxt(S.ml) + '.' + (!use && !daily && S.why !== 'bobbin' ? ' Get +3 Moves in Pip Farm (Trade).' : '');
+    if (won) IT.button.hidden = true;
     $('ov-next').hidden = !won || daily || last;
-    $('ov-again').className = won ? 'btn' : 'btn primary';
+    $('ov-again').className = won || use ? 'btn' : 'btn primary';
     ov.classList.add('show');
     if (won && FX && !calm()) { FX.confetti(); FX.vibrate(30); }
-    ($('ov-next').hidden ? $('ov-again') : $('ov-next')).focus({ preventScroll: true });
+    (use ? IT.button : $('ov-next').hidden ? $('ov-again') : $('ov-next')).focus({ preventScroll: true });
   }
-  $('ov-map').addEventListener('click', function () { ov.classList.remove('show'); S = null; toMap(); });
-  $('ov-again').addEventListener('click', function () { ov.classList.remove('show'); if (S.id === 'daily') { def = dailyDef(S.day); begin(E.start(def, def.seed + (sv.tries++ >>> 0) + 1)); } else { def = E.level(S.id); begin(E.start(def, newSeed())); } });
+  $('ov-map').addEventListener('click', function () { ov.classList.remove('show'); IT.settle(); S = null; toMap(); });
+  $('ov-again').addEventListener('click', function () { ov.classList.remove('show'); IT.settle(); if (S.id === 'daily') { def = dailyDef(S.day); begin(E.start(def, def.seed + (sv.tries++ >>> 0) + 1)); } else { def = E.level(S.id); begin(E.start(def, newSeed())); } });
   $('ov-next').addEventListener('click', function () { ov.classList.remove('show'); startLevel(S.id + 1); });
-  ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov.classList.remove('show'); S = null; toMap(); } });
+  ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov.classList.remove('show'); IT.settle(); S = null; toMap(); } });
 
   // ---- open ----
   if (FX && FX.bind) FX.bind();
   deco();
   buildMap(); showWorlds();
+  IT.takeMail();
   // after js/app.js (loaded next) has set up OGBack, so a game that comes back gets its Back
   var go = function () { if (!S) { if (sv.cur) resume(sv.cur); else { show('map'); showWorlds(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
-  window.__pipswap = { state: function () { return S; }, busy: function () { return busy; }, hint: function () { return hintPair; }, cell: function () { return { cell: cell, ox: ox, oy: oy }; } };
+  window.__pipswap = { state: function () { return S; }, busy: function () { return busy; }, hint: function () { return hintPair; }, cell: function () { return { cell: cell, ox: ox, oy: oy }; }, save: function () { return sv; } };
 })();

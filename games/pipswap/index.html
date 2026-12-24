@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="pipswap.css">
+  <link rel="stylesheet" href="items.css">
 </head>
 <body>
   <div class="deco" id="deco" aria-hidden="true"></div>
@@ -50,6 +51,7 @@
       <div class="hud">
         <div class="moves"><b id="moves">0</b><span>moves</span><i class="mst" id="mst" aria-hidden="true"></i></div>
         <div class="goals" id="goals" role="list" aria-label="Goals"></div>
+        <div class="items" id="items" role="group" aria-label="Items"></div>
       </div>
       <div class="score">
         <div class="srow"><span>Score <b id="score">0</b></span><span id="stline"></span></div>
@@ -98,6 +100,8 @@
       <tr><th scope="row">Needle eye</th><td>Buttons fall into an eye at the bottom of a square and come out of the eye of the same colour.</td></tr>
     </table>
     <p><b>Stars</b> come from the moves you have left when the goal is met: 1 star for the goal; 2 and 3 when you have the level&rsquo;s count left or more (the level card says, like &ldquo;2 stars: 4 left, 3 stars: 8 left&rdquo;). The stars under the moves go grey when one is out of reach. Then every move left becomes a Zip that fires, for score.</p>
+    <h3>Items</h3>
+    <p><b>+3 Moves</b> adds 3 moves to a level. Tap it by the goals any time, or use it when the moves run out. Moves it adds never count for stars: stars still count from the level&rsquo;s own moves. Items are for levels, not the Daily. Get them in <b>Pip Farm</b> (Trade, 1 a day).</p>
     <p class="muted">No lives and no timers: Again is free. No swap left? The board shuffles itself. Wait 5 seconds and a hint glows (turn Hints off on the map). 80 levels in 4 worlds, each with new things to learn; win a world to open the next. A new Daily level each day.</p>
     <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
   </section>
@@ -107,6 +111,7 @@
       <h2 id="ov-title"></h2>
       <p class="stars" id="ov-stars" aria-hidden="true"></p>
       <p id="ov-text"></p>
+      <button id="ov-use" class="btn primary ouse" type="button" hidden></button>
       <p class="sm" id="ov-sm"></p>
       <div class="row">
         <button id="ov-map" class="btn" type="button">Map</button>
@@ -118,9 +123,12 @@
   <p id="toast" class="toast" role="status" aria-live="polite"></p>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
+  <script src="../../js/mail.js"></script>
   <script src="ps-art.js"></script>
   <script src="levels.js"></script>
   <script src="pipswap.js"></script>
+  <script src="items.js"></script>
+  <script src="items-ui.js"></script>
   <script src="pipswap-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

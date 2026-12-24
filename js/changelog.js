@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.184.0', date: '2026-12-24', items: [
+      'Pip Swap: items! The first one is +3 Moves. Tap it by the goals in a level, or use it when you run out of moves to keep going.',
+      'Pip Swap: moves from an item never count for stars, so stars still come from the level\u2019s own moves. Your saved stars never go down. Items are for levels, not the Daily.',
+      'Pip Farm: a new Trade. 100M pips sends one +3 Moves to Pip Swap, once a day. Pip Swap shows your bag on the level card.'
+    ] },
     { version: 'v1.183.3', date: '2026-12-24', items: [
       'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.'
     ] },
@@ -51,12 +56,6 @@
     { version: 'v1.178.1', date: '2026-12-24', items: [
       'Pip Climb balance: the Bear\u2019s boost deals 3 more on an attack card, not 5. Block cards still block 4 more. Bear- is the same (2 and 2).'
     ] },
-    { version: 'v1.178.0', date: '2026-12-24', items: [
-      'New game: Pip Swap (Quick play). Swap two sewing buttons side by side to make 3 in a line. 40 levels in 2 worlds, and a Daily level.',
-      'Make specials: 4 in a line is a Zip (clears its row or column), an L or T is a Snap (3 \u00d7 3), 5 in a line is a Spool (clears one kind). Swap two specials for a combo.',
-      'Goals: score, collect, felt, thimbles, lint and knots. Moves left at the end turn into Zips. Stars at the score marks.',
-      'No lives and no timers: Again is free. A hint glows after 5 seconds (Hints on the map turns it off). Play by touch, mouse or keys.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {
