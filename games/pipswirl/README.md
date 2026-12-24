@@ -19,6 +19,9 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 | `ps-climb.js` | Long Climb (v1.188.0), no DOM: the place (joins `PS.PLACES`), each wave's foes from the local date, growth, rests, one try a day, rewards, the save part (`prog.climb`). |
 | `ps-helper.js` | Helper (v1.188.0), no DOM: losses in a row per place (`prog.lost`), which friend is offered. |
 | `ps-climb-ui.js`, `ps-climb.css` | The Long Climb card (20-wave ladder), its end card, the Pause Leave line; the Helper card style. |
+| `ps-kin.js` | Kin (v1.191.0), no DOM: Fur / Wing / Hardy for each hero, the 3 kin bonds, `bondOf`. Loaded before `pipswirl.js`; the engine reads a bond like a team skill. |
+| `ps-duo.js` | Duo moves (v1.191.0), no DOM: the 5 partner pairs, `ready`, `use` (both skills + a bonus on the fight state). |
+| `ps-team.css` | The Duo star between two team cards, Duo and kin lines. |
 | `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
 | `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
@@ -112,6 +115,35 @@ Sprout that is not the team's leader. Go with them: only their leader skill join
 `PS.helperLead`); they do not fight and add no HP of their own (Moss's HP x and Ripple's +10% still apply to the team). Stars and drops are
 the same. A win ends the offer (`prog.lost`); never in quests or the Long Climb. Casual Lv 1 with Dusk, 200 runs: Brook start team 90 → 99.5,
 Bramble 89 → 97, Cloud Steps 58.5 → 94, Sun Peak 36.5 → 75. The 200-run stage numbers without a Helper are the same as in v1.185.0.
+
+## Duo moves (`ps-duo.js`, v1.191.0)
+
+Two partners side by side on the team (either order), both skills ready: a star shows between their cards (fight). Tap it, then Use:
+both skills fire (the first partner's first), plus a bonus, and both count their full skill turns again (`WAIT` 0: with 1 extra turn a
+Duo was worth no more than 2 skills). Using either skill alone still works.
+
+| Duo | Partners | Bonus |
+|---|---|---|
+| Forge | Cinder + Coalby | Ember heroes hit x1.5 this turn (`st.boost`) |
+| Tide Wall | Ripple + Brine | Foe hits x0.7 for 2 turns (`st.ward`) |
+| Old Grove | Sprout + Moss | Leaf heroes x1.3 and Shell foes take full damage this turn (`st.shellOff`) |
+| Dawn | Glint + Goldie | Sun heroes hit x1.5 this turn |
+| Moonrise | Dusk + Sable | Foe hits x0.7 for 2 turns |
+
+The bots use a Duo when one is ready, and hold a skill 1 turn when its partner is 1 turn away (`DUO=0` turns this off in the sim).
+Casual Lv 1, 200 runs, off → on: Sun Peak (Glint, Goldie, Cinder, Ripple) 37.5 → 48 (good 97 → 97); Ember Trial (Cinder, Coalby, Flint)
+42 → 43.5; Wave Trial (Ripple, Brine, Misty) 77.5 → 77.5; Leaf Trial (Sprout, Moss) 19 → 18; Moon Pool (Dusk, Sable, Cinder, Ripple)
+86 → 84.5. Short fights end before a Duo lines up; it pays in long ones.
+
+## Kin (`ps-kin.js`, v1.191.0)
+
+Every hero is Fur (Cinder, Coalby, Ripple, Goldie, Sable, Hollow), Wing (Misty, Glint, Lumen, Dusk) or Hardy (Flint, Brine, Tansy, Moss,
+Sprout). 3 of one kin on the team turn on its bond, on top of the 2 team skills (1 bond at most; with 4, the kin with more): Warm Coats
+(Fur) team HP +5%, Flock (Wing) +1 s drag (Calm, Tap: +2 steps), Hard Hides (Hardy) foe hits x0.95. Shown on the team screen and stage
+card ("Kin bond: ..."), in the Library (Teams: kin bonds and Duo moves; Heroes: each hero's kin and Duo partner).
+The start team + Glint has no bond, so stages 1-5 do not change. Casual Lv 1, off → on: Cloud Steps (Goldie, Cinder, Coalby, Ripple: Warm
+Coats) 73.5 → 77.5; Glow Trial (Glint, Goldie, Lumen, Dusk: Flock) 55.5 → 55.5 (the bots do not model time); Leaf Trial (Tansy, Moss,
+Sprout: Hard Hides) 100 → 100.
 
 ## Progress
 

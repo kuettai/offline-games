@@ -364,6 +364,8 @@
   $('mode-fight').addEventListener('click', function (e) { var b = e.target.closest('[data-mode]'); if (b && !b.disabled) setMode(b.getAttribute('data-mode')); });
   // a hero card in the fight: the skill
   $('team').addEventListener('click', function (e) {
+    var du = e.target.closest('[data-duo]'), fsd = Fight.state();
+    if (du && fsd && !fsd.q) { duoCard(du.getAttribute('data-duo')); return; }
     var b = e.target.closest('[data-hero]'), fs = Fight.state(); if (!b || !fs || fs.q) return;
     var hi = +b.getAttribute('data-hero'), h = fs.st.team[hi], H = PS.HEROES[h.id], lead = fs.st.leads.some(function (l) { return l.id === h.id; });
     var ready = h.cd === 0 && !fs.busy && !fs.drag && !fs.st.over;
@@ -373,6 +375,16 @@
       closePanel(); if (act === 'use') Fight.useSkill(hi);
     });
   });
+
+  // a Duo move card in the fight: both skills and the bonus, Use
+  function duoCard(id) {
+    var d = window.PSDuo.duo(id), fs = Fight.state(), ok = window.PSDuo.ready(fs.st).some(function (p) { return p.id === id; }) && !fs.busy && !fs.drag;
+    panel('<h2 id="ov-h">\u2726 Duo move: ' + esc(d.name) + '</h2><p class="duo-h">' + A.tag('hero:' + d.a, 34) + ' + ' + A.tag('hero:' + d.b, 34) + ' <b>' + esc(PS.HEROES[d.a].name) + ' + ' + esc(PS.HEROES[d.b].name) + '</b></p>' +
+      '<p>' + esc(window.PSDuo.says(d)) + '</p><p class="small">Both skills count their turns again after. Tap a hero to use only its own skill.</p>' +
+      '<div class="row2"><button class="btn primary" type="button" data-act="use"' + (ok ? '' : ' disabled') + '>Use the Duo</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act) {
+      closePanel(); if (act === 'use') Fight.useDuo(id);
+    });
+  }
 
   // ---- Notice Board ----
   function renderQuests() {

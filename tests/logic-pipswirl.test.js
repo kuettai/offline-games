@@ -455,14 +455,14 @@ test('team skills: 6-10 of them, each reachable, small, and at most 2 on, in lis
   assert.deepEqual(T(['glint', 'dusk']), ['twilight']);
   assert.deepEqual(T(['cinder', 'coalby']), ['hearth']);
   assert.deepEqual(T(['ripple', 'brine', 'misty']), ['tide', 'pack']);
-  assert.deepEqual(T(['sprout', 'tansy', 'moss']), ['grove', 'pack']);
-  assert.deepEqual(T(['cinder', 'coalby', 'ripple', 'brine']), ['hearth', 'tide'], 'cap: Steam is the 3rd and stays off');
+  assert.deepEqual(T(['sprout', 'tansy', 'moss']), ['grove', 'pack', 'hides'], '+ the Hardy kin bond (v1.191.0), on top of the cap');
+  assert.deepEqual(T(['cinder', 'coalby', 'ripple', 'brine']), ['hearth', 'tide', 'coats'], 'cap: Steam is the 3rd and stays off; 3 Fur: Warm Coats');
   assert.deepEqual(T(['cinder']), []); assert.deepEqual(T(['cinder', 'flint']), []); assert.deepEqual(T([]), []);
   // every team skill can be turned on by some team of real heroes (all teams of up to 4)
   const seen = new Set(), ids = PS.ORDER;
   for (let a = 0; a < ids.length; a++) for (let b = a; b < ids.length; b++) for (let c = b; c < ids.length; c++) for (let d = c; d < ids.length; d++)
     PS.teamSkillsOf([...new Set([ids[a], ids[b], ids[c], ids[d]])]).forEach((x) => seen.add(x));
-  assert.equal(seen.size, PS.TEAM_SKILLS.length);
+  assert.equal(seen.size, PS.TEAM_SKILLS.length + PS.Kin.BONDS.length);
   // small: no multiplier past 10%, at most 1 s, 2 steps, 1 combo, 1 turn
   PS.TEAM_SKILLS.forEach((s) => {
     const f = s.fx;
@@ -709,4 +709,50 @@ test('balance v1.188.0: Long Climb, a casual Lv 2 team clears 5 waves 75%+ (60 d
   assert.ok(cas.filter((w) => w >= 5).length / 60 >= 0.75, 'casual 5+ ' + cas.join());
   const good = reach(['glint', 'goldie', 'dusk', 'sable'], 'good', 3, 40);
   assert.ok(good.filter((w) => w >= 20).length / 40 <= 0.15, 'good all 20 ' + good.join());
+});
+
+// ---- v1.191.0: Kin and Duo moves ----
+const Kin = require('../games/pipswirl/ps-kin.js');
+const Duo = require('../games/pipswirl/ps-duo.js');
+test('Kin: every hero is Fur, Wing or Hardy; 3 of one kin turn on its bond (1 at most), on top of the 2 team skills; each bond works', () => {
+  assert.deepEqual(Object.keys(Kin.KIN).sort(), PS.ORDER.slice().sort());
+  const c = Kin.count(PS.ORDER); assert.deepEqual([c.fur, c.wing, c.hardy], [6, 4, 5]);
+  assert.equal(Kin.bondOf(['cinder', 'ripple', 'sprout', 'glint']), '', 'the start team + Glint: no bond (stages 1-5 unchanged)');
+  assert.equal(Kin.bondOf(['glint', 'lumen', 'dusk']), 'flock'); assert.equal(Kin.bondOf(['tansy', 'moss', 'sprout']), 'hides');
+  assert.equal(Kin.bondOf(['cinder', 'coalby', 'goldie', 'sable']), 'coats'); assert.equal(Kin.bondOf(['cinder', 'coalby', 'glint']), '');
+  Kin.BONDS.forEach((b) => { const f = b.fx; if (f.hp) assert.ok(f.hp <= 1.1); if (f.guard) assert.ok(f.guard >= 0.9); if (f.secs) assert.ok(f.secs <= 1 && f.steps <= 2); assert.equal(PS.teamSkill(b.id), b); });
+  assert.equal(PS.needText(Kin.bond('flock')), '3 Wing heroes');
+  const T = (ids) => PS.newBattle({ place: 's2', team: ids.map((id) => ({ id })), seed: 2 });
+  assert.equal(T(['goldie', 'sable', 'hollow']).hpMax, Math.round((125 + 115 + 125) * 1.05), 'Warm Coats: team HP +5% (no other team skill there)');
+  assert.deepEqual(PS.limits(T(['glint', 'lumen', 'dusk'])), { secs: 6, steps: 22 }, 'Flock: +1 s, +2 steps (Twilight adds no time)');
+  const h = T(['flint', 'brine', 'tansy']); assert.ok(h.ts.includes('hides')); assert.ok(Math.abs(PS.foeGuard(h) - 0.95) < 1e-9, 'Hard Hides: foe hits x0.95');
+});
+
+test('Duo moves: partners side by side, both ready; both skills fire, plus a bonus; both count again; the bonus ends on time', () => {
+  const rows = ['HWHMLS', 'LSMEMW', 'WLSMHE', 'SMHWEL', 'MHWELS'];
+  const mk = (ids, foes) => { const st = rig('s2', ids, rows, foes || [['toad', 5000], ['moth', 5000]]); st.team.forEach((h) => { h.cd = 0; }); return st; };
+  assert.equal(Duo.DUOS.length, 5);
+  assert.deepEqual(Duo.pairs(mk(['coalby', 'cinder', 'ripple']).team), [{ id: 'forge', i: 0, j: 1 }], 'either order');
+  assert.deepEqual(Duo.pairs(mk(['cinder', 'ripple', 'coalby']).team), [], 'not side by side: no Duo');
+  let st = mk(['cinder', 'coalby']); st.team[1].cd = 1;
+  assert.deepEqual(Duo.ready(st), []); assert.equal(Duo.use(st, 'forge').ok, false, 'both must be ready');
+  // Forge: Hearts and the top row turn Ember, Ember hits x1.5 this turn, then both count again
+  st = mk(['cinder', 'coalby']);
+  const r = Duo.use(st, 'forge');
+  assert.ok(r.ok); assert.equal(st.b.c.filter((k) => k === 'H').length, 0); assert.deepEqual(st.b.c.slice(0, 6), ['E', 'E', 'E', 'E', 'E', 'E']);
+  assert.deepEqual(st.team.map((h) => h.cd), st.team.map((h) => h.max)); assert.deepEqual(st.boost, { k: 'E', x: 1.5 });
+  const f = st.foes[1], h0 = st.team[0];
+  assert.ok(Math.abs(PS.hitOf(st, h0, f, 1, 1) - 30 * 1.3 * 1.5) < 1e-9, 'Cinder x1.3 lead, x1.5 Forge');
+  st.b.c = ['E', 'W', 'E', 'E', 'L', 'S'].concat(st.b.c.slice(6)); PS.turn(st, [1, 0], 'timer');
+  assert.equal(st.boost, null, 'the boost ends with the turn');
+  // Tide Wall: foe hits x0.7 for 2 turns
+  st = mk(['ripple', 'brine'], [['toad', 99999, 1]]); Duo.use(st, 'tidewall');
+  const g0 = PS.foeGuard(st); assert.ok(Math.abs(g0 - 0.95 * 0.7) < 1e-9, 'Tide Pool x0.95, Tide Wall x0.7: ' + g0);
+  PS.turn(st, [6, 7], 'timer'); assert.equal(st.ward.n, 1); PS.turn(st, [6, 7], 'timer'); assert.equal(st.ward, null);
+  // Old Grove: Shell foes take full damage; Leaf heroes x1.3
+  st = mk(['sprout', 'moss'], [['snail', 5000]]); Duo.use(st, 'grove');
+  assert.equal(st.shellOff, 1); assert.ok(Math.abs(PS.hitOf(st, st.team[0], st.foes[0], 1, 1) - 26 * 1.3) < 1e-9, 'Leaf x1.3, no Shell half under 5 combos');
+  // a saved fight with a Duo bonus plays on the same
+  st = mk(['ripple', 'brine'], [['toad', 99999, 1]]); Duo.use(st, 'tidewall');
+  const copy = JSON.parse(JSON.stringify(st)); PS.turn(st, [6, 7], 'timer'); PS.turn(copy, [6, 7], 'timer'); assert.deepEqual(copy, st);
 });

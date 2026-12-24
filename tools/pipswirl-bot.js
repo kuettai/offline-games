@@ -2,6 +2,7 @@
 // player would use, and plays a whole fight with the real engine (games/pipswirl/pipswirl.js).
 // K stands in for skill: the bot stops at the first route with K sets (4 = a quick player, 5 fair, 6 good).
 const PS = require('../games/pipswirl/pipswirl.js');
+const Duo = require('../games/pipswirl/ps-duo.js');
 const CODE = { E: 0, W: 1, L: 2, S: 3, M: 4, H: 5, X: 6, '#': 7 };
 function toInts(b, fogAsUnknown) {
   const a = new Int8Array(b.w * b.h);
@@ -72,8 +73,12 @@ function route(st, o) {
 }
 // Skills before the drag, as in the design sim: use when it helps.
 function skills(st) {
+  // a Duo move first when one is ready (both partners side by side, both skills at 0); DUO=0 turns it off (sims)
+  if (process.env.DUO !== '0') Duo.ready(st).forEach((p) => { if (Duo.ready(st).some((q) => q.id === p.id)) Duo.use(st, p.id); });
   st.team.forEach((h, hi) => {
     if (!PS.skillReady(st, hi)) return;
+    // hold a skill for 1 turn when its Duo partner (side by side) is 1 turn away
+    if (process.env.DUO !== '0' && Duo.pairs(st.team).some((p) => (p.i === hi || p.j === hi) && st.team[p.i === hi ? p.j : p.i].cd === 1)) return;
     const cnt = (k) => st.b.c.filter((x) => x === k).length, al = PS.alive(st);
     let use = true;
     if (h.act === 'kindle') use = cnt('H') >= 3 && st.hp > st.hpMax * 0.5;

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.183.3', date: '2026-12-24', items: [
+      'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.'
+    ] },
     { version: 'v1.183.2', date: '2026-12-24', items: [
       'Pip Swap: level 1.9 (Spool it) is fair now. It asks for 22 green, not 30, and gives 15 moves, not 13. Green drops as often as every other colour.',
       'Pip Swap: World 1 is easier for a first-time player. Its levels give more moves. No goal asks for more than about 1.5 of a colour a move. Your stars stay.'

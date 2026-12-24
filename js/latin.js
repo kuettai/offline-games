@@ -50,11 +50,14 @@
     return (LINES[n] = out);
   }
 
+  // Work done, for the speed test (tests/logic-latin.test.js): line checks plus constraint cells pruned. It only
+  // counts; it never changes a result.
+  var WORK = { u: 0 };
   // Narrow dom until nothing changes. Returns false on a contradiction.
   function propagate(dom, n, cons) {
     var L = lines(n), full = BITS[n], changed = true;
     while (changed) {
-      changed = false;
+      changed = false; WORK.u += L.length;
       for (var li = 0; li < L.length; li++) {
         var line = L[li], fixed = 0, k, m;
         // Singles: a fixed digit leaves every other cell of the line.
@@ -94,7 +97,7 @@
       }
       if (changed) continue;
       for (var ci = 0; ci < cons.length; ci++) {
-        var c = cons[ci], before = 0, j;
+        var c = cons[ci], before = 0, j; WORK.u += c.cells.length;
         for (j = 0; j < c.cells.length; j++) before += dom[c.cells[j]];
         if (c.prune(dom, n) === false) return false;
         var after = 0;
@@ -233,7 +236,7 @@
     lowDigit: lowDigit, highDigit: highDigit, lines: lines, propagate: propagate, solve: solve,
     randomSquare: randomSquare, isLatin: isLatin, tupleConstraint: tupleConstraint,
     MAX_SEED: MAX_SEED, formatCode: formatCode, parseCode: parseCode, dateKey: dateKey,
-    dailySeed: dailySeed, rngFor: rngFor
+    dailySeed: dailySeed, rngFor: rngFor, WORK: WORK
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Latin = api;
