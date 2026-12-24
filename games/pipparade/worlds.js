@@ -74,6 +74,8 @@
   }
   function picker(c, w) { return '<div class="wcar wlist" role="group" aria-label="Worlds">' + WD.map(function (x, k) { return card(c, k, k === w); }).join('') + '</div>'; }
   // The map: 5 nodes on a path. sel: the picked stage.
+  // v1.183.1 calmer map: a stop shows its code (the boss its face) and stars; today's loot is a small gift, not a word.
+  var GIFT = '<svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="2" fill="#7fd38c" stroke="#23703a" stroke-width="1.3"/><rect x="2" y="7" width="20" height="4.5" rx="1.5" fill="#a8e4b2" stroke="#23703a" stroke-width="1.3"/><path d="M12 7 V21" stroke="#e5484d" stroke-width="2.4"/></svg>';
   var SPOT = [[12, 70], [32, 38], [52, 68], [70, 34], [88, 58]];
   function map(c, w, sel) {
     var path = 'M' + SPOT.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L');
@@ -82,7 +84,7 @@
         var on = c.open(i), n = c.stars(i) || 0, boss = k === N - 1, lt = c.loot(i);
         return '<button class="snode' + (boss ? ' boss' : '') + (n ? ' won' : '') + (i === sel ? ' sel' : '') + '" type="button" data-st="' + i + '" style="left:' + SPOT[k][0] + '%;top:' + SPOT[k][1] + '%"' + (on ? '' : ' disabled') +
           ' aria-pressed="' + (i === sel) + '" aria-label="Stage ' + code(i) + ', ' + esc(ST[i].name) + (boss ? ', the boss' : '') + (on ? (n ? ', ' + n + ' of 3 stars' : ', not won yet') + (lt === 'loot' ? ', loot ready today' : lt === 'done' ? ', played today: plus 1 XP' : '') : ', locked') + '">' +
-          '<span class="sn">' + (boss ? A(ST[i].waves[2][0]) : (on ? code(i) : '<span class="lk">' + A('shieldIc') + '</span>')) + '</span>' + (boss ? '<span class="bt">Boss</span>' : '') + starRow(n) + (lt === 'loot' && on ? '<span class="slt" aria-hidden="true">Loot</span>' : '') + '</button>';
+          '<span class="sn">' + (boss ? A(ST[i].waves[2][0]) : (on ? code(i) : '<span class="lk">' + A('shieldIc') + '</span>')) + '</span>' + starRow(n) + (lt === 'loot' && on ? '<span class="slt" aria-hidden="true">' + GIFT + '</span>' : '') + '</button>';
       }).join('') + '</div>';
   }
   // The stage card: code, name, traits, the foes by row, and what the party brings.

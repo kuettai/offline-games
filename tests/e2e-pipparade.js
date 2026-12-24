@@ -714,6 +714,54 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await context.close();
   }
 
+  // v1.183.1 calm world screen (design offline-apps-design/pipparade/world-screen): on every world's view, no text box
+  // sits on another text box and none leaves the screen; 390 / 320 / 844x390, light and dark; a new save and one with all 5 worlds open.
+  // Text boxes: each line of each text node; two lines of one paragraph may touch by a pixel (line-height), so a hit is
+  // more than 2 px and a quarter of the shorter box.
+  const OPEN = { v: 1, wv: 3, run: null, charm: 'light', stars: Object.fromEntries([...Array(24).keys()].map((i) => [i, 1 + (i % 3)])),
+    heroes: { pip: { xp: 160 }, peg: { xp: 40 }, brew: { xp: 160 }, tuff: { xp: 90 }, nip: { xp: 90 }, zap: { xp: 160 } }, party: ['pip', 'peg', 'brew'], skills: {}, captain: null };
+  const clash = (page) => page.evaluate(() => {
+    const root = document.getElementById('wsetup'), boxes = [], bad = [];
+    root.querySelectorAll('*').forEach((e) => {
+      if (e.closest('[hidden], .sr-only')) return;
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      e.childNodes.forEach((n) => { if (n.nodeType !== 3 || !n.textContent.trim()) return; const rg = document.createRange(); rg.selectNodeContents(n);
+        [...rg.getClientRects()].forEach((r) => { if (r.width > 0 && r.height > 0) boxes.push({ e, r, t: e.textContent.trim().slice(0, 24) }); }); });
+    });
+    boxes.forEach((a, i) => {
+      if (a.r.left < -0.5 || a.r.right > innerWidth + 0.5) bad.push('off screen: ' + a.t);
+      for (let j = i + 1; j < boxes.length; j++) { const c = boxes[j]; if (a.e === c.e) continue;
+        const x = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left), y = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
+        if (x > 2 && y > Math.max(2, 0.25 * Math.min(a.r.height, c.r.height))) bad.push('"' + a.t + '" on "' + c.t + '"'); }
+    });
+    // the map stops: no two stops, and no badge on another stop
+    const st = [...root.querySelectorAll('.snode')].map((e) => e.getBoundingClientRect());
+    st.forEach((a, i) => st.slice(i + 1).forEach((c) => { if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0) bad.push('stops touch'); }));
+    return { bad, n: boxes.length };
+  });
+  for (const [VW, VH] of [[390, 844], [320, 640], [844, 390]]) for (const theme of ['light', 'dark']) for (const sv of ['new', 'open']) {
+    const tag = `calm world ${VW}x${VH} ${theme} ${sv}`;
+    const context = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true });
+    context.on('request', (r) => { const u = r.url(); if (!u.startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(u)) outside.add(u); });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(tag + ': ' + String(e)));
+    await fresh(page, theme);
+    if (sv === 'open') { await page.evaluate((s) => localStorage.setItem('og.pipparade.v1', JSON.stringify(s)), OPEN); await page.reload(); }
+    for (const w of sv === 'open' ? [0, 1, 2, 3, 4] : [0]) {
+      if (await page.isVisible('#wsetup')) await page.click('#b-worlds');
+      await page.click(`#worlds [data-w="${w}"]`);
+      const r = await clash(page);
+      check(r.n > 20 && r.bad.length === 0, `${tag} world ${w + 1}: no text on text, none off screen (${r.n} boxes)` + (r.bad.length ? ': ' + r.bad.slice(0, 4).join(' | ') : ''));
+      check(await page.isVisible('#w-name') && (await page.textContent('#w-name')).trim().length > 2, `${tag} world ${w + 1}: the world name shows`);
+      check(!(await overflow(page)), `${tag} world ${w + 1}: no sideways scroll`);
+      if (sv === 'open' && w === 2) await shot(page, `pq-calm-${theme}-${VW}`);
+    }
+    if (sv === 'new') check(await page.isHidden('#caps') && /Lv 3/.test(await page.textContent('#ultd')), `${tag}: no hero can be Captain yet: one line, no row of locked chips`);
+    else check(await page.locator('#caps [data-cap]').count() === 3, `${tag}: a Lv 3 hero in the party: the Captain row shows`);
+    check(sv === 'new' || await page.locator('#stages .snode .bt').count() === 0, `${tag}: the boss stop has no BOSS word`);
+    await context.close();
+  }
+
   check(outside.size === 0, '0 outside requests' + (outside.size ? ': ' + [...outside].join(' ') : ''));
   check(errors.length === 0, '0 console errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
   await browser.close();

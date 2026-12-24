@@ -54,9 +54,7 @@
 .pq .snode .stars { display: flex; height: 10px; } .pq .snode .stars i { width: 10px; height: 10px; }
 .pq .snode.boss { width: 64px; border-color: var(--gold); }
 .pq .snode.boss .sn { width: 38px; height: 34px; }
-.pq .snode .bt { font-size: .5rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: #9a6406; }
-[data-theme="dark"] .pq .snode .bt { color: var(--gold-2); }
-.pq .snode .slt { position: absolute; top: -8px; right: -8px; font-size: .5rem; font-weight: 850; padding: 1px 4px; border-radius: 6px; background: #2f8f46; color: #fff; }
+.pq .snode .slt { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 2px; box-sizing: border-box; border-radius: 6px; background: var(--glass-2); border: 1px solid rgba(47, 143, 70, .6); }
 .pq .snode.sel { box-shadow: 0 0 0 3px var(--blue), var(--lift); }
 .pq .snode.won { border-color: rgba(47, 143, 70, .6); }
 .pq .snode:disabled { opacity: .55; cursor: default; box-shadow: none; }
@@ -226,4 +224,13 @@
   .pq .team .tf { padding: 2px 5px; } .pq .team .tf .face { width: 24px; height: 24px; }
   .pq .wpick .row2.hl .gb { min-height: 40px; font-size: .7rem; } .pq .wpick #lib-n, .pq .wpick .libb .bk { display: none; }
   .pq .hub .gb.play { font-size: .8rem; min-height: 40px; }
+}
+
+/* v1.183.1 calmer world screen (design offline-apps-design/pipparade/world-screen): the world view is a column with the
+   same 8 px gaps as the home, so no label sits on a card; a turned phone shows the world name and Start tops the right column (it floated over the charms) */
+.pq .wsetup { display: flex; flex-direction: column; gap: 8px; }
+.pq .wsetup .lab { margin: 4px 2px 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pq .home .wsetup h2 { display: block; }
+  .pq .wsetup .hcol:last-child > #b-start { position: static; order: -1; flex: 1 0 100%; } /* top of the right column, beside the map: on the first screen, over nothing */
 }

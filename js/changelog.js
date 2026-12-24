@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.183.1', date: '2026-12-24', items: [
+      'Pip Parade: the world screen is calmer. Labels no longer sit on the cards, a stop shows its number and stars, and loot is a small gift.',
+      'Pip Parade: the Captain row shows once a hero can be Captain. On a turned phone the world name shows and Start sits at the top.'
+    ] },
     { version: 'v1.183.0', date: '2026-12-24', items: [
       'Pip Flip: Table view for 2 players. Lay the phone flat between you: the far side turns to face its player, the right way up.',
       'Pip Flip: in Table view each of you has your own Flip and Stay. Only the player whose go it is can tap, and that side says Your go.',
@@ -58,11 +62,6 @@
       'Bug Path: tap 2 tags to find towers with both, like Slow + Flyers (Fan, Rain Barrel) or Bosses + Flyers (Sniper, Storm Rod). Clear shows all again.',
       'Bug Path: each tower card shows its tags as small icons, so you learn what each tower is good at.'
     ] },
-    { version: 'v1.175.2', date: '2026-12-24', items: [
-      'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
-      'Pip Parade: your party and Captain sit on top. Tap them to change the team.',
-      'Pip Parade: one big Play button starts your next stage. A fight in progress shows Continue there instead.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {
