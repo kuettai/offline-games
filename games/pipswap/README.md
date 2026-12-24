@@ -17,7 +17,7 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 | `ps-thread.js`, `ps-needle.js`, `ps-indigo.js` | v1.193.0 level types (rules only, also `require` in Node; each a function `(E, HK)` that plugs into the engine's hooks `PipSwap.HK`): thread paths, needle walk, indigo cloth and combo orders |
 | `ps-types-ui.js` | Their art and words on screen (`window.PSTypesUI`): needle, pincushion, indigo, pin, form, thread path; goal chips, square labels, step looks, world cards |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
-| `pipswap-ui.js` | Worlds carousel, a world's road and level card, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
+| `ui/core.js` ... `ui/panels.js` | The screens (v1.193.1, split from `pipswap-ui.js` by screen; one namespace `window.PipSwapUI`, changing values as `ui.S`, `ui.busy`, `ui.cell`): `core` the state, save, goal words, starting, the goals and stars over the board; `map` Worlds carousel, a world's road and the level card; `board` the board's size and the role="grid" over the canvas (touch, mouse, keys), a move and its words; `steps` the step player (motion) and drawing; `panels` the hint, the end panel and starting the page |
 | `items.js` | Items (v1.184.0, `window.PipSwapItems`, also `require`): the item table, the bag (`readBag`), use, Pip Farm mail. No drawing. |
 | `items-ui.js` | The item buttons by the goals, the level card's Bag line, Use on the Out of moves panel, the mail toast (`PSItemsUI(ctx)`) |
 | `items.css` | Item buttons, Bag line, Use button |

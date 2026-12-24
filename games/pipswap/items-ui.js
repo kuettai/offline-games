@@ -1,6 +1,6 @@
 // Pip Swap items UI (v1.184.0, offline-apps-design/pipswap-items): the item buttons by the goals, the Bag line on the
 // level card, "Use +3 Moves" on the Out of moves panel, and the toast when Pip Farm's mail lands. Rules are in items.js.
-// pipswap-ui.js makes one with PSItemsUI(ctx); ctx gives what it needs from the play screen:
+// ui/core.js makes one with PSItemsUI(ctx); ctx gives what it needs from the play screen:
 //   state(), save() (the bag object), persist(), busy(), calm(), levelMoves(), say(t), toast(t), tag(t),
 //   refresh() (HUD, stars, grid, board after a use), afterOut() (focus and hint when a used item ends the panel),
 //   recordEnd() (count the loss), overlay (the end panel element).

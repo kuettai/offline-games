@@ -1,5 +1,5 @@
 // Pip Swap level types on screen (v1.193.0, Worlds 5-7): the art and words for thread paths (ps-thread.js), needles
-// (ps-needle.js), indigo cloth and combo orders (ps-indigo.js). pipswap-ui.js calls window.PSTypesUI at a few points:
+// (ps-needle.js), indigo cloth and combo orders (ps-indigo.js). ui/*.js (the screens) call window.PSTypesUI at a few points:
 // goal icons and words, the board's layers (under the buttons, the needle piece, over the lint), the frame round a
 // board with threads (pad), square labels for screen readers, the thread and needle steps, and the world cards.
 // Light mode only (Pip Swap is art-led). No images, no fonts.
