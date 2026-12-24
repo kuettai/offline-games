@@ -488,7 +488,9 @@
   // ---- the bot (greedy: the best first clear it can see, never the refill) and the hint ----
   // The sim plays as a person would (human: true): it sees only some of the swaps (60%; a swap with a special 85%), and
   // 8% of moves it takes any swap it sees. The hint and the Daily's maker see every swap.
-  var HUMAN = { see: 0.6, seeSp: 0.85, slip: 0.08 };
+  // CASUAL is a first-time player (human: 'casual'; World 1 is tuned with it): sees 35% of swaps (a special 60%), 25%
+  // of moves any swap it sees, and misjudges the rest (fuzz: up to 8 points of noise on each swap's value).
+  var HUMAN = { see: 0.6, seeSp: 0.85, slip: 0.08 }, CASUAL = { see: 0.35, seeSp: 0.6, slip: 0.25, fuzz: 8 };
   function clone(S) {
     return { mask: S.mask, felt: S.felt.slice(), lint: S.lint.slice(), mold: (S.mold || []).slice(), p: S.p.slice(), K: S.K, goals: S.goals, rs: 1 };
   }
@@ -530,12 +532,13 @@
   function botPick(S, ms, H) {
     ms = ms || legalMoves(S);
     if (H && ms.length) {
-      var seen = ms.filter(function (m) { return rnd(H) < (special(S.p[m[0]]) || special(S.p[m[1]]) ? HUMAN.seeSp : HUMAN.see); });
+      var P = H.P || HUMAN;
+      var seen = ms.filter(function (m) { return rnd(H) < (special(S.p[m[0]]) || special(S.p[m[1]]) ? P.seeSp : P.see); });
       ms = seen.length ? seen : [ms[Math.floor(rnd(H) * ms.length)]];
-      if (rnd(H) < HUMAN.slip) return ms[Math.floor(rnd(H) * ms.length)];
+      if (rnd(H) < P.slip) return ms[Math.floor(rnd(H) * ms.length)];
     }
-    var best = null, bv = -1e9;
-    for (var n = 0; n < ms.length; n++) { var v = value(S, ms[n][0], ms[n][1]); if (v > bv) { bv = v; best = ms[n]; } }
+    var best = null, bv = -1e9, fz = H && (H.P || HUMAN).fuzz || 0;
+    for (var n = 0; n < ms.length; n++) { var v = value(S, ms[n][0], ms[n][1]) + (fz ? fz * rnd(H) : 0); if (v > bv) { bv = v; best = ms[n]; } }
     return best;
   }
   // The hint: a special + special combo when one is ready, else the best swap.
@@ -545,12 +548,12 @@
   }
   function hint(S) { return S.over ? null : comboMove(S) || botPick(S); }
   // Play a whole level with the bot. o.cap: more moves than the level has (the sim: how many it needs); o.human: play
-  // as a person (HUMAN). A number for o is the old cap.
+  // as a person (HUMAN; 'casual': CASUAL). A number for o is the old cap.
   function botRun(def, seed, o) {
     if (typeof o === 'number') o = { cap: o };
     o = o || {};
     var d = o.cap ? Object.assign({}, def, { m: o.cap }) : def;
-    var S = start(d, seed), needed = 0, stuck = 0, H = o.human ? { rs: (seed ^ 0x5bd1e995) >>> 0 } : null;
+    var S = start(d, seed), needed = 0, stuck = 0, H = o.human ? { rs: (seed ^ 0x5bd1e995) >>> 0, P: o.human === 'casual' ? CASUAL : HUMAN } : null;
     if (o.cap) S.noFinish = 1;   // the sim only asks how many moves it took
     while (!S.over) {
       var m = botPick(S, null, H);
@@ -695,7 +698,7 @@
   function dayBefore(key) { var p = key.split('-'); return dayKey(new Date(+p[0], +p[1] - 1, +p[2] - 1)); }
 
   var E = {
-    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN,
+    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN, CASUAL: CASUAL,
     LEVELS: LEVELS, WORLDS: WORLDS, KEY: KEY, KIND_NAMES: KIND_NAMES, SHAPES: SHAPES, CH: CH, MAKE_NAMES: MAKE_NAMES,
     level: level, parse: parse, kindsOf: kindsOf, start: start, rnd: rnd, fnv: fnv, worldOf: worldOf, worldOpen: worldOpen, levelOpen: levelOpen,
     upgradeGame: upgradeGame, starMarks: starMarks, bob: bob, bobN: bobN, bobs: bobs, fires: fires, makeKind: makeKind, comboMove: comboMove, grow: grow,
