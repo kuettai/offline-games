@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.183.0', date: '2026-12-24', items: [
+      'Pip Flip: Table view for 2 players. Lay the phone flat between you: the far side turns to face its player, the right way up.',
+      'Pip Flip: in Table view each of you has your own Flip and Stay. Only the player whose go it is can tap, and that side says Your go.',
+      'Pip Flip: pick Same side or Table in New game, or tap Table view during a game. Your pick is kept. The round box shows for both of you.'
+    ] },
     { version: 'v1.182.0', date: '2026-12-24', items: [
       'Bug Path: coloured bugs. Red bugs take a quarter from fire, yellow bugs a quarter from lightning, and blue bugs never get wet. Each has a small badge, and the next-wave list shows it.',
       'Bug Path: many stages now have a theme, like flyers, shields, hidden bugs or one colour. Late waves bring Elites of that kind. The stage card names the theme.',
@@ -57,11 +62,6 @@
       'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
       'Pip Parade: your party and Captain sit on top. Tap them to change the team.',
       'Pip Parade: one big Play button starts your next stage. A fight in progress shows Continue there instead.'
-    ] },
-    { version: 'v1.175.1', date: '2026-12-24', items: [
-      'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
-      'Pip Parade: worlds you had reached stay open at their first stage.',
-      'Pip Parade: your heroes, levels, gear, dust, party and Captain are kept. A note says so once.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

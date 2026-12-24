@@ -70,10 +70,52 @@ button.prow { appearance: none; cursor: pointer; min-height: 44px; }
 .btn.act[hidden] { display: none; }
 .btn.act.main { background: var(--pencil); border-color: var(--pencil); color: var(--accent-fg); }
 :root[data-theme="dark"] .btn.act.main { color: #121212; }
-.tools { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin-top: 4px; }
+.tools { display: flex; gap: 6px; margin-top: 4px; }
+.tools .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+@media (max-width: 360px) { .tools .btn { font-size: .85rem; } .tools .btn .ic { width: 16px; height: 16px; } }
+.tools .btn[hidden] { display: none; }
 .tools .btn { padding: 8px 4px; }
 .hint { color: var(--muted); font-size: .8rem; margin: 2px 0 0; text-align: center; }
 @media (hover: none) { .hint { display: none; } }
+
+/* Table view (2 players, html.pf-tbl): the phone lies flat between them. The far half (Player 2) is turned
+   180 deg; each half has the hand, the line and its own buttons. Off: the wrapper is display: contents, so
+   Same side lays out as before. */
+.tside.near { display: contents; }
+.tside[hidden], .tmid[hidden], .tgo { display: none; }
+.su-note { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+#su-view[hidden] { display: none; }
+.pf-tbl .pf#v-play { min-height: calc(100dvh - 56px); padding-bottom: 6px; }
+.pf-tbl .board { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.pf-tbl .rinfo { display: none; }
+.pf-tbl .tside { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; border: 2px solid var(--line); background: color-mix(in srgb, var(--card) 55%, transparent); transition: opacity .2s; }
+.pf-tbl .tside.far { transform: rotate(180deg); }
+.pf-tbl .tside.idle { opacity: .55; }
+.pf-tbl .tside.mine { border-color: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 22%, transparent); }
+.pf-tbl .tside .side { position: static; border-top: 0; padding: 0; background: none; }
+.pf-tbl .tside .rows { gap: 0; }
+.pf-tbl .tside.mine .tgo { display: block; flex: none; font: 700 .8rem var(--font); color: var(--spot-fg); background: var(--pc); border-radius: 12px; padding: 4px 8px; white-space: nowrap; }
+.pf-tbl .tmid { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 54px; }
+.pf-tbl .tinfo { flex: 1 1 0; font-size: .8rem; color: var(--muted); text-align: left; line-height: 1.25; }
+.pf-tbl .tinfo.tf { transform: rotate(180deg); }
+.pf-tbl .tdeck { flex: none; display: flex; justify-content: center; }
+.pf-tbl .tdeck .deck { margin-top: 3px; }
+.pf-tbl .tdeck .deck small { display: none; }
+.pf-tbl .strip { display: none !important; }
+.pf-tbl #v-play .hint { display: none; }
+/* The round box: a turned copy of its words and table for Player 2 above it. */
+.pf-copy { display: none; }
+.pf-tbl .overlay.show { flex-direction: column; gap: 10px; }
+.pf-tbl .overlay .pf-copy { display: block; transform: rotate(180deg); background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px 18px; max-width: 340px; width: 100%; box-sizing: border-box; text-align: center; }
+.pf-copy h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.pf-copy p { margin: 0 0 8px; font-size: .88rem; }
+.pf-copy .sc-table { margin-bottom: 0; }
+@media (max-height: 700px) {
+  .pf-tbl .overlay .panel.endbox { padding-top: 10px; padding-bottom: 10px; }
+  .pf-tbl .overlay .panel.endbox h2 { margin-top: 0; }
+  .pf-tbl .overlay .pf-copy p, .pf-tbl .overlay .endbox #ov-text { display: none; }
+}
 
 /* The name strip between goes: 0.6 s, no tap. */
 .strip { position: fixed; left: 50%; top: 64px; z-index: 14; transform: translateX(-50%); display: none; align-items: center; gap: 8px;
@@ -164,6 +206,20 @@ button.prow { appearance: none; cursor: pointer; min-height: 44px; }
   .abar { flex-wrap: wrap; } .abar .deck { margin: 0 auto 6px; } .btn.act { flex: 1 1 40%; }
   .deco svg.pip { display: none; }
   .tools { max-width: 560px; }
+}
+/* Table view on a phone on its side: each half puts the hand left and the line + buttons in a column right. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pf-tbl .pf#v-play { min-height: calc(100dvh - 40px); }
+  .pf-tbl .board { display: flex; align-items: stretch; }
+  .pf-tbl .tside { display: grid; grid-template-columns: 1fr 230px; column-gap: 10px; align-items: center; padding: 4px 6px; }
+  .pf-tbl .tside .side { display: contents; }
+  .pf-tbl .tside .rows { display: block; grid-column: 1; grid-row: 1 / 3; }
+  .pf-tbl .tside .say { grid-column: 2; flex-direction: row; min-height: 0; }
+  .pf-tbl .tside .abar { grid-column: 2; flex-wrap: nowrap; }
+  .pf-tbl .tside .btn.act { flex: 1 1 0; min-height: 44px; white-space: nowrap; font-size: 1rem; padding-left: 6px; padding-right: 6px; }
+  .pf-tbl .tmid { min-height: 40px; }
+  .pf-tbl .overlay.show { flex-direction: row; align-items: center; }
+  .pf-tbl .overlay .pf-copy p, .pf-tbl .overlay .endbox #ov-text { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .prow.shake, .pc.wob, .prow.wave .pc.num, .prow.glow, .banner.pop { animation: none; }
