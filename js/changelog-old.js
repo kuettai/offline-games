@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.188.1', date: '2026-12-24', items: [
+      'Pip Climb loads in smaller parts. Nothing about play changed.'
+    ] },
     { version: 'v1.188.0', date: '2026-12-24', items: [
       'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.',
       'Pip Swirl: leave the climb any time and keep what you earned: +3 shards every 5 waves, +1 Crest for all 20. A new climb each day.',

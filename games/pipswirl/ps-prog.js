@@ -63,7 +63,8 @@
   function load(raw) {
     var s = raw && typeof raw === 'object' ? raw : null;
     if (!s || typeof s.v !== 'number' || s.v > SAVE_V) s = { v: SAVE_V };
-    var out = { v: SAVE_V, prog: fix(s.prog), mode: ['timer', 'calm', 'tap'].indexOf(s.mode) >= 0 ? s.mode : 'timer', run: null };
+    var out = { v: SAVE_V, prog: fix(s.prog), mode: ['timer', 'calm', 'tap'].indexOf(s.mode) >= 0 ? s.mode : 'timer', run: null,
+      rush: ['on', 'calm'].indexOf(s.rush) >= 0 ? s.rush : 'off', rushSeen: !!s.rushSeen }; // Swirl Rush switch, off by default
     if (s.run && PS.valid(s.run)) out.run = s.run;
     return out;
   }

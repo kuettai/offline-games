@@ -1,0 +1,6 @@
+/* Pip Swirl Swirl Rush (ps-rush-ui.js): the fight's Rush button and meter. Light only. */
+.info .rushb { flex: none; min-height: 30px; padding: 2px 8px; font: 700 .78rem var(--font); white-space: nowrap; }
+.info .rushb[disabled] { opacity: .75; }
+.info .rushb.ready { background: #fff1c9; border: 2px solid #b88a1a; color: #6b4b00; opacity: 1; }
+.info .rushb.on { background: #1d1a22; color: #fff; border-color: #1d1a22; opacity: 1; }
+#l-rush small { font-weight: 400; }

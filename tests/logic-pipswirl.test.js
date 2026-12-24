@@ -795,3 +795,49 @@ test('balance v1.192.0: every Bloom fight is winnable for a good Lv 3 player, ha
     assert.ok(g / 40 >= 0.55 && g / 40 <= 1, id + ' good ' + g / 40);
   }
 });
+
+// ---- v1.196.0: Swirl Rush (opt-in) ----
+const Rush = require('../games/pipswirl/ps-rush.js');
+test('Swirl Rush off (the default): a fight has no Rush state and plays exactly as before', () => {
+  for (let i = 0; i < 20; i++) {
+    const a = PS.newBattle({ place: 's6', team: ['cinder', 'ripple', 'sprout', 'glint'].map((id) => ({ id })), seed: 300 + i });
+    const b = PS.newBattle({ place: 's6', team: ['cinder', 'ripple', 'sprout', 'glint'].map((id) => ({ id })), seed: 300 + i, rush: 'off' });
+    assert.deepEqual(a, b); assert.ok(!('rushOn' in a));
+    const ra = Bot.playHuman(a, 'good', i + 1), rb = Bot.playHuman(b, 'good', i + 1);
+    assert.deepEqual(ra, rb); assert.deepEqual(a, b);
+    assert.ok(!['rushOn', 'rushM', 'rushX', 'rushing', 'rushUsed'].some((k) => k in a), 'no Rush keys after a whole fight');
+  }
+  assert.equal(P.load({ v: 1 }).rush, 'off'); assert.equal(P.load({ v: 1, rush: 'calm', rushSeen: 1 }).rush, 'calm'); assert.equal(P.load({ v: 1, rush: 'x' }).rush, 'off');
+});
+
+test('Swirl Rush on: combos past 3 fill the meter; tap groups of 3+; each pop +5% on the next drag (cap +50%); twice a fight', () => {
+  const st = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }], seed: 7, rush: 'on' });
+  assert.equal(st.rushOn, 'on'); assert.equal(Rush.ready(st), false);
+  Rush.onTurn(st, 2); assert.equal(st.rushM || 0, 0); Rush.onTurn(st, 5); assert.equal(st.rushM, 2); Rush.onTurn(st, 12); assert.equal(st.rushM, Rush.MAX);
+  assert.ok(Rush.ready(st)); assert.ok(Rush.start(st)); assert.equal(st.rushM, 0); assert.equal(Rush.ready(st), false);
+  // a group: 4-way touching, one kind, 3+; Stone and hidden orbs never
+  st.b.c = ['E', 'E', 'W', 'L', 'S', 'M', 'E', 'W', 'W', 'S', 'M', 'L', 'L', 'S', 'W', 'M', 'L', 'S', 'S', 'M', 'L', 'S', 'M', 'W', 'M', 'L', 'X', 'X', 'X', 'H'];
+  st.b.f = st.b.c.map(() => 0);
+  const gs = Rush.groups(st.b).map((g) => g.join()); assert.ok(gs.includes('0,1,6'), 'the E group ' + gs.join(' | ')); assert.ok(!gs.some((g) => g.includes('26')), 'Stone never');
+  assert.equal(Rush.pop(st, 3), null, 'a lone orb is not a group');
+  const r = Rush.pop(st, 1); assert.deepEqual(r.cells, [0, 1, 6]); assert.equal(st.rushing.pops, 1);
+  assert.ok(st.b.c.every((k) => k != null), 'the board is full again');
+  for (let k = 0; k < 15 && Rush.groups(st.b).length; k++) Rush.pop(st, Rush.groups(st.b)[0][0]);
+  const pops = st.rushing.pops, x = Rush.end(st); assert.equal(x, Math.min(0.5, pops * 0.05)); assert.equal(st.rushX, 1 + x); assert.equal(st.rushing, null);
+  // the bonus on the next drag's hits, then it ends
+  const h = st.team[0], f = st.foes[0], base = PS.hitOf(Object.assign({}, st, { rushX: 0 }), h, f, 1, 1);
+  assert.ok(Math.abs(PS.hitOf(st, h, f, 1, 1) / base - (1 + x)) < 1e-9);
+  st.b.c = ['E', 'W', 'E', 'E', 'L', 'S'].concat(st.b.c.slice(6)); st.kinds = ['X']; PS.turn(st, [1, 0], 'timer'); assert.ok(!('rushX' in st), 'used on one drag');
+  // twice a fight
+  st.rushM = Rush.MAX; assert.ok(Rush.start(st)); Rush.end(st); st.rushM = Rush.MAX; assert.equal(Rush.ready(st), false, 'used twice');
+});
+
+test('Swirl Rush No clock: 6 taps, no timer; the bots with each mode; stages 1-5 the same with Rush on', () => {
+  const st = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }], seed: 8, rush: 'calm' }); st.rushM = Rush.MAX; Rush.start(st);
+  assert.deepEqual([st.rushing.taps, st.rushing.secs], [Rush.TAPS, 0]);
+  let n = 0; while (Rush.groups(st.b).length && Rush.pop(st, Rush.groups(st.b)[0][0])) n++;
+  assert.ok(n <= Rush.TAPS); if (n === Rush.TAPS) assert.equal(Rush.pop(st, 0), null, 'no taps left');
+  const rate = (place, team, prof, rush) => { let w = 0; for (let i = 0; i < 60; i++) { const s = PS.newBattle({ place, team: team.map((id) => ({ id })), seed: 9000 + i * 17, rush }); w += Bot.playHuman(s, prof, i + 1).won; } return w; };
+  assert.ok(rate('s1', ['cinder', 'ripple', 'sprout'], 'casual', 'on') >= 57, 'Meadow still easy with Rush on');
+  assert.ok(Math.abs(rate('s3', ['cinder', 'ripple', 'sprout', 'glint'], 'casual', 'on') - rate('s3', ['cinder', 'ripple', 'sprout', 'glint'], 'casual', '')) <= 3, 'Mill about the same');
+});

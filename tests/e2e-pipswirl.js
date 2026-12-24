@@ -588,6 +588,49 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await cx.close();
   }
 
+  // ---- 16. v1.196.0: Swirl Rush, opt-in: the camp switch, the meter, the calm intro, taps and keys, No clock with reduced motion; 3 sizes ----
+  for (const [W, H, mo] of [[390, 844, false], [320, 568, false], [844, 390, false], [390, 844, true]]) {
+    const tag = `${W}x${H}${mo ? ' motion' : ''}`;
+    const { cx, page } = await open({ W, H, motion: mo });
+    check((await page.$$('#rush-set [data-rush]')).length === 3 && (await page.getAttribute('#rush-set [data-rush="off"]', 'aria-pressed')) === 'true', `${tag} camp: Swirl Rush Off / On / No clock, Off by default`);
+    check((await fitAll(page, '#rush-set button, #l-rush')).length === 0 && await noSide(page), `${tag} camp switch fits`);
+    // Off: no Rush button in a fight
+    await page.evaluate(() => window.__ps.startFight('s3'));
+    check(await page.isHidden('#b-rush') && !('rushOn' in (await fstate(page)).st), `${tag} Rush off: no button, no Rush in the fight`);
+    await page.click('#b-pause'); await page.click('#ov [data-act="camp"]');
+    await page.click('#rush-set [data-rush="on"]');
+    check((await page.evaluate(() => JSON.parse(localStorage.getItem('og.pipswirl.v1')).rush)) === 'on', `${tag} Rush On is saved`);
+    await page.evaluate(() => window.__ps.startFight('s3'));
+    let st = (await fstate(page)).st;
+    check(st.rushOn === (mo ? 'on' : 'calm'), `${tag} the fight's Rush: ${st.rushOn} (${mo ? 'On' : 'reduced motion makes it No clock'})`);
+    check(await page.isVisible('#b-rush') && await page.isDisabled('#b-rush') && /Rush 0\/6/.test(await page.textContent('#b-rush')), `${tag} the meter: Rush 0/6`);
+    check(await apart(page, '#b-rush', '#b-pause') && await apart(page, '#b-rush', '#phase') && (await fitAll(page, '.info, #b-rush')).length === 0 && await noSide(page), `${tag} the Rush button fits the row, apart from Pause and the words`);
+    await page.evaluate(() => { const s = window.PSFight.state().st; s.rushM = window.PSRush.MAX; window.PSFight.redraw(); });
+    check(await page.isEnabled('#b-rush') && /Rush/.test(await page.textContent('#b-rush')), `${tag} Rush ready`);
+    if (W !== 844 && !mo) await shot(page, 'rush-ready-' + W);
+    await page.click('#b-rush');
+    const intro = await page.textContent('#ov-panel');
+    check(/Swirl Rush/.test(intro) && /tap a group of 3 or more/.test(intro) && (mo ? /8 seconds/.test(intro) : /6 taps/.test(intro)) && (await fitAll(page, '#ov-panel, #ov-panel p, #ov-panel .btn')).length === 0, `${tag} the calm intro: rules, ${mo ? '8 s' : '6 taps'}, fits`);
+    if (W !== 844 && !mo) await shot(page, 'rush-intro-' + W);
+    await page.click('#ov [data-act="rushgo"]');
+    check(/Done/.test(await page.textContent('#b-rush')) && (await page.evaluate(() => !window.PSFight.drag([0, 1]))), `${tag} in the Rush: Done shows, no drag`);
+    // a tap on a group pops it
+    const g = await page.evaluate(() => window.PSRush.groups(window.PSFight.state().st.b)[0]);
+    const pt = await centre(page, g[0]); await page.mouse.click(pt.x, pt.y);
+    st = (await fstate(page)).st;
+    check(st.rushing && st.rushing.pops === 1, `${tag} a tap on a group of ${g.length} pops it`);
+    // a key: Space on the cursor's cell
+    const g2 = await page.evaluate(() => window.PSRush.groups(window.PSFight.state().st.b)[0]);
+    if (g2) { await page.focus('#boardc'); await page.evaluate((i) => { window.PSFight.state().cur = i; }, g2[0]); await page.keyboard.press('Space'); }
+    st = (await fstate(page)).st;
+    check(!g2 || st.rushing.pops === 2, `${tag} Space pops the group under the cursor`);
+    if (W !== 844 && !mo) await shot(page, 'rush-on-' + W);
+    await page.click('#b-rush');
+    st = (await fstate(page)).st;
+    check(!st.rushing && Math.abs(st.rushX - (1 + (g2 ? 2 : 1) * 0.05)) < 1e-9 && /next drag/.test(await page.textContent('#phase')), `${tag} Done: +${(g2 ? 10 : 5)}% on the next drag`);
+    await cx.close();
+  }
+
   const outside = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));
   check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.slice(0, 3).join(' ') : ''));
   check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

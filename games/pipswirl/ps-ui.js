@@ -265,7 +265,7 @@
 
   // What ps-climb-ui.js needs from this screen.
   function pickSeg() { return '<div class="lab">Reward shard</div><div class="seg sm" id="pick" role="group" aria-label="Reward shard">' + PS.SHARDS.map(function (k) { return '<button type="button" data-pick="' + k + '" aria-pressed="' + (prog.pick === k) + '">' + A.tag('shard:' + k, 14) + P.SHNAME[k] + '</button>'; }).join('') + '</div>'; }
-  function ctx() { return { prog: prog, today: today(), panel: panel, closePanel: closePanel, startFight: startFight, show: show, write: write, sh: sh, teamLine: teamLine, pickSeg: pickSeg, say: say, stop: function () { Fight.stop(); }, seed: seed, mode: function () { return S.mode; } }; }
+  function ctx() { return { prog: prog, today: today(), panel: panel, closePanel: closePanel, startFight: startFight, show: show, write: write, sh: sh, teamLine: teamLine, pickSeg: pickSeg, say: say, stop: function () { Fight.stop(); }, seed: seed, mode: function () { return S.mode; }, rush: function () { return window.PSRushUI ? PSRushUI.modeFor(S.rush) : ''; } }; }
 
   // ---- a panel (dialog) ----
   var panelFn = null, panelBack = null;
@@ -294,7 +294,7 @@
     var pl = PS.place(id);
     if (!st) {
       var rule = pl.weekly ? P.weekRule(today()).id : '';
-      st = PS.newBattle({ place: id, team: P.teamFor(prog, id), seed: window.__psSeed || seed(), rule: rule, mode: S.mode, helper: helper || '', date: today() });
+      st = PS.newBattle({ place: id, team: P.teamFor(prog, id), seed: window.__psSeed || seed(), rule: rule, mode: S.mode, helper: helper || '', date: today(), rush: window.PSRushUI ? PSRushUI.modeFor(S.rush) : '' });
     }
     S.run = st; U.quest = null; write();
     show('fight');
@@ -446,6 +446,8 @@
   window.addEventListener('resize', function () { if (U.view === 'camp') renderCamp(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) write(); });
 
+  if (window.PSRushUI) PSRushUI.init({ S: function () { return S; }, write: write, toast: toast, panel: panel, closePanel: closePanel, say: say,
+    phase: function (t) { Fight.phase(t); }, save: write });
   // hooks for tests
   window.__ps = { S: S, prog: function () { return prog; }, show: show, openPlace: openPlace, startFight: startFight, startQuest: startQuest, write: write, today: today, U: U,
     reload: function () { S = P.load(read()); prog = S.prog; window.__ps.S = S; show('camp'); } };

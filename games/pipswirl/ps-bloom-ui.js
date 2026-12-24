@@ -16,7 +16,7 @@
     return h + '<p class="small">Opens at Lv 3.</p></div>';
   }
   // A Bloom fight for a paid Lv 3 hero: just that hero.
-  function battle(x, id, seed, mode) { return PS.newBattle({ place: 'bloom', team: [{ id: id, lv: x.prog.heroes[id] }], seed: seed, mode: mode, date: x.today }); }
+  function battle(x, id, seed, mode) { return PS.newBattle({ place: 'bloom', team: [{ id: id, lv: x.prog.heroes[id] }], seed: seed, mode: mode, date: x.today, rush: x.rush ? x.rush() : '' }); }
   // The end of a Bloom fight.
   function result(x, st) {
     var id = st.team[0].id, won = st.over === 'won', p = B.passive(id), name = PS.HEROES[id].name;
