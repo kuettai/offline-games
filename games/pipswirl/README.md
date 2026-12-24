@@ -1,0 +1,93 @@
+# Pip Swirl
+
+A turn-based orb puzzle with a hero team. Drag one orb around a 6 x 5 board: every orb it passes swaps with it. Let go,
+and every line of 3 or more of one kind pops; the orbs above fall, new ones drop in and new lines pop too. Each set is
+one combo, and the combo count makes every hit bigger. Your 4 heroes hit for the sets of their own kind; foes strike
+when their dial reaches 0.
+
+Folder `games/pipswirl/`, menu group **Adventure**. Back to the [main README](../../README.md).
+Design, mocks and sims: `offline-apps-design/orb-game/` (README, `foe-art/`, `progression/`). Our own name, orbs,
+heroes, foes, maths, rules text and art (style B, ink + wash). **Light mode only** (`data-theme-only="light"`), like
+Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes from outside.
+
+## Files
+
+| File | What |
+|---|---|
+| `pipswirl.js` | Engine, no DOM: orbs, board, sets, cascades, the drag path, damage, dials, foe tricks, 15 heroes (leaders, skills), 8 stages, 8 places, Moon Gate rules, 18 quests and the quest of the day. A fight state is plain JSON with its own random numbers (mulberry32 in `st.r`), so a saved fight plays on the same. |
+| `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
+| `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
+| `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
+| `ps-text.js` | How to play and the Library (heroes, foes, orbs, places, Moon Gate weeks), built from the engine tables. |
+| `ps-ui.js` | Camp, hill, places, build, heroes, Notice Board, cards, the fight, win / loss, pause, save, stats. |
+| `../../tools/pipswirl-bot.js`, `../../tools/pipswirl-sim.js` | Dev only: the route bot and the balance sim. |
+
+## The drag
+
+| Rule | |
+|---|---|
+| Pick up | Press any orb (not a hedge or a hidden orb). Nothing counts yet. |
+| Move | 8 ways (the Straight Maze: 4). Entering a cell swaps the orb there. A fast finger that skips cells walks through them. |
+| Timer 5 s | Starts at the **first swap**. Let go, or the time runs out. Sprout leads: +2 s (Lv 3: +3 s). Still Air: +3 s once. |
+| Calm | No clock, 20 steps (Sprout leads +5 / +8, Still Air +8), then the orb drops. |
+| Tap path | Tap an orb, then cells next to it; numbers on the board; Undo; Go. 20 steps. |
+| Keyboard | Arrows move the cursor; Space or Enter picks up; arrows and Q E Z C move the orb; Space or Enter drops; Backspace undoes (Calm, Tap); Escape before a swap puts it back. |
+| No swap | Not a turn: the foes do not count down. |
+
+## Sets, combos, damage
+
+- A line is 3+ of one kind in a row or column. Touching lines of one kind join (4-way) into one set. Each set is a combo. Sets from the drop count. Stone (`X`) and hedges (`#`) never match.
+- **hit = attack x (sum of set sizes / 3) x combo x element x leaders**, rounded. combo = 1 + 0.25 x (combos - 1) (Lumen leads: 0.3 / 0.35).
+- Element: Ember > Leaf > Wave > Ember (x2; x1/2 the other way); Sun and Moon beat each other (x2). A set of **5+** of a hero's kind hits every foe.
+- Heart sets heal 40 x (sizes / 3) x combo (Ripple leads x1.5 / x2). Trials have no Heart orbs: their element's sets heal.
+- Worked example (tests): Cinder 30, Ripple 28, Sprout 26, Dusk 32; 7 combos (x2.5) on Puddle Toad (Wave, 900): 130 + 160 + 70 + 38 = 398, the Toad goes to 502; +100 HP.
+- Thorn Snail Shell: x1/2 under 5 combos. Glare Wasp: 3 Stone for one drag. Shade Bat: heals another foe 15%. Old Gloom: every 2nd strike hides 6 orbs for the next drag. Bosses hit 15% harder each strike.
+
+## Heroes (15, earned, never rolled)
+
+Each has a leader skill (the first hero of the team; tier 2 at Lv 3) and a board skill (turns at Lv 1; Lv 2 -1, Lv 3 -1 more, never below 2). Levels never change attack or HP. Start: Cinder, Ripple, Sprout. Recruit Coalby (40 Ember) and Misty (40 Wave). The rest from first clears: Glint (Meadow), Dusk (Brook), Moss (Bramble), Goldie (Lantern Path), Sable (Moon Pool), Brine (Wave Trial), Flint (Ember Trial), Tansy (Straight Maze), Hollow (Boss Rush), Lumen (all 18 quests). Lv 2: 10 shards of the hero's kind (Sun and Moon: Glow), Lv 3: 20 + 1 Crest.
+
+## Progress
+
+| Part | Rule |
+|---|---|
+| Shards | Ember, Wave, Leaf, Glow. Each stage drops one kind. |
+| First clear | Once a place: a stage +20 of its shard, plus a hero, Crests or a plot (see `STAGES` / `PLACES`). |
+| Stars | 1 win, 2 within par turns, 3 also HP 50%+. Each new star +2. |
+| Daily | Each place's first win on the device's local date: the full drop (6-12); later wins that day +1. An 8+ combo turn in today's first win +2. A loss gives nothing and keeps today's first win. |
+| Build | Leaf Trial 25 Leaf, Wave Trial 25 Wave, Notice Board 15 Leaf + 15 Wave, Ember Trial 25 Ember, Straight Maze 20 Wave + 20 Leaf, Glow Trial 25 Glow, Moon Gate 20 each, Boss Rush 30 Ember + 30 Glow (310 in all). A plot opens with a stage's first clear. |
+| Trials | One element only (Glow: Sun and Moon), 1-4 heroes, no Heart orbs. |
+| Moon Gate | A rule per Monday-to-Sunday week, in turn: Stone Rain, Small Board (5 x 4, foes 70% HP), Fog Week, Mirror, Big Sets (4+ only, foes half HP), Two Leaders. 10 shards of your pick a day, 2 Crests for the week's first win. |
+| Notice Board | 18 quests in 3 packs: one drag on a fixed board, no new orbs drop in (every set is yours). First clear +4, a finished pack +1 Crest, all 18: Lumen. Quest of the day (board and goal from the date): +5. |
+| Never | No energy, no timer on screen but the drag, no pay, no ads, no gacha, no random loot. |
+
+Save `og.pipswirl.v1` = `{ v: 1, prog, mode, run }`. `PSProg.load` cleans every field (unknown heroes and places dropped,
+numbers clamped, a team with a hero not owned goes back to the start team); a newer `v` or a broken save starts again;
+a saved fight is kept only if `PipSwirl.valid` passes. The menu's Continue reads `run`.
+
+## Balance (tools/pipswirl-sim.js)
+
+The bot drags one orb up to 20 steps (8 ways, beam search) and stops at the first route with K sets (4 quick, 5 fair, 6 good);
+cascades on top; it prefers its team's kinds. 100-150 runs a row, start team Cinder (lead), Ripple, Sprout, Glint, Lv 1:
+
+| Stage | K 4 | K 5 | K 6 |
+|---|---|---|---|
+| 1 Meadow (Cinder, Ripple, Sprout) | 100 | 100 | |
+| 2 Brook | 100 | 100 | 100 |
+| 3 Mill | 98.7 | 100 | 100 |
+| 4 Bramble | 100 | 100 | 100 |
+| 5 Lantern Path | 74 | 96 | 100 |
+| 6 Cloud Steps | 36 | 89.3 | 98 |
+| 7 Moon Pool | 14 | 70.7 | 79.3 |
+| 8 Sun Peak | 4 | 38 | 88 |
+| Boss Rush, boss team Lv 3 (Hollow, Glint, Goldie, Sable) | 7 | 77 | 100 |
+| Boss Rush, start team Lv 1 | | 0 | 20 |
+
+3 stars get harder from stage 3 on (Mill 79% at K 5, Cloud Steps 57%, Moon Pool 43%, Sun Peak 15%). The early stages teach; stars and the late stages ask for routes.
+
+## Tests
+
+`tests/logic-pipswirl.test.js` (board, drag, sets, cascades, the worked example, elements, Hearts, dials and tricks,
+skills, leaders, levels, drops by date, build, Trials, Moon Gate, quests solved by the bot, the save, a balance check) and
+`tests/e2e-pipswirl.js` (3 sizes, mouse and touch drags, Calm, Tap path, keyboard, a win and a loss, the rewards card,
+build, team pick, recruit and level, a Trial, a quest, How to play, Library, reduced motion, 0 outside requests).

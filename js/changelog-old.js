@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.168.1', date: '2026-12-23', items: [
+      'Pip Climb balance: the Short Bow always deals at least 1. A 1 or 2 now hits for 1, not 0. Only Weak or a foe\u2019s guard can still take a shot to 0.'
+    ] },
     { version: 'v1.168.0', date: '2026-12-23', items: [
       'Pip Climb: switch a hero tree off for your runs. In Your perks on the start screen, Common, your class and your subclass each have an On/Off switch.',
       'Pip Climb: a tree that is off keeps its boxes (no refund). Your next runs start without them, so you can play a harder run or test a build.',
