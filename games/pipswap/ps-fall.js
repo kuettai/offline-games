@@ -3,7 +3,8 @@
 // one new button (pipswap.js: thimbles and bobbins come in at the top only).
 (function (root) {
   'use strict';
-  var N = 8, EMPTY = -1;
+  var N = 8, EMPTY = -1, NEEDLE = 56;   // v1.193.0: a needle (pipswap.js NEEDLE) stays put and stops falls, like lint
+  function solid(S, i) { return S.lint[i] || S.p[i] === NEEDLE; }
   // v1.184.0, the Candy Crush way. New buttons drop in only at a column's top square (a square with no square above
   // it in its column, and not a needle eye's way out). Holes and lint stop a straight fall. A needle eye (S.eyes
   // [from, to]) is a straight fall from 'from' into 'to'. When nothing more falls straight or drops in, a button slides
@@ -13,19 +14,19 @@
   // Events: moves [from, to, path] for buttons that were on the board, spawns { i, v, d, top, path } for new ones
   // (path: every square passed, d: how many dropped in at that column before it, plus one).
   function below(S, i) {
-    if (i + N < N * N && S.mask[i + N]) return S.lint[i + N] ? -1 : i + N;
-    for (var k = 0; k < (S.eyes || []).length; k++) if (S.eyes[k][0] === i) return S.lint[S.eyes[k][1]] ? -1 : S.eyes[k][1];
+    if (i + N < N * N && S.mask[i + N]) return solid(S, i + N) ? -1 : i + N;
+    for (var k = 0; k < (S.eyes || []).length; k++) if (S.eyes[k][0] === i) return solid(S, S.eyes[k][1]) ? -1 : S.eyes[k][1];
     return -1;
   }
   function spawners(S) {
     var out = [], to = (S.eyes || []).map(function (e) { return e[1]; });
-    for (var c = 0; c < N; c++) for (var r = 0; r < N; r++) if (S.mask[r * N + c]) { if (!S.lint[r * N + c] && to.indexOf(r * N + c) < 0) out.push(r * N + c); break; }
+    for (var c = 0; c < N; c++) for (var r = 0; r < N; r++) if (S.mask[r * N + c]) { if (!solid(S, r * N + c) && to.indexOf(r * N + c) < 0) out.push(r * N + c); break; }
     return out;
   }
   function fall(S, spawn) {
     var ev = { type: 'fall', moves: [], spawns: [] }, i, j, k, r, c, dn = [], tr = [], items = [], tops = spawners(S), cnt = {};
     var side = S.used % 2 ? 1 : -1, any = true, go;
-    for (i = 0; i < N * N; i++) { dn.push(S.mask[i] && !S.lint[i] ? below(S, i) : -1); tr.push(-1); }
+    for (i = 0; i < N * N; i++) { dn.push(S.mask[i] && !solid(S, i) ? below(S, i) : -1); tr.push(-1); }
     for (i = 0; i < N * N; i++) if (S.mask[i] && S.p[i] >= 0) { tr[i] = items.length; items.push({ from: i, path: [i] }); }
     var step = function (a, b) { S.p[b] = S.p[a]; S.p[a] = EMPTY; tr[b] = tr[a]; tr[a] = -1; items[tr[b]].path.push(b); };
     for (var guard = 0; any && guard < 400; guard++) {
@@ -50,7 +51,7 @@
         if (!S.mask[i] || S.lint[i] || S.p[i] !== EMPTY) continue;
         for (var t2 = 0; t2 < 2; t2++) {
           var cc = c + (t2 ? -side : side), d = (r - 1) * N + cc;
-          if (cc < 0 || cc >= N || !S.mask[d] || S.lint[d] || S.p[d] < 0) continue;
+          if (cc < 0 || cc >= N || !S.mask[d] || solid(S, d) || S.p[d] < 0) continue;
           step(d, i); side = -side; any = true; break;
         }
       }

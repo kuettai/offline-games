@@ -13,7 +13,9 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 |---|---|
 | `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, goals, blockers, shuffle, the bot (best swap, or human-like) and hint, worlds, Daily, save checks. No drawing. |
 | `ps-fall.js` | The refill (`window.PSFall`, also `require` in Node), v1.184.0: straight falls, eyes, diagonal slides, new buttons only at column tops. No drawing. |
-| `levels.js` | The 80 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes` |
+| `levels.js` | The 140 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes`, `thread`, `cushion`, `hs` |
+| `ps-thread.js`, `ps-needle.js`, `ps-indigo.js` | v1.193.0 level types (rules only, also `require` in Node; each a function `(E, HK)` that plugs into the engine's hooks `PipSwap.HK`): thread paths, needle walk, indigo cloth and combo orders |
+| `ps-types-ui.js` | Their art and words on screen (`window.PSTypesUI`): needle, pincushion, indigo, pin, form, thread path; goal chips, square labels, step looks, world cards |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
 | `pipswap-ui.js` | Worlds carousel, a world's road and level card, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
 | `items.js` | Items (v1.184.0, `window.PipSwapItems`, also `require`): the item table, the bag (`readBag`), use, Pip Farm mail. No drawing. |
@@ -33,13 +35,16 @@ levels mix them. A world opens when every level of the one before is won; levels
 | 2 The Quilt Basket | 21-40 | 6 | 6 kinds, thimbles, lint, knots, combos | 21 The basket, 22 Thimble drop, 24 Lint, 25 Combo!, 26 Knots |
 | 3 The Button Jar | 41-60 | 6 | orders, double knots, mildew | 41 Orders, 43 Double knots, 45 Mildew |
 | 4 The Tailor’s Bench | 61-80 | 6 | bobbins, needle eyes | 61 Bobbins, 63 Needle eye |
+| 5 The Embroidery Hoop | 81-100 | 6 | thread paths, mildew on a path | 81 First thread, 86 Damp path |
+| 6 The Pincushion | 101-120 | 6 | needles, two needles | 101 Thread the needle, 110 Two needles |
+| 7 The Dye Pot | 121-140 | 6 (5 on some) | indigo cloth, combo orders | 121 Indigo, 126 Sew a combo |
 
 ## Rules
 
 - Board up to 8 x 8. Level text: `#` square, `.` hole, `f`/`F` felt (1/2 layers), `l`/`L` lint (1/2 layers), `k` knot,
   `K` knot on felt, `d` double knot, `t` a thimble, `m` mildew, `b` a bobbin, `z`/`v` row/column Zip, `s` Snap, `o` Spool
-  at the start. `eyes: [[r, c, r2, c2]]` needle eyes.
-- Kinds: World 1 5 kinds; Worlds 2-4 6 kinds (a level can set `kinds`). Red round, yellow square, green flower, blue
+  at the start, `n` a needle, `y` indigo cloth. `eyes: [[r, c, r2, c2]]` needle eyes; `thread`, `cushion` below.
+- Kinds: World 1 5 kinds; Worlds 2-7 6 kinds (a level can set `kinds`). Red round, yellow square, green flower, blue
   triangle, purple heart, brown star: each kind has its own colour, shape and holes.
 - A swap must make a line, or be a combo (two specials, or a Spool with a button), or move a Zip or Snap (v1.181.0,
   swipe to fire: swapped with any button or a thimble, it fires on the square it lands on, line or not; one move). Else
@@ -66,6 +71,19 @@ levels mix them. A world opens when every level of the one before is won; levels
   A square nothing can reach yet (under a full row of lint) gets a new button in place: no square stays empty.
   1.10 Hourglass fills its bottom through the 2-wide neck; 1.17 Two islands feeds its right side through 3 eyes from
   the foot of the left columns.
+- Thread paths (v1.193.0, `ps-thread.js`, World 5): `thread: [[[r, c], ...]]`, each path from a pin to a gold button
+  form, edge to edge. After each move (and after mildew grows) the thread runs forward over every path square with no
+  lint, mildew or knot; something that lands on a square it ran (mildew, a knotted button) pushes it back to the square
+  before. Goal `thread`: every thread at its form. The board gets a half-square frame for the pins and forms.
+- Needles (`ps-needle.js`, World 6): `n` in the rows, `cushion: [r, c]`. A needle never matches, is never cleared
+  (blasts pass over it) and never falls; buttons stop on it as on lint and the squares under it fill by slides. Swap it
+  with any plain button next to it (not a knot, bobbin, special, thimble or lint): one move, no line needed; the button
+  can make a line where the needle was. On the cushion it is put away and the square fills. Goal `needle`: all of them.
+  Their star marks are set by hand (`hs: 1`, the sim leaves them): 2 stars at 30% of the spare moves (moves minus
+  the walk), 3 at 55%.
+- Indigo cloth (`ps-indigo.js`, World 7): `y` in the rows. A blue button cleared on it by a line, or any blast on it,
+  dyes it; other lines do nothing; dye never fades. Goal `dye`: every square. Combo orders: goal `combo` n (`c`: `any`
+  or one combo such as `zip+snap`) counts the special + special swaps you make.
 - Win: every goal met. Stars (v1.181.0) come from the moves left at that point: 1 for the goal, 2 and 3 with at least
   `s[0]` / `s[1]` moves left. Then each move left becomes a Zip on a random button and fires (sewing finish): score
   only, never stars. Lose: moves run out, or a bobbin hits 0. Again is free; a new seed each try.
@@ -102,7 +120,7 @@ Design: `offline-apps-design/pipswap-items/` (README, mock, PR.md). `PipSwapItem
 a special, and 8% of moves takes any swap it sees; no look-ahead) plays each level 200 seeds with up to 80 moves. World 1
 (1-20) is played by a first-time bot instead (`PipSwap.CASUAL`, v1.183.2: it sees 35% of the swaps, 60% with a special,
 25% of moves takes any swap it sees, and adds up to 8 points of noise to each swap's value). Moves are set to its win
-rate per band (a level with a `tip` or 1-10: 85%; 11-20: 75%; 21-80: 55%), and never fewer than a collect goal needs at
+rate per band (a level with a `tip` or 1-10: 85%; 11-20: 75%; 21-80: 55%; Worlds 5-7: a world's levels 2-5 70%, the rest 55%), and never fewer than a collect goal needs at
 1.5 of its kind a move (1.25 with 6 kinds; a test checks it, and that every goal colour drops near 1 in K). The star
 marks come from the moves it had left in its wins with those moves (2 stars: the middle win, 3 stars: the top quarter,
 `PipSwap.starMarks`). Tables: `offline-apps-design/match3-game/world3/PR.md`, World 1 in
@@ -110,7 +128,7 @@ marks come from the moves it had left in its wins with those moves (2 stars: the
 
 ## Screen, motion and access
 
-Map (v1.181.0, the Bug Path way): Worlds, a sideways carousel of 4 world cards in play order (art, stars x/60, a lock
+Map (v1.181.0, the Bug Path way): Worlds, a sideways carousel of 7 world cards in play order (art, stars x/60, a lock
 and "Win World N to open"), a Daily button, Hints and Effects, Play level N. Tap a world: its road of 20 levels on a
 tape measure in 1-20 order, the next one ringed, Back to Worlds (header Back, Esc). Tap a level: a card with its goals,
 moves and star marks ("2 stars: 4 left, 3 stars: 8 left") and Play. Play: moves with the stars still in reach under

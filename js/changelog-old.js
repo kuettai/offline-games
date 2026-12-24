@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.186.0', date: '2026-12-24', items: [
+      'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
+      'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
+      'Pip Swap: level 1.17 (Two islands): buttons that leave the left side drop into the right side. Your stars stay.'
+    ] },
     { version: 'v1.185.0', date: '2026-12-24', items: [
       'Pip Swirl: smart aim. With no foe tapped, your heroes hit a foe they can beat, else the next one to strike. Tap a foe to aim yourself; tap it again for smart aim.',
       'Pip Swirl: a red cracked heart and a red HP bar warn you when the next strikes can knock your team out.',

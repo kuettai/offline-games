@@ -1,5 +1,5 @@
 // Pip Swap logic: start boards, legal swaps, lines (3, 4, L/T, 5), specials and combos, chains, gravity past holes and
-// under lint, every goal and blocker, stars and leftover moves, shuffle when stuck, the 80 levels in 4 worlds (valid,
+// under lint, every goal and blocker, stars and leftover moves, shuffle when stuck, the 140 levels in 7 worlds (valid,
 // and the human-like bot wins each one in its band within its moves), the Daily (stable from the date), the save, and the
 // wiring. v1.179.0: a Zip or Snap swiped with any button fires (no line needed), the hint finds a combo, orders, double
 // knots, mildew, bobbins, needle eyes, stars from moves left, worlds that open in order, old saves never lose stars.
@@ -208,7 +208,7 @@ test('pipswap: refill: every level, 200 refills, every square gets a button; a s
     for (let t = 0; t < 200; t++) {
       // empty a random handful (like a clear), then fall
       const k = 3 + (t % 9);
-      for (let j = 0; j < k; j++) { const i = open[(t * 7 + j * 13 + lv.n) % open.length]; if (!E.isThimble(S.p[i])) S.p[i] = E.EMPTY; }
+      for (let j = 0; j < k; j++) { const i = open[(t * 7 + j * 13 + lv.n) % open.length]; if (!E.isThimble(S.p[i]) && !E.isNeedle(S.p[i])) S.p[i] = E.EMPTY; }
       E.fall(S);
       open.forEach((i) => assert.ok(S.p[i] >= 0, `level ${lv.n}: refill ${t}: square ${i} is empty`));
     }
@@ -318,9 +318,9 @@ test('pipswap: no swap left: the board shuffles itself (a small 3 x 3 board)', (
   assert.equal(K.p[at(2, 2)], 1 + 64); assert.equal(K.p[at(5, 5)], E.THIMBLE);
 });
 
-test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the board, moves and moves-left star marks', () => {
-  assert.equal(E.LEVELS.length, 80);
-  assert.deepEqual(E.WORLDS.map((w) => [w.from, w.to]), [[1, 20], [21, 40], [41, 60], [61, 80]]);
+test('pipswap: the 140 levels are valid: 8 x 8 text, goals that exist on the board, moves and moves-left star marks', () => {
+  assert.equal(E.LEVELS.length, 140);
+  assert.deepEqual(E.WORLDS.map((w) => [w.from, w.to]), [[1, 20], [21, 40], [41, 60], [61, 80], [81, 100], [101, 120], [121, 140]]);
   E.LEVELS.forEach((lv, j) => {
     assert.equal(lv.n, j + 1); assert.ok(lv.name);
     assert.equal(lv.rows.length, 8); lv.rows.forEach((r) => assert.ok(E.CH.test(r), lv.n + ': ' + r));
@@ -328,21 +328,26 @@ test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the boar
     assert.ok(open >= 30, lv.n + ': enough squares');
     assert.ok(lv.goals.length >= 1 && lv.goals.length <= 3);
     lv.goals.forEach((g) => {
-      assert.ok(['score', 'collect', 'felt', 'lint', 'knot', 'thimble', 'mold', 'bobbin', 'make'].includes(g.t));
+      assert.ok(['score', 'collect', 'felt', 'lint', 'knot', 'thimble', 'mold', 'bobbin', 'make', 'thread', 'needle', 'dye', 'combo'].includes(g.t));
       if (g.t === 'felt') assert.ok(L.felt.some(Boolean)); if (g.t === 'lint') assert.ok(L.lint.some((x, i) => x && !L.mold[i])); if (g.t === 'knot') assert.ok(L.knot.some(Boolean));
       if (g.t === 'mold') assert.ok(L.mold.some(Boolean)); if (g.t === 'bobbin') assert.ok(L.bob.length > 0 && g.n >= L.bob.length);
       if (g.t === 'make') assert.ok(['zip', 'snap', 'spool'].includes(g.sp) && g.n > 0);
       if (g.t === 'collect') assert.ok(g.k >= 0 && g.k < E.kindsOf(lv) && g.n > 0);
       if (g.t === 'thimble') assert.ok(g.n >= L.th.length && g.n > 0);
       if (g.t === 'score') assert.ok(g.n > 0);
+      if (g.t === 'thread') assert.ok(lv.thread && lv.thread.length, lv.n + ': a thread goal has paths');
+      if (g.t === 'needle') assert.ok(lv.cushion && lv.rows.join('').includes('n'), lv.n + ': needles and a cushion');
+      if (g.t === 'dye') assert.ok(lv.rows.join('').includes('y'), lv.n + ': indigo cloth');
+      if (g.t === 'combo') assert.ok(g.n > 0 && (!g.c || ['zip+zip', 'zip+snap', 'snap+snap', 'spool', 'spool+zip', 'spool+snap', 'spool+spool', 'any'].includes(g.c)));
     });
     if (!lv.goals.some((g) => g.t === 'felt')) assert.ok(!L.felt.some(Boolean), lv.n + ': felt only with a felt goal');
-    if (!lv.goals.some((g) => g.t === 'mold')) assert.ok(!L.mold.some(Boolean), lv.n + ': mildew only with a mildew goal');
+    if (!lv.goals.some((g) => g.t === 'mold') && !lv.thread) assert.ok(!L.mold.some(Boolean), lv.n + ': mildew only with a mildew goal (or on a thread path: World 5)');
     if (L.bob.length) assert.ok(lv.goals.some((g) => g.t === 'bobbin'), lv.n + ': bobbins only with a bobbin goal');
     assert.ok(lv.m >= 8 && lv.m <= 60, lv.n + ': moves ' + lv.m);
     assert.ok(lv.s[0] >= 1 && lv.s[1] > lv.s[0] && lv.s[1] <= lv.m, lv.n + ': star marks ' + lv.s + ' are moves left, under ' + lv.m);
     // the world's kinds; World 1 has none of World 2's or later blockers
     if (lv.n <= 20) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && (!L.eyes.length || lv.n === 17), lv.n + ': World 1 is lines, specials and felt (1.17: its right side fills from the left)');
+    if (lv.n <= 80) assert.ok(!lv.thread && !lv.cushion && !/[ny]/.test(lv.rows.join('')) && !lv.goals.some((g) => g.t === 'combo'), lv.n + ': World 5-7 things wait');
     if (lv.n <= 40) assert.ok(!L.mold.some(Boolean) && !L.bob.length && (!L.eyes.length || lv.n === 17) && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
     (lv.eyes || []).forEach((e) => { assert.ok(L.mask[e[0] * 8 + e[1]] && L.mask[e[2] * 8 + e[3]], lv.n + ': eyes on squares'); });
     L.lint.forEach((x, i) => { if (x) assert.equal(L.felt[i], 0, 'no felt under lint'); });
@@ -352,7 +357,7 @@ test('pipswap: the 80 levels are valid: 8 x 8 text, goals that exist on the boar
 // tools/pipswap-sim.js sets m for the human-like bot at the band's rate (new thing or 1-10 85%, 11-20 75%, 21-80 55%);
 // World 1 (1-20) is played by the first-time bot (CASUAL).
 test('pipswap: the human-like bot wins every level within its moves near its band (60 seeds a level)', () => {
-  const rate = (lv) => (lv.tip || lv.n <= 10 ? 0.85 : lv.n <= 20 ? 0.75 : 0.55);
+  const rate = (lv) => (lv.tip || lv.n <= 10 ? 0.85 : lv.n <= 20 ? 0.75 : lv.n > 80 && (lv.n - 81) % 20 < 5 ? 0.7 : 0.55);
   for (const lv of E.LEVELS) {
     let won = 0;
     for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: lv.n <= 20 ? 'casual' : true }).won) won++;
@@ -390,7 +395,8 @@ test('pipswap: each world brings its things on one level first (a tip), then mix
     ['Zip', firstOf((lv) => /z|v/.test(lv.rows.join(''))), 1], ['Snap', firstOf((lv) => lv.rows.join('').includes('s')), 1],
     ['Spool', firstOf((lv) => lv.rows.join('').includes('o')), 1], ['combo', E.level(25), 2],
     ['order', firstOf((lv) => lv.goals.some((g) => g.t === 'make')), 3], ['double knot', firstOf((lv) => L(lv).knot.some((k) => k > 1)), 3],
-    ['mildew', firstOf((lv) => L(lv).mold.some(Boolean)), 3], ['bobbin', firstOf((lv) => L(lv).bob.length > 0), 4], ['needle eye', firstOf((lv) => lv.n > 20 && (lv.eyes || []).length > 0), 4]
+    ['mildew', firstOf((lv) => L(lv).mold.some(Boolean)), 3], ['bobbin', firstOf((lv) => L(lv).bob.length > 0), 4], ['needle eye', firstOf((lv) => lv.n > 20 && (lv.eyes || []).length > 0), 4],
+    ['thread', firstOf((lv) => lv.thread), 5], ['needle', firstOf((lv) => lv.cushion), 6], ['indigo', firstOf((lv) => lv.rows.join('').includes('y')), 7], ['combo order', firstOf((lv) => lv.goals.some((g) => g.t === 'combo')), 7]
   ];
   for (const [what, lv, w] of intro) {
     assert.ok(lv && lv.tip, what + ': its first level says what is new');
@@ -549,7 +555,7 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
   assert.deepEqual(E.readSave('{bad'), E.blankSave());
   assert.deepEqual(E.readSave(JSON.stringify({ v: 2, best: { 1: { st: 3, sc: 9 } } })), E.blankSave(), 'another version starts fresh');
   const S = E.start(E.level(3), 9); const m = E.botPick(S); E.move(S, m[0], m[1]);
-  const raw = JSON.stringify({ v: 1, best: { 1: { st: 3, sc: 9000 }, 2: { st: 9 }, 99: { st: 1 } }, days: { '2026-12-24': { st: 2, sc: 10 }, bad: { st: 1 } }, cur: S, hint: false, tries: 4 });
+  const raw = JSON.stringify({ v: 1, best: { 1: { st: 3, sc: 9000 }, 2: { st: 9 }, 999: { st: 1 } }, days: { '2026-12-24': { st: 2, sc: 10 }, bad: { st: 1 } }, cur: S, hint: false, tries: 4 });
   const sv = E.readSave(raw);
   assert.deepEqual(Object.keys(sv.best), ['1']); assert.deepEqual(Object.keys(sv.days), ['2026-12-24']);
   assert.equal(sv.hint, false); assert.equal(sv.tries, 4);
@@ -567,13 +573,13 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
 test('pipswap: wired in: menu (Quick play, daily), stats, precache, light only, size', () => {
   const ROOT = path.join(__dirname, '..');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'pipswap-ui.js', 'items.js', 'items-ui.js', 'items.css']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
+  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'pipswap-ui.js', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
   const html = fs.readFileSync(path.join(ROOT, 'games/pipswap/index.html'), 'utf8');
   assert.ok(html.includes('data-theme-only="light"'));
   assert.ok(html.includes('role="grid"') && html.includes('id="daily"'));
   const menu = fs.readFileSync(path.join(ROOT, 'js/menu/games.js'), 'utf8');
   assert.ok(/id: 'pipswap', name: 'Pip Swap'[^\n]*group: 'quick', daily: true/.test(menu));
   assert.ok(fs.readFileSync(path.join(ROOT, 'js/stats.js'), 'utf8').includes("id: 'pipswap'"));
-  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'pipswap-ui.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
-  assert.ok(size < 200000, 'small: ' + size);
+  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'pipswap-ui.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
+  assert.ok(size < 260000, 'small: ' + size);
 });

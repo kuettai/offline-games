@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.193.0', date: '2026-12-25', items: [
+      'Pip Swap: 3 new worlds, 60 new levels. World 5, the Embroidery Hoop: run the gold thread from the pin to its form. Lint, knots and mildew on the path stop it.',
+      'Pip Swap: World 6, the Pincushion: swipe the needle onto a button next to it, one step a move, and walk it to the pincushion. Buttons stop on the needle.',
+      'Pip Swap: World 7, the Dye Pot: blue buttons and blasts dye the indigo cloth. Combo orders ask you to swap two specials together.',
+      'Pip Swap: each new world starts with an easy level and a tip. How to play has the new pieces.'
+    ] },
     { version: 'v1.192.0', date: '2026-12-25', items: [
       'Pip Swirl: Bloom. A hero at Lv 3 can Bloom to Lv 4: pay 30 shards of its kind and 2 Crests, then win its Bloom fight alone.',
       'Pip Swirl: a Bloomed hero keeps its Lv 3 numbers and adds one passive, like Brine\u2019s Hold Fast: once a fight, a knockout hit leaves 1 HP.',
@@ -48,12 +54,7 @@
     ] },
     { version: 'v1.186.1', date: '2026-12-24', items: [
       'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.'
-    ] },
-    { version: 'v1.186.0', date: '2026-12-24', items: [
-      'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
-      'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
-      'Pip Swap: level 1.17 (Two islands): buttons that leave the left side drop into the right side. Your stars stay.'
-    ] },
+    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {
