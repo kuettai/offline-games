@@ -32,7 +32,7 @@
     $('lane').querySelectorAll('.blk, .blk-gone').forEach(function (el) { el.remove(); });
     save.run = ui.S; write(KEY, save);
     show('game');
-    $('room').textContent = stName(ui.S.stage);
+    $('room').textContent = stName(ui.S.stage) + ui.runTag(ui.S);
     $('scene').className = 'scene r' + (ST[ui.S.stage].w + 1);
     $('cpic').innerHTML = PQArt.svg(ui.S.charm);
     feelReset(); U.bg = null; bgPaint(); $('units').innerHTML = ''; $('floats').innerHTML = ''; $('orbs').innerHTML = ''; $('scene').style.transform = ''; $('scene')._tf = '';

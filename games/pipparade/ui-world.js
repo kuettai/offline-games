@@ -38,6 +38,7 @@
     var wc = worldCtx(), inW = U.world != null;
     $('wpick').hidden = inW; $('wsetup').hidden = !inW; $('h-home').hidden = inW;
     $('worlds').innerHTML = PQWorlds.picker(wc, PQWorlds.worldOf(U.stage));
+    if (inW) $('gaunt').hidden = true; else ui.renderGaunt(); // v1.194.0 the Gauntlet card
     if (inW) {
       if (PQWorlds.worldOf(U.stage) !== U.world) U.stage = wc.next(U.world) != null ? wc.next(U.world) : U.world * 5;
       $('w-name').innerHTML = '<span class="sc wc-' + (U.world + 1) + '">' + (U.world + 1) + '</span> ' + esc(PQ.WORLDS[U.world].name);
@@ -46,6 +47,7 @@
       $('scard').innerHTML = PQWorlds.stageCard(U.stage, { party: save.party, sk: skills(), charm: save.charm, gear: PQGear.stats(save.gear, save.party, skills()) }) ;
       PQErrUI.render();
       var ln = PQGearUI.stageSays(U.stage).replace(/^, /, ''); $('scard').firstChild.insertAdjacentHTML('beforeend', '<p class="sloot">' + PQGearUI.stageTag(U.stage) + ' ' + esc(ln.charAt(0).toUpperCase() + ln.slice(1)) + '.</p>');
+      ui.renderHard(); // v1.194.0 Normal / Hard (ui-hard.js), after the stage card's loot line
     }
     $('daynote').innerHTML = PQGearUI.dayNote();
     $('gears').innerHTML = PQGearUI.gearRow();

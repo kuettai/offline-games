@@ -266,9 +266,9 @@ test('pipparade Library: open entries from stars and open stages, numbers from t
   globalThis.PQ = PQ; globalThis.PQArt = PQArt;
   const Lib = require(path.join(__dirname, '..', 'games', 'pipparade', 'library.js'));
   const ctx = (stars, open) => ({ stars, stageOpen: (i) => i < open, level: () => 1, xp: () => 0 });
-  assert.deepEqual(Lib.seen(ctx(0, 1)), [13, 40], 'new save: 3 heroes, the Dust Bunny, 4 effects, 3 block rows, 2 charms (v1.175.0: 15 foes, 6 big hits; v1.190.0: 6 charms)');
-  assert.deepEqual(Lib.seen(ctx(6, 4)), [19, 40]);
-  assert.deepEqual(Lib.seen(ctx(15, 25)), [40, 40]);
+  assert.deepEqual(Lib.seen(ctx(0, 1)), [13, 41], 'new save: 3 heroes, the Dust Bunny, 4 effects, 3 block rows, 2 charms (v1.175.0: 15 foes, 6 big hits; v1.190.0: 6 charms; v1.194.0: the Mousetrap)');
+  assert.deepEqual(Lib.seen(ctx(6, 4)), [19, 41]);
+  assert.deepEqual(Lib.seen(ctx(15, 25)), [41, 41]);
   const how = Lib.how();
   assert.ok(how.includes('x' + PQ.MUL[2]) && how.includes('x' + PQ.MUL[3]) && how.includes('At ' + PQ.METER) && how.includes(Math.round(PQ.STAR_HP * 100) + '%'));
   assert.ok(how.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length <= 115, 'How to play stays short'); // v1.187.0: + Relay and the clock

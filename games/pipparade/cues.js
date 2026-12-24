@@ -54,6 +54,7 @@
     if (e.k === 'relay') { float('h-' + e.h, 'Relay x' + e.n, 'big rlyf'); say(H[e.h].name + ' Relay: a ' + e.n + '-chain.'); return true; }
     if (e.k === 'relayoff') return true;
     if (e.k === 'silver') { float('h-' + e.h, 'Trick ready', 'big trf'); say(H[e.h].name + ': a silver Trick block is in the lane.'); return true; } // v1.190.0
+    if (e.k === 'snap') { float('h-' + e.h, 'Snap!', 'big snapf'); say('Snap! The Mousetrap bit ' + H[e.h].name + '. Hit it with 1- and 2-chains.'); return true; } // v1.194.0
     if (e.k === 'trick') { float('h-' + e.h, 'Trick!', 'big trf'); return true; }
     if (e.k === 'tick') { float('f-' + e.u, '+' + e.n + ' s', 'tickf'); return true; } // the clock's words in the scene label say the rest
     return false;

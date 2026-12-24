@@ -32,6 +32,11 @@
   // block group of another hero fires one size bigger (1 as 2, 2 as 3 with the 3-chain bonus). One Relay a 3-chain; the charm
   // fills by the real count. Tick back: a hit from these skills pushes a foe's next big attack back DRAIN[skill] s a block
   // (not while it winds up), to at most DRAIN_CAP x its own gap.
+  // Hard (v1.194.0; hard.js fills HARD): foe HP x hp x s[stage], hits x hit x s[stage], big hits every x big, a Snap foe
+  // (trap) in every wave. A run with S.hard. Gauntlet runs (S.gk = 0-3) fight a Hard boss wave only (gauntlet.js).
+  var HARD = { hp: 1, hit: 1, big: 1, s: [], g: 1, trap: 'trap', xp: 1.5 }; // s[stage]: that Hard stage's own factor
+  function hardMul(S, k) { return S && S.hard ? HARD[k] * (HARD.s[S.stage] || 1) * (S.gk != null ? HARD.g : 1) : 1; } // g: the Gauntlet's own factor
+  function bigEvery(S, b) { return Math.round(b.every * (S && S.hard ? HARD.big : 1) * 10) / 10; }
   var RELAY = { t: 3 };
   var DRAIN = { peg0: 1.5, peg1: 0.6, zap2: 0.5, nip1: 0.5 }, DRAIN_CAP = 1.5;
   var MUL = [0, 1, 2.2, 3.6], SK_LV = [1, 2, 4], TUNE = { rest: 0.2 }; // rest: share of max HP healed on the walk after a wave
@@ -81,7 +86,7 @@
   // XP each hero in the party gets at the end of a stage.
   // v1.175.0: by world and stage number. Heroes on the bench get BENCH of it (so switching the party stays cheap).
   var BENCH = 0.5;
-  function xpGain(S) { var st = STAGES[S.stage], w = st ? st.w : 0, n = st ? st.n : 1; return S.phase === 'won' ? 10 + 5 * w + 2 * n + 3 * S.stars : S.phase === 'lost' ? 4 + 2 * w : 0; }
+  function xpGain(S) { var st = STAGES[S.stage], w = st ? st.w : 0, n = st ? st.n : 1; var x = S.phase === 'won' ? 10 + 5 * w + 2 * n + 3 * S.stars : S.phase === 'lost' ? 4 + 2 * w : 0; return S.hard ? Math.round(x * HARD.xp) : x; }
   // big: a telegraphed attack. wind = seconds of warning; a guard skill in that time cuts it to BLOCKED; a stun only delays it.
   var BLOCKED = 0.25;
   var STAR_HP = 0.6; // the third star: all three standing and this share of the party's max HP
@@ -101,6 +106,7 @@
     drip: { name: 'Drip Sprite', kind: 'Caster', row: 'b', hp: 40, hit: 8, every: 2.8, far: 1, el: 'damp', on: ['wet', 3, 1] },
     mite: { name: 'Static Mite', kind: 'Caster', row: 'b', hp: 34, hit: 9, every: 2.2, far: 1, el: 'spark', on: ['daze', 1, 0.3] },
     moth: { name: 'Dust Moth', kind: 'Caster', row: 'b', hp: 42, hit: 6, every: 2.6, far: 1, el: 'dust', on: ['grime', 1, 1] },
+    trap: { name: 'Mousetrap', kind: 'Snap', row: 'f', hp: 90, hit: 15, every: 2.2, snap: 18 }, // v1.194.0 Hard: a 3-chain into it snaps back at the hero
     umb: { name: 'Umbrella Knight', kind: 'Boss', row: 'f', hp: 420, hit: 22, every: 1.8, boss: 1, big: { name: 'Umbrella Up', n: 0, every: 8, wind: 2.5, umb: 6 } },
     toast: { name: 'Toaster Tyrant', kind: 'Boss', row: 'f', hp: 520, hit: 18, every: 1.8, boss: 1, el: 'heat', arm: 0.6, calls: 'ember',
       big: { name: 'Hot Crumbs', n: 24, every: 8, wind: 2.5, all: 1, on: ['burn', 3] } },
@@ -157,14 +163,14 @@
     ['Shelf of Jars', 1.38, 2.3, [['jar', 'jar'], ['jar', 'drip', 'drip']]],
     ['The Tub', 1.75, 2.15, [['jar', 'drip'], ['lid', 'drip', 'medic'], ['duke']]]]);
   W(3, [['Bottom Step', 1.8, 2.4, [['bunny', 'mite'], ['lid', 'mite', 'flicker']]],
-    ['Banister', 1.9, 2.53, [['lid', 'mite', 'mite'], ['bunny', 'mite', 'medic']]],
-    ['Landing', 2.07, 2.76, [['jar', 'mite'], ['can', 'mite', 'mite']]],
-    ['Carpet Run', 1.49, 1.98, [['lid', 'bunny', 'mite'], ['can', 'mite', 'mite']]],
+    ['Banister', 1.79, 2.38, [['lid', 'mite', 'mite'], ['bunny', 'mite', 'medic']]],
+    ['Landing', 2.05, 2.74, [['jar', 'mite'], ['can', 'mite', 'mite']]],
+    ['Carpet Run', 1.39, 1.84, [['lid', 'bunny', 'mite'], ['can', 'mite', 'mite']]],
     ['Top Step', 2.09, 2.41, [['bunny', 'mite'], ['jar', 'mite', 'medic'], ['spring']]]]);
-  W(4, [['Old Trunk', 2.52, 2.21, [['bunny', 'moth'], ['can', 'moth', 'flicker']]],
-    ['Rafters', 2.62, 2.3, [['jar', 'moth', 'medic'], ['lid', 'moth', 'moth']]],
-    ['Box Fort', 2.57, 2.25, [['can', 'moth'], ['jar', 'moth', 'moth']]],
-    ['Round Window', 2.19, 1.91, [['lid', 'moth', 'medic'], ['can', 'jar', 'moth']]],
+  W(4, [['Old Trunk', 2.3, 2.02, [['bunny', 'moth'], ['can', 'moth', 'flicker']]],
+    ['Rafters', 2.78, 2.44, [['jar', 'moth', 'medic'], ['lid', 'moth', 'moth']]],
+    ['Box Fort', 2.9, 2.54, [['can', 'moth'], ['jar', 'moth', 'moth']]],
+    ['Round Window', 2.15, 1.88, [['lid', 'moth', 'medic'], ['can', 'jar', 'moth']]],
     ['The Dust Throne', 2.09, 1.23, [['bunny', 'moth'], ['lid', 'medic', 'moth'], ['king']]]]);
   // The question a stage asks: { el, weak: 'spell' | 'phys' | null, back (back-row foes that hurt or heal), boss, dot, st }.
   function traits(i) {
@@ -182,7 +188,8 @@
   function skillOpen(l, k) { return (l || 1) >= SK_LV[k]; }
   // party: 3 hero ids (any order; sorted front to back). lv: { id: level }. sk: { id: skill 0-2 } (a skill not open yet = 0).
   // gear (v1.163.0): { id: stats } from PQGear.stats (gear.js); none = no gear. Kept in the run as S.g.
-  function newRun(stage, charm, seed, party, lv, sk, cap, gear) {
+  // mode (v1.194.0): { hard: 1 } a Hard stage; { hard: 1, gaunt: k } a Gauntlet fight (the stage's boss wave only)
+  function newRun(stage, charm, seed, party, lv, sk, cap, gear, mode) {
     party = (party && party.length === 3 ? party.slice() : ORDER.slice()).filter(function (id) { return HEROES[id]; });
     if (party.length !== 3) party = ORDER.slice();
     party.sort(function (a, b) { return HEROES[a].role - HEROES[b].role; });
@@ -192,6 +199,8 @@
       foes: [], uid: 0, lane: [], spawn: 0, meter: 0, fell: 0, chains: [0, 0, 0, 0], stars: 0, blocks: 0, bigs: 0, fx: [], cap: null, star: 0, ults: 0, safe: 0, storm: 0, stormT: 0, relayT: 0, relayH: null, relays: 0, ticked: 0, three: {} };
     if (cap && party.indexOf(cap) >= 0 && L[cap] >= CAP.lv) S.cap = cap;
     S.tr = {}; party.forEach(function (id) { if (L[id] >= TRICK.lv && id !== S.cap) S.tr[id] = 0; }); // Tricks
+    S.hard = mode && mode.hard ? 1 : 0; S.gk = mode && mode.gaunt != null ? mode.gaunt | 0 : null;
+    if (S.gk != null) S.wave = STAGES[stage].waves.length - 1; // the boss wave
     // gear: S.g = { id: stats }; party-wide: the charm's start, one free guard (Snow Globe)
     S.g = {}; S.fg = 0; party.forEach(function (id) { S.g[id] = G(gear, id); S.meter = Math.min(METER, S.meter + S.g[id].meter0); if (S.g[id].freeGuard) S.fg = 1; });
     return S;
@@ -206,6 +215,7 @@
     if (S.cap === undefined || (S.cap !== null && S.party.indexOf(S.cap) < 0)) S.cap = null; // a save from before v1.147.0: no Captain
     if (!S.g) { S.g = {}; S.fg = 0; } // a save from before v1.163.0: no gear
     S.heroes.forEach(function (h) { ['burn', 'burnT', 'grime', 'grimeT', 'wet', 'daze', 'dotT'].forEach(function (k) { h[k] = h[k] || 0; }); }); // v1.175.0 statuses
+    S.hard = S.hard || 0; if (S.gk === undefined) S.gk = null; // v1.194.0
     S.tr = S.tr || {}; S.fortT = S.fortT || 0; S.chillT = S.chillT || 0; S.immT = S.immT || 0; // v1.190.0
     S.relayT = S.relayT || 0; S.relayH = S.relayH || null; S.relays = S.relays || 0; S.ticked = S.ticked || 0; // v1.187.0
     S.star = S.star || 0; S.ults = S.ults || 0; S.safe = S.safe || 0; S.storm = S.storm || 0; S.stormT = S.stormT || 0;
@@ -224,8 +234,8 @@
   function live(S) { var l = S.foes.filter(function (f) { return f.hp > 0; }); return l.filter(function (f) { return !rowOf(f); }).concat(l.filter(rowOf)); }
   function hero(S, id) { for (var i = 0; i < S.heroes.length; i++) if (S.heroes[i].id === id) return S.heroes[i]; return null; }
   function addFoe(S, kind) {
-    var d = FOES[kind], st = STAGES[S.stage], hp = Math.round(d.hp * st.hp);
-    S.foes.push({ uid: ++S.uid, kind: kind, hp: hp, max: hp, cd: d.every * (0.6 + rnd(S) * 0.5), stun: 0, lid: d.lid ? 1 : 0, big: d.big ? Math.round(d.big.every * (7 + rnd(S) * 3)) / 10 : 0, wind: 0, blk: 0, calls: 0, umb: 0, mine: 0 });
+    var d = FOES[kind], st = STAGES[S.stage], hp = Math.round(d.hp * st.hp * hardMul(S, 'hp'));
+    S.foes.push({ uid: ++S.uid, kind: kind, hp: hp, max: hp, cd: d.every * (0.6 + rnd(S) * 0.5), stun: 0, lid: d.lid ? 1 : 0, big: d.big ? Math.round(bigEvery(S, d.big) * (7 + rnd(S) * 3)) / 10 : 0, wind: 0, blk: 0, calls: 0, umb: 0, mine: 0 });
   }
   // src: the hero id (level adds damage). crit: shown as a big number. dt: 'p' Physical or 's' Spell (none: the hero's own;
   // cast() sets S.dt for a skill). Armour cuts Physical, ward cuts Spell (gear pierce lowers it); Peg (reach) hits the back
@@ -247,6 +257,7 @@
     if (f.lid) n = Math.ceil(n / 2);
     f.hp = Math.max(0, f.hp - n);
     var bg = FOES[f.kind].big;
+    if (FOES[f.kind].snap && S.c3 && S.c3 === src && !S.snapped && !auto) { S.snapped = 1; S.snaps = (S.snaps || 0) + 1; S.fx.push({ k: 'snap', u: f.uid, h: src }); hitHero(S, hero(S, src), FOES[f.kind].snap); } // Snap
     if (!auto && S.dr && bg && f.hp > 0 && !(f.wind > 0)) { // Tick back
       var nb = Math.min(bg.every * DRAIN_CAP, Math.round((f.big + S.dr) * 10) / 10), got = Math.round((nb - f.big) * 10) / 10;
       if (got > 0) { f.big = nb; S.ticked = Math.round(((S.ticked || 0) + got) * 10) / 10; S.fx.push({ k: 'tick', u: f.uid, n: got }); }
@@ -276,7 +287,7 @@
     if (!h || h.down) return;
     if (!dot && S.fortT > CHARMS.fort.v[1]) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Pillow Fort
     if (S.safe > 0 && !dot) { S.fx.push({ k: 'hurt', h: h.id, n: 0, soak: 0, hp: h.hp }); return; } // Iron Hug
-    n = Math.round(n * STAGES[S.stage].hit * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)) * (!dot && (S.fortT > 0 || S.chillT > 0) ? 0.5 : 1));
+    n = Math.round(n * STAGES[S.stage].hit * hardMul(S, 'hit') * rage(S) * (dot ? 1 : 1 - (big ? gs(S, h.id).bigTake : gs(S, h.id).take)) * (1 - res(S, h, el)) * (!dot && (S.fortT > 0 || S.chillT > 0) ? 0.5 : 1));
     var soak = dot ? 0 : Math.min(h.sh, n); h.sh -= soak; n -= soak;
     h.hp = Math.max(0, h.hp - n);
     var saved = h.hp === 0 && h.last; if (saved) { h.hp = 1; h.last = 0; } // Feather: a fall leaves 1 HP once a stage
@@ -326,7 +337,7 @@
     var me = hero(S, id), sk = HEROES[id].sk[k], v = sk.v, gg = gs(S, id), ep = gg.epic === id + k;
     S.cm = (1 + (AOE[id + k] ? gg.aoe : gg.one)) * (me && me.wet ? WET_SKILL : 1); S.hm = 1 + gg.heal; S.st = gg.stun; S.dt = sk.dt || HEROES[id].dt;
     S.fx.push({ k: 'skill', h: id, n: n, name: sk.name });
-    var key = id + k; S.dr = DRAIN[key] ? DRAIN[key] * n : 0; S.lastN = S.lastN || {}; S.lastN[id] = n;
+    var key = id + k; S.dr = DRAIN[key] ? DRAIN[key] * n : 0; S.c3 = n === 3 ? id : null; S.snapped = 0; S.lastN = S.lastN || {}; S.lastN[id] = n;
     if (key === 'pip0') { f = front(S); H(f, D(v[0])); if (three) stun(S, f, 2); else if (ep && n === 2) stun(S, f, 1); }
     else if (key === 'pip1') { H(front(S), D(v[0])); (three ? up(S) : [me]).forEach(function (h) { shield(S, h, D(v[1])); }); }
     else if (key === 'pip2') { f = front(S); H(f, D(v[0]), three); if (three) stun(S, f, 1); }
@@ -353,7 +364,7 @@
       if (dn) { dn.down = 0; dn.hp = Math.round(dn.max * 0.3); dn.cd = HEROES[dn.id].every; S.fx.push({ k: 'wake', h: dn.id }); }
     }
     if (sk.guard) live(S).forEach(function (t) { if (t.wind > 0 && !t.blk) { t.blk = 1; S.blocks++; S.fx.push({ k: 'block', u: t.uid }); } });
-    S.cm = 1; S.hm = 1; S.st = 0; S.dt = null; S.dr = 0;
+    S.cm = 1; S.hm = 1; S.st = 0; S.dt = null; S.dr = 0; S.c3 = null;
   }
   // A stun holds a foe; a big attack that is winding up waits for it (only a guard skill blocks it).
   function stun(S, f, sec) {
@@ -473,6 +484,7 @@
       if ((S.walk -= dt) <= 0) {
         S.phase = 'fight'; S.spawn = 0; S.waveT = 0;
         STAGES[S.stage].waves[S.wave].forEach(function (k) { addFoe(S, k); });
+        if (S.hard && HARD.trap) addFoe(S, HARD.trap); // Hard: a Snap foe in every wave
         up(S).forEach(function (h) { if (gs(S, h.id).waveSh) shield(S, h, gs(S, h.id).waveSh); }); // Gold Thimble
         S.fx.push({ k: 'wave', w: S.wave });
       }
@@ -508,7 +520,7 @@
             S.bigs++; S.fx.push({ k: 'big', u: f.uid, name: b.name, blk: f.blk });
             if (b.umb) { if (!f.blk) { f.umb = b.umb; S.fx.push({ k: 'umb', u: f.uid }); } } // a guard keeps the umbrella shut
             else bigHit(S, f, d, b, bn);
-            f.wind = 0; f.blk = 0; f.big = b.every;
+            f.wind = 0; f.blk = 0; f.big = bigEvery(S, b);
             if (!up(S).length) break;
           }
           continue; // winding up or just struck: no small hit this step
@@ -564,7 +576,7 @@
   function preview(S, i) { var g = groupAt(S.lane, i); return g ? { c: g.c, n: g.n, at: g.at, gold: isGold(g.c), silver: isSilver(g.c), name: isGold(g.c) ? ULT[g.c.slice(1)].name : skillOf(S, isSilver(g.c) ? g.c.slice(1) : g.c).name } : null; }
   function ultText(id) { var u = ULT[id]; return { name: u.name, says: fill(u.says, u.v), wind: !!u.wind }; }
 
-  var PQ = { toCurve: toCurve, LEVELS_OLD: LEVELS_OLD, TRICK: TRICK, isSilver: isSilver, special: special, charmOpen: charmOpen, RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
+  var PQ = { HARD: HARD, hardMul: hardMul, toCurve: toCurve, LEVELS_OLD: LEVELS_OLD, TRICK: TRICK, isSilver: isSilver, special: special, charmOpen: charmOpen, RELAY: RELAY, DRAIN: DRAIN, DRAIN_CAP: DRAIN_CAP, toWorlds: toWorlds, WORLDS: WORLDS, traits: traits, EL: EL, ELS: ELS, STATUS: STATUS, STACKS: STACKS, RES_CAP: RES_CAP, SHIELD_RES: SHIELD_RES, WET_SKILL: WET_SKILL, REACH: REACH, UMB: UMB, CHARGED: CHARGED, BENCH: BENCH, res: res, anySt: anySt, clean: clean, addSt: addSt, cut: cut, front: front, back: back,
     AOE: AOE, CAP: CAP, ULT: ULT, ultText: ultText, isGold: isGold, hasGold: hasGold, canUlt: canUlt, TUNE: TUNE, skillText: skillText, MUL: MUL, SK_LV: SK_LV, skillOpen: skillOpen, skillOf: skillOf, frontHero: frontHero, ALL: ALL, UNLOCK: UNLOCK, LEVELS: LEVELS, LV_UP: LV_UP, BLOCKED: BLOCKED, STAR_HP: STAR_HP, levelOf: levelOf, lvMul: lvMul, xpGain: xpGain, fix: fix, stun: stun, TICK: TICK, LANE: LANE, SPAWN: SPAWN, METER: METER, GAIN: GAIN, HEROES: HEROES, ORDER: ORDER, FOES: FOES, CHARMS: CHARMS, STAGES: STAGES,
     RAGE: RAGE, rage: rage, newRun: newRun, step: step, tick: tick, tap: tap, useCharm: useCharm, groups: groups, groupAt: groupAt, preview: preview, valid: valid, up: up, live: live, hero: hero };
   if (typeof module !== 'undefined' && module.exports) module.exports = PQ; else root.PQ = PQ;

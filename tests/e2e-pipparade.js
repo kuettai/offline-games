@@ -332,20 +332,20 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     const { context, page } = await open(W);
     // a new save: 3 heroes, 1 foe (Hallway), no big hit
     await fresh(page, theme);
-    check(await libN(page) === '13/69', `${tag}: Home shows the Library button with 13/69 on a new save (29 gear, 15 foes, 4 effects: v1.175.0; 6 charms: v1.190.0) (${await libN(page)})`);
+    check(await libN(page) === '13/70', `${tag}: Home shows the Library button with 13/70 on a new save (29 gear, 15 foes, 4 effects: v1.175.0; 6 charms: v1.190.0; the Mousetrap: v1.194.0) (${await libN(page)})`);
     await page.click('#b-lib');
     check(await page.isVisible('#v-lib') && await page.locator('#v-lib .lt').count() === 7, `${tag}: the Library opens with 7 tabs (Effects, v1.175.0)`);
     check(await locks(page) === 3, `${tag}: new save: 3 heroes are '?' (${await locks(page)})`);
-    await page.click('[data-tab="foes"]'); check(await locks(page) === 14, `${tag}: new save: 14 foes are '?'`);
+    await page.click('[data-tab="foes"]'); check(await locks(page) === 15, `${tag}: new save: 15 foes are '?' (v1.194.0: + the Mousetrap)`);
     await page.click('[data-tab="big"]'); check(await locks(page) === 6 && await page.locator('#v-lib .lcard').count() === 0, `${tag}: new save: all 6 big hits are '?'`);
     await page.click('[data-tab="fx"]'); check(await page.locator('#v-lib .crow').count() === 7 && /Physical and Spell/.test(await page.textContent('#v-lib .lbody')), `${tag}: Effects: damage types, rows, 4 elements, clean`);
     await shot(page, `lib-fx-${theme}-${W}`);
     check(!(await page.isVisible('#lib-back')), `${tag}: upright, the Library's own Back is hidden (the header has Back)`); await page.click('header.bar a[data-exit]'); check(await page.isVisible('#v-home'), `${tag}: Back returns to Home`);
     // 6 stars, Stairs open
     await withSave(page, SAVE6, theme);
-    check(await libN(page) === '19/69', `${tag}: Home count 19/69 (${await libN(page)})`);
+    check(await libN(page) === '19/70', `${tag}: Home count 19/70 (${await libN(page)})`);
     await page.click('#b-lib');
-    const want = { heroes: [1, 5], foes: [11, 4], big: [5, 0], fx: [0, 0], blocks: [0, 0], charms: [4, 0] }; // v1.190.0: 4 boss charms are ? on a new save
+    const want = { heroes: [1, 5], foes: [12, 4], big: [5, 0], fx: [0, 0], blocks: [0, 0], charms: [4, 0] }; // v1.190.0: 4 boss charms are ? on a new save
     for (const t of ['heroes', 'foes', 'big', 'fx', 'blocks', 'charms']) {
       await page.click(`[data-tab="${t}"]`);
       const pressed = await page.getAttribute(`[data-tab="${t}"]`, 'aria-pressed'), nLock = await locks(page), nTile = await page.locator('#v-lib [data-card]').count();

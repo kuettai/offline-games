@@ -81,6 +81,7 @@
       '<circle cx="28" cy="52" r="5" fill="#6f6880" opacity=".5"/><circle cx="72" cy="52" r="5" fill="#6f6880" opacity=".5"/><ellipse cx="50" cy="62" rx="9" ry="20" fill="url(#pqDark)"/>' +
       '<path d="M46 42q-6 -14 -12 -16M54 42q6 -14 12 -16" stroke="#4d4762" stroke-width="2" fill="none" stroke-linecap="round"/>' + eyes(50, 52, 4, true),
     // the world bosses (the Dust King is above)
+    trap: F + '<rect x="18" y="58" width="64" height="22" rx="5" fill="url(#pqWood)"/><path d="M24 58 Q50 20 76 58" fill="none" stroke="url(#pqSilver)" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="70" r="6" fill="#ffd36b"/>' + eyes(50, 68, 6, 1), // v1.194.0 Hard: the Mousetrap
     umb: '<ellipse cx="50" cy="92" rx="36" ry="6" fill="url(#pqShade)"/><rect x="32" y="44" width="36" height="44" rx="12" fill="url(#pqBlue)"/><path d="M50 8v12" stroke="#7d869c" stroke-width="3"/>' +
       '<path d="M18 40a32 22 0 0 1 64 0q-8 -6 -16 0q-8 -6 -16 0q-8 -6 -16 0q-8 -6 -16 0z" fill="url(#pqRed)"/>' + eyes(50, 60, 8, true) + frown(43, 74, 6) +
       '<path d="M22 50L14 88" stroke="url(#pqSilver)" stroke-width="5" stroke-linecap="round"/><path d="M14 88q-4 4 -8 0" stroke="#7d869c" stroke-width="3" fill="none"/>',
