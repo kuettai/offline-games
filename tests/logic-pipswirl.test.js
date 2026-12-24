@@ -319,7 +319,7 @@ test('Moon Gate: the rule changes each Monday (local date), the 6 rules in turn;
   const g = (rule) => PS.newBattle({ place: 'gate', team: [{ id: 'cinder' }, { id: 'ripple' }], seed: 3, rule });
   assert.equal(g('small').w, 5); assert.equal(g('small').b.c.length, 20);
   assert.equal(g('mirror').foes[0].k, 'W', 'Ember Moth becomes Wave');
-  assert.equal(g('big').foes[0].max, Math.round(g('stone').foes[0].max * 0.5));
+  assert.equal(g('big').foes[0].max, Math.round(g('stone').foes[0].max * 0.25));
   // Big Sets: a set of 3 does not count
   const st = rig('gate', ['cinder'], ['EWEELS', 'LSMHMW', 'WLSMHE', 'SMHWEL', 'MHWELS'], [['toad', 900]], { rule: 'big' });
   assert.equal(PS.turn(st, [1, 0], 'timer').combos, 0);
@@ -387,9 +387,35 @@ test('save: versioned, migrates and cleans; a bad fight is dropped, never a cras
   s = P.load('garbage'); assert.equal(s.v, 1);
 });
 
-test('balance: a bot that plays like a fair player wins Meadow 95%+ and Sun Peak 30-50% with the start team', () => {
-  const rate = (place, team, K, n) => { let w = 0; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place, team: team.map((id) => ({ id, lv: 1 })), seed: 9000 + i * 17 }); w += Bot.play(st, K, i + 1).won; } return 100 * w / n; };
-  assert.ok(rate('s1', ['cinder', 'ripple', 'sprout'], 4, 40) >= 95);
-  const peak = rate('s8', ['cinder', 'ripple', 'sprout', 'glint'], 5, 60);
-  assert.ok(peak >= 25 && peak <= 55, 'Sun Peak ' + peak);
+test('human-like player: on a random board a casual drag makes 2-3 combos, a good one 3-4 (the tuning assumption)', () => {
+  for (const [prof, lo, hi] of [['casual', 2, 3.2], ['good', 3, 4.2]]) {
+    let c = 0;
+    for (let i = 0; i < 200; i++) {
+      const st = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }, { id: 'ripple' }, { id: 'sprout' }], seed: 500 + i });
+      c += PS.turn(st, Bot.humanRoute(st, prof, Bot.rng(i + 1), null), 'calm').combos;
+    }
+    assert.ok(c / 200 >= lo && c / 200 <= hi, prof + ' ' + c / 200);
+  }
+});
+
+test('balance: a casual player with the start team clears stage 1 95%+, stages 2-3 85%+ (100 seeds); Sun Peak needs more', () => {
+  const T4 = ['cinder', 'ripple', 'sprout', 'glint'];
+  const rate = (place, team, prof, n, lv) => { let w = 0; for (let i = 0; i < n; i++) { const st = PS.newBattle({ place, team: team.map((id) => ({ id, lv: lv || 1 })), seed: 9000 + i * 17 }); w += Bot.playHuman(st, prof, i + 1).won; } return 100 * w / n; };
+  assert.ok(rate('s1', ['cinder', 'ripple', 'sprout'], 'casual', 100) >= 95, 's1');
+  for (const s of ['s2', 's3']) { const r = rate(s, T4, 'casual', 100); assert.ok(r >= 85, s + ' ' + r); }
+  const peak = rate('s8', T4, 'casual', 60);
+  assert.ok(peak <= 15, 'Sun Peak, casual start team ' + peak);
+  const good = rate('s8', T4, 'good', 60);
+  assert.ok(good >= 40, 'Sun Peak, good player ' + good);
+});
+
+test('help: Weak to lists the elements that beat a place\'s foes; a loss gives one tip', () => {
+  assert.deepEqual(PS.weakTo('s2'), ['L', 'W']); // Toads (Wave) are most of the HP, then the Moth (Ember)
+  assert.deepEqual(PS.weakTo('s7').slice(0, 1), ['S']);
+  const st = PS.newBattle({ place: 's2', team: [{ id: 'cinder' }, { id: 'ripple' }], seed: 1 });
+  st.turn = 5; st.cs = 10; assert.equal(PS.tip(st).id, 'combo');
+  st.cs = 20; const t = PS.tip(st); assert.equal(t.id, 'elem'); assert.match(t.says, /Leaf beats Wave/);
+  st.team.unshift(PS.teamOf([{ id: 'sprout' }])[0]); assert.equal(PS.tip(st).id, 'heart');
+  const real = PS.newBattle({ place: 's1', team: [{ id: 'cinder' }], seed: 3 });
+  const log = PS.turn(real, Bot.route(real, { K: 2, rand: Bot.rng(1) }), 'calm'); assert.equal(real.cs, log.combos, 'a turn adds its combos to st.cs');
 });

@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.173.0', date: '2026-12-24', items: [
+      'Pip Climb: more real choices on the map. Most rooms now lead to 2 rooms, and the 2 are different kinds.',
+      'Pip Climb: each floor has a risky way, an elite with a chest right after it (its key opens the chest), and a safe way with a camp and no elite.',
+      'Pip Climb: floor 1 never starts with 3 fights in a row.',
+      'Pip Climb: a run you already started keeps its map. New runs get the new maps. On the new maps, elites have a bit more health.',
+      'Pip Climb Archer: Nock adds half the die now, rounded up (a 6: +3). Nock+ adds 1 more.'
+    ] },
     { version: 'v1.172.0', date: '2026-12-24', items: [
       'New game: Pip Flip (Card games). Push your luck with 2-4 players on one phone, or against Pip bots.',
       'Each go: Flip one card or Stay. A second card of a number you have is a Bust: 0 this round. Seven different numbers is a Seven row: +15, and the round ends for everyone.',
