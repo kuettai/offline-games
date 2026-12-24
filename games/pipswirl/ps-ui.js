@@ -226,6 +226,7 @@
     var stage = PS.isStage(id), foes = {};
     pl.waves.forEach(function (w) { w.forEach(function (f) { foes[f] = 1; }); });
     var t = P.teamFor(prog, id), rule = pl.weekly ? P.weekRule(today()) : null, pv = P.preview(prog, id, today());
+    var weak = PS.weakTo(id, rule ? rule.id : '').slice(0, 2);
     var rw = pv.kind === 'first' ? (pv.n ? 'First clear: ' + sh(pv.sh, pv.n, 14) : 'First clear:') + (pv.hero ? ' + ' + esc(PS.HEROES[pv.hero].name) : '') + (pv.crest ? ' + ' + sh('C', pv.crest, 14) : '') + '. First win today: ' + sh(pv.sh, pv.today, 14)
       : pv.kind === 'today' ? 'First win today: ' + sh(pv.sh, pv.n, 14) + ' (+' + P.COMBO8 + ' for an 8+ combo turn)' : 'Won today. Each win now: ' + sh(pv.sh, pv.n, 14);
     var pick = pl.daily && pl.daily.pick ? '<div class="lab">Reward shard</div><div class="seg sm" id="pick" role="group" aria-label="Reward shard">' + PS.SHARDS.map(function (k) { return '<button type="button" data-pick="' + k + '" aria-pressed="' + (prog.pick === k) + '">' + A.tag('shard:' + k, 14) + P.SHNAME[k] + '</button>'; }).join('') + '</div>' : '';
@@ -233,6 +234,7 @@
       (stage ? '<p>' + stars(prog.stars[id] || 0) + ' Par ' + pl.par + ' turns' + (prog.best[id] ? ' \u00b7 best ' + prog.best[id] + ' combo' : '') + '</p>' : '<p>' + esc(pl.twist) + '</p>') +
       (rule ? '<p><b>This week: ' + esc(rule.name) + '.</b> ' + esc(rule.says) + '</p>' : '') +
       '<p class="foes-l">' + Object.keys(foes).map(function (f) { return '<span>' + A.tag('foe:' + f, 34) + '<small>' + esc(PS.FOES[f].name) + '</small></span>'; }).join('') + '</p>' +
+      (weak.length ? '<p class="weak" id="ps-weak">Weak to: ' + weak.map(function (k) { return '<span>' + A.tag('orb:' + k, 16) + esc(PS.NAME[k]) + '</span>'; }).join(' ') + '</p>' : '') +
       '<p class="small">' + pl.waves.length + ' waves' + (stage && pl.kinds === 4 ? ' \u00b7 4 orb kinds' : '') + (pl.only ? ' \u00b7 ' + esc(pl.team) : '') + '</p>' +
       '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) +
       '<div class="row2"><button class="btn primary" type="button" data-act="play"' + (t.length ? '' : ' disabled') + '>Play</button><button class="btn" type="button" data-act="team">Team</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act, b) {
@@ -294,11 +296,12 @@
     var heroes = out && out.heroes.length ? '<div class="newh">' + out.heroes.map(function (h) { return '<span>' + A.tag('hero:' + h, 48) + '<b>' + esc(PS.HEROES[h].name) + ' joins!</b></span>'; }).join('') + '</div>' : '';
     var opens = out && out.opens.length ? '<p class="small">Now open: ' + out.opens.map(function (o) { return esc(PS.isStage(o) ? PS.place(o).name : PS.place(o).name + ' plot'); }).join(', ') + '</p>' : '';
     var next = stage && won && PS.STAGES[idx + 1];
+    var tp = won ? null : PS.tip(st);
     var readyB = PS.PLACES.filter(function (q) { return P.canBuild(prog, q.id); })[0];
     panel('<h2 id="ov-h">' + (won ? 'You won!' : 'The team fell') + '</h2>' +
       '<p>' + esc(pl.name) + (won && stage ? ' ' + stars(n) : '') + ' \u00b7 ' + st.turn + ' turns \u00b7 best ' + st.best + ' combo' + (S.mode !== 'timer' ? ', ' + (S.mode === 'calm' ? 'Calm' : 'Tap path') : '') + '</p>' +
       (won ? '<ul class="rl">' + out.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul><p class="gain">' + gain + '</p>' + heroes + opens + (readyB ? '<p class="small">Ready to build: ' + esc(readyB.name) + '</p>' : '')
-        : '<p>No reward, and today\u2019s first win is still there. Try another team or route: more combos, aim at the foe your heroes beat.</p>') +
+        : '<p>No reward, and today\u2019s first win is still there.</p><p class="tip" id="ps-tip" data-tip="' + tp.id + '"><b>Tip:</b> ' + esc(tp.says) + '</p>') +
       '<div class="row2">' + (next ? '<button class="btn primary" type="button" data-act="next">Next: ' + esc(next.name) + '</button>' : '') +
       '<button class="btn' + (next ? '' : ' primary') + '" type="button" data-act="again">Play again</button><button class="btn" type="button" data-act="camp">Camp</button></div>', function (act) {
       closePanel(); Fight.stop();
@@ -306,7 +309,7 @@
       else if (act === 'again') startFight(id);
       else show('camp');
     });
-    say((won ? 'You won. ' + (out ? out.lines.join('. ') : '') : 'The team fell. No reward.'));
+    say((won ? 'You won. ' + (out ? out.lines.join('. ') : '') : 'The team fell. No reward. Tip: ' + tp.says));
   }
   // pause
   function pauseOpen() {

@@ -20,7 +20,7 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
 | `ps-text.js` | How to play and the Library (heroes, foes, orbs, places, Moon Gate weeks), built from the engine tables. |
 | `ps-ui.js` | Camp, hill, places, build, heroes, Notice Board, cards, the fight, win / loss, pause, save, stats. |
-| `../../tools/pipswirl-bot.js`, `../../tools/pipswirl-sim.js` | Dev only: the route bot and the balance sim. |
+| `../../tools/pipswirl-bot.js`, `../../tools/pipswirl-sim.js` | Dev only: the human-like player (tunes the stages), the route bot (quests) and the balance sim. |
 
 ## The drag
 
@@ -55,9 +55,10 @@ Each has a leader skill (the first hero of the team; tier 2 at Lv 3) and a board
 | First clear | Once a place: a stage +20 of its shard, plus a hero, Crests or a plot (see `STAGES` / `PLACES`). |
 | Stars | 1 win, 2 within par turns, 3 also HP 50%+. Each new star +2. |
 | Daily | Each place's first win on the device's local date: the full drop (6-12); later wins that day +1. An 8+ combo turn in today's first win +2. A loss gives nothing and keeps today's first win. |
+| Help | A place card says what its foes are weak to (`PipSwirl.weakTo`: the elements that beat them, most foe HP first). A lost fight shows one tip (`PipSwirl.tip`): under 3 combos a drag, make more sets; else the element that beats the foes, if no hero (or the leader) has it; else dials, Hearts and skills. Foe bars show the HP left. |
 | Build | Leaf Trial 25 Leaf, Wave Trial 25 Wave, Notice Board 15 Leaf + 15 Wave, Ember Trial 25 Ember, Straight Maze 20 Wave + 20 Leaf, Glow Trial 25 Glow, Moon Gate 20 each, Boss Rush 30 Ember + 30 Glow (310 in all). A plot opens with a stage's first clear. |
 | Trials | One element only (Glow: Sun and Moon), 1-4 heroes, no Heart orbs. |
-| Moon Gate | A rule per Monday-to-Sunday week, in turn: Stone Rain, Small Board (5 x 4, foes 70% HP), Fog Week, Mirror, Big Sets (4+ only, foes half HP), Two Leaders. 10 shards of your pick a day, 2 Crests for the week's first win. |
+| Moon Gate | A rule per Monday-to-Sunday week, in turn: Stone Rain, Small Board (5 x 4, foes 70% HP), Fog Week, Mirror, Big Sets (4+ only, foes a quarter of their HP), Two Leaders. 10 shards of your pick a day, 2 Crests for the week's first win. |
 | Notice Board | 18 quests in 3 packs: one drag on a fixed board, no new orbs drop in (every set is yours). First clear +4, a finished pack +1 Crest, all 18: Lumen. Quest of the day (board and goal from the date): +5. |
 | Never | No energy, no timer on screen but the drag, no pay, no ads, no gacha, no random loot. |
 
@@ -67,23 +68,39 @@ a saved fight is kept only if `PipSwirl.valid` passes. The menu's Continue reads
 
 ## Balance (tools/pipswirl-sim.js)
 
-The bot drags one orb up to 20 steps (8 ways, beam search) and stops at the first route with K sets (4 quick, 5 fair, 6 good);
-cascades on top; it prefers its team's kinds. 100-150 runs a row, start team Cinder (lead), Ripple, Sprout, Glint, Lv 1:
+The stages are tuned for a **human-like player** (`playHuman` in `tools/pipswirl-bot.js`), not a solver. A person with
+a finger and 5 s picks up an orb that looks good, pushes it a few steps, each step the one that makes the most sets right
+now, and lets go once they see enough. Casual: tries 3 starts, up to 10 steps, stops at 2-3 sets, 13% of steps slip to a
+wrong neighbour, ignores colours. Good: 6 starts, 14 steps, stops at 3-4 sets, 10% slips, prefers the team's kinds.
+Both use skills when ready. Assumption (pinned in the tests): on a random 6 x 5 board a casual drag makes about 2-3
+combos with drops (2.83 measured), a good one about 3-4 (3.77). The old route bot (K sets, beam search) stays for quests.
 
-| Stage | K 4 | K 5 | K 6 |
+Win %, 100 runs, team Cinder (lead), Ripple, Sprout, Glint (stage 1: the first 3), `node tools/pipswirl-sim.js 100 <place> <lv> <team>`:
+
+| Place | casual Lv 1 | casual Lv 2 | good Lv 1 |
 |---|---|---|---|
-| 1 Meadow (Cinder, Ripple, Sprout) | 100 | 100 | |
-| 2 Brook | 100 | 100 | 100 |
-| 3 Mill | 98.7 | 100 | 100 |
-| 4 Bramble | 100 | 100 | 100 |
-| 5 Lantern Path | 74 | 96 | 100 |
-| 6 Cloud Steps | 36 | 89.3 | 98 |
-| 7 Moon Pool | 14 | 70.7 | 79.3 |
-| 8 Sun Peak | 4 | 38 | 88 |
-| Boss Rush, boss team Lv 3 (Hollow, Glint, Goldie, Sable) | 7 | 77 | 100 |
-| Boss Rush, start team Lv 1 | | 0 | 20 |
+| 1 Meadow | 100 | 100 | 100 |
+| 2 Brook | 98 | 99 | 100 |
+| 3 Mill | 95 | 99 | 100 |
+| 4 Bramble | 83 | 93 | 100 |
+| 5 Lantern Path | 75 | 64 | 99 |
+| 6 Cloud Steps | 43 | 56 | 95 |
+| 7 Moon Pool | 48 | 46 | 97 |
+| 8 Sun Peak, start team | 2 | | 63 |
+| 8 Sun Peak, earned: Glint, Goldie, Cinder, Ripple | 29 | 42 | 90 |
+| 8 Sun Peak, earned: Dusk, Glint, Goldie, Sable | | 76 | |
+| Leaf Trial (Sprout, Moss) | 21 | 23 | 69 |
+| Wave Trial (Ripple, Misty, Brine) | 76 | 85 | 91 |
+| Ember Trial (Cinder, Coalby, Flint) | 37 | 48 | 82 |
+| Glow Trial (Glint, Goldie, Dusk, Sable) | 35 | 36 | 85 |
+| Straight Maze (Dusk, Glint, Cinder, Ripple) | 26 | 38 | 79 |
+| Moon Gate, Stone Rain (same team) | 18 | 16 | 74 (Lv 2: 80) |
+| Boss Rush (Glint, Goldie, Dusk, Sable) | 0 | 0 | 25 (Lv 3: 57) |
 
-3 stars get harder from stage 3 on (Mill 79% at K 5, Cloud Steps 57%, Moon Pool 43%, Sun Peak 15%). The early stages teach; stars and the late stages ask for routes.
+Moon Gate by rule, good Lv 2: Stone Rain 80, Small Board 69, Fog 76, Mirror 90, Big Sets 70, Two Leaders 95.
+Stage par is about a casual player's turns, so 2-3 stars come with a good drag. Pace with these rates (daily player,
+4 plays a day): a casual player has all 15 heroes on 76% of saves by day 35 and 99% by day 42; a good one 84% / 99%
+(`offline-apps-design/orb-game/difficulty/`).
 
 ## Tests
 

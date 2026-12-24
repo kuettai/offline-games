@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.178.2', date: '2026-12-24', items: [
+      'Pip Swirl: stages 2 to 7 are easier. Foes have less HP, so fights are shorter. You do not need huge combos: 2 or 3 sets a drag is enough early on.',
+      'Pip Swirl: Sun Peak, the last stage, is still a real test. Bring the heroes you earned, or plan longer drags.',
+      'Pip Swirl: each foe shows its HP number on its bar, and the dials are bigger. A stage card says what its foes are weak to, like Weak to: Leaf.',
+      'Pip Swirl: lost a fight? The card gives you one tip for next time.',
+      'Pip Swirl: Moon Gate Big Sets week: foes have a quarter of their HP now. The Trials, Straight Maze, Moon Gate and Boss Rush are a bit easier too.'
+    ] },
     { version: 'v1.178.1', date: '2026-12-24', items: [
       'Pip Climb balance: the Bear\u2019s boost deals 3 more on an attack card, not 5. Block cards still block 4 more. Bear- is the same (2 and 2).'
     ] },
@@ -54,13 +61,6 @@
     { version: 'v1.173.1', date: '2026-12-24', items: [
       'Bug Path: special build squares now sit by the road. On Chimney (Attic 4) the window lights moved next to the road, so a Lamp there reaches the bugs.',
       'Bug Path: the stove tops on Sink and the wind vents on Gutter Run, Slate Cross, Weather Vane and Storm Roof moved by a bend too.'
-    ] },
-    { version: 'v1.173.0', date: '2026-12-24', items: [
-      'Pip Climb: more real choices on the map. Most rooms now lead to 2 rooms, and the 2 are different kinds.',
-      'Pip Climb: each floor has a risky way, an elite with a chest right after it (its key opens the chest), and a safe way with a camp and no elite.',
-      'Pip Climb: floor 1 never starts with 3 fights in a row.',
-      'Pip Climb: a run you already started keeps its map. New runs get the new maps. On the new maps, elites have a bit more health.',
-      'Pip Climb Archer: Nock adds half the die now, rounded up (a 6: +3). Nock+ adds 1 more.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

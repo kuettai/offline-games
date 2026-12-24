@@ -110,6 +110,9 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await shot(page, `hill-${W}`);
     await page.click('#stages [data-place="s2"]');
     check(await page.isVisible('#ov') && (await page.textContent('#ov-panel')).includes('Brook'), `${W}x${H} stage card`);
+    const weak = await page.evaluate(() => { const e = document.getElementById('ps-weak'), p = document.getElementById('ov-panel'); return e ? { t: e.textContent, inside: e.getBoundingClientRect().right <= p.getBoundingClientRect().right + 1, icons: e.querySelectorAll('canvas[data-art^="orb:"]').length } : null; });
+    check(weak && /Weak to: Leaf/.test(weak.t) && weak.icons >= 1 && weak.inside, `${W}x${H} stage card: Weak to: Leaf with an orb icon, inside the card`);
+    check(await noSide(page), `${W}x${H} stage card: no side scroll`);
     await shot(page, `stage-card-${W}`);
     await page.click('#ov [data-act="play"]');
     await page.waitForSelector('#v-fight:not([hidden])');
@@ -165,6 +168,9 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await page.waitForSelector('#ov:not([hidden])');
     const card = await page.textContent('#ov-panel');
     check(/The team fell/.test(card) && /No reward/.test(card), 'loss: the card says no reward');
+    const tip = await page.evaluate(() => { const e = document.getElementById('ps-tip'); return e ? { id: e.getAttribute('data-tip'), t: e.textContent } : null; });
+    check(tip && tip.id === 'combo' && /Tip: Make 3\+ sets in one drag/.test(tip.t), 'loss: one tip on the card (few combos: make 3+ sets in one drag)');
+    check(/Tip:/.test(await page.textContent('#live')), 'loss: the live line reads the tip');
     const s = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
     check(s.prog.sh.W === 31 && !s.prog.today.includes('s2') && s.run === null, 'loss: no shards, today\u2019s first win still there');
     await shot(page, 'loss-390');

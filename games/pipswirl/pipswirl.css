@@ -153,6 +153,9 @@ body[data-view="fight"] .bar h1 { font-size: 1.25rem; }
 .newh { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
 .newh span { display: inline-flex; align-items: center; gap: 6px; }
 .rw { font-weight: 600; }
+.weak { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.weak span { display: inline-flex; align-items: center; gap: 4px; }
+.tip { background: #fff6d6; border: 2px solid #111; border-radius: 10px; padding: 8px 10px; }
 .toast { z-index: 60; }
 
 /* how to play, library */

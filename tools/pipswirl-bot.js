@@ -117,4 +117,65 @@ function solveQuest(q, o) {
   const g = (path) => { if (path.length < 2) return false; if (++checks > (o.max || 4000)) throw new Error('give up'); return goal(path); };
   try { return route(st0, { steps, rand: R, goal: g, beam: o.beam || 8, want: o.want || null }); } catch (e) { return null; }
 }
-module.exports = { route, skills, play, solveQuest, toInts, count, rng };
+// ---- a human-like player (tunes the stages) ----
+// A person with a finger and a 5 s timer does not search: they pick up an orb that looks good, push it a few
+// steps, each step the one that makes the most sets right now, and let go once they see "enough" sets.
+// Assumption (checked by the calibration in tests/logic-pipswirl.test.js): on a random 6x5 board with 5 s a
+// casual player gets about 2-3 combos a turn (drops included), a good player about 3-4. Fingers slip: some
+// steps go to a wrong neighbour. They use a skill when it is ready and the simple rule says it helps.
+const HUMAN = {
+  casual: { starts: 3, steps: 10, want: [2, 3], slip: 0.13, colour: false },
+  good: { starts: 6, steps: 14, want: [3, 4], slip: 0.1, colour: true }
+};
+function humanRoute(st, prof, R, want) {
+  const b = st.b, w = b.w, h = b.h, N = w * h, P = typeof prof === 'string' ? HUMAN[prof] : prof;
+  const L = Math.min(P.steps, PS.limits(st).steps), goal = P.want[(R() * P.want.length) | 0];
+  const plan = toInts(b, true), min = st.rule === 'big' ? 4 : 0;
+  const nb = (at, prev, a) => {
+    const r = (at / w) | 0, c = at % w, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue; if (!st.diag && dr && dc) continue;
+      const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= h || cc < 0 || cc >= w) continue;
+      const j = rr * w + cc; if (j === prev || a[j] === 7) continue; out.push(j);
+    }
+    return out;
+  };
+  const sw = (a, i, j) => { const x = a.slice(); const t = x[i]; x[i] = x[j]; x[j] = t; return x; };
+  let best = null, bestN = -1;
+  for (let s = 0; s < P.starts; s++) {
+    let start = -1;
+    for (let g = 0; g < 40 && start < 0; g++) { const i = (R() * N) | 0; if (plan[i] < 7 && PS.canPick(st, i)) start = i; }
+    if (start < 0) continue;
+    let a = plan, at = start, prev = -1, top = 0, topAt = 2;
+    const path = [start];
+    for (let step = 0; step < L; step++) {
+      const opts = nb(at, prev, a); if (!opts.length) break;
+      let pick = -1, pn = -1, pa = null;
+      if (R() < P.slip) { pick = opts[(R() * opts.length) | 0]; pa = sw(a, at, pick); pn = count(pa, w, h, mark, seen, stk, want, min); }
+      else for (const j of opts) { const x = sw(a, at, j); const v = count(x, w, h, mark, seen, stk, want, min) + R() * 0.05; if (v > pn) { pn = v; pick = j; pa = x; } }
+      a = pa; prev = at; at = pick; path.push(pick);
+      if (Math.floor(pn) > top) { top = Math.floor(pn); topAt = path.length; }
+      if (top >= goal) break;
+    }
+    // let go where it looked best
+    if (top > bestN) { bestN = top; best = path.slice(0, Math.max(2, topAt)); }
+    if (bestN >= goal) break;
+  }
+  return best;
+}
+// Play a whole fight as a person. prof: 'casual' | 'good' | a profile. Returns { won, turns, hp, combos, stars }.
+function playHuman(st, prof, seed, opts) {
+  opts = opts || {};
+  const P = typeof prof === 'string' ? HUMAN[prof] : prof;
+  const R = rng(seed * 7 + 3); let combos = 0, turns = 0;
+  while (!st.over && turns < (opts.cap || 60)) {
+    if (opts.skills !== false) skills(st);
+    if (st.over) break;
+    const path = humanRoute(st, P, R, P.colour ? wantOf(st) : null) || route(st, { K: 1, rand: R });
+    const log = path && PS.turn(st, path, 'calm');
+    if (!log) break;
+    turns++; combos += log.combos;
+  }
+  return { won: st.over === 'won', turns, hp: st.hp / st.hpMax, combos: turns ? combos / turns : 0, stars: PS.stars(st) };
+}
+module.exports = { route, skills, play, solveQuest, toInts, count, rng, HUMAN, humanRoute, playHuman };

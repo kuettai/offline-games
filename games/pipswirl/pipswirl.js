@@ -70,21 +70,22 @@
   var RULE = { shell: 5, mend: 0.15, glare: 3, fog: 6 };
 
   // ---- places: 8 stages on the hill and 8 places you build ----
-  // hpf / hitf: foe HP and hit as a share of the base numbers (tuned with tools/pipswirl-sim.js).
+  // hpf / hitf: foe HP and hit as a share of the base numbers; dl: turns added to every foe dial there
+  // (tuned with tools/pipswirl-sim.js and its human-like player, see tools/pipswirl-bot.js).
   var STAGES = [
     { id: 's1', name: 'Meadow', shard: 'L', today: 6, kinds: 4, par: 7, hpf: 0.35, hitf: 1.0, waves: [['moth'], ['toad', 'moth']], first: { hero: 'glint' }, opens: [] },
-    { id: 's2', name: 'Brook', shard: 'W', today: 6, kinds: 6, par: 9, hpf: 0.4, hitf: 2.0, waves: [['toad'], ['moth', 'toad'], ['toad', 'toad']], first: { hero: 'dusk' }, opens: ['trialL'] },
-    { id: 's3', name: 'Mill', shard: 'E', today: 8, kinds: 6, par: 10, hpf: 0.45, hitf: 2.8, waves: [['moth', 'toad'], ['toad', 'toad'], ['moth', 'moth', 'toad']], first: { crest: 1 }, opens: ['trialW', 'board'] },
-    { id: 's4', name: 'Bramble', shard: 'L', today: 8, kinds: 6, par: 10, hpf: 0.45, hitf: 3.4, waves: [['snail'], ['moth', 'snail'], ['toad', 'snail']], first: { hero: 'moss' }, opens: ['trialE'] },
-    { id: 's5', name: 'Lantern Path', shard: 'G', today: 10, kinds: 6, par: 11, hpf: 0.5, hitf: 4.0, waves: [['wasp'], ['moth', 'wasp'], ['wasp', 'toad']], first: { hero: 'goldie' }, opens: ['maze'] },
-    { id: 's6', name: 'Cloud Steps', shard: 'E', today: 10, kinds: 6, par: 12, hpf: 0.45, hitf: 3.4, waves: [['moth', 'moth', 'toad'], ['toad', 'snail', 'moth'], ['wasp', 'moth', 'toad']], first: { crest: 1 }, opens: ['trialG'] },
-    { id: 's7', name: 'Moon Pool', shard: 'W', today: 12, kinds: 6, par: 12, hpf: 0.55, hitf: 5.0, waves: [['bat'], ['toad', 'bat'], ['bat', 'moth', 'toad']], first: { hero: 'sable' }, opens: ['gate'] },
-    { id: 's8', name: 'Sun Peak', shard: 'G', today: 12, kinds: 6, par: 14, hpf: 0.55, hitf: 2.8, waves: [['wasp', 'bat'], ['moth', 'toad', 'snail'], ['gloom']], first: { crest: 2 }, opens: ['rush'] }
+    { id: 's2', name: 'Brook', shard: 'W', today: 6, kinds: 6, par: 12, hpf: 0.25, hitf: 2.0, waves: [['toad'], ['moth', 'toad'], ['toad', 'toad']], first: { hero: 'dusk' }, opens: ['trialL'] },
+    { id: 's3', name: 'Mill', shard: 'E', today: 8, kinds: 6, par: 13, hpf: 0.2, hitf: 1.8, waves: [['moth', 'toad'], ['toad', 'toad'], ['moth', 'moth', 'toad']], first: { crest: 1 }, opens: ['trialW', 'board'] },
+    { id: 's4', name: 'Bramble', shard: 'L', today: 8, kinds: 6, par: 15, hpf: 0.2, hitf: 2.8, waves: [['snail'], ['moth', 'snail'], ['toad', 'snail']], first: { hero: 'moss' }, opens: ['trialE'] },
+    { id: 's5', name: 'Lantern Path', shard: 'G', today: 10, kinds: 6, par: 11, hpf: 0.22, hitf: 2.4, waves: [['wasp'], ['moth', 'wasp'], ['wasp', 'toad']], first: { hero: 'goldie' }, opens: ['maze'] },
+    { id: 's6', name: 'Cloud Steps', shard: 'E', today: 10, kinds: 6, par: 13, hpf: 0.15, hitf: 2.4, waves: [['moth', 'moth', 'toad'], ['toad', 'snail', 'moth'], ['wasp', 'moth', 'toad']], first: { crest: 1 }, opens: ['trialG'] },
+    { id: 's7', name: 'Moon Pool', shard: 'W', today: 12, kinds: 6, par: 12, hpf: 0.22, hitf: 2.8, waves: [['bat'], ['toad', 'bat'], ['bat', 'moth', 'toad']], first: { hero: 'sable' }, opens: ['gate'] },
+    { id: 's8', name: 'Sun Peak', shard: 'G', today: 12, kinds: 6, par: 16, hpf: 0.32, hitf: 1.6, waves: [['wasp', 'bat'], ['moth', 'toad', 'snail'], ['gloom']], first: { crest: 2 }, opens: ['rush'] }
   ];
   // only: hero elements allowed (Trials). heal: the kinds whose sets heal (Trials have no Heart orbs).
   // daily: the first win today; 'pick' = 10 or 12 of the kind you chose on the place card.
   var PLACES = [
-    { id: 'trialL', name: 'Leaf Trial', after: 's2', cost: { L: 25 }, only: ['L'], heal: ['L'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.45, hitf: 4.0, waves: [['toad'], ['toad', 'toad'], ['toad', 'moth']], par: 12, first: { crest: 2 }, daily: { L: 10 },
+    { id: 'trialL', name: 'Leaf Trial', after: 's2', cost: { L: 25 }, only: ['L'], heal: ['L'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.27, hitf: 2.7, waves: [['toad'], ['toad', 'toad'], ['toad', 'moth']], par: 12, first: { crest: 2 }, daily: { L: 10 },
       twist: 'No Heart orbs. Only Leaf sets heal.', team: 'Leaf heroes only' },
     { id: 'trialW', name: 'Wave Trial', after: 's3', cost: { W: 25 }, only: ['W'], heal: ['W'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.45, hitf: 4.3, waves: [['moth'], ['moth', 'moth'], ['moth', 'toad']], par: 12, first: { crest: 2, hero: 'brine' }, daily: { W: 10 },
       twist: 'No Heart orbs. Only Wave sets heal.', team: 'Wave heroes only' },
@@ -92,13 +93,13 @@
       twist: 'Puzzle quests: one drag, one goal, no foes.', team: 'Any' },
     { id: 'trialE', name: 'Ember Trial', after: 's4', cost: { E: 25 }, only: ['E'], heal: ['E'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.35, hitf: 4.6, waves: [['snail'], ['snail', 'snail'], ['snail', 'toad']], par: 12, first: { crest: 2, hero: 'flint' }, daily: { E: 10 },
       twist: 'No Heart orbs. Only Ember sets heal.', team: 'Ember heroes only' },
-    { id: 'maze', name: 'Straight Maze', after: 's5', cost: { W: 20, L: 20 }, kinds: KINDS, diag: false, hedges: [7, 10, 19, 22], hpf: 0.3, hitf: 1.9, waves: [['toad', 'moth'], ['snail', 'wasp'], ['toad', 'toad', 'moth']], par: 16, first: { crest: 2, hero: 'tansy' }, daily: { W: 8 },
+    { id: 'maze', name: 'Straight Maze', after: 's5', cost: { W: 20, L: 20 }, kinds: KINDS, diag: false, hedges: [7, 10, 19, 22], hpf: 0.16, hitf: 1.5, waves: [['toad', 'moth'], ['snail', 'wasp'], ['toad', 'toad', 'moth']], par: 16, first: { crest: 2, hero: 'tansy' }, daily: { W: 8 },
       twist: 'No diagonal moves. 4 hedges block orbs and lines.', team: 'Any' },
-    { id: 'trialG', name: 'Glow Trial', after: 's6', cost: { G: 25 }, only: ['S', 'M'], heal: ['S', 'M'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.55, hitf: 7.0, waves: [['moth', 'toad'], ['bat', 'snail'], ['wasp', 'toad', 'moth']], par: 12, first: { crest: 2 }, daily: { G: 10 },
+    { id: 'trialG', name: 'Glow Trial', after: 's6', cost: { G: 25 }, only: ['S', 'M'], heal: ['S', 'M'], kinds: ['E', 'W', 'L', 'S', 'M'], hpf: 0.4, hitf: 5.0, waves: [['moth', 'toad'], ['bat', 'snail'], ['wasp', 'toad', 'moth']], par: 12, first: { crest: 2 }, daily: { G: 10 },
       twist: 'No Heart orbs. Sun and Moon sets heal.', team: 'Sun and Moon heroes only' },
-    { id: 'gate', name: 'Moon Gate', after: 's7', cost: { E: 20, W: 20, L: 20, G: 20 }, kinds: KINDS, weekly: true, hpf: 0.45, hitf: 5.0, waves: [['moth', 'wasp'], ['toad', 'bat'], ['snail', 'moth', 'toad']], par: 13, first: {}, daily: { pick: 10 }, week: { crest: 2 },
+    { id: 'gate', name: 'Moon Gate', after: 's7', cost: { E: 20, W: 20, L: 20, G: 20 }, kinds: KINDS, weekly: true, hpf: 0.28, hitf: 3.2, waves: [['moth', 'wasp'], ['toad', 'bat'], ['snail', 'moth', 'toad']], par: 13, first: {}, daily: { pick: 10 }, week: { crest: 2 },
       twist: 'A new rule every week, from Monday.', team: 'Any' },
-    { id: 'rush', name: 'Boss Rush', after: 's8', cost: { E: 30, G: 30 }, kinds: KINDS, hpf: 0.55, hitf: 2.8, hpx: 1.3, big: { snail: 2.4 }, bossIds: ['snail'], waves: [['gloom'], ['snail', 'snail'], ['gloom']], par: 18, first: { crest: 3, hero: 'hollow' }, daily: { pick: 12 },
+    { id: 'rush', name: 'Boss Rush', after: 's8', cost: { E: 30, G: 30 }, kinds: KINDS, hpf: 0.33, hitf: 1.8, hpx: 1.3, big: { snail: 2.4 }, bossIds: ['snail'], waves: [['gloom'], ['snail', 'snail'], ['gloom']], par: 18, first: { crest: 3, hero: 'hollow' }, daily: { pick: 12 },
       twist: '3 bosses in a row. Bosses hit 15% harder each strike.', team: 'Any' }
   ];
   // Moon Gate: the week (Monday, local date) picks one, in turn.
@@ -107,7 +108,7 @@
     { id: 'small', name: 'Small Board', says: 'The board is 5 \u00d7 4. Foes have 70% HP.' },
     { id: 'fog', name: 'Fog Week', says: 'Every 3rd turn, 6 orbs are hidden.' },
     { id: 'mirror', name: 'Mirror', says: 'Foe elements flip: Ember foes become Wave, Wave become Leaf, Leaf become Ember, Sun and Moon swap.' },
-    { id: 'big', name: 'Big Sets', says: 'Only sets of 4 or more count. Foes have half HP.' },
+    { id: 'big', name: 'Big Sets', says: 'Only sets of 4 or more count. Foes have a quarter of their HP.' },
     { id: 'two', name: 'Two Leaders', says: 'Slots 1 and 2 both lead.' }
   ];
   var MIRROR = { E: 'W', W: 'L', L: 'E', S: 'M', M: 'S' };
@@ -217,8 +218,8 @@
   function leadMul(st, type) { var x = 1; st.leads.forEach(function (l) { if (l.t === type) x *= l.v; }); return x; }
   function hasLead(st, type) { return st.leads.some(function (l) { return l.t === type; }); }
   function foeOf(id, P, rule) {
-    var f = FOES[id], big = (P.big && P.big[id]) || 1, mx = Math.round(f.hp * P.hpf * big * (P.hpx || 1) * (rule === 'big' ? 0.5 : rule === 'small' ? 0.7 : 1));
-    return { id: id, k: rule === 'mirror' ? MIRROR[f.k] : f.k, max: mx, hp: mx, hit: Math.round(f.hit * P.hitf), dial: f.dial, d: f.dial, trick: f.trick,
+    var f = FOES[id], big = (P.big && P.big[id]) || 1, mx = Math.round(f.hp * P.hpf * big * (P.hpx || 1) * (rule === 'big' ? 0.25 : rule === 'small' ? 0.7 : 1));
+    return { id: id, k: rule === 'mirror' ? MIRROR[f.k] : f.k, max: mx, hp: mx, hit: Math.round(f.hit * P.hitf), dial: f.dial + (P.dl || 0), d: f.dial + (P.dl || 0), trick: f.trick,
       boss: !!(f.boss || (P.bossIds && P.bossIds.indexOf(id) >= 0)), strikes: 0 };
   }
   // opts: { place, team: [{ id, lv }], seed, rule (Moon Gate rule id), mode: 'timer'|'calm'|'tap' }
@@ -372,6 +373,7 @@
     st.spark = 0; st.still = 0;
     log.unstone = unstone(st);
     if (n > st.best) st.best = n;
+    st.cs = (st.cs || 0) + n; // combos so far (for the tip on a loss)
     if (n >= 8) st.combo8 = true;
     // Hearts (or a Trial's kinds) heal
     var hs = 0; cnt.forEach(function (s) { if (st.heal.indexOf(s.k) >= 0) hs += s.n / 3; });
@@ -410,6 +412,29 @@
     if (st.over !== 'won') return 0;
     var P = place(st.place); if (!isStage(P.id)) return 1;
     return 1 + (st.turn <= P.par ? 1 : 0) + (st.turn <= P.par && st.hp >= st.hpMax * 0.5 ? 1 : 0);
+  }
+
+  // ---- help for a new player ----
+  // The elements that beat a place's foes, most foe HP first: s2 Brook -> ['L', 'E'] (Leaf beats Wave, Ember beats Leaf...).
+  function weakTo(id, rule) {
+    var P = place(id), hp = {}; if (!P || !P.waves) return [];
+    P.waves.forEach(function (w) { w.forEach(function (f) { var o = foeOf(f, P, rule || ''); hp[o.k] = (hp[o.k] || 0) + o.max; }); });
+    var ks = Object.keys(hp).sort(function (a, z) { return hp[z] - hp[a]; }), out = [];
+    ks.forEach(function (k) { for (var a in BEATS) if (BEATS[a] === k && out.indexOf(a) < 0) out.push(a); });
+    return out;
+  }
+  // One tip after a lost fight: few combos a drag first, then the element, then Hearts.
+  // { id: 'combo' | 'elem' | 'heart', says }
+  var TIP_COMBO = 3;
+  function tip(st) {
+    var avg = st.turn ? (st.cs || 0) / st.turn : 0, P = place(st.place);
+    if (avg < TIP_COMBO) return { id: 'combo', says: 'Make 3+ sets in one drag: try lining up the orbs at the bottom first. New orbs drop in and can make more.' };
+    var w = weakTo(st.place, st.rule)[0], foeK = w && BEATS[w];
+    if (w && !(P && P.only) && !st.team.some(function (h) { return BEATS[h.k] === foeK; }))
+      return { id: 'elem', k: w, says: NAME[w] + ' beats ' + NAME[foeK] + ': try a ' + NAME[w] + ' hero, and put it first as leader.' };
+    if (w && !(P && P.only) && st.team[0] && BEATS[st.team[0].k] !== foeK)
+      return { id: 'elem', k: w, says: NAME[w] + ' beats ' + NAME[foeK] + ': try a ' + NAME[w] + ' leader.' };
+    return { id: 'heart', says: 'Watch the red dials: a foe at 1 strikes next turn. Make Heart sets to heal, and use skills when they are ready.' };
   }
 
   // ---- Notice Board quests: one drag on a fixed board, one goal ----
@@ -513,6 +538,6 @@
     newBattle: newBattle, alive: alive, target: target, setAim: setAim, limits: limits, canPick: canPick, comboX: comboX, hitOf: hitOf, healOf: healOf,
     skillReady: skillReady, useSkill: useSkill, checkPath: checkPath, turn: turn, stars: stars, teamOf: teamOf, leadsOf: leadsOf,
     QUESTS: QUESTS, PACKS: PACKS, DAILY_GOALS: DAILY_GOALS, SHARDS: SHARDS, quest: quest, dailyQuest: dailyQuest, dayIndex: dayIndex, kindsOf: kindsOf,
-    newQuest: newQuest, questTurn: questTurn, questReset: questReset, valid: valid };
+    newQuest: newQuest, questTurn: questTurn, questReset: questReset, valid: valid, weakTo: weakTo, tip: tip, TIP_COMBO: TIP_COMBO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PipSwirl = api;
 })(this);

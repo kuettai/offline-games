@@ -107,10 +107,16 @@
       // HP bar above, element chip, dial on the left
       var bw2 = Math.min(p.r * 2.1, w / n - 16), bx = p.x - bw2 / 2 + 8, by = p.y - p.r * 1.55;
       sg.globalAlpha = o.a;
-      sg.fillStyle = 'rgba(0,0,0,.18)'; A.roundRect(sg, bx, by, bw2, 7, 3.5); sg.fill();
-      sg.fillStyle = A.COL[f.k]; A.roundRect(sg, bx, by, Math.max(0, bw2 * f.hp / f.max), 7, 3.5); sg.fill();
-      A.orb(sg, bx - 9, by + 3.5, 7, f.k);
-      var dsc = p.r < 26 ? 0.8 : 1, grow = 0;
+      // a taller bar with the HP left written on it, so you can see how close the foe is
+      sg.fillStyle = 'rgba(0,0,0,.18)'; A.roundRect(sg, bx, by - 3, bw2, 12, 6); sg.fill();
+      sg.fillStyle = A.COL[f.k]; A.roundRect(sg, bx, by - 3, Math.max(0, bw2 * f.hp / f.max), 12, 6); sg.fill();
+      if (f.hp > 0) {
+        sg.font = '700 10px system-ui, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+        sg.lineWidth = 3; sg.strokeStyle = '#fff'; sg.strokeText(String(Math.ceil(f.hp)), bx + bw2 / 2, by + 3.5);
+        sg.fillStyle = '#111'; sg.fillText(String(Math.ceil(f.hp)), bx + bw2 / 2, by + 3.5);
+      }
+      A.orb(sg, bx - 9, by + 3, 8, f.k);
+      var dsc = p.r < 26 ? 1 : 1.25, grow = 0;
       F.fx.forEach(function (e) { if (e.type === 'tick' && e.foe === i) grow = 0.25 * Math.sin(Math.PI * (t - e.t0) / e.dur); });
       A.dial(sg, p.x - p.r * 0.95, p.y - p.r * 0.75, Math.max(0, f.d), f.d <= 1, dsc * (1 + grow));
       if (F.st.aim === i && F.st.foes.length > 1 && f.hp > 0) {
