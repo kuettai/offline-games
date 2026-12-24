@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.175.2', date: '2026-12-24', items: [
+      'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
+      'Pip Parade: your party and Captain sit on top. Tap them to change the team.',
+      'Pip Parade: one big Play button starts your next stage. A fight in progress shows Continue there instead.'
+    ] },
     { version: 'v1.175.1', date: '2026-12-24', items: [
       'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
       'Pip Parade: worlds you had reached stay open at their first stage.',
@@ -57,11 +62,6 @@
       'Pip Climb: a first fight with the Short Bow takes about 5 turns, not 12.',
       'Short Bow tree: Sidestep. A 4 shot has a 30% chance to Duck one hit of the next move. Barbs: a 1 or 2 shot has a 50% chance to add Corrode 1, and it stacks.',
       'Short Bow Spill Shot: a 6 spills into hits of 1 and 2 (was 1 and 3).'
-    ] },
-    { version: 'v1.169.1', date: '2026-12-23', items: [
-      'Back is at the top now: on a game\u2019s Library, How to play, tree or stats page, the top-left button says Back and takes you to the game\u2019s start.',
-      'Esc and your phone\u2019s back button do the same. On a game\u2019s start page the button is still Exit.',
-      'Pip Climb: the On / Off switches in Your perks look like real switches now, with the part in use filled in.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

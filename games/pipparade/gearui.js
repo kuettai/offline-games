@@ -105,6 +105,12 @@
   // v1.175.0 worlds: a world's stages 1-4 share one drop a day, its boss stage has its own (PQGear.worldLoot).
   function stageTag(i) { return GR.wonToday(g(), i) ? '<span class="today done">' + MOON + '+' + GR.REPEAT_XP + ' XP</span>' : GR.worldLoot(g(), i) ? '<span class="today ready">' + GIFT + 'Loot</span>' : '<span class="today">Full XP</span>'; }
   function stageSays(i) { return GR.wonToday(g(), i) ? ', played today: plus ' + GR.REPEAT_XP + ' XP' : GR.worldLoot(g(), i) ? ', loot ready today' + (GR.isBoss(i) ? ' (the boss drop)' : ' (this world\u2019s drop)') : ', full XP; this world\u2019s loot is taken today'; }
+  // v1.175.1 the world card: how many of the world's 2 drops are still open today (its first win, its boss).
+  function worldTag(w) {
+    var G = g(), a = w * GR.BOSS_N, b = a + GR.BOSS_N - 1, n = (C.open(a) && GR.worldLoot(G, a) ? 1 : 0) + (C.open(b) && !GR.wonToday(G, b) ? 1 : 0);
+    return { html: n ? '<span class="today ready">' + GIFT + 'Loot \u00d7' + n + '</span>' : '<span class="today done">' + MOON + 'Looted</span>',
+      says: n ? n + ' loot drop' + (n > 1 ? 's' : '') + ' left today' : 'today\u2019s loot taken' };
+  }
   function dayNote() {
     var n = g().won.length;
     return n ? '<b>Today:</b> ' + n + ' stage' + (n > 1 ? 's' : '') + ' done: +' + GR.REPEAT_XP + ' XP there. New loot at midnight.' : '<b>Today:</b> each world drops gear twice: its first win, and its boss. Each world drops its own gear more often.';
@@ -238,6 +244,6 @@
     $('gsheet').addEventListener('click', click);
     $('gdim').addEventListener('click', close);
   }
-  root.PQGearUI = { init: init, icon: icon, mark: mark, tile: tile, rtag: rtag, nums: nums, stageTag: stageTag, stageSays: stageSays, dayNote: dayNote, gearRow: gearRow,
+  root.PQGearUI = { init: init, icon: icon, mark: mark, tile: tile, rtag: rtag, nums: nums, stageTag: stageTag, stageSays: stageSays, worldTag: worldTag, dayNote: dayNote, gearRow: gearRow,
     open: open, openBag: openBag, openFor: openFor, close: close, isOpen: isOpen, loot: loot, fightMark: fightMark, marks: marks, GIFT: GIFT, DUST: DUST, st: function () { return st; } };
 })(this);

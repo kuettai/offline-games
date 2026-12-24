@@ -1,5 +1,5 @@
 // Pip Parade worlds (v1.175.0; design offline-apps-design/block-quest/worlds). Only builds HTML and words, no state:
-// the world cards (a sideways carousel, the Bug Path way), a world's map (its 5 stages on one path, stage 5 the boss),
+// the world cards (v1.175.1: a list that fills the screen; 5 across on a turned phone), a world's map (its 5 stages on one path, stage 5 the boss),
 // the stage card (the stage's question: element, weak to, back row, statuses, the boss trick) and the party check (which
 // answers the picked party, skills, charm and gear bring). ui.js owns the save and the clicks.
 // Each world asks a question; parties and gear are the answers (rock, paper, scissors on a large scale).
@@ -58,21 +58,21 @@
       return '<span class="pa' + (x.ok ? ' ok' : '') + '" title="' + esc(x.why) + '"><i aria-hidden="true">' + (x.ok ? '\u2713' : '\u2013') + '</i>' + esc(x.t) + '<span class="sr-only">' + (x.ok ? ': yes' : ': no. ' + esc(x.why)) + '</span></span>';
     }).join('') + '</div>';
   }
-  // c = { stars(i), open(i), next(w) -> stage or null, loot(i) -> 'loot' | 'xp' | 'done' }
+  // c = { stars(i), open(i), next(w) -> stage or null, loot(i) -> 'loot' | 'xp' | 'done', tag(w) -> { html, says } today's loot (v1.175.1) }
   function starRow(n) { var s = ''; for (var k = 0; k < 3; k++) s += '<i>' + A(k < n ? 'star' : 'starOff') + '</i>'; return '<span class="stars" aria-hidden="true">' + s + '</span>'; }
   function wStars(c, w) { return stagesOf(w).reduce(function (a, i) { return a + (c.stars(i) || 0); }, 0); }
   function card(c, w, sel) {
-    var W = WD[w], open = c.open(w * N), n = wStars(c, w), nx = c.next(w), el = W.el;
+    var W = WD[w], open = c.open(w * N), n = wStars(c, w), nx = c.next(w), el = W.el, tg = open && c.tag ? c.tag(w) : null;
     var lockT = w ? 'Win ' + code(w * N - 1) + ' ' + ST[w * N - 1].name + ' to open' : '';
     return '<button class="pc world wc-' + (w + 1) + (open ? '' : ' locked') + '" type="button" data-w="' + w + '" style="--i:' + w + '" aria-pressed="' + !!sel + '"' +
-      ' aria-label="World ' + (w + 1) + ', ' + esc(W.name) + (el ? ', ' + PQ.EL[el].name : '') + (open ? ', ' + n + ' of 15 stars' + (nx != null ? '. Next: ' + code(nx) + ' ' + esc(ST[nx].name) : '') : ', locked. ' + lockT) + '. ' + esc(ABOUT[w]) + '">' +
+      ' aria-label="World ' + (w + 1) + ', ' + esc(W.name) + (el ? ', ' + PQ.EL[el].name : '') + (open ? ', ' + n + ' of 15 stars' + (nx != null ? '. Next: ' + code(nx) + ' ' + esc(ST[nx].name) : '') + (tg ? ', ' + tg.says : '') : ', locked. ' + lockT) + '. ' + esc(ABOUT[w]) + '">' +
       '<span class="wtop"><span class="wn">' + (w + 1) + '</span><span class="wt"><b>' + esc(W.name) + '</b><small>' + (el ? icon(el, 'ti') + PQ.EL[el].name : 'Plain') + ' \u00b7 Lv ' + W.lv + '+</small></span>' +
       '<span class="wboss">' + A(ST[w * N + N - 1].waves[2][0]) + '</span></span>' +
       '<span class="wab">' + esc(ABOUT[w]) + '</span>' +
-      (open ? '<span class="wst">' + icon('star', 'ti') + n + '/15<span class="wbar"><i style="width:' + Math.round(100 * n / 15) + '%"></i></span></span><span class="wnx">' + (nx != null ? 'Next: <b>' + code(nx) + ' ' + esc(ST[nx].name) + '</b>' : 'All 5 won') + '</span>'
+      (open ? '<span class="wrow"><span class="wst">' + icon('star', 'ti') + n + '/15<span class="wbar"><i style="width:' + Math.round(100 * n / 15) + '%"></i></span></span><span class="wft"><span class="wnx">' + (nx != null ? 'Next: <b>' + code(nx) + ' ' + esc(ST[nx].name) + '</b>' : 'All 5 won') + '</span>' + (tg ? tg.html : '') + '</span></span>'
         : '<span class="wlock">' + esc(lockT) + '</span>') + '</button>';
   }
-  function picker(c, w) { return '<div class="wcar" role="group" aria-label="Worlds">' + WD.map(function (x, k) { return card(c, k, k === w); }).join('') + '</div>'; }
+  function picker(c, w) { return '<div class="wcar wlist" role="group" aria-label="Worlds">' + WD.map(function (x, k) { return card(c, k, k === w); }).join('') + '</div>'; }
   // The map: 5 nodes on a path. sel: the picked stage.
   var SPOT = [[12, 70], [32, 38], [52, 68], [70, 34], [88, 58]];
   function map(c, w, sel) {

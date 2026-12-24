@@ -29,13 +29,17 @@
     <!-- Home: pick a stage and a charm -->
     <section class="wrap home" id="v-home" aria-labelledby="h-home">
       <h2 id="h-home">The House at Night</h2>
-      <div class="pc cont" id="cont" hidden>
-        <div><div class="t">Fight in progress</div><h3 id="cont-what"></h3><p id="cont-sub"></p></div>
-        <button class="gb go" id="b-cont" type="button">Continue</button>
-      </div>
-      <!-- v1.175.0 worlds: the picker (a card a world), then a world's map, its stage card and the party setup -->
+      <!-- v1.175.0 worlds: the picker (a card a world; v1.175.1 a list that fills the screen), then a world's map, its stage card and the party setup -->
       <div class="wpick" id="wpick">
-        <div class="party" aria-hidden="true"><span data-art="brew"></span><span data-art="peg"></span><span data-art="pip"></span></div>
+        <!-- the hub: the party (a tap opens the team setup) and the one big button: Continue a fight, or Play the next stage -->
+        <div class="pc hub" id="hub">
+          <button class="team" id="b-team" type="button"><span class="lab2">Your party</span><span class="tm" id="team"></span><span class="chg">Change ›</span></button>
+          <div class="cont" id="cont" hidden>
+            <div><div class="t">Fight in progress</div><h3 id="cont-what"></h3><p id="cont-sub"></p></div>
+            <button class="gb go" id="b-cont" type="button">Continue</button>
+          </div>
+          <button class="gb go play" id="b-play" type="button"></button>
+        </div>
         <div class="lab" id="l-worlds">Worlds: each asks a question, your party is the answer</div>
         <div id="worlds"></div>
         <p class="daynote" id="daynote"></p>

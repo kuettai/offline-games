@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.169.1', date: '2026-12-23', items: [
+      'Back is at the top now: on a game\u2019s Library, How to play, tree or stats page, the top-left button says Back and takes you to the game\u2019s start.',
+      'Esc and your phone\u2019s back button do the same. On a game\u2019s start page the button is still Exit.',
+      'Pip Climb: the On / Off switches in Your perks look like real switches now, with the part in use filled in.'
+    ] },
     { version: 'v1.169.0', date: '2026-12-23', items: [
       'Bug Path: Home is a house now. Each world is a room: the Roof on top, then the Attic, the Desk, the Kitchen, the Garage and the Garden outside.',
       'Bug Path: a kid walks the house. Tap a stage to walk there, then tap it again to play. Stairs join the rooms.',
