@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.172.0', date: '2026-12-24', items: [
+      'New game: Pip Flip (Card games). Push your luck with 2-4 players on one phone, or against Pip bots.',
+      'Each go: Flip one card or Stay. A second card of a number you have is a Bust: 0 this round. Seven different numbers is a Seven row: +15, and the round ends for everyone.',
+      'Action cards: Spare saves one bust, Gust makes a player flip 3 cards, Nap makes a player stay, Peek lets you take or bury the next card. +2 to +6 and \u00d72 are bonus cards: never a bust.',
+      'Each seat is a person or an Easy, Medium or Hard bot. Names, play to 100, 150 or 200, and a bust chance chip are in New game. A game in progress is saved.'
+    ] },
     { version: 'v1.171.0', date: '2026-12-24', items: [
       'Pip Climb: every ? room has a picture now. See the bone dice game, the rope bridge, the glowing toadstools and more.',
       'The pictures take the colours of your floor: grass, desert, volcano. The dark stair has one too.',
@@ -48,13 +54,6 @@
     { version: 'v1.167.0', date: '2026-12-23', items: [
       'Pip Farm: Trade. 100M pips buys a small gift in another game: 5 Pips in Pip Climb, 5 crumbs in Bug Path or 2 dust in Pip Parade.',
       'Pip Farm: each game takes 1 trade a day. The gift waits until you open that game, then a note says it arrived.'
-    ] },
-    { version: 'v1.166.0', date: '2026-12-23', items: [
-      'Pip Climb: each fight stands in its floor\u2019s place: grass on floor 1, dunes on floor 2, a volcano on floor 3, a gold cave on the secret floor.',
-      'Pip Climb: boss fights get a darker sky and a flag.',
-      'Pip Climb: small things move behind the foe: leaves, sand, embers or gold glints. They stand still with Fight speed Off or when your phone asks for less motion.',
-      'Pip Climb: a hit freezes the foe for a blink; the bigger the hit, the longer. The foe\u2019s next-move chip flashes just before it hits you. Blocked and hurt numbers no longer overlap.',
-      'Pip Climb: a bow card shows the extras its next shot gets (+4 this shot: Opening Shot +2, Nock +2), and the hit line says why it dealt more.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

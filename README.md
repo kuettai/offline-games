@@ -43,6 +43,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Klondike | Card games | [games/klondike/README.md](games/klondike/README.md) | Classic patience: 7 columns with face-down cards, stock and waste, Draw 1 or Draw 3, unlimited redeals; tap or drag, undo, hint, auto-finish, score and time, deal codes, daily, every deal winnable in Draw 1. |
 | Gin Rummy | Card games | [games/gin/README.md](games/gin/README.md) | Two-player rummy: sets and runs, knock at 10 or less, gin, undercut, lay offs, game to 100 with bonuses; vs computer Easy / Medium / Hard (in a worker) or 2 players on one phone with a pass cover; no undo. |
 | Pip Defenders | Card games | [games/pipdefenders/README.md](games/pipdefenders/README.md) | A solo hero card game: one house hero (Tin Knight, Fold Ninja, Kitchen Witch) against a villain (Dust King, Lady Mildew); two-sided hero, pay by discard, Standard and Expert. |
+| Pip Flip | Card games | [games/pipflip/README.md](games/pipflip/README.md) | Push your luck: flip or stay, a second number is a bust, seven different numbers end the round; 62-card deck with Spare, Gust, Nap, Peek and bonus cards; 2-4 players on one phone, each a person or an Easy / Medium / Hard bot; to 100, 150 or 200. |
 | 2048 | Quick play | [games/2048/README.md](games/2048/README.md) | Swipe or arrow keys, best score, undo once. |
 | Snake | Quick play | [games/snake/README.md](games/snake/README.md) | Swipe or keys, three speeds, walls or wrap, pause. |
 | Hem In | Quick play | [games/fence/README.md](games/fence/README.md) | Fence the runner in on a hex board before it gets out; board codes, daily, Easy and Hard, one Undo. |
@@ -107,6 +108,7 @@ tools/dotlanes-levels.js writes the 50 Dot Lanes levels (games/dotlanes/dotlanes
 tools/carpark/build.js  Car Park: writes games/carpark/levels.js, our own 200 levels (not shipped)
 tools/rollbrick-levels.js writes the 60 Roll Brick levels (games/rollbrick/rollbrick-levels.js) (not shipped)
 tools/pipdefenders-sim.js Pip Defenders balance: the greedy bot (tools/pipdefenders-bot.js) plays each hero x villain x mode (not shipped)
+tools/pipflip-sim.js    Pip Flip deck check: our number table vs n copies of n (bust %, stay rules, bot rounds to 150) (not shipped)
 tools/pipparade-sim.js   Pip Parade balance: the bot (tools/pipparade-bot.js) plays each stage with each charm (not shipped)
 tools/dice-sim.js       Pip Climb balance: a greedy bot plays many codes (not shipped)
 tools/b3-sim.js         Pip Climb v1.93.0 boss check: every run meets the forced boss; beat % per floor boss (not shipped)
