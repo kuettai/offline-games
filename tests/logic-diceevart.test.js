@@ -30,6 +30,7 @@ test('small, offline, UI only; loaded and precached', () => {
   assert.ok(at > html.indexOf('src="fight-bg.js"') && at < html.indexOf('src="ui/base.js"'), 'script order');
   assert.ok(html.indexOf('id="ev-art"') > 0 && html.indexOf('id="ev-art"') < html.indexOf('id="ev-banner"'), 'the picture sits above the event name');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./games/dice/event-art.js'"), 'precached');
-  const css = fs.readFileSync(path.join(__dirname, '..', 'games', 'dice', 'dice.css'), 'utf8');
+  const cssDir = path.join(__dirname, '..', 'games', 'dice', 'css');
+  const css = fs.readdirSync(cssDir).map((f) => fs.readFileSync(path.join(cssDir, f), 'utf8')).join('\n');
   assert.ok(/prefers-reduced-motion: reduce\) \{ \.ev-sway, \.ev-bob, \.ev-glow \{ animation: none; \}/.test(css), 'reduced motion: still');
 });

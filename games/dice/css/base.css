@@ -1,0 +1,325 @@
+/* Pip Climb styles, part 1 of 5 (games/dice/css/, linked in this order; see CODE-STRUCTURE.md): status row, cover, How to play, dice, foe, gear cards, tray, floor map, map art, banner. */
+/* Pip Climb. Loads after css/common.css (tokens, .bar, .btn, light/dark). */
+:root { --w: min(calc(100vw - 24px), 440px); }
+.wrap { width: var(--w); margin: 0 auto; padding: 0 0 24px; position: relative; }
+.screen { display: none; }
+.screen.on { display: block; animation: dd-in .22s cubic-bezier(.16, 1, .3, 1); }
+@keyframes dd-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+[hidden] { display: none !important; }
+
+/* Status row */
+.status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.status .left { display: grid; gap: 1px; min-width: 0; }
+.status .lbl { font-size: .85rem; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.code { font-family: var(--mono); font-weight: 700; font-size: 1.15rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: .75rem; font-weight: 700; }
+.status .right { display: flex; align-items: center; gap: 8px; }
+.big { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.pause { width: 44px; min-height: 44px; padding: 0; }
+/* v1.69.0: the Short text switch by Pause (the same setting as the Pause screen's row). On: a dark border and a darker box. */
+.stshort { width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.stshort .ic { width: 22px; height: 22px; }
+.stshort[aria-pressed="true"] { border: 2px solid var(--fg); background: color-mix(in srgb, var(--fg) 14%, var(--card)); }
+.stat { text-align: right; line-height: 1.1; }
+.stat small { display: block; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.muted { color: var(--muted); }
+.msg { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 8px 0; min-height: 1.4em; font-size: 1rem; }
+.msg.pencil { color: var(--pencil); }
+.msg.spot { color: var(--spot); }
+.msg.tut { font-style: normal; font-family: var(--font); font-weight: 600; color: var(--pencil); background: color-mix(in srgb, var(--pencil) 10%, var(--card));
+  border-left: 4px solid var(--pencil); border-radius: var(--radius); padding: 6px 8px; }
+
+/* Cover */
+.cover-art { display: block; margin: 14px auto 6px; width: 100%; max-width: 300px; height: auto; aspect-ratio: 300 / 170; color: var(--fg); }
+.cover-art .art-l { transition: opacity .2s ease; }   /* v1.79.0: a new pick fades in (art.js cover) */
+.cover-art .art-die.tumble { transform-box: fill-box; transform-origin: center; animation: art-tumble .25s ease-out; }   /* v1.81.0: the die shows the level */
+@keyframes art-tumble { 0% { transform: rotate(-90deg) scale(.8); } 60% { transform: rotate(12deg) scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cover-art .art-l { transition: none; } .cover-art .art-die.tumble { animation: none; } }
+.intro { font-family: var(--serif); font-style: italic; color: var(--muted); text-align: center; font-size: 1.05rem; margin: 0 0 16px; }
+#cover-intro { min-height: 2.75em; display: flex; align-items: center; justify-content: center; }   /* v1.79.0: two lines kept, so a short class line does not move the page */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.btn.wide { width: 100%; min-height: 52px; font-size: 1.05rem; justify-content: space-between; gap: 8px; white-space: normal; text-align: left; }
+.btn.wide .sub { color: inherit; opacity: .75; font-size: .85rem; text-align: right; }
+.btn.wide .sub.code { font-size: .95rem; }
+.btn.ghost { border-color: transparent; background: none; justify-content: center; color: var(--muted); min-height: 44px; margin-top: 4px; }
+.codebox { display: flex; gap: 8px; margin: 0; }
+.codebox input { flex: 1; min-width: 0; min-height: 44px; font-family: var(--mono); font-weight: 700; font-size: 1.1rem; padding: 0 10px;
+  background: var(--card); color: var(--pencil); border: 1px solid var(--line); border-radius: var(--radius); }
+.codebox input::placeholder { color: var(--muted); font-weight: 400; }
+.rule-h { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--fg); display: flex; justify-content: space-between; align-items: baseline; }
+.rule-h small { font-family: var(--font); font-weight: 400; font-size: .85rem; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+.rows li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rows .code { font-size: .9rem; }
+.note { font-size: .85rem; color: var(--muted); margin: 6px 0; line-height: 1.4; }
+.note.err { color: var(--spot); min-height: 0; }
+.note.err:empty { display: none; }
+
+/* How to play + Effects */
+.howto { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 18px; }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto-body { padding: 0 0 12px; }
+.howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.45; }
+.guide { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; line-height: 1.4; }
+.guide svg { flex: none; width: 96px; height: 56px; }
+.g-die, .g-card { fill: var(--card); stroke: var(--fg); stroke-width: 2; }
+.g-pip { fill: var(--fg); }
+.g-arrow, .g-ink { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.g-slot { fill: color-mix(in srgb, var(--pencil) 12%, var(--card)); stroke: var(--pencil); stroke-width: 2.5; }
+.g-intent { fill: color-mix(in srgb, var(--spot) 8%, var(--card)); stroke: var(--spot); stroke-width: 1.5; }
+.g-spot { fill: none; stroke: var(--spot); stroke-width: 1.8; stroke-linejoin: round; }
+.g-t { fill: var(--spot); font: 700 11px var(--font); }
+.g-card + .g-ink + .g-t { fill: var(--fg); }
+.g-btn { fill: var(--accent); }
+.g-t2 { fill: var(--accent-fg); font: 600 11px var(--font); text-anchor: middle; }
+.utable { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 4px 0 8px; }
+.utable th, .utable td { padding: 5px 3px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.utable thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+.utable tbody th { font-family: var(--serif); white-space: nowrap; }
+.utable td:nth-child(2) { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+.settings { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.dd.fighting .howto, .dd.fighting .settings, .dd.over .howto, .dd.over .settings { display: none; }
+/* v1.27.0 Stats page: plain light tables that fit 320 px; rows with too few runs are grey. */
+.dd[data-screen="stats"] .howto, .dd[data-screen="stats"] .settings { display: none; }
+.sx-ctl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 8px 0; font-size: .9rem; }
+.sx-ctl input, .sx-ctl select { min-width: 0; min-height: 40px; font: inherit; padding: 0 8px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); }
+.versus.sx { font-size: .85rem; table-layout: auto; }
+.versus.sx caption { text-align: left; font-family: var(--serif); font-weight: 700; font-size: 1rem; padding: 10px 0 2px; }
+.versus.sx th, .versus.sx td { padding: 6px 3px; }
+.versus.sx tbody th { text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.versus.sx td { white-space: nowrap; }
+.versus.sx small { color: var(--muted); }
+.versus.sx tr.few { color: var(--muted); }
+#stats textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: .85rem; padding: 8px; margin-bottom: 8px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); }
+#stats label.btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+#stats > .btn.wide { margin-top: 8px; }
+
+/* A die: paper, 2px ink frame, ink pips. */
+.die { --d: 52px; position: relative; display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: var(--d); height: var(--d);
+  padding: calc(var(--d) * .1); background: var(--card); color: var(--fg); border: 2px solid var(--fg); border-radius: 9px; box-shadow: 0 2px 0 var(--fg); flex: none;
+  font: inherit; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.die i { width: 72%; height: 72%; margin: auto; border-radius: 50%; background: var(--fg); visibility: hidden; pointer-events: none; }
+.die i.p { visibility: visible; }
+.die.lift { transform: translate(4px, -12px) rotate(-6deg); box-shadow: 0 10px 14px rgba(0,0,0,.22), 0 2px 0 var(--fg); outline: 3px solid var(--pencil); outline-offset: 2px; z-index: 2; }
+.die.drag { opacity: .3; }
+.die:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.die.sm { --d: 30px; border-width: 1.5px; border-radius: 6px; box-shadow: 0 1px 0 var(--fg); cursor: default; }
+.die-gap { width: 52px; height: 52px; border: 1.5px dashed var(--line); border-radius: 9px; flex: none; }
+@keyframes dd-roll { 0% { transform: translateY(-30px) rotate(-90deg); opacity: 0; } 60% { transform: translateY(3px) rotate(8deg); opacity: 1; } 100% { transform: none; } }
+.tray.rolled .die:not(.lift) { animation: dd-roll .42s cubic-bezier(.16, 1, .3, 1) both; }
+.tray.rolled .die:nth-child(2) { animation-delay: .06s; } .tray.rolled .die:nth-child(3) { animation-delay: .12s; }
+.tray.rolled .die:nth-child(4) { animation-delay: .18s; } .tray.rolled .die:nth-child(5) { animation-delay: .24s; } .tray.rolled .die:nth-child(6) { animation-delay: .3s; }
+.ghost-die { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; }
+.ghost-die .die { transform: rotate(-6deg) scale(1.08); box-shadow: 0 12px 18px rgba(0,0,0,.25), 0 2px 0 var(--fg); outline: 3px solid var(--pencil); outline-offset: 2px; }
+
+/* Foe panel */
+.foe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; padding: 12px 0 10px; }
+.foe .art { width: 92px; height: 92px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); }
+.foe .art.elite { border: 3px double var(--spot); }
+.foe-pic small .tag { margin-right: 3px; }
+.foe h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+/* v1.69.0: Boss / Elite / Floor sits under the portrait, so the foe's marks get the width by its name. */
+.foe-pic { display: grid; justify-items: center; gap: 3px; }
+.foe-pic small { font-family: var(--font); font-weight: 400; font-size: .8rem; line-height: 1.1; color: var(--muted); white-space: nowrap; }
+.foe-pic small:empty { display: none; }
+.hp { position: relative; height: 14px; border: 1.5px solid var(--fg); border-radius: 2px; background: var(--card); margin: 6px 0 3px; overflow: hidden; }
+.hp b { position: absolute; inset: 0 auto 0 0; background: var(--fg); transition: width .12s ease-out; }
+/* The lag bar: red under the health bar, drains a moment after a hit. */
+.hp .lag { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--spot) 70%, var(--card)); transition: width .28s ease-in .12s; }
+.hp .cut { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--spot) 0 3px, transparent 3px 6px); border-left: 2px solid var(--card); }
+.hp.me b { background: var(--pencil); }
+.hpline { display: flex; justify-content: space-between; gap: 6px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hpline b { color: var(--fg); }
+.hpline .minus { color: var(--spot); }
+.fx-chip { display: inline-block; margin-left: 4px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; font-size: .75rem; font-weight: 700; }
+.fx-chip.burn { color: var(--spot); }
+.fx-chip.guard { color: var(--fg); }
+.intent { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 8px 3px 6px; border: 1px solid var(--spot); border-left-width: 4px;
+  border-radius: var(--radius); color: var(--spot); font-weight: 700; font-size: .9rem; background: color-mix(in srgb, var(--spot) 8%, var(--card)); }
+.intent svg { width: 18px; height: 18px; flex: none; }
+.intent.calm { border-color: var(--line); color: var(--muted); background: var(--card); }
+.intent .words, .intent .words .wl { display: inline; }   /* v1.137.2 the icon line of the next move */
+
+.me-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.me-row .who { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--line); border-radius: var(--radius); font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--card); color: var(--fg); font-family: var(--font); }
+.chip svg { width: 15px; height: 15px; flex: none; }
+.chip.pencil { border-color: var(--pencil); color: var(--pencil); }
+button.chip { min-height: 44px; padding: 4px 10px; cursor: pointer; }
+button.chip[aria-pressed="true"] { border: 2px solid var(--spot); color: var(--spot); padding: 3px 9px; }
+/* v1.35.0 the Herbs potion: a small chip, a button on the map and in a fight (uses left this floor) */
+.chip.herb { color: var(--ok); border-color: var(--ok); }
+.chip.herb svg { stroke: var(--ok); }
+button.chip.herb { min-width: 44px; padding: 4px 8px; justify-content: center; font-weight: 700; }
+button.chip.herb.off { color: var(--muted); border-color: var(--line); }
+button.chip.herb.off svg { stroke: var(--muted); }
+
+/* Gear cards: buttons, so a tap places the lifted die. */
+.gear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.eq { position: relative; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 8px 8px calc(var(--ty-w) + 5px);
+  display: grid; gap: 4px; justify-items: center; text-align: center; min-width: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.eq-h { width: 100%; display: flex; align-items: center; gap: 5px; }
+.eq-h svg { width: 18px; height: 18px; flex: none; }
+.eq-h b { font-family: var(--serif); font-size: 1.02rem; line-height: 1.12; flex: 1; text-align: left; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* long names wrap to 2 lines, never cut */
+.need { font-family: var(--mono); font-size: .75rem; font-weight: 700; border: 1px solid var(--fg); border-radius: 2px; padding: 0 4px; white-space: nowrap; }
+.slot { width: 60px; height: 60px; display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 10px; }
+.slot .die { --d: 52px; cursor: default; }
+.eq.target .slot { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 12%, var(--card)); }
+.eq.hover .slot { border: 3px solid var(--pencil); background: color-mix(in srgb, var(--pencil) 26%, var(--card)); }
+.eq.nofit { opacity: .7; }   /* v1.153.0 .55 -> .7: the name read 3.5:1 */
+.slot.full { border: 2px solid transparent; }
+.slot.two { width: auto; gap: 4px; grid-auto-flow: column; padding: 0 4px; border: 0; }
+.slot.two span { width: 40px; height: 40px; border: 2px dashed var(--muted); border-radius: 8px; display: grid; place-items: center; font-family: var(--mono); font-size: .9rem; color: var(--muted); }
+.slot.two span.v { border-style: solid; border-color: var(--fg); color: var(--fg); font-weight: 700; }
+.eq.target .slot.two span { border-color: var(--pencil); border-width: 3px; }
+.eq p { margin: 0; font-size: .85rem; line-height: 1.25; }
+.eq p b { color: var(--spot); }
+/* Magic Quiver (v1.23.0): 3 short rows, the one the die picks is lit. */
+.eq .mq { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: .74rem; line-height: 1.2; text-align: left; }
+.eq .mq { width: 100%; min-width: 0; }
+.eq { min-width: 0; grid-template-columns: minmax(0, 1fr); }   /* long names (Magic Quiver+) wrap, never widen the card */
+.eq-h b { min-width: 0; }
+.eq .pv { max-width: 100%; overflow-wrap: anywhere; }
+.eq .mq li { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); gap: 3px; align-items: baseline; padding: 1px 3px; border-radius: 4px; }
+.eq .mq li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.eq .mq b { margin-right: 3px; }
+.eq .mq .r { font-family: var(--mono); font-weight: 700; }
+.eq .mq li.on { background: var(--spot); color: var(--card); }
+.eq.k-def p b { color: var(--pencil); }
+.eq.spent { opacity: .5; }
+.eq .uses { font-size: .72rem; color: var(--muted); }
+.eq.tut-on { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.die.tut-on:not(.lift) { outline: 3px dashed var(--pencil); outline-offset: 3px; }
+@keyframes dd-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.shake { animation: dd-shake .22s ease-in-out; }
+
+/* Tray: sticks to the bottom so the dice stay under the thumb. */
+.trayrow { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 10px 0 calc(6px + env(safe-area-inset-bottom));
+  border-top: 3px double var(--fg); background: var(--bg); }
+.tray { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 64px; min-width: 0; }
+.trayrow .btn { min-height: 52px; flex: none; }
+.tray-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.trayrow .btn.reroll { min-height: 44px; font-size: .9rem; gap: 4px; color: var(--pencil); border-color: var(--pencil); }
+.btn.reroll svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn.reroll:disabled { color: var(--muted); border-color: var(--line); }
+.btn.reroll.tut-on, .btn.tut-on { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.tray.rr .die { outline: 2px dashed var(--pencil); outline-offset: 2px; }
+.tray.rr .die.mark { transform: translateY(-8px) rotate(8deg); background: color-mix(in srgb, var(--pencil) 22%, var(--card)); outline: 3px solid var(--pencil); }
+/* Floating numbers in a fight: red hurt, blue block, green heal. */
+.dd-float { position: absolute; z-index: 60; pointer-events: none; font: 800 1.35rem/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap;
+  transform: translate(-50%, 0); opacity: 0; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.dd-float.hurt { color: var(--spot); }
+.dd-float.block { color: var(--pencil); font-size: 1.05rem; }
+.dd-float.heal { color: var(--ok); }
+
+/* Floor map */
+.fmap { width: 100%; max-height: 60vh; height: auto; display: block; margin: 6px 0; color: var(--fg); }
+.fmap .edge { stroke: var(--line); stroke-width: 2; fill: none; stroke-dasharray: 2 5; stroke-linecap: round; }
+.fmap .edge.done { stroke: var(--fg); stroke-dasharray: none; stroke-width: 2.5; }
+.fmap .edge.next { stroke: var(--pencil); stroke-dasharray: none; stroke-width: 2.5; }
+.fmap .node { cursor: default; outline: none; }
+.fmap .node.can { cursor: pointer; }
+.fmap .node rect { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.fmap .node .g { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fmap .node.done rect { fill: var(--fg); stroke: var(--fg); }
+.fmap .node.done .g { stroke: var(--bg); }
+.fmap .node.here rect { fill: var(--fg); stroke: var(--pencil); stroke-width: 3; }
+.fmap .node.here .g { stroke: var(--bg); }
+.fmap .node.can rect { stroke: var(--pencil); stroke-width: 2; stroke-dasharray: 5 3; }
+.fmap .node.can .g { stroke: var(--fg); }
+.fmap .node.sel rect { stroke: var(--pencil); stroke-width: 3.5; stroke-dasharray: none; fill: color-mix(in srgb, var(--pencil) 14%, var(--card)); }
+.fmap .node.sel .g { stroke: var(--pencil); }
+.fmap .node:focus-visible rect { stroke: var(--pencil); stroke-width: 4; }
+.fmap .node.boss rect { stroke: var(--fg); stroke-width: 2.5; }
+.fmap .node.boss .g { stroke: var(--spot); }
+.fmap .node.boss.can rect { stroke: var(--pencil); }
+.fmap .node rect.hit { fill: transparent !important; stroke: none !important; }
+.fmap .node.elite rect { stroke: var(--spot); stroke-width: 2.5; }
+.fmap .node.elite .g { stroke: var(--spot); }
+.fmap .node.elite.can rect { stroke: var(--spot); stroke-dasharray: 5 3; }
+.fmap .node.elite.sel rect { stroke: var(--spot); fill: color-mix(in srgb, var(--spot) 12%, var(--card)); }
+.fmap .node.locked .g { opacity: .45; }
+.fmap .node.shut { cursor: help; }
+.fmap .node.shut rect { stroke-dasharray: 2 3; }
+.fmap .node.shut .g { opacity: .35; }
+.fmap text.gate { font-weight: 700; fill: var(--spot); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.fmap text.gate.open { fill: var(--muted); font-weight: 400; }
+.fmap .kmark circle { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
+.fmap .kmark use { fill: none; stroke: var(--fg); stroke-width: 2.2; stroke-linecap: round; }
+.fmap .node.done .kmark, .fmap .node.here .kmark { display: none; }
+.legend .lg-elite { color: var(--spot); }
+.bag { margin-top: 0; }
+/* Danger levels on the cover */
+.levelbox { display: grid; gap: 4px; }
+.levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }   /* v1.153.0 5 boxes (0-3, Zen): 44 px wide at 320 */
+.levels button { min-height: 44px; padding: 0; font: 700 1rem var(--mono); background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; display: grid; place-items: center; }
+.levels button[aria-checked="true"] { border: 3px solid var(--spot); color: var(--spot); }
+.levels button:disabled { color: var(--muted); cursor: default; border-style: dashed; }
+.levels button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.levelbox .note { margin: 0; }
+/* Starting weapon on the cover (v1.21.0) */
+.weapons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.weapons button { min-height: 52px; padding: 4px 2px; font: 600 .78rem var(--font); line-height: 1.1; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; display: grid; place-items: center; gap: 2px; }
+.weapons button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.weapons button[aria-checked="true"] { border: 3px solid var(--spot); color: var(--spot); }
+.weapons button:disabled { color: var(--muted); cursor: default; border-style: dashed; }
+/* Your status (Weak, Clumsy, Frozen) next to your health */
+.fx-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.fx-row:empty { display: none; }
+.st-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 2px; font-size: .75rem; font-weight: 700; color: var(--spot); white-space: nowrap; }
+.st-chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.st-chip.freeze { color: var(--pencil); }
+.eq.frozen { opacity: .6; border-style: dashed; border-top-style: solid; border-top-color: var(--pencil); background: color-mix(in srgb, var(--pencil) 10%, var(--card)); }
+.eq.thrown { opacity: .45; border-style: dashed; }
+.eq .tagline { font-size: .72rem; font-weight: 700; color: var(--pencil); display: inline-flex; align-items: center; gap: 2px; }
+.eq .tagline svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.eq .pv { font-size: .74rem; font-weight: 700; color: var(--spot); }
+/* Artifacts: a row of small icons under your health */
+.arts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.arts:empty { display: none; }
+/* v1.69.0: in a fight, artifacts left and Trail Gifts right share one row. */
+.belt { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+.belt > .gifts { margin-left: auto; justify-content: flex-end; }
+.arts button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--card); color: var(--fg); border: 1px solid var(--fg); border-radius: 50%; cursor: pointer; }
+.arts button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.arts button.used { opacity: .45; }
+.then { display: block; margin-top: 4px; font-size: .8rem; color: var(--muted); }
+.chip.gold svg { stroke: var(--fg); }
+.note.old { color: var(--spot); }
+.note.old:empty { display: none; }
+.fmap text { font-family: var(--font); font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.fmap text.you { fill: var(--pencil); font-weight: 700; }
+/* Map art (map-art.js): static, light only. Clicks go through it to the rooms. Labels get a paper
+   edge (like text.gate) and paths a pale line under them (drawn in the art), so both read on it. */
+.fmap .bg, .fmap .gateface { pointer-events: none; }
+.fmap text { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.fmap .node.here .gateface, .fmap .node.done .gateface { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .8rem; color: var(--muted); margin: 0 0 10px; }
+.legend span { display: inline-flex; gap: 4px; align-items: center; }
+.legend svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gearline { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+/* v1.86.0 XP bar by the weapon (map: over the gear chips; fight: over the gear) */
+.xpbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xpbar[hidden] { display: none; }
+.xpbar .xpw { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 600; }
+.xpbar .xpw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xpbar .xpt { position: relative; flex: 1 1 60px; min-width: 60px; height: 6px; border: 1.5px solid var(--fg); border-radius: 2px; background: var(--card); overflow: hidden; }
+.xpbar .xpt b { position: absolute; inset: 0 auto 0 0; background: var(--pencil); }
+.xpbar .xpv b { color: var(--fg); }
+.xpbar.sm { margin: 4px 0 6px; font-size: .8rem; }
+.gearline svg, .chip svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Banner between double rules (as js/fx.js) */
+.banner { text-align: center; font-family: var(--serif); font-weight: 700; font-size: 1.5rem; padding: 8px 0 9px; margin: 12px 0 6px;
+  border-top: 3px double var(--fg); border-bottom: 3px double var(--fg); }
+.banner small { display: block; font-family: var(--font); font-weight: 400; font-size: .9rem; color: var(--muted); margin-top: 2px; }
+.banner .loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin-top: 6px; font-family: var(--font); font-size: .85rem; font-weight: 700; }
+.banner .loot span { border: 1px solid var(--fg); border-radius: 2px; padding: 1px 6px; }
+

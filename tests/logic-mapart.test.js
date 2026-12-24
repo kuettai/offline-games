@@ -39,5 +39,6 @@ test('map art is loaded after rough.js, precached, and floors 1/2/3 use stages 1
   assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./games/dice/map-art.js'"));
   const ui = path.join(ROOT, 'games', 'dice', 'ui');
   assert.match(fs.readdirSync(ui).map((f) => fs.readFileSync(path.join(ui, f), 'utf8')).join('\n'), /ART_STAGE = \{ 1: '1', 2: '2', 3: '3b' \}/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'games', 'dice', 'dice.css'), 'utf8'), /\.fmap \.bg, \.fmap \.gateface \{ pointer-events: none; \}/);
+  const css = path.join(ROOT, 'games', 'dice', 'css');
+  assert.match(fs.readdirSync(css).map((f) => fs.readFileSync(path.join(css, f), 'utf8')).join('\n'), /\.fmap \.bg, \.fmap \.gateface \{ pointer-events: none; \}/);
 });
