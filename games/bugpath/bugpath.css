@@ -700,6 +700,25 @@ body:not(.on-home) .update-banner { bottom: calc(68px + env(safe-area-inset-bott
 .home .wrules li { margin: 0 0 3px; }
 .kitr { margin: 0 0 6px; font-size: .84rem; line-height: 1.35; color: #3a3a36; text-align: left; }
 .next.sr-only { width: 1px; min-height: 0; max-height: none; top: 0; left: 0; }   /* review fix 1: off the board, still read */
+/* v1.176.0 the tag filter on Pick your towers (design bug-path-2/tower-filter): chips that wrap, AND; tag icons on each card */
+.tfl { width: 100%; text-align: left; }
+.tfl .kith { gap: 10px; }
+.tfl .kith small { white-space: nowrap; }
+.tfr { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
+.tfc { min-height: 36px; padding: 3px 10px 3px 6px; gap: 4px; border-radius: 18px; border: 1.5px solid #8a8a84; background: #fff; color: var(--fg); font-size: .82rem; font-weight: 400; }
+.tfc b { font-weight: 600; }
+.tfc .si { margin: 0; }
+.tfc[aria-pressed="true"] { background: #24548a; border-color: #1b3f68; color: #fff; }
+.tfc[aria-pressed="true"] .si svg { background: #fff; border-radius: 50%; }
+.tfc.tfx { border-style: dashed; padding: 3px 10px; }
+.maps .tf0 { max-width: none; font-family: var(--font); font-style: normal; color: var(--fg); }
+.tf0 { margin: 4px 0 8px; padding: 10px; border: 1.5px dashed #8a8a84; border-radius: 10px; background: #f4f3ee; font-size: .86rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; text-align: left; }
+.kitg:empty { display: none; }
+.ktg { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; min-height: 12px; }
+.ktg i { display: inline-flex; opacity: .8; }
+.ktg i.on { opacity: 1; outline: 1.5px solid #24548a; border-radius: 50%; }
+.ktg .si svg { width: 12px; height: 12px; }
+@media (max-width: 340px) { .tfr { gap: 4px; } .tfc { padding: 2px 7px 2px 4px; font-size: .76rem; min-height: 34px; } .ktg .si svg { width: 11px; height: 11px; } }
 /* v1.165.0 backgrounds (ui/bg.js): one SVG behind the page round the board, built once per stage and size */
 #bpbg { position: absolute; left: 0; top: 0; right: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 #bpbg svg { display: block; }

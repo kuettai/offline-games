@@ -2697,6 +2697,62 @@ async function pickPort() {
       await cn.close();
     }
 
+    // ---- v1.176.0 the tag filter on Pick your towers (design bug-path-2/tower-filter): chips, AND, count, Clear, card tags, keys
+    for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+      const { context: cf, page: pf } = await newPage(W, { viewport: { width: W, height: H } });
+      await pf.addInitScript(() => {
+        if (sessionStorage.getItem('seededF')) return;
+        sessionStorage.setItem('seededF', '1');
+        const best = {};
+        for (let m = 1; m <= 30; m++) best[m] = { won: true, wave: 20, lives: 20 };
+        localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, crumbs: 0, tree: {}, run: null }));
+      });
+      await pf.goto(GAME); await pf.waitForSelector('.world', { state: 'attached' });
+      await pf.evaluate(() => BugPath.ui.begin(24));
+      const shown = () => pf.evaluate(() => [...document.querySelectorAll('#kitg-pick .kitb')].map((b) => b.dataset.k).join());
+      const st = () => pf.evaluate(() => ({ n: document.getElementById('tf-n').textContent, live: document.getElementById('live').textContent, on: [...document.querySelectorAll('.tfc[aria-pressed="true"]')].map((b) => b.dataset.tag).join(),
+        over: document.documentElement.scrollWidth > innerWidth, zero: !!document.querySelector('.tf0'), clear: !!document.querySelector('.tfr .tfx') }));
+      const f0 = await pf.evaluate(() => ({ mode: BugPath.ui.mode, chips: [...document.querySelectorAll('.tfr .tfc')].map((b) => b.dataset.tag + ':' + b.getAttribute('aria-pressed')).join(),
+        grp: document.querySelector('.tfr').getAttribute('role'), all: document.querySelectorAll('#kitg-pick .kitb').length,
+        tags: [...document.querySelectorAll('#kitg-pick .kitb')].every((b) => b.querySelector('.ktg .si')), sr: (document.querySelector('#kitg-pick .kitb[data-k="lamp"] .sr-only') || {}).textContent,
+        before: !!document.querySelector('.bnn + .kitg'), h: Math.min(...[...document.querySelectorAll('.tfc')].map((b) => b.getBoundingClientRect().height)) }));
+      check(f0.mode === 'kit' && f0.chips === 'slow:false,fly:false,boss:false,shell:false,crowd:false,hide:false,heal:false,far:false,wet:false,gold:false' && f0.grp === 'group', `${W}x${H} filter: 10 tag chips, none on (${f0.chips})`);
+      check(f0.all === 19 && f0.tags && f0.sr === ', Flyers, Shells, Crowds, Hidden, Far, Wet' && f0.before && f0.h >= 34, `${W}x${H} filter: 19 towers, each card shows its tags, words for screen readers (${f0.sr}), chips ${f0.h} px`);
+      let s = await st();
+      check(s.n === 'all 19 towers' && !s.clear && !s.over, `${W}x${H} filter: count 'all 19 towers', no Clear, no side scroll (${s.n})`);
+      await pf.click('.tfc[data-tag="fly"]'); await pf.click('.tfc[data-tag="boss"]');
+      s = await st();
+      check(await shown() === 'sniper,rod' && s.on === 'fly,boss' && s.n.startsWith('2 of 19 towers') && s.live === '2 towers with Flyers and Bosses.' && s.clear && !s.over, `${W}x${H} filter: Flyers + Bosses = Sniper, Storm Rod (AND), the count, read out (${s.n} / ${s.live})`);
+      check(await pf.evaluate(() => document.querySelectorAll('#kitg-pick .ktg i.on').length === 4), `${W}x${H} filter: the picked tags are ringed on the cards`);
+      await pf.click('.tfc[data-tag="boss"]');
+      check(await pf.evaluate(() => { const p = document.querySelector('#kitg-pick .kitb[data-k="pin"]'); return !!p && p.classList.contains('ban') && !!document.querySelector('.bnn .bnr[data-k="pin"]'); }), `${W}x${H} filter: a banned tower that matches stays, greyed, its reason above`);
+      // a pick while filtered: the pick still works and the filter stays
+      const pk = await pf.evaluate(() => document.querySelector('#kitg-pick .kitb[aria-pressed="true"]:not(.ban)').dataset.k);
+      await pf.click(`#kitg-pick .kitb[data-k="${pk}"]`);
+      const off = await pf.evaluate((k) => document.querySelector('#kitg-pick .kitb[data-k="' + k + '"]').getAttribute('aria-pressed'), pk);
+      await pf.click(`#kitg-pick .kitb[data-k="${pk}"]`);
+      check(off === 'false' && await pf.evaluate((k) => document.querySelector('#kitg-pick .kitb[data-k="' + k + '"]').getAttribute('aria-pressed') === 'true' && document.querySelector('.tfc[data-tag="fly"]').getAttribute('aria-pressed') === 'true', pk), `${W}x${H} filter: a tap on a shown tower takes it off, a 2nd tap picks it again; the filter stays (${pk})`);
+      await pf.click('.tfc[data-tag="gold"]');
+      s = await st();
+      check(s.zero && await shown() === '' && s.n.startsWith('0 of 19 towers') && /Clear a tag/.test(s.live) && !s.over, `${W}x${H} filter: Flyers + Gold: 0 towers, a 'No tower has all of these' line (${s.n})`);
+      await pf.click('.tf0 .tfx');
+      s = await st();
+      check(!s.zero && s.on === '' && s.n === 'all 19 towers' && s.live === 'Filter cleared: all towers shown.', `${W}x${H} filter: Clear in the 0 line shows all again`);
+      // keyboard: Tab to a chip, Space and Enter toggle it; focus stays on the chip
+      await pf.focus('.tfc[data-tag="slow"]'); await pf.keyboard.press('Space');
+      const k1 = await pf.evaluate(() => ({ on: document.querySelector('.tfc[data-tag="slow"]').getAttribute('aria-pressed'), f: document.activeElement.dataset.tag }));
+      await pf.keyboard.press('Tab'); await pf.keyboard.press('Enter');
+      const k2 = await pf.evaluate(() => ({ on: [...document.querySelectorAll('.tfc[aria-pressed="true"]')].map((b) => b.dataset.tag).join(), f: document.activeElement.dataset.tag }));
+      check(k1.on === 'true' && k1.f === 'slow' && k2.on === 'slow,fly' && k2.f === 'fly' && await shown() === 'barrel', `${W}x${H} filter: keys: Space on Slow, Tab, Enter on Flyers: Rain Barrel (${k2.on}, ${await shown()})`);
+      if (SHOTS) await pf.screenshot({ path: path.join(SHOTS, `filter-slowfly-${W}x${H}.png`) });
+      // kept for this visit: another stage's loadout opens with the same filter; a reload clears it
+      await pf.evaluate(() => BugPath.ui.begin(26));
+      check(await pf.evaluate(() => BugPath.ui.mode === 'kit' && [...document.querySelectorAll('.tfc[aria-pressed="true"]')].map((b) => b.dataset.tag).join() === 'slow,fly'), `${W}x${H} filter: kept on the next loadout this visit`);
+      await pf.reload(); await pf.waitForSelector('.world', { state: 'attached' }); await pf.evaluate(() => BugPath.ui.begin(24));
+      check(await pf.evaluate(() => !document.querySelector('.tfc[aria-pressed="true"]') && document.querySelectorAll('#kitg-pick .kitb').length === 19), `${W}x${H} filter: a reload starts with no filter`);
+      await cf.close();
+    }
+
     // ---- v1.149.0 trouble bugs (design bug-path-2/disruptors): each draws, shows its effect, the card line, the Library page ----
     for (const W of [390, 320]) {
       const { context: cd, page: pd } = await newPage(W);
