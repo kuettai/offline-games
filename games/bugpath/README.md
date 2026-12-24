@@ -2,6 +2,31 @@
 
 Tower defense on a paper sheet on a wood desk (Adventure). Bugs walk a fixed path to your store; build towers beside it. Hold every wave to win a stage; stages sit in worlds (v1.97.0). Design: `offline-apps-design/tower-defense/README.md`.
 
+## Coloured bugs, stage themes, split paths, challenge key rows (v1.182.0)
+
+Design `offline-apps-design/bug-path-2/combo-balance` (user: Storm Rod + Rain Barrel cleared every stage, 5 marks too).
+- **Coloured bugs** (`data/themes.js` TINTS, TINT_BUGS): red (fire x¼: Torch hits, Candle and stove burns; White
+  Heat, Torch row 4 c, gives full fire), yellow (lightning x¼: Rod bolts, Lamp sparks, Mirror bounces), blue (never
+  Wet: `wetBug`). Only plain bugs (Ant, Mite, Beetle, Moth, Roach, Grub, Nurse Ant, Snail, Wasp); kids keep the
+  colour. The body in its colour plus a glyph badge (`ui/board.js` tintBadge), a row a colour in the next-wave list
+  (`.nw-tint`, aria words), the hit mark shows the factor, the Library's Coloured bugs card (Bugs tab, Garden row).
+- **Stage themes** (THEMES: 18 stages, 3-5 of each world): parts `{ k, from, to, every, el }`; `themeUp` in queueOf
+  marks 1 in `every` plain bugs (seeded per stage and wave, not every n-th: bugs take gates in turns) as a colour,
+  a shield (the Shield Wall rule) or hidden; Flyers: flyer groups x1.3; from `el`, 1 Elite per 20 of the theme's
+  bugs (`thEl`, real Elites, not in tierPlan). The stage card says "Theme: ...".
+- **Split paths**: Pond Edge, Trunk Room, Car Bay, Skylight: two roads 6 squares apart (no square reaches both).
+  Their Challenges keep the old roads and squares (`MAPS[m].chOld`, newGame `opts.ch`). A saved run's tower on a
+  square that is road now pays back its gold.
+- **Challenge key rows** (`challenge.js` CH_KEYS): 7 challenges have a theme from mid-run and a key box (Rod Sight,
+  Storm Rod row 3; Dry Bolt, Storm Rod row 4 c, bolts x1.5 on bugs that are not Wet). They play with your rows of
+  their kit towers (`chTree`; no Common); their plans are proven at gold with only the key box (`chPlay`). After a
+  loss the sheet shows the tip and a free **Use it** switch. The other challenges stay tree off.
+- **Tags**: Fire and Lightning on Pick your towers (`tags.js`).
+- **Retune** (bands, 200 runs): 8 x1.2 (its Challenge keeps 1.25 x 0.79095), 16 x0.68, 19 x0.9, 23 x0.95, 27 x0.72,
+  29 x0.97, 30 x0.92. The bot builds by both roads on Skylight (`tools/bugpath-sim.js` FAR).
+- Sims: `tools/bugpath-core.js` (2-tower bots), `tools/bugpath-cores3.js`, `tools/bugpath-chsim.js`,
+  `tools/bugpath-chtune.js`, `tools/bugpath-chrows.js`, `tools/bugpath-hpx.js`.
+
 ## Worlds and world maps (v1.170.0)
 
 The user: "the world exploration is not as I expected. Can you review how Plants vs. Zombies 2 does its planet

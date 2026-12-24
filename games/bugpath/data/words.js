@@ -43,10 +43,10 @@
     mirPrism: 'Bounce splits in 2, half {fist}', mirSun: 'No Lamp: sparks itself every 3 s', mirMaze: 'Bounces off 1 more Mirror', mirLensEye: 'Lens towers see hidden {bug}',
     trapToss: 'Snap throws the {bug} back 0.5', trapTwin: 'Snaps 2 {bug}', trapHair: 'Kill: resets at once', trapGrip: 'Holds a {crown} 2 s',
     canSpark: 'Sparks through it catch fire', canSmoke: 'Flame hides towers from webs', canLine: 'Burns ground {bug} walking in', canCold: 'Slow stays 2 s after the burn',
-    torHaze: '{wing} in range: 15% slower', torCan: 'Wave start: pours 1 oil square', torFocus: 'Same {bug}: up to 30% faster', torTrail: 'Oiled bugs drip oil 3 s',
+    torHaze: '{wing} in range: 15% slower', torCan: 'Wave start: pours 1 oil square', torWhite: 'Red {bug}: full fire', torFocus: 'Same {bug}: up to 30% faster', torTrail: 'Oiled bugs drip oil 3 s',
     fanCross: 'Pushed {wing} push {wing} near', fanDrop: '3 pushes: {wing} drops 1 s', fanWall: 'Pushes each {bug} 1 more time', fanForge: 'Fire towers in it: 15% faster',
     snUnder: 'Hits under bridges, tunnels', snSteady: '1st shot of a wave: x2', snSky: 'Pierce hits {wing} x1.5', snTwoMark: 'Marker marks 2 {bug}',
-    rodLight: 'Lamp spark near it: +2 jumps', rodRain: 'Bolt makes 1st {bug} {wet} 2 s', rodClap: 'Stun hits all within 0.5', rodOver: 'Last {bug} of a chain: x2',
+    rodLight: 'Lamp spark near it: +2 jumps', rodRain: 'Bolt makes 1st {bug} {wet} 2 s', rodDry: 'Not {wet}: bolt x1.5', rodClap: 'Stun hits all within 0.5', rodOver: 'Last {bug} of a chain: x2',
     barPuddle: 'Pour leaves a pool 3 s', barDrum: 'Every 4th: wets all in range', barFlash: 'Pours push back 0.2', barFreeze: '3 s in cold: {stun} 0.5 s',
     honGuard: 'Bees sting 1/s within 1.2', honJelly: 'Empty pot: +1 {heart}',
     // v1.146.0 the Factory

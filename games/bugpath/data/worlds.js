@@ -109,7 +109,7 @@
     [['moth', 12, 0.8], ['mother', 1, 1]]   // v1.139.0 12 Moths (was 8): the Margin empty tree sits on a health cliff (88.5 at x1, 64 at x1.0025), so a wave tweak
   ];
   // Garden stage health factors (times the world's 1.25), tuned with tools/bugpath-sim.js.
-  var GH = [1.007475, 1.528852, 0.79095, 1.059182, 0.902452];   // review-balance retune (Common rows 1-4 stronger; full and half tree): 9 x1.35 (was [1.007475, 1.528852, 0.79095, 0.784579, 0.902452])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 7 x0.85, 8 x0.88, 9 x0.985, 10 x0.85 (was [1.007475, 1.79865, 0.898807, 0.796527, 1.061708])   // v1.149.0 retune (trouble bugs): 8 x0.9312, 9 x0.93 (was [1.007475, 1.79865, 0.965214, 0.856481, 1.061708])   // v1.143.0 retune (tower bans): 8 x0.97, 9 x1.1, 10 x0.9 (was [1.007475, 1.79865, 0.995066, 0.778619, 1.179675])   // v1.139.0 retune (slow Stamp, Glue Mark, packs): 8 x0.95, 9 x0.95, 10 x1.05 (was [1.007475, 1.79865, 1.047438, 0.819599, 1.1235])
+  var GH = [1.007475, 1.528852, 0.94914, 1.059182, 0.902452];   // combo-balance retune (themes, coloured bugs, split paths): 8 x1.2 (was [1.007475, 1.528852, 0.79095, 1.059182, 0.902452])   // review-balance retune (Common rows 1-4 stronger; full and half tree): 9 x1.35 (was [1.007475, 1.528852, 0.79095, 0.784579, 0.902452])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 7 x0.85, 8 x0.88, 9 x0.985, 10 x0.85 (was [1.007475, 1.79865, 0.898807, 0.796527, 1.061708])   // v1.149.0 retune (trouble bugs): 8 x0.9312, 9 x0.93 (was [1.007475, 1.79865, 0.965214, 0.856481, 1.061708])   // v1.143.0 retune (tower bans): 8 x0.97, 9 x1.1, 10 x0.9 (was [1.007475, 1.79865, 0.995066, 0.778619, 1.179675])   // v1.139.0 retune (slow Stamp, Glue Mark, packs): 8 x0.95, 9 x0.95, 10 x1.05 (was [1.007475, 1.79865, 1.047438, 0.819599, 1.1235])
   // v1.139.0 (support cuts, packs): Garden x1.05 (support-clusters pick B)
   // was [0.9595, 1.713, 0.99756, 0.78057, 1.07]   // v1.130.0 (boss escorts, auras, Elders): 6 x0.95, 8 x1.2   // v1.126.0 (hidden tags, grass): 9 x0.98   // v1.125.0 (routes v2, new roads): 6 x0.9, 7 x1.5, 8 x0.644, 9 x0.75 (was [1.122, 1.1417, 1.2908, 1.062, 1.07])   // v1.123.0 (the Slingshot; the bot's Garden kit drops Glue): 6 x1.1, 7 x1.08, 8 x1.07, 9 x0.9, 10 x1.18 (was [1.02, 1.0571, 1.2064, 1.18, 0.9068])   // v1.115.4 (puddles make Wet): 6 x1.02, 7 x1.03, 10 x1.02   // v1.107.0 (timing fix): 7 x0.97, 8 x1.04   // v1.104.0 (combos: Stamp x1.5 on big, Ink + Stamp): 7-10 harder
   var W5 = W1.map(function (w, i) {
@@ -204,7 +204,7 @@
     [['snail', 8, 1.5], ['spider', 8, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['smother', 1, 1], ['nurse', 3, 1]]
   ]);
-  var AH = [0.720451, 0.881215, 0.587014, 0.586772, 1.004686];   // review-balance retune (Common rows 1-4 stronger; full and half tree): 16 x1.2, 17 x1.14, 18 x1.05, 19 x1.075, 20 x1.02 (was [0.600376, 0.772996, 0.559061, 0.545834, 0.984986])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 16 x0.94, 18 x0.92, 19 x0.9 (was [0.638698, 0.772996, 0.607675, 0.606482, 0.984986])   // v1.150.0 retune (Elites from wave 7 on 18-20): 19 x0.985 (was [0.638698, 0.772996, 0.607675, 0.615718, 0.984986])   // v1.149.0 retune (trouble bugs): 16 x1.03, 17 x0.92, 18 x0.98, 19 x1.0857, 20 x0.9 (was [0.620095, 0.840213, 0.620077, 0.567117, 1.094429])   // v1.147.1 retune (counters: the Lamp full on flyer bosses): 17 x1.1, 18 x1.135 (was [0.620095, 0.76383, 0.546323, 0.567117, 1.094429])   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.02 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
+  var AH = [0.489907, 0.881215, 0.587014, 0.528095, 1.004686];   // combo-balance retune (themes, coloured bugs, split paths): 16 x0.68, 19 x0.9 (was [0.720451, 0.881215, 0.587014, 0.586772, 1.004686])   // review-balance retune (Common rows 1-4 stronger; full and half tree): 16 x1.2, 17 x1.14, 18 x1.05, 19 x1.075, 20 x1.02 (was [0.600376, 0.772996, 0.559061, 0.545834, 0.984986])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 16 x0.94, 18 x0.92, 19 x0.9 (was [0.638698, 0.772996, 0.607675, 0.606482, 0.984986])   // v1.150.0 retune (Elites from wave 7 on 18-20): 19 x0.985 (was [0.638698, 0.772996, 0.607675, 0.615718, 0.984986])   // v1.149.0 retune (trouble bugs): 16 x1.03, 17 x0.92, 18 x0.98, 19 x1.0857, 20 x0.9 (was [0.620095, 0.840213, 0.620077, 0.567117, 1.094429])   // v1.147.1 retune (counters: the Lamp full on flyer bosses): 17 x1.1, 18 x1.135 (was [0.620095, 0.76383, 0.546323, 0.567117, 1.094429])   // v1.143.0 retune (tower bans): 19 x1.15, 20 x1.02 (was [0.620095, 0.76383, 0.546323, 0.493145, 1.03248])   // v1.139.0 retune (Glue Mark, cheap supports): 16 x1.12, 20 x1.2 (was [0.553656, 0.76383, 0.546323, 0.493145, 0.8604])
   // v1.131.1 Old Rug x1.03 (empty 3.5 -> 2.5; x1.15 gives 0.5 but full 50)   // v1.130.0 (boss escorts, auras, Elders): 16 x0.92, 17 x0.92, 18 x0.865, 19 x0.95   // v1.126.0 (hidden tags; the dark no longer cuts range): 16 x1.18, 17 x1.23, 18 x1.22   // v1.125.0 (routes v2, new roads): 16 x0.85, 17 x1.15, 18 x0.79, 19 x0.9, 20 x1.8 (was [0.6, 0.587, 0.636, 0.5768, 0.478])   // v1.107.0 (timing fix): 19 x1.03   // v1.104.0 (combos) 17-20 harder;   // Attic stage health factors (times the world's 1.75), tuned with tools/bugpath-sim.js   // Kitchen stage health factors (times the world's 1.5), tuned with tools/bugpath-sim.js
 
   // World 5 The Garage (v1.105.0, design worlds-5-6 section 2d): stages 1-4 have 12 waves, stage 5 has 20
@@ -233,7 +233,7 @@
     [['snail', 8, 1.5], ['pill', 10, 0.8], ['nurse', 5, 0.9]],
     [['hfly', 12, 0.5], ['rhino', 1, 1], ['nurse', 3, 1]]
   ]);
-  var XH = [0.731954, 0.682004, 0.628208, 0.560142, 0.312871];   // review-balance retune (Common rows 1-4 stronger; full and half tree): 21 x1.09, 22 x1.12, 23 x1.13, 24 x1.15, 25 x0.854 (was [0.671517, 0.608932, 0.555936, 0.48708, 0.366359])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 21 x0.8, 22 x0.87, 23 x0.83, 25 x0.94 (was [0.839396, 0.699922, 0.669802, 0.48708, 0.389744])   // v1.150.0 retune (Elites and Leaders from wave 6 on 23-25): 23 x0.9 (was [0.839396, 0.699922, 0.744224, 0.48708, 0.389744])   // v1.149.0 retune (trouble bugs): 21 x0.95, 24 x0.8 (was [0.883575, 0.699922, 0.744224, 0.60885, 0.389744])   // v1.147.1 retune (counters): 23 x1.04 (was [0.883575, 0.699922, 0.7156, 0.60885, 0.389744])   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
+  var XH = [0.731954, 0.682004, 0.596798, 0.560142, 0.312871];   // combo-balance retune (themes, coloured bugs, split paths): 23 x0.95 (was [0.731954, 0.682004, 0.628208, 0.560142, 0.312871])   // review-balance retune (Common rows 1-4 stronger; full and half tree): 21 x1.09, 22 x1.12, 23 x1.13, 24 x1.15, 25 x0.854 (was [0.671517, 0.608932, 0.555936, 0.48708, 0.366359])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 21 x0.8, 22 x0.87, 23 x0.83, 25 x0.94 (was [0.839396, 0.699922, 0.669802, 0.48708, 0.389744])   // v1.150.0 retune (Elites and Leaders from wave 6 on 23-25): 23 x0.9 (was [0.839396, 0.699922, 0.744224, 0.48708, 0.389744])   // v1.149.0 retune (trouble bugs): 21 x0.95, 24 x0.8 (was [0.883575, 0.699922, 0.744224, 0.60885, 0.389744])   // v1.147.1 retune (counters): 23 x1.04 (was [0.883575, 0.699922, 0.7156, 0.60885, 0.389744])   // v1.145.1 retune (the Sniper hits flyers): 23 x1.13, 25 x1.25 (was [0.883575, 0.699922, 0.633274, 0.60885, 0.311795])   // v1.143.0 retune (tower bans): 22 x1.1, 24 x1.5 (was [0.883575, 0.636293, 0.633274, 0.4059, 0.311795])   // v1.139.0 retune: 24 x1.1 (was [0.883575, 0.636293, 0.633274, 0.369, 0.311795])
   // v1.131.1 Big Garage: x1.5 with its escorts keeping their own gate turns (escortAny)   // v1.130.0 (boss escorts, auras, Elders): 22 x1.08, 23 x0.87, 25 x0.48   // v1.126.0 (hidden tags, Big Needle bot): 21 x0.85, 23 x1.13, 25 x1.08 (was [1.0395, 0.58916, 0.64416, 0.369, 0.40097])   // v1.107.0 (timing fix): 21 x1.05, 22 x1.03, 23 x0.915, 25 x1.01   // Garage stage health factors (times the world's 2), tuned with tools/bugpath-sim.js
 
   // World 6 The Roof (v1.106.0, design worlds-5-6 section 3d): stages 1-4 have 12 waves, stage 5 has 20
@@ -262,7 +262,7 @@
     [['snail', 8, 1.5], ['crane', 10, 0.8], ['nurse', 5, 0.9]],
     [['wasp', 12, 0.5], ['hornet', 1, 1], ['nurse', 3, 1]]
   ]);
-  var RH = [1.098728, 0.434812, 0.704658, 0.434546, 0.548397];   // review-balance retune (Common rows 1-4 stronger; full and half tree): 26 x1.16, 27 x1.06, 28 x1.13, 29 x1.09, 30 x1.04 (was [0.947179, 0.4102, 0.623591, 0.398666, 0.527305])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 26 x0.9064, 27 x0.93, 28 x0.93, 29 x0.87 (was [1.04499, 0.441075, 0.670528, 0.458237, 0.527305])   // v1.149.0 retune (trouble bugs): 26 x0.96, 28 x0.9, 29 x0.87, 30 x1.01 (was [1.088529, 0.441075, 0.745031, 0.526709, 0.522084])   // v1.145.1 retune (the Sniper hits flyers): 29 x1.25, 30 x1.15 (was [1.088529, 0.441075, 0.745031, 0.421367, 0.453986])   // v1.143.0 retune (tower bans): 29 x1.04 (was [1.088529, 0.441075, 0.745031, 0.405161, 0.453986])   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
+  var RH = [1.098728, 0.313065, 0.704658, 0.42151, 0.504525];   // combo-balance retune (themes, coloured bugs, split paths): 27 x0.72, 29 x0.97, 30 x0.92 (was [1.098728, 0.434812, 0.704658, 0.434546, 0.548397])   // review-balance retune (Common rows 1-4 stronger; full and half tree): 26 x1.16, 27 x1.06, 28 x1.13, 29 x1.09, 30 x1.04 (was [0.947179, 0.4102, 0.623591, 0.398666, 0.527305])   // v1.155.0 retune (anti-air: Pin x0.67 on flyers, Glue Mark +55%): 26 x0.9064, 27 x0.93, 28 x0.93, 29 x0.87 (was [1.04499, 0.441075, 0.670528, 0.458237, 0.527305])   // v1.149.0 retune (trouble bugs): 26 x0.96, 28 x0.9, 29 x0.87, 30 x1.01 (was [1.088529, 0.441075, 0.745031, 0.526709, 0.522084])   // v1.145.1 retune (the Sniper hits flyers): 29 x1.25, 30 x1.15 (was [1.088529, 0.441075, 0.745031, 0.421367, 0.453986])   // v1.143.0 retune (tower bans): 29 x1.04 (was [1.088529, 0.441075, 0.745031, 0.405161, 0.453986])   // v1.139.0 retune: 27 x0.98 (was [1.088529, 0.450077, 0.745031, 0.405161, 0.453986])
   // v1.130.0 (boss escorts, auras, Elders): 26 x0.95, 27 x1.03, 28 x0.9, 29 x0.88, 30 x0.97   // v1.128.0 (the Honey Pot as a 7th slot): 30 x1.02   // v1.126.0 (hidden tags, rain shows, Big Needle bot): x1.13 / x1.19 / x1.1 / x1.03 / x1.05 (was [1.014, 0.3672, 0.752556, 0.447, 0.437])   // v1.107.0 (timing fix): 26 x1.04, 27 x1.02, 28 x1.054   // Roof stage health factors (times the world's 2.25), tuned with tools/bugpath-sim.js
   // v1.149.0 trouble bugs (design bug-path-2/disruptors Q4 A): each world its own, in groups like the Attic's Spiders
   // ([wave index, count]; the 20-wave maps 2 more). The 12-wave template's waves are shared with its 20-wave one.
@@ -286,7 +286,9 @@
     out.forEach(function (r) { r.pts = r.pts.filter(function (p, i) { var q = r.pts[i - 1]; return !q || q[0] !== p[0] || q[1] !== p[1]; }); });
     return { paths: out.map(function (r) { return r.pts; }), routes: out.map(function (r) { return { gate: r.gate, exit: r.exit }; }) };
   }
-  function graphMap(o) { var r = roadsOf(o.roads); o.paths = r.paths; o.routes = r.routes; return o; }
+  // combo-balance (split paths): a stage whose roads moved keeps its old roads and squares for its Challenge (chOld: its
+  // proven plan's board; bugpath.js newGame takes them when opts.ch)
+  function graphMap(o) { var r = roadsOf(o.roads); o.paths = r.paths; o.routes = r.routes; if (o.chOld && o.chOld.roads) { var c = roadsOf(o.chOld.roads); o.chOld.paths = c.paths; o.chOld.routes = c.routes; delete o.chOld.roads; } return o; }
   DATA.roadsOf = roadsOf;
 
   // Maps: one or more paths of waypoints (tile coords; off-board ends are the gates).
@@ -311,8 +313,10 @@
          paths: [[[1, -1], [1, 10], [7, 10], [7, 2], [4, 2], [4, 6]]], water: [[1, 5], [5, 10], [7, 6], [2, 8], [6, 4], [8, 12]] },
     7: { name: 'Flower Bed', hp: 1.25 * GH[1], waves: waves(G12, 1.1), cols: 9, rows: 13, about: 'In at the bottom, round the bed, over its own road.',
          paths: [[[6, 13], [6, 4], [2, 4], [2, 8], [8, 8], [8, -1]]], water: [[4, 4], [2, 6], [7, 8], [4, 10], [0, 2], [4, 1]] },
-    8: graphMap({ name: 'Pond Edge', hp: 1.25 * GH[2], waves: waves(G12, 1.15), cols: 9, rows: 13, about: 'The road splits round the pond to two stores.',
-         roads: { nodes: { A: [4, -1], J: [4, 3], X: [3, 13], Y: [5, 13] }, edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 10], [3, 10]]], ['J', 'Y', [[7, 3], [7, 10], [5, 10]]]] },
+    8: graphMap({ name: 'Pond Edge', hp: 1.25 * GH[2], chHp: 1.25 * 0.79095 /* combo-balance: its Challenge keeps the health its plan was proven at */, waves: waves(G12, 1.15), cols: 9, rows: 13, about: 'The road splits round the pond to two far stores: no square reaches both ways.',
+         // combo-balance (split paths): the 2 ways run down cols 1 and 7 to their own stores (were X [3, 13] / Y [5, 13] by [3, 10] / [5, 10])
+         roads: { nodes: { A: [4, -1], J: [4, 3], X: [1, 13], Y: [7, 13] }, edges: [['A', 'J'], ['J', 'X', [[1, 3]]], ['J', 'Y', [[7, 3]]]] },
+         chOld: { roads: { nodes: { A: [4, -1], J: [4, 3], X: [3, 13], Y: [5, 13] }, edges: [['A', 'J'], ['J', 'X', [[1, 3], [1, 10], [3, 10]]], ['J', 'Y', [[7, 3], [7, 10], [5, 10]]]] } },
          water: [[3, 5], [4, 5], [5, 5], [3, 6], [4, 6], [5, 6], [3, 7], [4, 7], [5, 7], [1, 7], [7, 5], [4, 11]] }),
     9: { name: 'Hose Line', hp: 1.25 * GH[3], chHp: 1.25 * 0.784579, waves: waves(G12, 0.85, 'mole'), cols: 9, rows: 13, about: 'Bugs crawl into the hose and come out at the top.',
          paths: [[[1, -1], [1, 10], [3, 10], [7, 1], [7, 13]]], tunnels: [{ a: [3, 10], b: [7, 1], len: 3, look: 'hose' }],
@@ -342,8 +346,10 @@
     // split squares. Routes v2 (design bug-path-2/routes-v2): `tunnels` [{ a, b, len, look }] (bugs walk len out of reach
     // between 2 path points; flyers fly straight), `bridges` [[c, r]] (the first pass is under, out of reach), `swap` (a
     // 2-gate route graph: each wave one gate, in turns) on stages 9, 12, 14, 17, 19.
-    16: graphMap({ name: 'Trunk Room', hp: 1.75 * AH[0], chHp: 0.788 /* v1.159.0 world challenges: Trunk Room's Challenge at 0.75 of its old 1.050658 (no fair 6-tower kit held its wave-5 Queen Ant at gold) */, waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'In at the bottom; two ways up between the trunks. Lamps first.',
-          roads: { nodes: { A: [4, 13], J: [4, 8], X: [3, -1], Y: [5, -1] }, edges: [['A', 'J'], ['J', 'X', [[1, 8], [1, 1], [3, 1]]], ['J', 'Y', [[7, 8], [7, 1], [5, 1]]]] } }),
+    16: graphMap({ name: 'Trunk Room', hp: 1.75 * AH[0], chHp: 0.788 /* v1.159.0 world challenges: Trunk Room's Challenge at 0.75 of its old 1.050658 (no fair 6-tower kit held its wave-5 Queen Ant at gold) */, waves: waves(A12, 1), cols: 9, rows: 13, dark: 1, about: 'In at the bottom; two ways up by the walls, too far apart for one tower. Lamps first.',
+          // combo-balance (split paths): the 2 ways keep to cols 0-1 and 7-8 (were J [4, 8], up cols 1 / 7 to X [3, -1] / Y [5, -1])
+          roads: { nodes: { A: [4, 13], J: [4, 11], X: [1, -1], Y: [7, -1] }, edges: [['A', 'J'], ['J', 'X', [[1, 11], [1, 7], [0, 7], [0, 3], [1, 3]]], ['J', 'Y', [[7, 11], [7, 7], [8, 7], [8, 3], [7, 3]]]] },
+          chOld: { roads: { nodes: { A: [4, 13], J: [4, 8], X: [3, -1], Y: [5, -1] }, edges: [['A', 'J'], ['J', 'X', [[1, 8], [1, 1], [3, 1]]], ['J', 'Y', [[7, 8], [7, 1], [5, 1]]]] }, win: [[8, 6], [0, 5]] } }),
     17: { name: 'Rafters', hp: 1.75 * AH[1], chHp: 1.75 * 0.772996, waves: waves(A12, 1.05), cols: 9, rows: 13, dark: 1, about: 'Under a beam, round, then back over it.',
           paths: [[[-1, 10], [6, 10], [6, 3], [2, 3], [2, 13]]], bridges: [[2, 10]],
           split: [[3, 6], [4, 6], [5, 6], [4, 5], [4, 7]] },
@@ -362,9 +368,11 @@
     22: graphMap({ name: 'Tool Wall', hp: 2 * XH[1], chHp: 2 * 0.608932, waves: waves(X12, 1.05), cols: 9, rows: 13, about: 'Two gates: a long way and a short way to one store.',
           roads: { nodes: { A: [-1, 1], B: [8, -1], M: [4, 9], X: [4, 13] }, edges: [['A', 'M', [[6, 1], [6, 4], [1, 4], [1, 9]]], ['B', 'M', [[8, 9]]], ['M', 'X']] },
           oil: [[3, 1], [1, 6], [8, 5], [4, 11], [6, 9]] }),
-    23: graphMap({ name: 'Car Bay', hp: 2 * XH[2], chHp: 2 * 0.555936, waves: waves(X12, 1.1), cols: 9, rows: 13, tiers: { from: 6, per20: [2, 1] }, about: 'One gate; the road splits to two stores. Elites and Leaders from wave 6.',
-          roads: { nodes: { A: [4, -1], J: [4, 4], X: [3, 13], Y: [9, 10] }, edges: [['A', 'J'], ['J', 'X', [[1, 4], [1, 8], [3, 8]]], ['J', 'Y', [[7, 4], [7, 10]]]] },
-          oil: [[4, 2], [2, 4], [7, 7], [3, 10], [6, 4]] }),
+    23: graphMap({ name: 'Car Bay', hp: 2 * XH[2], chHp: 2 * 0.555936, waves: waves(X12, 1.1), cols: 9, rows: 13, tiers: { from: 6, per20: [2, 1] }, about: 'One gate; the road splits to two far stores. Elites and Leaders from wave 6.',
+          // combo-balance (split paths): the left way stays on col 1 to its store (was by [1, 8] / [3, 8] to X [3, 13]); oil [3, 10] -> [1, 9]
+          roads: { nodes: { A: [4, -1], J: [4, 4], X: [1, 13], Y: [9, 10] }, edges: [['A', 'J'], ['J', 'X', [[1, 4]]], ['J', 'Y', [[7, 4], [7, 10]]]] },
+          oil: [[4, 2], [2, 4], [7, 7], [1, 9], [6, 4]],
+          chOld: { roads: { nodes: { A: [4, -1], J: [4, 4], X: [3, 13], Y: [9, 10] }, edges: [['A', 'J'], ['J', 'X', [[1, 4], [1, 8], [3, 8]]], ['J', 'Y', [[7, 4], [7, 10]]]] }, oil: [[4, 2], [2, 4], [7, 7], [3, 10], [6, 4]] } }),
     24: graphMap({ name: 'Paint Shelf', hp: 2 * XH[3], chHp: 2 * 0.48708, waves: waves(X12, 0.75, 'rhino'), cols: 9, rows: 13, tiers: { from: 11, per20: [2, 1] }, about: 'A short way up from the side. Elites and Leaders from wave 11. The Rhino comes last.',
           roads: { nodes: { A: [1, -1], B: [9, 11], M: [4, 8], X: [4, 13] }, edges: [['A', 'M', [[1, 2], [7, 2], [7, 5], [1, 5], [1, 8]]], ['B', 'M', [[7, 11], [7, 7], [4, 7]]], ['M', 'X']] },
           oil: [[4, 2], [7, 4], [2, 5], [7, 9], [4, 12]] }),
@@ -380,9 +388,11 @@
     // from wave 11 (the conductor's pick A): from 6 its hidden Elites at waves 8-10 took the full tree to 0, and no health fixed it.
     26: { name: 'Gutter Run', hp: 2.25 * RH[0], chHp: 2.25 * 0.947179, waves: waves(R12, 1), cols: 9, rows: 13, gutter: 12, about: 'Rain on the slates: sparks hit wet bugs x2.',
           paths: [[[2, -1], [2, 3], [6, 3], [6, 7], [2, 7], [2, 10], [6, 10], [6, 13]]], rain: [[5, 2, 2, 3], [1, 8, 3, 2]] },
-    27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], chHp: 0.7384 /* v1.159.0 world challenges: Skylight's Challenge at 0.8 of its old 0.92295 (no fair kit held wave 11 at gold) */, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet: build in the middle.',
-          roads: { nodes: { A: [1, -1], B: [7, -1], X: [1, 13], Y: [7, 13] }, edges: [['A', 'X', [[1, 4], [3, 4], [3, 8], [1, 8]]], ['B', 'Y', [[7, 3], [5, 3], [5, 9], [7, 9]]]] },
-          rain: [[0, 9, 2, 2], [5, 5, 2, 2]] }),
+    27: graphMap({ name: 'Skylight', hp: 2.25 * RH[1], chHp: 0.7384 /* v1.159.0 world challenges: Skylight's Challenge at 0.8 of its old 0.92295 (no fair kit held wave 11 at gold) */, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'Two roads that never meet, one by each wall: build for both.',
+          // combo-balance (split paths): each road keeps to its wall, cols 0-1 and 7-8 (they met in the middle at cols 3 and 5); rain [5, 5] -> [7, 5], vents [4, 6] / [2, 2] -> [6, 6] / [2, 5]
+          roads: { nodes: { A: [0, -1], B: [8, -1], X: [0, 13], Y: [8, 13] }, edges: [['A', 'X', [[0, 4], [1, 4], [1, 8], [0, 8]]], ['B', 'Y', [[8, 3], [7, 3], [7, 9], [8, 9]]]] },
+          rain: [[0, 9, 2, 2], [7, 5, 2, 2]],
+          chOld: { roads: { nodes: { A: [1, -1], B: [7, -1], X: [1, 13], Y: [7, 13] }, edges: [['A', 'X', [[1, 4], [3, 4], [3, 8], [1, 8]]], ['B', 'Y', [[7, 3], [5, 3], [5, 9], [7, 9]]]] }, rain: [[0, 9, 2, 2], [5, 5, 2, 2]], vent: [[4, 6], [2, 2]] } }),
     28: graphMap({ name: 'Slate Cross', hp: 2.25 * RH[2], chHp: 2.25 * 0.623591, waves: waves(R12, 1.05), cols: 9, rows: 13, gutter: 12, about: 'A crossroads: every bug walks the middle road. Elites and Leaders.',
           roads: { nodes: { A: [1, -1], B: [7, -1], J: [4, 3], K: [4, 8], X: [1, 13], Y: [7, 13] }, edges: [['A', 'J', [[1, 3]]], ['B', 'J', [[7, 3]]], ['J', 'K'], ['K', 'X', [[1, 8]]], ['K', 'Y', [[7, 8]]]] },
           rain: [[3, 5, 3, 2], [6, 10, 2, 2]], tiers: { from: 6, per20: [4, 2] } }),
@@ -412,7 +422,7 @@
   // v1.173.1 (design bug-path-2/special-tiles): a special build square must reach the road (its tower's road cover at
   // least half the best plain square's). Chimney's windows (8,5) / (0,6) reached 0 and 2: now (8,8) by the fireplace
   // road and (0,1) by the exit at the top.
-  [[16, [[8, 6], [0, 5]]], [17, [[8, 4], [0, 6]]], [18, [[8, 4], [0, 6]]], [19, [[8, 8], [0, 1]]], [20, [[8, 6], [0, 3]]]].forEach(function (x) { MAPS[x[0]].win = x[1]; });
+  [[16, [[8, 9], [0, 9]]], [17, [[8, 4], [0, 6]]], [18, [[8, 4], [0, 6]]], [19, [[8, 8], [0, 1]]], [20, [[8, 6], [0, 3]]]].forEach(function (x) { MAPS[x[0]].win = x[1]; });
   // v1.127.0 env-effects (design bug-path-2/env-effects; routes v2 roads; moved squares noted): spilled ink on Desk 3-5
   // roads; the stove ring on Kitchen 12 / 13 / 15 roads, a stove top beside each; high shelves on Kitchen 11 / 14 and
   // Garage 22 / 24; wind vents and the turning wind on the Roof.
@@ -423,7 +433,7 @@
   [[11, [[3, 6], [5, 6]]], [14, [[1, 4], [1, 7]]], [22, [[7, 3], [7, 6]]], [24, [[5, 6], [5, 9]]]].forEach(function (x) { MAPS[x[0]].shelf = x[1]; });
   // v1.173.1 special-tiles: vents a Fan there could not reach the road moved by a bend: Gutter Run (4,5) / (8,8) ->
   // (3,2) / (5,6), Slate Cross (7,6) -> (6,2), Weather Vane (4,8) -> (6,9), Storm Roof (4,9) -> (6,9).
-  [[26, [[3, 2], [5, 6]]], [27, [[4, 6], [2, 2]]], [28, [[2, 9], [6, 2]]], [29, [[6, 9], [4, 7]]], [30, [[6, 9], [4, 2]]]].forEach(function (x) { MAPS[x[0]].vent = x[1]; MAPS[x[0]].wind = 1; });
+  [[26, [[3, 2], [5, 6]]], [27, [[6, 6], [2, 5]]], [28, [[2, 9], [6, 2]]], [29, [[6, 9], [4, 7]]], [30, [[6, 9], [4, 2]]]].forEach(function (x) { MAPS[x[0]].vent = x[1]; MAPS[x[0]].wind = 1; });
   // The towers each world brings (World 1: the 5 we have). A stage takes KIT of the towers you own.
   var TOWER_WORLD = DATA.TOWER_WORLD = { pin: 1, ink: 1, glue: 1, lamp: 1, stamp: 1, sprinkler: 2, sling: 2, flytrap: 2, sugar: 3, candle: 4, honey: 6, tack: 3, pepper: 3, mirror: 4, trap: 4, torch: 5, fan: 5, sniper: 5, rod: 6, barrel: 6, factory: 2 };
   var KIT = DATA.KIT = 6;

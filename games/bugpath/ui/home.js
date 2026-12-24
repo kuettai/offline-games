@@ -341,12 +341,15 @@
     });
   }
   // the stage card under the map: the kid's stage, its about line, stars, bans, Play
+  // combo-balance: a stage theme on its card ('Theme: Flyers, then Shields'); none: ''
+  function themeText(m) { var T = (BP.THEMES || {})[m] || []; return T.length ? ' \u00b7 Theme: ' + esc(T.map(function (P) { return BP.THEME_INFO[P.k].name; }).join(', then ')) : ''; }
+  UI.themeText = themeText;
   function fillCard(m) {
     var sec = document.querySelector('#home .wmap:not([hidden])'), c = sec && sec.querySelector('.scard'); if (!c || !BP.MAPS[m]) return;
     var w = BP.worldOf(m), i = w.stages.indexOf(m), t = bansText(m), b = UI.save.best[m], won = !!(b && b.won);
     c.dataset.map = m;
     c.innerHTML = '<div class="sct"><b>' + (i === 4 ? 'Boss \u00b7 ' : 'Stage ' + (i + 1) + ' \u00b7 ') + esc(BP.MAPS[m].name) + '</b>' + starRow(stars(m)) +
-      '<small>' + esc(BP.MAPS[m].about) + (t ? ' \u00b7 Bans: ' + esc(t) : '') + '</small></div>' +
+      '<small>' + esc(BP.MAPS[m].about) + (t ? ' \u00b7 Bans: ' + esc(t) : '') + themeText(m) + '</small></div>' +
       '<button class="btn primary sgo" type="button" aria-label="Play stage ' + (i + 1) + ', ' + esc(BP.MAPS[m].name) + '">' + PLAY + (won ? 'Again' : 'Play') + '</button>';
     c.querySelector('.sgo').onclick = function () { tapStage(m); };
   }

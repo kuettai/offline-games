@@ -26,7 +26,7 @@ const ab = (id, f, map) => [f(game([id], map)), f(game([], map))];   // [with th
 test('trees v2: 5 rows a tower (Sugar Cube, Honey Pot 4), Common 10, six 3-pick rows, a full tree is 4380 Crumbs', () => {
   for (const br of BP.BRANCHES) assert.equal(BP.TREE[br].rows.length, br === 'common' ? 10 : br === 'sugar' || br === 'honey' ? 4 : 5, br);
   const three = BP.BRANCHES.flatMap((br) => BP.TREE[br].rows.map((r, i) => r.length === 3 ? br + ':' + i : null)).filter(Boolean);
-  assert.deepEqual(three, ['common:4', 'pin:4', 'ink:4', 'glue:4', 'lamp:4', 'stamp:4']);
+  assert.deepEqual(three, ['common:4', 'pin:4', 'ink:4', 'glue:4', 'lamp:4', 'stamp:4', 'torch:3', 'rod:3']);   // combo-balance: + White Heat (Torch row 4 c) and Dry Bolt (Storm Rod row 4 c)
   assert.deepEqual(BP.ROW_COSTS.tower, [10, 20, 30, 50, 80]); assert.deepEqual(BP.ROW_COSTS.common, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
   const full = {}; BP.BRANCHES.forEach((br) => BP.TREE[br].rows.forEach((r, i) => { full[BP.treeKey(br, i)] = 'a'; }));
   assert.equal(BP.treeSpent(full), 4380);   // v1.146.0 + the Factory's 5 rows (190)

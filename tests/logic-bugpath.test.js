@@ -813,7 +813,7 @@ test('bugpath v1.105.0: route graphs: the walks, lengths, and bugs take turns (g
   assert.deepEqual(BP.MAPS[22].routes, [{ gate: 'A', exit: 'X' }, { gate: 'B', exit: 'X' }]);
   assert.deepEqual(BP.MAPS[23].routes, [{ gate: 'A', exit: 'X' }, { gate: 'A', exit: 'Y' }]);
   assert.deepEqual(BP.MAPS[25].routes.map((r) => r.gate + r.exit), ['AX', 'AY', 'BY']);
-  assert.deepEqual([22, 23, 24, 25].map((m) => BP.newGame(m).paths.map((p) => p.len)), [[27, 18], [19, 16], [29, 15], [19, 19, 11]]);
+  assert.deepEqual([22, 23, 24, 25].map((m) => BP.newGame(m).paths.map((p) => p.len)), [[27, 18], [17, 16], [29, 15], [19, 19, 11]]);   // combo-balance: Car Bay's left way 19 -> 17 (split paths)
   const turn = (m) => { const s = BP.newGame(m); s.wave = 0; BP.startWave(s); return s.queue.slice(0, 8).map((q) => q.path).join(''); };
   assert.equal(turn(22), '01010101', 'long + short: A, B, A, B');
   assert.equal(turn(23), '01010101', 'a fork: X, Y, X, Y');
@@ -938,7 +938,7 @@ test('bugpath v1.106.0: Storm Rod jumps to Wet bugs only (Chain Rod: any); Rain 
   const r2 = BP.build(s2, 'rod', 4, 2); BP.upgrade(s2, r2); BP.upgrade(s2, r2, 'b');
   const x = rBug(s2, 'ant', 5), y = rBug(s2, 'ant', 5.6); r2.cd = 0; BP.step(s2, 0.05); assert.ok(x.hp < 50 && y.hp < 50, 'Chain Rod: wet or not');
   const s3 = BP.newGame(27, { kit: ['rod', 'barrel', 'pin', 'ink', 'lamp', 'stamp'] }); s3.gold = 9999; s3.running = true;
-  const br = BP.build(s3, 'barrel', 2, 2); BP.upgrade(s3, br); BP.upgrade(s3, br, 'b');
+  const br = BP.build(s3, 'barrel', 1, 2); BP.upgrade(s3, br); BP.upgrade(s3, br, 'b');   // combo-balance: Skylight's road by the wall (split paths)
   const w1 = rBug(s3, 'ant', 2), w2 = rBug(s3, 'moth', 2.4); br.cd = 0; BP.step(s3, 0.05);
   assert.ok(w1.wetT > 4 && w2.wetT > 4, 'ground and flyer Wet 5 s'); assert.ok(w1.slowT > 1.9 && Math.abs(w1.slowF - 0.35) < 1e-9, 'Cold Water 35%');
 });
@@ -1036,18 +1036,20 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
     for (let w = 1; w <= W; w++) {
       const s = BP.newGame(m); s.wave = w - 1;
       const L = BP.waveList(s), want = {};
-      const G = BP.MAPS[m].waves[w - 1]; G.forEach((g, i) => { want[g[0]] = (want[g[0]] || 0) + g[1]; if (!BP.BUGS[g[0]].boss && G[i + 1] && BP.BUGS[G[i + 1][0]].boss) BP.ridesOf(m).forEach((k) => { want[k] = (want[k] || 0) + BP.RIDE_N; }); });   // v1.149.0 + the trouble bugs riding with a boss
+      const fx = BP.themeAt(s, w, 'fly') ? 1.3 : 1;   // combo-balance: a Flyers theme part, flyer groups x1.3
+      const G = BP.MAPS[m].waves[w - 1]; G.forEach((g, i) => { want[g[0]] = (want[g[0]] || 0) + (BP.BUGS[g[0]].fly && !BP.BUGS[g[0]].boss ? Math.round(g[1] * fx) : g[1]); if (!BP.BUGS[g[0]].boss && G[i + 1] && BP.BUGS[G[i + 1][0]].boss) BP.ridesOf(m).forEach((k) => { want[k] = (want[k] || 0) + BP.RIDE_N; }); });   // v1.149.0 + the trouble bugs riding with a boss
       assert.equal(L.w, w); assert.equal(L.live, false);
       const got = {}; L.rows.forEach((r) => { got[r.k] = (got[r.k] || 0) + r.n; });   // v1.126.0 hidden ones are a row of their own
       assert.deepEqual(got, want, m + ':' + w + ' counts');
       const tp = BP.tierPlan(m, w);
-      assert.deepEqual([L.rows.reduce((a, r) => a + r.e, 0), L.rows.reduce((a, r) => a + r.l, 0)], tp, m + ':' + w + ' tiers');
+      if (!(BP.THEMES[m] || []).some((P) => P.el && w >= P.el)) assert.deepEqual([L.rows.reduce((a, r) => a + r.e, 0), L.rows.reduce((a, r) => a + r.l, 0)], tp, m + ':' + w + ' tiers');   // (a theme's own Elites come on top: checked against the queue below)
       const bi = L.rows.findIndex((r) => r.boss); if (bi >= 0) assert.ok(L.rows.slice(bi).every((r) => r.boss), m + ':' + w + ' boss last');
       L.rows.forEach((r) => { assert.equal(r.fly, !!BP.BUGS[r.k].fly); assert.equal(r.boss, !!BP.BUGS[r.k].boss); if (r.boss) assert.equal(r.e + r.l, 0); });
       // the same queue the wave gets, per kind and tier
       const t = BP.newGame(m); t.wave = w - 1; BP.startWave(t);
-      const per = {}; t.queue.forEach((q) => { const r = per[q.t + (q.hid ? ':h' : '')] = per[q.t + (q.hid ? ':h' : '')] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
-      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k + (r.hid && !BP.BUGS[r.k].hide ? ':h' : ''), [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue (hidden rows apart)');
+      const kq = (q) => q.t + (q.hid ? ':h' : '') + (q.col ? ':' + q.col : '') + (q.sh ? ':s' : '');
+      const per = {}; t.queue.forEach((q) => { const r = per[kq(q)] = per[kq(q)] || [0, 0, 0]; r[0]++; if (q.tier === 2) r[1]++; if (q.tier === 3) r[2]++; });
+      assert.deepEqual(Object.fromEntries(L.rows.map((r) => [r.k + (r.hid && !BP.BUGS[r.k].hide ? ':h' : '') + (r.col ? ':' + r.col : '') + (r.sh ? ':s' : ''), [r.n, r.e, r.l]])), per, m + ':' + w + ' = startWave queue (hidden rows apart)');
       const gates = t.routes ? [...new Set(t.queue.map((q) => t.routes[q.path].gate))] : [];   // v1.130.0: a boss and its escort take one road
       if (gates.length > 1 || (BP.MAPS[m].swap && gates.length)) {
         assert.deepEqual(L.gates.map((g) => g.g), gates.slice().sort(), m + ':' + w + ' gates');
@@ -1060,7 +1062,8 @@ test('bugpath v1.116.0: waveList is the queue startWave makes: kinds, counts, El
   const s = BP.newGame(28); s.wave = 10;
   const L = BP.waveList(s);
   assert.deepEqual(L.gates, [{ g: 'A', n: 15 }, { g: 'B', n: 14 }], 'v1.149.0: + 5 Bombardiers');
-  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '')), ['snail5', 'crane3fh', 'crane5f', 'wasp8f', 'bomb1h', 'bomb4', 'wasp3fh'], 'v1.139.0 a pack (Snails + Crane Flies) sits together; v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
+  // combo-balance: Slate Cross is a Yellow theme stage (1 in 2 plain bugs yellow from wave 4): yellow ones are rows of their own, in their pack
+  assert.deepEqual(L.rows.map((r) => r.k + r.n + (r.fly ? 'f' : '') + (r.hid ? 'h' : '') + (r.col || '')), ['snail2', 'crane3fh', 'crane5f', 'snail3y', 'wasp6f', 'bomb1h', 'bomb4', 'wasp2fy', 'wasp3fhy'], 'v1.139.0 a pack (Snails + Crane Flies) sits together; v1.126.0: the hidden ones (every 8th, every 2nd Elite or Leader) are rows of their own');
 });
 test('bugpath v1.116.0: during a wave the list counts what is still to come, and drops a kind once all have come', () => {
   const s = BP.newGame(1); s.wave = 11;   // (review fix 10: Switchback's Queen Ant is wave 12) s.lives = 999;
@@ -1366,7 +1369,8 @@ test('bugpath routes v2: every room 6-9, 11-14, 16-20 has a road that is not the
 // ---- v1.126.0 hidden bugs from the Kitchen on, the light tower, Magnifier, tall grass, window light (hidden-lamp, env-effects)
 function queueAt(m, w) { const s = BP.newGame(m); s.wave = w - 1; BP.startWave(s); return s.queue; }
 test('bugpath v1.126.0: hidden tags: Kitchen from wave 5 (1 in 10), Attic from wave 1 (1 in 6) and the Spider Mother, none on the Desk or the Garden', () => {
-  for (const m of [1, 5, 6, 10]) for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.ok(!queueAt(m, w).some((q) => q.hid), m + ':' + w + ' no tags');
+  for (const m of [1, 6, 10])   // (combo-balance: Staple Run's theme hides bugs from wave 16)
+    for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.ok(!queueAt(m, w).some((q) => q.hid), m + ':' + w + ' no tags');
   assert.ok(!queueAt(11, 4).some((q) => q.hid), 'Kitchen wave 4: none');
   const k5 = queueAt(11, 5), nb = k5.filter((q) => !BP.BUGS[q.t].boss);
   assert.equal(k5.filter((q) => q.hid).length, Math.floor(nb.length / 10), 'Kitchen wave 5: every 10th');
@@ -1490,13 +1494,13 @@ test('bugpath v1.128.0: the Sugar Cube: on the road, health 20, ground bugs stop
   const back = BP.restore(JSON.parse(JSON.stringify(BP.snap(t2)))); assert.equal(back.towers[0].hp, 35, 'the save keeps its health');
 });
 test('bugpath v1.128.0: the Candle: a Pin shot through its flame burns 1.5 a second for 2 s; bosses half; not through a shell; Wet halves', () => {
-  const s = liveGame(16), a = addBug(s, 'ant', 4, 99), sq = landNear(s, a, 1.5, 2.1); a.stunT = 999;
+  const s = liveGame(17), a = addBug(s, 'ant', 4, 99), sq = landNear(s, a, 1.5, 2.1); a.stunT = 999;
   const p = BP.build(s, 'pin', sq[0], sq[1]); const tp = BP.towerPos(p), mid = [(tp[0] + a.pos[0]) / 2, (tp[1] + a.pos[1]) / 2];
   const cq = onSq(s, (c, r) => BP.canBuild(s, c, r) && BP.dist([c + 0.5, r + 0.5], mid) < 0.95); assert.ok(cq, 'a square by the shot line');
   const cd = BP.build(s, 'candle', cq[0], cq[1]); BP.step(s, 0.05);
   assert.ok(a.burnT > 1.9 && Math.abs(a.burnF - 1.5) < 1e-9, 'the Ant burns 1.5 a second');
   const h0 = a.hp; stepN(s, 20); assert.ok(h0 - a.hp > 1.4, 'it loses about 1.5 in a second (plus needles)');
-  const cs = BP.stats(cd), m = liveGame(16), q = addBug(m, 'queen', 3, 999), w = addBug(m, 'ant', 3, 999);
+  const cs = BP.stats(cd), m = liveGame(17), q = addBug(m, 'queen', 3, 999), w = addBug(m, 'ant', 3, 999);
   BP.burnIt(m, q, cs); assert.equal(q.burnF, 0.75, 'a boss burns half');
   BP.burnIt(m, w, cs); w.wetT = 9; w.stunT = q.stunT = 999; const w0 = w.hp; stepN(m, 20); assert.ok(Math.abs(w0 - w.hp - 0.75) < 0.05, 'Wet halves the burn: ' + (w0 - w.hp));
   assert.deepEqual([BP.FORKS.candle.a.burn, BP.FORKS.candle.a.range, BP.FORKS.candle.b.wax], [2, 1.4, 0.2]);
@@ -1731,7 +1735,7 @@ test('bugpath v1.132.2: Coin Dish: +1 for each kill by the tower on it, direct h
     b.acid = 2; b.acidT = 1; assert.equal(coinPay(s, () => BP.step(s, 0.05)), 0, 'acid from no tower pays nothing'); }
 });
 test('bugpath v1.132.2: a Mirror bounce kill is the Mirror\'s (a Coin Dish under it pays)', () => {
-  const s = BP.newGame(16, { kit: BP.ORDER.slice() }); s.gold = 9999; s.lives = 999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
+  const s = BP.newGame(16, { ch: 1, kit: BP.ORDER.slice() }); s.gold = 9999; s.lives = 999; s.running = true; s.wave = 1; s.queue = [{ t: 'ant', at: 1e9, scale: 1, path: 0 }];
   const L = BP.build(s, 'lamp', 3, 11); BP.placeBase(s, 'coin', 5, 10); const M = BP.build(s, 'mirror', 5, 10);
   const b1 = BP.addBug(s, 'ant', 2, 1, 0); b1.hp = b1.max = 50; const b2 = BP.addBug(s, 'ant', 4.5, 1, 0); b2.hp = 0.5;   // b2 is out of the Lamp's reach: only the bounce hits it
   L.cd = 0; const g0 = s.gold; BP.step(s, 0.05);
@@ -1756,7 +1760,7 @@ test('bugpath v1.133.0: Ink Well: its blot marks bugs; each hit on one does +100
   b.wellT = 0.01; BP.step(s, 0.05); const h3 = b.hp; BP.hit(s, b, 2, 'point'); assert.equal(h3 - b.hp, 2, 'gone after 2 s');
 });
 test('bugpath v1.133.0: Lens: towers within 1.5 get +0.3 range; not Mirrors, not itself; the best one, no stacking; webbed: none', () => {
-  const s = BP.newGame(16, { kit: BP.ORDER.slice() }); s.gold = 9999;
+  const s = BP.newGame(16, { ch: 1, kit: BP.ORDER.slice() }); s.gold = 9999;
   const pin = BP.build(s, 'pin', 5, 11), far = BP.build(s, 'pin', 8, 0), lamp = BP.build(s, 'lamp', 6, 10), r0 = BP.runStats(s, pin).range, l0 = BP.runStats(s, lamp).range;
   const L = BP.build(s, 'mirror', 5, 10); BP.upgrade(s, L); BP.upgrade(s, L, 'b'); assert.equal(BP.FORKS.mirror.b.name, 'Lens');
   const up = (v) => Math.round((v + 0.3) * 100) / 100;
@@ -1945,7 +1949,7 @@ test('bugpath v1.144.1: challenge tower limits: a cap a stage, the plans keep to
   const caps = CHS.map((m) => BP.CHALLENGES[m].cap);
   assert.ok(caps.every((c) => Number.isInteger(c) && c >= 4 && c <= 14), 'caps ' + caps);
   for (const m of CHS) {
-    const C = BP.CHALLENGES[m], s = BP.newChallenge(m), P = C.plan.slice(); let peak = 0;
+    const C = BP.CHALLENGES[m], s = BP.newChallenge(m, BP.chKeyTree(m)),   /* combo-balance: a key row's proof has its key box */ P = C.plan.slice(); let peak = 0;
     assert.equal(s.cap, C.cap);
     while (!s.over) {
       while (P.length && P[0][0] <= s.wave + 1) { assert.ok(BP.chApply(s, P.shift()), m + ' step'); peak = Math.max(peak, s.towers.length); }
@@ -2223,7 +2227,7 @@ test('bugpath v1.159.0: every tree box has a short line whose numbers are in its
 test('bugpath v1.148.1: challenge gold: each plan wins at gold with 300 gold or less left before the last wave', () => {
   require('../games/bugpath/save.js'); require('../games/bugpath/challenge.js');
   for (const m of CHS) {
-    const C = BP.CHALLENGES[m], s = BP.newChallenge(m), P = C.plan.slice(); let last = null;
+    const C = BP.CHALLENGES[m], s = BP.newChallenge(m, BP.chKeyTree(m)),   /* combo-balance: a key row's proof has its key box */ P = C.plan.slice(); let last = null;
     if (m <= 5 || C.lean) assert.ok(Array.isArray(C.lean) && C.lean[0] >= 2 && C.lean[1] > 0 && C.lean[1] < 1, m + ': a lean wave and pay');   // v1.157.0 a world plan with 300 or less left has none
     assert.equal(s.gold, BP.CH_GOLD, 'start gold 180');
     while (!s.over) {
@@ -2241,12 +2245,12 @@ test('bugpath v1.148.1: challenge gold: each plan wins at gold with 300 gold or 
 
 // ---- v1.149+ elites-mid: a few Elites from the Kitchen on (stages 3-5); Elite Call still from wave 6
 test('bugpath elites-mid: Kitchen Elites from wave 8, Attic from 7, Garage Elites and Leaders from 6; plan = queue; Elite Call from 6', () => {
-  const cnt = (m, w, mk) => { const s = BP.newGame(m, { mk: mk || 0 }); s.wave = w - 1; BP.startWave(s); const q = s.queue; return [q.filter((x) => x.tier === 2 && !x.plain).length, q.filter((x) => x.tier === 3 && !x.plain).length, q.filter((x) => x.plain).length]; };
+  const cnt = (m, w, mk) => { const s = BP.newGame(m, { mk: mk || 0 }); s.wave = w - 1; BP.startWave(s); const q = s.queue.filter((x) => !x.thEl); return [q.filter((x) => x.tier === 2 && !x.plain).length, q.filter((x) => x.tier === 3 && !x.plain).length, q.filter((x) => x.plain).length]; };
   assert.deepEqual(BP.tierPlan(13, 7), [0, 0]); assert.ok(BP.tierPlan(13, 8)[0] > 0 && BP.tierPlan(13, 8)[1] === 0, 'Kitchen: Elites only, from wave 8');
   assert.deepEqual(BP.tierPlan(18, 6), [0, 0]); assert.ok(BP.tierPlan(18, 7)[0] > 0 && BP.tierPlan(18, 7)[1] === 0, 'Attic: Elites only, from wave 7');
   assert.deepEqual(BP.tierPlan(23, 5), [0, 0]); assert.ok(BP.tierPlan(25, 6)[0] > 0 && BP.tierPlan(25, 9)[1] > 0, 'Garage: Elites and Leaders from wave 6');
   [13, 14, 15, 18, 19, 20, 23, 24, 25].forEach((m) => { for (let w = 1; w <= BP.MAPS[m].waves.length; w++) { const c = cnt(m, w); assert.deepEqual([c[0], c[1]], BP.tierPlan(m, w), m + ':' + w); } });
-  [11, 12, 16, 17, 21, 22, 6, 10, 1].forEach((m) => { for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.deepEqual(cnt(m, w), [0, 0, 0], 'none on ' + m + ':' + w); });
+  [11, 12, 16, 17, 21, 22, 6, 10, 1].forEach((m) => { for (let w = 1; w <= BP.MAPS[m].waves.length; w++) assert.deepEqual(cnt(m, w), [0, 0, 0], 'none on ' + m + ':' + w); });   // (combo-balance: a theme's own Elites, thEl, are apart)
   assert.ok(cnt(13, 6, 4)[2] > 0, 'Elite Call (mark 4) on Stove still adds from wave 6'); assert.equal(cnt(13, 5, 4)[2], 0);
 });
 
@@ -2303,4 +2307,39 @@ test('bugpath: readSave keeps the house map spot (hs)', () => {
   assert.equal(BP.readSave(JSON.stringify({ v: 2, hs: '12' })).hs, 12, 'a string id reads as its number');
   for (const bad of [0, 31, 'constructor', '__proto__', -1, 2.5, null, {}]) assert.equal(BP.readSave({ v: 2, hs: bad }).hs, undefined, 'junk hs: ' + JSON.stringify(bad));
   assert.equal(BP.readSave({ v: 1, hs: 8 }).hs, undefined, 'a v1 save has no spot');
+});
+
+// ---- combo-balance (design bug-path-2/combo-balance part 2): challenge key rows
+test('bugpath combo-balance: a challenge with a key row: its theme, its plan wins at gold with only the key box, not with the tree off; kit rows only; the tip after a loss', () => {
+  const keyed = BP.MAP_IDS.filter((m) => BP.CHALLENGES[m].key);
+  assert.deepEqual(keyed, [2, 5, 10, 11, 13, 15, 26]);
+  for (const m of keyed) {
+    const C = BP.CHALLENGES[m], [br, row, side] = C.key.split(':');
+    assert.ok(C.kit.includes(br) && BP.TREE[br].rows[+row][['a', 'b', 'c'].indexOf(side)], m + ' key box on a kit tower');
+    assert.ok(C.theme.length === 1 && BP.THEME_INFO[C.theme[0].k], m + ' theme');
+    const s = BP.chPlay(m); assert.ok(s.won && s.lives === 20, m + ' gold with the key box: ' + s.lives);
+    const off = BP.chPlay(m, null, {}); assert.ok(!(off.won && off.lives === 20), m + ' tree off: not gold');
+  }
+  // kit rows only: Common and other towers' rows do not count; no key: tree off
+  const t = BP.chTree(2, { 'rod:2': 'a', 'common:0': 'a', 'pin:0': 'a' }); assert.deepEqual(t, { 'rod:2': 'a' });
+  assert.deepEqual(BP.chTree(1, { 'tack:0': 'a' }), {}, 'Burn line has no key: tree off');
+  // the tip: none before a loss; after one: the box, and whether the row is yours
+  const sv = BP.blankSave(); assert.equal(BP.chTip(sv, 2), null);
+  sv.chal = { 2: { f: 0, l: 1 } }; let T = BP.chTip(sv, 2); assert.ok(/Rod Sight/.test(T.text) && !T.bought && T.cost === BP.rowCost('rod', 2));
+  sv.tree = { 'rod:2': 'b' }; T = BP.chTip(sv, 2); assert.ok(T.bought && !T.have && T.now === 'Storm Jump');
+  assert.ok(BP.pickSide(sv, 'rod', 2, 'a')); assert.ok(BP.chTip(sv, 2).have, 'Use it: a free switch');
+});
+test('bugpath combo-balance: coloured bugs: red x1/4 from fire (White Heat: full), yellow x1/4 from bolts and sparks, blue never Wet (Dry Bolt x1.5 on it); kids keep the colour', () => {
+  const s = BP.newGame(1); s.running = true; s.fx = [];
+  const mk = (o) => { const b = Object.assign({ id: s.nextId++, t: 'ant', hp: 50, max: 50, d: 1, path: 0, slowT: 0, slowF: 0, acid: 0, acidT: 0, scale: 1, stunT: 0, brT: 0, pos: [1, 1] }, o); s.bugs.push(b); return b; };
+  const r = mk({ col: 'r' }); BP.hit(s, r, 4, 'fire'); assert.equal(r.hp, 49);
+  const y = mk({ col: 'y' }); BP.hit(s, y, 8, 'bolt'); assert.equal(y.hp, 48); BP.hit(s, y, 4, 'spark'); assert.equal(y.hp, 47);
+  const yw = mk({ col: 'y', wetT: 2 }); BP.hit(s, yw, 8, 'bolt'); assert.equal(yw.hp, 46, 'Wet x2 and yellow x1/4');
+  const b = mk({ col: 'b' }); BP.wetBug(b, 3); assert.ok(!(b.wetT > 0), 'blue: never Wet');
+  s.mods = { torWhite: 1, rodDry: 1.5 }; const r2 = mk({ col: 'r' }); BP.hit(s, r2, 4, 'fire'); assert.equal(r2.hp, 46, 'White Heat: full fire');
+  const b2 = mk({ col: 'b' }); BP.hit(s, b2, 8, 'bolt'); assert.equal(b2.hp, 38, 'Dry Bolt x1.5 on a bug that is not Wet');
+  // themes mark the queue; kids of a red Roach are red Ants
+  const g = BP.newGame(23); g.wave = 3; BP.startWave(g); assert.ok(g.queue.some((q) => q.col === 'r') && g.queue.every((q) => !q.col || BP.TINT_BUGS[q.t]));
+  const k = BP.newGame(23); k.running = true; const ro = BP.addBug(k, 'roach', 3, 1, 0); ro.col = 'r'; ro.hp = 0; BP.step(k, 0.05);
+  assert.ok(k.bugs.filter((x) => x.t === 'ant').length === 2 && k.bugs.filter((x) => x.t === 'ant').every((x) => x.col === 'r'), 'red kids');
 });

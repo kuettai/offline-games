@@ -31,7 +31,7 @@
          lean: [5, 0.4], cap: 6, plan: [[1,'b',0,10,'honey'], [1,'b',2,7,'sling'], [1,'b',4,2,'tack'], [2,'b',1,8,'sling'], [3,'b',1,0,'tack'], [3,'b',1,2,'tack'], [4,'m',1,1,'mag'], [4,'u',4,2], [5,'s',0,10], [5,'b',1,1,'tack'], [6,'s',1,0], [6,'b',6,5,'trap'], [6,'s',6,5], [6,'b',1,3,'barrel'], [6,'u',4,2,0,'b'], [6,'u',1,1], [6,'u',1,1,0,'a'], [7,'s',1,3], [7,'b',2,8,'glue'], [8,'u',2,7], [8,'u',1,8], [9,'u',2,8], [9,'u',2,8,0,'a'], [10,'s',4,2], [10,'b',1,7,'sling'], [11,'s',1,2]] },
     5: { name: 'Hold the boss', kit: ['sugar', 'trap', 'ink', 'rod', 'pepper', 'flytrap'], bases: ['mag'],
          job: { sugar: 'stops bugs', trap: 'big bite', ink: 'splash', rod: 'big bolt', pepper: 'no heals', flytrap: 'eats one' },
-         lean: [15, 0.2], cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] },
+         lean: [15, 0.05], cap: 6, plan: [[1,'b',2,1,'ink'], [2,'b',2,3,'rod'], [3,'b',5,7,'sugar'], [4,'u',2,1], [4,'u',5,7], [5,'b',4,8,'trap'], [6,'b',2,4,'rod'], [7,'u',5,7,0,'b'], [8,'b',0,4,'pepper'], [9,'u',2,1,0,'a'], [10,'u',2,4], [11,'u',2,4,0,'b'], [11,'m',4,7,'mag'], [12,'s',0,4], [12,'b',4,7,'ink'], [13,'m',3,3,'mag'], [13,'u',2,3], [13,'u',2,3,0,'a'], [13,'u',4,7], [14,'s',4,7], [14,'b',3,3,'rod'], [14,'s',4,8], [14,'b',4,6,'flytrap'], [15,'u',3,3], [15,'u',3,3,0,'b'], [15,'u',4,6], [15,'u',4,6,0,'b'], [16,'s',5,7], [16,'b',5,6,'trap'], [17,'s',5,6], [17,'b',3,7,'rod'], [19,'s',2,1], [19,'b',5,7,'sugar'], [20,'u',5,7], [20,'u',5,7,0,'a']] },
     // v1.157.0 world challenges (design offline-apps-design/bug-path-2/challenge/worlds): one on every stage of worlds 2-6.
     // Kits: as many of the world's own towers as a fair kit allows (2+ answers to every threat the stage sends), the rest
     // from any world. Plans: found by worlds/search.js under the cap, proven at gold (the exact run and 200 late runs),
@@ -115,6 +115,14 @@
     // WORLDS-END
   };
   var CH_CR = 20, CH_HINTS = 2, CH_GOLD = 180, CH_LIVES = 20;
+  // combo-balance (design bug-path-2/combo-balance part 2, the picks): challenges with a key tree row. From wave `from`
+  // every `every`-th plain bug is hidden (or blue), and one box of a kit tower answers it: key 'branch:row:side'. Such a
+  // challenge plays with your rows of its kit towers (chTree); its plan is proven at gold with only the key box on
+  // (tests). Found by tools/bugpath-chtune.js: the loose-plan player at the full tree, key box vs the row's other side.
+  // Hold the boss: its lean waves pay 5% (was 20%): with Rod Sight 360 gold was left before the last wave.
+  var CH_KEYS = { 2: ['hide', 9, 1, 'rod:2:a'], 5: ['hide', 9, 2, 'rod:2:a'], 10: ['hide', 9, 1, 'rod:2:a'], 11: ['hide', 6, 2, 'rod:2:a'],
+    13: ['hide', 6, 1, 'rod:2:a'], 15: ['b', 9, 1, 'rod:3:c'], 26: ['hide', 6, 2, 'rod:2:a'] };
+  Object.keys(CH_KEYS).forEach(function (m) { var K = CH_KEYS[m]; CH[m].theme = [{ k: K[0], from: K[1], every: K[2] }]; CH[m].key = K[3]; });
 
   function challengeOf(m) { return CH[m] || null; }
   function chSave(save, m) { return (save.chal && save.chal[m]) || { f: 0, l: 0 }; }
@@ -134,9 +142,16 @@
   }
   function chOpen(save, m) { var st = chState(save, m); return st === 'open' || st === 'silver' || st === 'gold'; }
   // A challenge run: tree off, the set kit, 180 gold, 20 lives, no marks. s.ch = the stage; s.chBases = the bases it may use.
-  function newChallenge(m) {
-    var C = CH[m], cw = BP.MAPS[m].chWaves, s = BP.newGame(m, { tree: {}, kit: C.kit.slice(), gold: CH_GOLD, lives: CH_LIVES, mk: 0, waves: cw ? cw.length : 0 });   // review fix 10: Switchback's Challenge keeps its 20 waves (MAPS[1].chWaves)
-    s.ch = m; s.chBases = C.bases.slice(); s.cap = C.cap; if (C.lean) s.lean = C.lean.slice(); return s;
+  // combo-balance (design bug-path-2/combo-balance part 2): `tree` = the save's tree; only the kit towers' own rows
+  // count (chTree: no Common row, no other tower's row). None: tree off (the proven plans' proof).
+  function chTree(m, tree) {
+    var C = CH[m], out = {}; if (!C.key) return out;   // no key row: tree off, as before
+    Object.keys(tree || {}).forEach(function (k) { if (C.kit.indexOf(k.split(':')[0]) >= 0) out[k] = tree[k]; });
+    return out;
+  }
+  function newChallenge(m, tree) {
+    var C = CH[m], cw = BP.MAPS[m].chWaves, s = BP.newGame(m, { ch: 1, tree: chTree(m, tree), kit: C.kit.slice(), gold: CH_GOLD, lives: CH_LIVES, mk: 0, waves: cw ? cw.length : 0 });   // review fix 10: Switchback's Challenge keeps its 20 waves (MAPS[1].chWaves)
+    s.ch = m; s.chBases = C.bases.slice(); s.cap = C.cap; s.theme = C.theme || []; if (C.lean) s.lean = C.lean.slice(); return s;   // combo-balance: a challenge's own theme, not the stage's
   }
   // Hints open: 2, and 1 more for each lost try, up to the plan's length.
   function chHints(save, m) { return Math.min(CH[m].plan.length, CH_HINTS + (chSave(save, m).l || 0)); }
@@ -152,8 +167,10 @@
     return false;
   }
   // Play a whole plan from the start (the logic test; the plan's proof). Returns the finished run.
-  function chPlay(m, plan) {
-    var s = newChallenge(m), steps = (plan || CH[m].plan).slice(), guard = 0;
+  // combo-balance: a challenge with a key row plays with only its key box on (tree: none to turn it off).
+  function keyTree(m) { var C = CH[m], t = {}; if (C.key) { var p = C.key.split(':'); t[p[0] + ':' + p[1]] = p[2]; } return t; }
+  function chPlay(m, plan, tree) {
+    var s = newChallenge(m, tree || keyTree(m)), steps = (plan || CH[m].plan).slice(), guard = 0;
     while (!s.over && guard++ < 100) {
       while (steps.length && steps[0][0] <= s.wave + 1) { if (!chApply(s, steps.shift())) { s.chFail = 1; return s; } }
       BP.startWave(s);
@@ -221,7 +238,19 @@
   // 'From wave 12: 20% gold' (the sheet, the run's toast)
   function chLeanSay(C) { return C.lean ? 'From wave ' + C.lean[0] + ': ' + Math.round(C.lean[1] * 100) + '% gold' : ''; }
   BP.chLeanSay = chLeanSay;
+  // combo-balance: the theme chip ('From wave 9: hidden bugs') and the tip (the key box, after the first loss or a win):
+  // { text, name, br, row, side, have, bought, now, cost }; null: none yet
+  function chThemeSay(C) { var P = (C.theme || [])[0]; return P ? 'From wave ' + P.from + ': ' + DATA.THEME_INFO[P.k].name.toLowerCase() : ''; }
+  function chTip(save, m) {
+    var C = CH[m]; if (!C || !C.key) return null;
+    var st = chSave(save, m); if (!(st.l > 0 || st.f > 0)) return null;
+    var p = C.key.split(':'), br = p[0], row = +p[1], side = p[2], box = DATA.TREE[br].rows[row]['abc'.indexOf(side)], cur = save.tree && save.tree[BP.treeKey(br, row)];
+    var nowBox = cur ? DATA.TREE[br].rows[row]['abc'.indexOf(cur)] : null;
+    return { text: box.name + ' (' + DATA.TREE[br].name + ' row ' + (row + 1) + ': ' + box.text + ') helps here.', name: box.name, br: br, row: row, side: side,
+      have: cur === side, bought: !!cur, now: nowBox ? nowBox.name : '', cost: BP.rowCost(br, row) };
+  }
+  BP.chThemeSay = chThemeSay; BP.chTip = chTip;
   BP.CHALLENGES = CH; BP.CH_CR = CH_CR; BP.CH_HINTS = CH_HINTS; BP.CH_GOLD = CH_GOLD;
   BP.challengeOf = challengeOf; BP.chState = chState; BP.chOpen = chOpen; BP.chNeed = chNeed; BP.chFlag = chFlag; BP.chCount = chCount;
-  BP.newChallenge = newChallenge; BP.chHints = chHints; BP.chApply = chApply; BP.chPlay = chPlay; BP.chHint = chHint; BP.payChallenge = payChallenge;
+  BP.newChallenge = newChallenge; BP.chTree = chTree; BP.chKeyTree = keyTree; BP.chHints = chHints; BP.chApply = chApply; BP.chPlay = chPlay; BP.chHint = chHint; BP.payChallenge = payChallenge;
 })(typeof window !== 'undefined' ? window : globalThis);

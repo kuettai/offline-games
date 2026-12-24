@@ -216,7 +216,9 @@
     ],
     torch: [
       [{ id: 'torHaze', name: 'Heat Haze', text: 'Flyers in its range fly 15% slower', v: 0.15 },
-       { id: 'torCan', name: 'Oil Can', text: 'At each wave start, it pours oil on 1 road square in range', v: 1 }],
+       { id: 'torCan', name: 'Oil Can', text: 'At each wave start, it pours oil on 1 road square in range', v: 1 },
+       // combo-balance: the pick for red bugs (fire x1/4 on them)
+       { id: 'torWhite', name: 'White Heat', text: 'Fire hits red bugs in full (not x\u00bc)' }],
       [{ id: 'torFocus', name: 'Focus Flame', text: 'Blowtorch on the same bug: 10% faster each puff (up to 30%)', v: 0.1, fork: 'a' },
        { id: 'torTrail', name: 'Fire Trail', text: 'Bugs oiled by a Drip Torch drip oil on the road (3 s)', v: 3, fork: 'b' }]
     ],
@@ -234,7 +236,9 @@
     ],
     rod: [
       [{ id: 'rodLight', name: 'Lightning Rod', text: 'A Lamp spark that ends within 1.5 of a Rod jumps 2 more times', v: 2 },
-       { id: 'rodRain', name: 'Rain Call', text: 'A bolt makes its first bug Wet for 2 s', v: 2 }],
+       { id: 'rodRain', name: 'Rain Call', text: 'A bolt makes its first bug Wet for 2 s', v: 2 },
+       // combo-balance (design bug-path-2/combo-balance part 2): the non-Wet pick, for blue bugs (never Wet)
+       { id: 'rodDry', name: 'Dry Bolt', text: 'Bolts hit bugs that are not Wet x1.5', v: 1.5 }],
       [{ id: 'rodClap', name: 'Thunderclap', text: 'The Thunder Rod stun also hits bugs within 0.5 (half as long)', v: 0.5, fork: 'a' },
        { id: 'rodOver', name: 'Overload', text: 'The last bug of a Chain Rod chain takes x2', v: 2, fork: 'b' }]
     ],
