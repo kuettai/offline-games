@@ -569,6 +569,43 @@ function check(ok, msg) { if (ok) passes++; else { failures++; console.log('FAIL
     await context.close();
   }
 
+  // v1.175.1 the home fills the screen: the hub (party + Captain, Play on the next stage), 5 world cards with stars,
+  // next stage, today's loot and the boss; no big empty area, no sideways scroll, the buttons on screen, keys work.
+  for (const [VW, VH, theme] of [[390, 844, 'light'], [320, 568, 'dark'], [844, 390, 'dark']]) {
+    const tag = `home ${VW}x${VH} ${theme}`;
+    const { context, page } = await open(VW, { viewport: { width: VW, height: VH } });
+    await fresh(page, theme);
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('og.pipparade.v1')); v.stars = { 0: 3, 1: 2, 2: 3, 3: 1, 4: 3, 5: 2 }; v.heroes.pip.xp = 160; v.captain = 'pip';
+      v.gear.day = ''; v.gear.won = []; localStorage.setItem('og.pipparade.v1', JSON.stringify(v)); });
+    await page.reload(); await page.addScriptTag({ content: BOT });
+    const m = await page.evaluate(() => {
+      const H = innerHeight, vis = (q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
+      let bot = 0; document.querySelectorAll('#wpick > *').forEach((e) => { if (e.offsetParent) bot = Math.max(bot, e.getBoundingClientRect().bottom); });
+      const cards = [...document.querySelectorAll('#worlds .world')].map((e) => e.getBoundingClientRect());
+      return { fill: Math.min(bot, H) / H, side: document.documentElement.scrollWidth > innerWidth + 1, play: vis('#b-play'), team: vis('#b-team'), how: vis('#b-how'), bag: vis('#b-bag'),
+        cardsIn: cards.filter((r) => r.top >= 0 && r.left >= 0 && r.right <= innerWidth + 1).length, H, W: innerWidth,
+        playT: document.getElementById('b-play').textContent, team3: document.querySelectorAll('#team .tf').length, crown: !!document.querySelector('#team .tf.c-pip .capb'),
+        k: document.querySelector('#worlds [data-w="1"]').textContent, kl: document.querySelector('#worlds [data-w="1"]').getAttribute('aria-label') };
+    });
+    check(m.fill >= 0.8 && !m.side, `${tag}: the home fills ${Math.round(m.fill * 100)}% of the height (>= 80%), no sideways scroll`);
+    check(m.cardsIn === 5, `${tag}: all 5 world cards sit side by side or stacked, none cut off sideways`);
+    check(m.play && m.play.b <= m.H && m.team && m.team.b <= m.H, `${tag}: Play and the party are on the first screen`);
+    check(m.how && m.bag && m.bag.r <= m.W + 1 && (VH < 600 || m.bag.b <= m.H), `${tag}: How to play, Library and Bag are reachable${VH < 600 ? '' : ' on the first screen'}`);
+    check(/^Play 2\.2 /.test(m.playT), `${tag}: Play names the next stage (${m.playT})`);
+    check(m.team3 === 3 && m.crown, `${tag}: the hub shows the 3 heroes and the Captain's crown`);
+    check(/2\/15/.test(m.k) && /Next: 2\.2/.test(m.k) && /Loot \u00d71/.test(m.k) && /loot drop left today/.test(m.kl), `${tag}: the Kitchen card: stars x/15, next stage, today's loot`);
+    check(await page.locator('#worlds .world .wboss svg').count() === 5, `${tag}: each world shows its boss`);
+    await shot(page, `pq-home-${theme}-${VW}x${VH}`);
+    // keys: Tab reaches the party then Play; Enter on Play opens the world on that stage
+    await page.focus('#b-team'); await page.keyboard.press('Tab');
+    check(await page.evaluate(() => document.activeElement.id) === 'b-play', `${tag}: Tab goes from the party to Play`);
+    await page.keyboard.press('Enter');
+    check(await page.isVisible('#wsetup') && /Kitchen/.test(await page.textContent('#w-name')) && await page.getAttribute('#stages [data-st="6"]', 'aria-pressed') === 'true', `${tag}: Enter on Play opens the Kitchen on 2.2`);
+    await page.click('#b-worlds'); await page.click('#b-team');
+    check(await page.isVisible('#party') && await page.evaluate(() => !!document.activeElement.closest('#party')), `${tag}: a tap on the party opens the team setup with a hero focused`);
+    await context.close();
+  }
+
   // v1.175.0 worlds: the cards, a world's map and stage card with the party check, a boss fight with a Burn icon and a
   // resist chip, the back row and armour badges, the umbrella, the loot card naming its world; 390 / 320 / 844x390, light and dark
   const WSAVE = { v: 1, wv: 2, run: null, charm: 'light', stars: Object.fromEntries([...Array(9).keys()].map((i) => [i, 2])),

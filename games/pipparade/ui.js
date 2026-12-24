@@ -59,8 +59,11 @@
   function worldCtx() {
     return { stars: function (i) { return save.stars[i] || 0; }, open: unlocked,
       next: function (w) { for (var i = w * 5; i < w * 5 + 5; i++) if (unlocked(i) && !save.stars[i]) return i; return null; },
-      loot: function (i) { return PQGear.wonToday(save.gear, i) ? 'done' : PQGear.worldLoot(save.gear, i) ? 'loot' : 'xp'; } };
+      loot: function (i) { return PQGear.wonToday(save.gear, i) ? 'done' : PQGear.worldLoot(save.gear, i) ? 'loot' : 'xp'; },
+      tag: function (w) { return PQGearUI.worldTag(w); } };
   }
+  // v1.175.1 the home's Play: the first open stage not won yet, else the last open one
+  function nextStage() { var last = 0; for (var i = 0; i < ST.length; i++) if (unlocked(i)) { if (!save.stars[i]) return i; last = i; } return last; }
   function openWorld(w) { U.world = w; renderHome(); window.scrollTo(0, 0); var f = $('stages').querySelector('.snode.sel') || $('b-worlds'); if (f) f.focus(); }
   function closeWorld() { var w = U.world; U.world = null; renderHome(); var f = $('worlds').querySelector('[data-w="' + w + '"]'); if (f) { f.focus(); if (f.scrollIntoView) f.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
   function starTotal() { var n = 0; for (var k in save.stars) n += save.stars[k] || 0; return n; }
@@ -115,7 +118,11 @@
         '<span class="face">' + PQArt.svg(id) + '</span><b>' + h.name + '</b><small>' + (on ? h.job + ' · Lv ' + l : PQ.UNLOCK[id] + ' stars') + '</small>' +
         (on ? '<span class="xp"><i style="width:' + xpBar(id) + '%"></i></span>' : '<span class="lock">Locked</span>') + '</button>';
     }).join('');
-    document.querySelector('#v-home .party').innerHTML = save.party.slice().sort(function (x, y) { return H[y].role - H[x].role; }).map(function (id) { return '<span>' + PQArt.svg(id) + '</span>'; }).join('');
+    // v1.175.1 the hub: the party with its Captain (a tap opens the team setup) and Play on the next stage
+    var tsort = save.party.slice().sort(function (x, y) { return H[x].role - H[y].role; });
+    $('team').innerHTML = tsort.map(function (id) { return '<span class="tf c-' + id + '">' + (id === cap ? crown('capb') : '') + '<span class="face">' + PQArt.svg(id) + '</span><b>' + H[id].name + '</b><small>Lv ' + lvOf(id) + '</small></span>'; }).join('');
+    $('b-team').setAttribute('aria-label', 'Your party: ' + tsort.map(function (id) { return H[id].name + ' level ' + lvOf(id) + (id === cap ? ', Captain' : ''); }).join(', ') + '. Change the party');
+    var nx = nextStage(); $('b-play').textContent = 'Play ' + stName(nx);
     var psort = save.party.slice().sort(function (a, b) { return H[a].role - H[b].role; });
     $('l-cap').textContent = 'Captain: tap 1 hero for the crown (Lv ' + PQ.CAP.lv + '+)';
     $('caps').innerHTML = psort.map(function (id) {
@@ -146,7 +153,7 @@
     var sn = PQLib.seen(libCtx()); $('lib-n').textContent = sn[0] + '/' + sn[1]; $('b-lib').setAttribute('aria-label', 'Library, ' + sn[0] + ' of ' + sn[1] + ' seen');
     if (window.OGBack && U.view === 'home') { if (inW) OGBack.set(closeWorld); else if (OGBack.on) OGBack.clear(); } // a world's map: Back goes to the worlds
     var r = save.run;
-    $('cont').hidden = !r || inW;
+    $('cont').hidden = !r || inW; $('b-play').hidden = !!r;
     if (r) { $('cont-what').textContent = 'Stage ' + stName(r.stage); $('cont-sub').textContent = 'Wave ' + (r.wave + 1) + ' of ' + ST[r.stage].waves.length + ' · ' + PQ.CHARMS[r.charm].name; }
   }
   $('stages').addEventListener('click', function (e) { var b = e.target.closest('[data-st]'); if (!b || b.disabled) return; U.stage = +b.getAttribute('data-st'); renderHome(); var f = $('stages').querySelector('[data-st="' + U.stage + '"]'); if (f) f.focus(); });
@@ -156,6 +163,8 @@
     openWorld(w);
   });
   $('b-worlds').addEventListener('click', closeWorld);
+  $('b-play').addEventListener('click', function () { U.stage = nextStage(); openWorld(PQWorlds.worldOf(U.stage)); });
+  $('b-team').addEventListener('click', function () { openWorld(PQWorlds.worldOf(U.stage)); var f = $('party').querySelector('[aria-pressed="true"]'); if (f) { f.focus(); if (f.scrollIntoView) f.scrollIntoView({ block: 'center' }); } });
   $('party').addEventListener('click', function (e) {
     var b = e.target.closest('[data-hero]'); if (!b || b.disabled) return;
     var id = b.getAttribute('data-hero'), k = save.party.indexOf(id);
