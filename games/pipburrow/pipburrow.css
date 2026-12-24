@@ -1,0 +1,129 @@
+/* Pip Burrow. Light only (pencil on paper), like Pip Climb and Bug Path. Loads after css/common.css.
+   Portrait: status, the view, the message line, then the map and the move pad. Landscape: the view on the left. */
+html, body { overflow-x: clip; }
+.pb-body { position: relative; }
+#doodles { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+#fxc { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+.bar { position: relative; z-index: 2; background: var(--bg); }
+.bar h1 { font-size: 1.45rem; }
+.how-b { width: 44px; padding: 0; }
+.how-b .ic { width: 22px; height: 22px; }
+.pb { position: relative; z-index: 1; width: min(calc(100vw - 24px), 440px); margin: 0 auto; padding-bottom: 10px; }
+.pb[hidden], .pb [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* home */
+.cover-art { display: block; margin: 10px auto 0; }
+.intro { font-family: var(--serif); font-style: italic; text-align: center; color: var(--muted); margin: 6px 4px 12px; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.wide { width: 100%; justify-content: space-between; }
+.wide .sub { font-size: .8rem; opacity: .8; }
+.codebox { display: flex; gap: 6px; }
+.codebox input { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-family: var(--mono); text-transform: uppercase; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--fg); }
+.err { color: var(--danger); margin: 0; min-height: 1.2em; font-size: .85rem; }
+.rule-h { font-family: var(--serif); font-size: 1.05rem; margin: 16px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.rule-h small { font-family: var(--font); font-weight: 400; font-size: .75rem; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+.rows li .code { font-family: var(--mono); font-weight: 700; }
+.rows li.none { color: var(--muted); justify-content: center; }
+.settings { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+
+/* play: in portrait the status row comes first, then the view */
+.land { display: flex; flex-direction: column; }
+.rcol { display: contents; }
+.status { order: -1; }
+.vcol { order: 0; } .msg { order: 1; } .lower { order: 2; }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.status .code { font-family: var(--mono); font-weight: 700; font-size: 1rem; }
+.status .lbl { font-size: .8rem; color: var(--muted); }
+.sright { text-align: right; }
+.hearts { font-size: .9rem; color: var(--spot); white-space: nowrap; letter-spacing: -.02em; }
+.hearts .gone { color: var(--line); }
+.chips { display: flex; gap: 5px; align-items: center; justify-content: flex-end; font-size: .82rem; font-weight: 700; white-space: nowrap; margin-top: 2px; }
+.chip { border: 1.5px solid var(--fg); border-radius: 999px; padding: 0 7px; background: var(--card); }
+.chip[hidden] { display: none; }
+.chip.key { border-color: #a87a12; color: #7a5800; }
+.viewbox { position: relative; margin-top: 6px; border: 2px solid var(--fg); border-radius: 6px; overflow: hidden; background: var(--card); box-shadow: 0 2px 0 var(--fg); touch-action: none; }
+.viewbox canvas { display: block; }
+.actb { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: var(--fg); color: var(--card); border-color: var(--fg); font-weight: 700; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); white-space: nowrap; }
+.actb[hidden] { display: none; }
+.actb:active { transform: translateX(-50%) translateY(1px); }
+.msg { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 5px 2px; min-height: 2.6em; font-size: .95rem; line-height: 1.3; }
+.msg b { font-family: var(--font); font-style: normal; font-weight: 700; color: var(--fg); }
+.lower { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; min-height: var(--ms, 184px); }
+.mapbox canvas { display: block; border-radius: 4px; cursor: pointer; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, var(--k, 56px)); gap: 6px; }
+.pad .btn { min-height: 0; height: 100%; padding: 0; font-size: 1.35rem; font-weight: 700; display: grid; place-items: center; align-content: center; line-height: 1; }
+.pad .btn small { display: block; font-size: .62rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.pad .fw { grid-column: 2; grid-row: 1; background: var(--fg); color: var(--card); border-color: var(--fg); }
+.pad .fw small { color: var(--card); opacity: .85; }
+.pad .note { grid-column: 1; grid-row: 1; } .pad .trav { grid-column: 3; grid-row: 1; }
+.pad .tl { grid-column: 1; grid-row: 2; } .pad .ta { grid-column: 2; grid-row: 2; } .pad .tr { grid-column: 3; grid-row: 2; }
+.hint { font-size: .72rem; color: var(--muted); margin: 6px 0 0; line-height: 1.3; }
+
+/* the card over the map and pad: fight, stall, Pile Up, map scrap, waking up */
+.card { position: absolute; left: 0; right: 0; top: 0; min-height: 100%; z-index: 3; background: var(--card); border: 2px solid var(--fg); border-radius: 8px; box-shadow: 0 3px 0 var(--fg); padding: 6px 8px 8px; box-sizing: border-box; }
+.card[hidden] { display: none; }
+.card .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.card .row.end { justify-content: flex-end; }
+.card h3 { margin: 0; font-family: var(--serif); font-size: 1.05rem; }
+.card .tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: .7rem; font-weight: 700; margin-left: 4px; vertical-align: 2px; font-family: var(--font); }
+.card .btn { min-height: 44px; padding: 0 12px; font-size: .9rem; }
+.card .go { background: var(--fg); color: var(--card); border-color: var(--fg); min-width: 92px; font-weight: 700; }
+.card canvas { display: block; margin-top: 4px; }
+.card .cap { font-size: .78rem; color: var(--muted); margin: 4px 0 0; line-height: 1.3; }
+.card ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.card li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: .85rem; }
+.card li.got { color: var(--muted); text-decoration: line-through; }
+.card .pile { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; }
+.card .bts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+/* map screen */
+.tabs, .tools { display: flex; gap: 6px; margin: 8px 0 6px; }
+.tabs .btn, .tools .btn { flex: 1; min-height: 40px; font-size: .82rem; padding: 0 6px; }
+.mtip { font-size: .82rem; color: var(--muted); margin: 0 0 6px; min-height: 1.2em; }
+#bigmap { display: block; margin: 0 auto; touch-action: manipulation; }
+.legend { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: .76rem; color: var(--muted); margin: 8px 0; padding: 0; }
+.legend b { display: inline-block; width: 1.3em; text-align: center; color: var(--fg); }
+.legend b.g { color: #a87a12; } .legend b.r { color: var(--spot); } .legend b.p { color: var(--pencil); }
+.maptext { font-size: .85rem; margin: 6px 0; }
+.mapv .row, .how .row { display: flex; justify-content: center; margin-top: 10px; }
+
+/* how to play */
+.how h2 { font-family: var(--serif); margin: 10px 2px 6px; font-size: 1.15rem; }
+.how h3 { font-family: var(--serif); margin: 14px 2px 4px; font-size: 1rem; }
+.how p { margin: 6px 2px; font-size: .92rem; line-height: 1.4; }
+.how .muted { color: var(--muted); font-size: .84rem; }
+.rules { border-collapse: collapse; width: 100%; font-size: .86rem; }
+.rules th { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; white-space: nowrap; font-family: var(--serif); }
+.rules td { padding: 5px 0; border-bottom: 1px dashed var(--line); line-height: 1.35; }
+
+/* end */
+.endbox { max-width: 340px; }
+.sc { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 0 0 12px; }
+.sc td { padding: 3px 4px; border-bottom: 1px dashed var(--line); text-align: left; }
+.sc td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.sc tr.tot td { font-weight: 700; font-size: 1.05rem; border-bottom: 0; }
+
+/* shake on an ouch (not with reduced motion: ui.js never adds it then) */
+.viewbox.shake { animation: pb-shake .12s linear 2; }
+@keyframes pb-shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2px, 1px); } 75% { transform: translate(2px, -1px); } }
+
+@media (max-height: 640px) and (orientation: portrait) {
+  .bar h1 { font-size: 1.2rem; }
+  .msg { font-size: .86rem; min-height: 2.4em; margin: 3px 2px; }
+  .pad { gap: 5px; }
+  .hint, .card .cap { display: none; }
+  .status { padding: 3px 0; } .hearts { font-size: .78rem; }
+}
+/* landscape phones: the view on the left, everything else on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pb.play { width: calc(100vw - 24px); max-width: none; }
+  .bar h1 { font-size: 1.15rem; }
+  .land { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding-top: 6px; }
+  .rcol { display: block; min-width: 0; }
+  .viewbox { margin-top: 0; }
+  .msg { min-height: 2.4em; font-size: .86rem; margin: 3px 0; }
+  .hint, .card .cap { display: none; }
+}

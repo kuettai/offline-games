@@ -326,6 +326,14 @@
     sums: [{ key: 'floors', label: 'Floors cleared' }, { key: 'kills', label: 'Foes beaten' }, { key: 'daily', label: 'Daily runs' }]
   });
 
+  // Pip Burrow: a win = out of the exit; best score per run; sums: deaths, foes, rooms.
+  register({
+    id: 'pipburrow', name: 'Pip Burrow', href: 'games/pipburrow/',
+    fields: ['played', { id: 'won', label: 'Mazes escaped' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Best score' }],
+    sums: [{ key: 'rooms', label: 'Rooms seen' }, { key: 'foes', label: 'Foes beaten' }, { key: 'deaths', label: 'Falls' }]
+  });
+
   // Bug Path: one record per run (a map held = a win); best = most lives kept on each map.
   register({
     id: 'bugpath', name: 'Bug Path', href: 'games/bugpath/',

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Burrow · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="pipburrow.css">
+</head>
+<body class="pb-body">
+  <canvas id="doodles" aria-hidden="true"></canvas>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Burrow</h1>
+    <button id="b-how" class="btn end how-b" type="button" aria-label="How to play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg></button>
+  </header>
+
+  <!-- Home -->
+  <main class="pb wrap" id="v-home">
+    <canvas class="cover-art" id="cover-art" aria-hidden="true"></canvas>
+    <p class="intro">Walk a pencil maze. Find the key, climb down the ladder, beat the Gloom at the exit.</p>
+    <div class="stack">
+      <button class="btn wide primary" id="b-cont" type="button" hidden>Continue <span class="sub" id="cont-sub"></span></button>
+      <button class="btn wide" id="b-new" type="button">New maze <span class="sub">2 floors · about 12 min</span></button>
+      <div class="codebox"><input id="code-in" aria-label="Maze code" placeholder="Maze code, like B1007" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn" id="b-code" type="button">Play code</button></div>
+      <p class="err" id="code-err" role="alert"></p>
+    </div>
+    <h2 class="rule-h">Best scores <small>this phone</small></h2>
+    <ul class="rows" id="bests"></ul>
+    <div class="settings"><button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Moving steps, rolls and coins (all games)">Effects</button></div>
+  </main>
+
+  <!-- Play -->
+  <main class="pb wrap play" id="v-play" hidden>
+    <div class="land">
+      <div class="vcol">
+        <div class="viewbox no-zoom" id="vb">
+          <canvas id="view" aria-hidden="true"></canvas>
+          <button class="btn actb" id="b-act" type="button" hidden></button>
+        </div>
+      </div>
+      <div class="rcol">
+        <div class="status" role="group" aria-label="Pip">
+          <div><div class="code" id="s-code"></div><div class="lbl" id="s-floor"></div></div>
+          <div class="sright"><div class="hearts" id="s-hp" role="img"></div>
+            <div class="chips"><span class="chip" id="s-coins" role="img"></span><span class="chip key" id="s-key" hidden>Key</span><span class="chip" id="s-wpn"></span></div></div>
+        </div>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="lower" id="lower">
+          <div class="mapbox"><canvas id="map" role="button" tabindex="0" aria-label="Open the map"></canvas></div>
+          <div class="padcol">
+            <div class="pad" role="group" aria-label="Move">
+              <button class="btn note" id="b-mark" type="button" aria-label="Mark the map"><span aria-hidden="true">&#9998;</span><small>Mark</small></button>
+              <button class="btn fw" id="b-go" type="button" aria-label="Go forward"><span aria-hidden="true">&#8593;</span><small>Go</small></button>
+              <button class="btn trav" id="b-trav" type="button" aria-label="Quick travel"><span aria-hidden="true">&#9678;</span><small>Travel</small></button>
+              <button class="btn tl" id="b-left" type="button" aria-label="Turn left"><span aria-hidden="true">&#8630;</span><small>Left</small></button>
+              <button class="btn ta" id="b-round" type="button" aria-label="Turn round"><span aria-hidden="true">&#8595;</span><small>Round</small></button>
+              <button class="btn tr" id="b-right" type="button" aria-label="Turn right"><span aria-hidden="true">&#8631;</span><small>Right</small></button>
+            </div>
+            <p class="hint">Swipe the view: up to go, left or right to turn, down to turn round. Keys: arrows or WASD, M map.</p>
+          </div>
+          <div class="card" id="card" hidden role="group" aria-labelledby="card-h"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Map screen -->
+  <section class="pb wrap mapv" id="v-map" hidden aria-labelledby="map-h">
+    <h2 id="map-h" class="sr-only">Map</h2>
+    <div class="tabs" id="map-tabs" role="group" aria-label="Floor"></div>
+    <div class="tools" role="group" aria-label="Map tool">
+      <button class="btn" type="button" data-tool="travel" aria-pressed="true">Travel</button>
+      <button class="btn" type="button" data-tool="X" aria-pressed="false">&#10005; Dead end</button>
+      <button class="btn" type="button" data-tool="?" aria-pressed="false">? Not sure</button>
+      <button class="btn" type="button" data-tool="wall" aria-pressed="false">Wall</button>
+    </div>
+    <p class="mtip" id="map-tip" aria-live="polite"></p>
+    <canvas id="bigmap" class="no-zoom" tabindex="0" role="application" aria-label="Map. Arrow keys move the box, Enter uses the tool, Shift and an arrow marks a wall."></canvas>
+    <ul class="legend" aria-hidden="true">
+      <li><b>$</b> Mole's stall</li><li><b class="g">&#9644;</b> Locked door</li><li><b>!</b> Foe (red: no way back)</li><li><b class="r">&#10005;</b> Foe beaten</li>
+      <li><b>&#9707;</b> Chest</li><li><b>?</b> Spin room</li><li><b>&#8594;</b> One-way flap</li><li><b class="p">&#9644;</b> Your wall</li>
+    </ul>
+    <details class="maptext"><summary>Map as text</summary><div id="map-text"></div></details>
+    <div class="row"><button class="btn primary" id="map-back" type="button">Back to the maze</button></div>
+  </section>
+
+  <!-- How to play -->
+  <section class="pb wrap how" id="v-how" hidden aria-labelledby="how-h">
+    <h2 id="how-h">How to play</h2>
+    <p>Walk the burrow one room at a time. Find the <b>key</b>: it opens the one gold door on each floor. On floor 1 the gold door hides the <b>ladder down</b>. On floor 2 it hides the <b>exit</b>, and the <b>Gloom</b> stands in it. Beat the Gloom and step out.</p>
+    <table class="rules">
+      <tr><th scope="row">Move</th><td><b>Go</b> steps into the room ahead. <b>Left</b>, <b>Right</b> and <b>Round</b> turn you. Turning is free.</td></tr>
+      <tr><th scope="row">Map</th><td>The map inks in each room you enter and its walls. Tap it for the big map. There you can <b>Travel</b> to a room you have seen, and add your own marks: &#10005;, ? and walls.</td></tr>
+      <tr><th scope="row">Foes</th><td>A foe stands in its room. You cannot walk past. <b>Roll</b> one die: the face lights on the foe's strip. <b>hit</b>: the foe loses hearts. <b>miss</b>: nothing. <b>&minus;1&#9829;</b>: you lose a heart.</td></tr>
+      <tr><th scope="row">Back off</th><td>You may step back to the room you came from. The foe keeps the hearts it lost. A red <b>MUST</b> foe blocks the door: no backing off.</td></tr>
+      <tr><th scope="row">Hearts</th><td>You have 10. At 0 you lose 5 coins and wake with full hearts in the room you came from, or any room you have seen.</td></tr>
+      <tr><th scope="row">The stall</th><td>The Mole sells 4 things, in order: Club (hits for 2, 6 coins), Pot Lid (stops the first ouch each fight, 5), Blade (hits for 3, 15), Clover (one re-roll each fight, 8). It stands where each floor starts.</td></tr>
+      <tr><th scope="row">Coins</th><td>Chests hold 1 to 4. Beaten foes drop 1 to 3.</td></tr>
+    </table>
+    <h3>Strange rooms</h3>
+    <table class="rules">
+      <tr><th scope="row">Spin room</th><td>The needle spins and the map puts a ? there. Work out which way you face from the walls you see.</td></tr>
+      <tr><th scope="row">Flap</th><td>A door that opens one way. From the other side it is a wall with no handle. The map draws an arrow.</td></tr>
+      <tr><th scope="row">Dark room</th><td>Floor 2. You see nothing. You can still step. A wall is a bump, and the map draws it.</td></tr>
+      <tr><th scope="row">Turning room</th><td>Floor 2. Each time you walk in, the room turns a quarter, and you turn with it. Its doors now lead other ways.</td></tr>
+      <tr><th scope="row">Map scrap</th><td>A chest with two scraps of map. Pick one: a row or a column of the floor gets inked in.</td></tr>
+      <tr><th scope="row">Pile Up</th><td>A dice nook. Roll to add to your pile. A 1 drops it to 0 and costs a coin (not on your first roll). Reach 21 for 4 coins. Walk away any time. One go per nook.</td></tr>
+    </table>
+    <h3>Score</h3>
+    <p>1 a room seen, 3 a foe, 1 a coin (kept or spent), 10 for the Gloom. Every room seen: +10. Every foe beaten: +10. The same maze code is the same maze, foes and dice. Floor 1 stays behind once you climb down.</p>
+    <p class="muted">Keys: arrows or W A S D move and turn. Space rolls, B backs off, Enter uses the button on the view, M opens the map.</p>
+    <div class="settings"><button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Moving steps, rolls and coins (all games)">Effects</button></div>
+    <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
+  </section>
+
+  <div id="end" class="overlay" role="dialog" aria-modal="true" aria-labelledby="end-h">
+    <div class="panel endbox">
+      <h2 id="end-h">Out in the daylight!</h2>
+      <p id="end-sub"></p>
+      <table class="sc"><tbody id="end-rows"></tbody></table>
+      <div class="row"><button class="btn primary" id="end-again" type="button">Same maze again</button><button class="btn" id="end-new" type="button">New maze</button></div>
+    </div>
+  </div>
+  <div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ask-h">
+    <div class="panel">
+      <h2 id="ask-h">Leave this maze?</h2>
+      <p>Your run in this maze ends. Its map is lost.</p>
+      <div class="row"><button class="btn primary" id="ask-yes" type="button">Start a new one</button><button class="btn" id="ask-no" type="button">Keep playing</button></div>
+    </div>
+  </div>
+  <canvas id="fxc" aria-hidden="true"></canvas>
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/vendor/rough.min.js"></script>
+  <script src="burrow.js"></script>
+  <script src="art.js"></script>
+  <script src="ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>

@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.177.0', date: '2026-12-24', items: [
+      'New game: Pip Burrow (Adventure, next to Pip Climb). Walk a pencil maze in first person, room by room, and map it as you go.',
+      'Find the key to open the gold door, climb down the ladder, and beat the Gloom at the exit on floor 2. The same maze code is the same maze.',
+      'Fights are one die roll at a time: the face lights on the foe\u2019s strip. Back off and come back later, but a red MUST foe blocks the door.',
+      'Strange rooms: the compass spins, dark rooms you feel your way through, a room that turns, one-way flaps, map scraps and a Pile Up dice nook to 21.',
+      'Buy a Club, a Pot Lid, a Blade and a Clover at the Mole\u2019s stall. Mark the map with your own crosses, question marks and walls, and tap a room to travel.'
+    ] },
     { version: 'v1.176.0', date: '2026-12-24', items: [
       'Bug Path: a filter on Pick your towers. Tap a tag like Slow, Flyers, Bosses or Shells to see only the towers that have it.',
       'Bug Path: tap 2 tags to find towers with both, like Slow + Flyers (Fan, Rain Barrel) or Bosses + Flyers (Sniper, Storm Rod). Clear shows all again.',
@@ -56,11 +63,6 @@
       'Pip Climb: every ? room has a picture now. See the bone dice game, the rope bridge, the glowing toadstools and more.',
       'The pictures take the colours of your floor: grass, desert, volcano. The dark stair has one too.',
       'Each picture has a small moving part, like a swaying net. With reduced motion on, they stay still.'
-    ] },
-    { version: 'v1.170.0', date: '2026-12-24', items: [
-      'Bug Path: worlds work like Plants vs. Zombies 2 now. Home opens on one world\u2019s map, with its 5 stages on one road: 1 at the top, the boss at the end.',
-      'Bug Path: the next stage glows. Tap a stage and the kid walks there; a card shows the stage with a Play button.',
-      'Bug Path: tap Worlds to swipe through all 6 worlds in order: Desk, Garden, Kitchen, Attic, Garage, Roof. A locked world says how many stars open it.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
