@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.186.1', date: '2026-12-24', items: [
+      'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.'
+    ] },
     { version: 'v1.186.0', date: '2026-12-24', items: [
       'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.',
       'Pip Swap: level 1.10 (Hourglass) fills its bottom through the middle, then spreads left and right.',
