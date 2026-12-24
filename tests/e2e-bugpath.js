@@ -83,7 +83,10 @@ async function pickPort() {
   // v1.103.0: a stage tap on Home; with a run saved Home asks 'Leave X?' first: Leave.
   // v1.123.0: the Garden brings 7 towers, so its stages open the loadout first: Start takes the picked 6 (keep: stay on it).
   // v1.169.0 the house map: a tap walks the kid to the spot, a tap on the kid's spot opens it (tap twice when it stood elsewhere).
+  // v1.170.0 worlds + world maps: Home shows one world's map; showWorld opens the stage's world first (as a Worlds tap does).
+  async function onMap(page, m) { await page.evaluate((m) => { if (BugPath.ui.mode === 'pick' && !document.querySelector('.wmap:not([hidden]) .mapb[data-map="' + m + '"]')) BugPathUI.showWorld(BugPath.worldOf(m).id); }, m); }
   async function stage(page, m, keep) {
+    await onMap(page, m);
     await page.click('.mapb[data-map="' + m + '"]');
     if (await mode(page) === 'pick' && !(await page.isVisible('#leave'))) { await page.waitForFunction(() => !BugPathHouse.walking); await page.click('.mapb[data-map="' + m + '"]'); }
     if (await page.isVisible('#leave')) await page.click('#leave-go');
@@ -427,10 +430,10 @@ async function pickPort() {
       });
       await p9.goto(GAME);
       await p9.waitForSelector('.world', { state: 'attached' });
-      const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, label: w.getAttribute('aria-label'), chips: w.querySelectorAll('.mapb').length }; });
+      const g9 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), text: w.textContent, label: w.getAttribute('aria-label'), chips: document.querySelectorAll('.wmap[data-w="' + w.dataset.w + '"] .mapb').length }; });
       check(g9.locked && /locked/.test(g9.label) && /10 Desk stars to open.*9\/10/.test(g9.text) && g9.chips === 0, `${W}: 9 stars: the Garden is locked (10 Desk stars to open · 9/10)`);
       await p9.evaluate(() => { BugPath.ui.save.best[5].lives = 10; BugPath.ui.setMode('pick', { noFocus: true }); });
-      const g10 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), open6: !!w.querySelector('.mapb[data-map="6"]:not([disabled])'), shut7: !!w.querySelector('.mapb[data-map="7"][disabled]') }; });
+      const g10 = await p9.evaluate(() => { const w = document.querySelectorAll('.world')[1]; return { locked: w.classList.contains('locked'), open6: !!document.querySelector('.mapb[data-map="6"]:not([disabled])'), shut7: !!document.querySelector('.mapb[data-map="7"][disabled]') }; });
       check(!g10.locked && g10.open6 && g10.shut7, `${W}: 10 stars: the Garden opens, stage 1 (Lawn) open, stage 2 locked`);
       if (W === 390) await p9.screenshot({ path: path.join(OUT, 'worlds-garden-390.png') });
       await stage(p9, 6);
@@ -811,8 +814,8 @@ async function pickPort() {
       await pl.goto(GAME);
       await pl.waitForSelector('#board', { state: 'attached' });
       const top = await pl.evaluate(() => {
-        window.scrollTo(0, 0);   // v1.169.0 Home opens on the kid's room; the house starts under the buttons
-        const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r('#house');
+        window.scrollTo(0, 0);   // v1.170.0 Home opens on the kid's world map, under the buttons
+        const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r('.wmap:not([hidden])');
         return { tree: r('#treeb').bottom <= w.top, lib: r('#libb').bottom <= w.top, row: Math.abs(r('#treeb').top - r('#libb').top) < 2, h: Math.min(r('#treeb').height, r('#libb').height) };
       });
       check(top.tree && top.lib && top.row && top.h >= 44, `${W}: Tower tree and Library sit side by side above the world cards`);
@@ -822,11 +825,12 @@ async function pickPort() {
         const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
         return [...document.querySelectorAll('.world')].map((w) => {
           const bg = getComputedStyle(w).backgroundColor, cs = (q) => getComputedStyle(w.querySelector(q)).color;
-          return { cls: w.className, bg, strip: Math.round(w.querySelector('.scene').offsetHeight), min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
+          return { cls: w.className, bg, min: Math.min(ratio(cs('.wt b'), bg), ratio(cs('.wn'), bg), ratio(cs('.wt small'), bg), ratio(getComputedStyle(w).color, bg)) };
         });
       });
       check(con.length === 6 && new Set(con.map((c) => c.bg)).size === 6, `${W}: each of the 6 world cards has its own tint (${con.map((c) => c.bg).join(', ')})`);
-      check(con.every((c) => c.min >= 4.5 && c.strip === 210), `${W}: world tints keep text >= 4.5:1; v1.169.0 each room's scene is 210 px (min ${con.map((c) => c.min.toFixed(1)).join(' ')}; strips ${con.map((c) => c.strip).join(' ')})`);
+      check(con.every((c) => c.min >= 4.5), `${W}: world tints keep text >= 4.5:1 (min ${con.map((c) => c.min.toFixed(1)).join(' ')})`);
+      await pl.evaluate(() => BugPathUI.showWorlds()); await pl.waitForTimeout(300);   // v1.170.0 the cards are on Worlds
       const fitLock = await pl.evaluate(() => [...document.querySelectorAll('.world.locked')].every((w) => { const r = w.getBoundingClientRect(), t = w.querySelector('.wst').getBoundingClientRect(); return t.right <= r.right - 2 && t.left >= r.left; }));
       check(fitLock, `${W}: the locked world's unlock text fits inside its card`);
       await pl.screenshot({ path: path.join(OUT, `worlds-${W}.png`) });
@@ -983,9 +987,9 @@ async function pickPort() {
       await pgg.addInitScript(() => { const b = {}; for (let m = 1; m <= 19; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
       await pgg.goto(GAME);
       await pgg.waitForSelector('.world', { state: 'attached' });
-      const H = await pgg.evaluate(() => { const w = document.querySelector('.world[data-w="5"]'); return { cls: w.className, n: w.querySelectorAll('.mapb').length, open: !!document.querySelector('.mapb[data-map="21"]:not([disabled])'), roof: /locked/.test(document.querySelector('.world[data-w="6"]').className) && document.querySelector('.world[data-w="6"]').textContent.includes('10 Garage stars to open') }; });
+      const H = await pgg.evaluate(() => { const w = document.querySelector('.world[data-w="5"]'); return { cls: w.className, n: document.querySelectorAll('.wmap[data-w="' + w.dataset.w + '"] .mapb').length, open: !!document.querySelector('.mapb[data-map="21"]:not([disabled])'), roof: /locked/.test(document.querySelector('.world[data-w="6"]').className) && document.querySelector('.world[data-w="6"]').textContent.includes('10 Garage stars to open') }; });
       check(!/locked|soon/.test(H.cls) && H.n === 5 && H.open && H.roof, `${W}: 12 Attic stars: the Garage card is live with 5 stages, Oil Stain open; the Roof locked: 10 Garage stars to open`);
-      await pgg.evaluate(() => document.querySelector('.world[data-w="5"]').scrollIntoView());
+      await pgg.evaluate(() => BugPathUI.showWorld(5));
       await pgg.waitForTimeout(1500);
       await pgg.screenshot({ path: path.join(OUT, `home-garage-${W}.png`) });
       // Tool Wall needs Oil Stain won; open it straight from a save tweak
@@ -1052,7 +1056,7 @@ async function pickPort() {
       await pe.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); const b = {}; for (let m = 1; m <= 12; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
       await pe.goto(GAME);
       await pe.waitForSelector('.world', { state: 'attached' });
-      const H = await pe.evaluate(() => { const w = document.querySelector('.world[data-w="3"]'), t = w.querySelector('.tags'); return { tags: t.textContent, fit: [...t.children].every((c) => c.getBoundingClientRect().right <= w.getBoundingClientRect().right + 1), line: w.textContent }; });
+      const H = await pe.evaluate(() => { BugPathUI.showWorld(3); const w = document.querySelector('.wmap[data-w="3"]'), t = w.querySelector('.tags'); return { tags: t.textContent, fit: [...t.children].every((c) => c.getBoundingClientRect().right <= w.getBoundingClientRect().right + 1), line: w.textContent }; });
       check(/Elites/.test(H.tags) && H.fit, `${W}: the Kitchen card has an Elites tag, the tags fit (${H.tags})`);
       check(/Elites from wave 8/.test(H.line), `${W}: the Stove line says Elites from wave 8`);
       await stage(pe, 13);
@@ -1082,9 +1086,9 @@ async function pickPort() {
       await p6.addInitScript(() => { const b = {}; for (let m = 1; m <= 25; m++) b[m] = { won: 1, lives: 20, wave: m <= 3 || m % 5 === 0 ? 20 : 12 }; b[26] = { won: 1, lives: 20, wave: 12 }; b[27] = { won: 1, lives: 20, wave: 12 }; localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best: b, crumbs: 0, tree: {}, kit: null, run: null })); });
       await p6.goto(GAME);
       await p6.waitForSelector('.world', { state: 'attached' });
-      const H = await p6.evaluate(() => { const w = document.querySelector('.world[data-w="6"]'); return { cls: w.className, n: w.querySelectorAll('.mapb').length, open: !!document.querySelector('.mapb[data-map="28"]:not([disabled])'), soon: document.querySelectorAll('#home .world.soon').length }; });
+      const H = await p6.evaluate(() => { const w = document.querySelector('.world[data-w="6"]'); return { cls: w.className, n: document.querySelectorAll('.wmap[data-w="' + w.dataset.w + '"] .mapb').length, open: !!document.querySelector('.mapb[data-map="28"]:not([disabled])'), soon: document.querySelectorAll('#home .world.soon').length }; });
       check(!/locked|soon/.test(H.cls) && H.n === 5 && H.open && H.soon === 0, `${W}: the Roof card is live with 5 stages (Slate Cross open), no Coming soon left`);
-      await p6.evaluate(() => document.querySelector('.world[data-w="6"]').scrollIntoView()); await p6.waitForTimeout(1500);
+      await p6.evaluate(() => BugPathUI.showWorld(6)); await p6.waitForTimeout(1500);
       await p6.screenshot({ path: path.join(OUT, `home-roof-${W}.png`) });
       await stage(p6, 28, true);
       const kit = await p6.evaluate(() => ({ mode: BugPath.ui.mode, req: [...document.querySelectorAll('.kitb.req')].map((b) => b.dataset.k) }));
@@ -1251,11 +1255,11 @@ async function pickPort() {
           const small = [...document.querySelectorAll('#home button, #home a')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 44).map((b) => b.id || b.className);
           return { mode: BugPath.ui.mode, home: vis('home'), hud: vis('lives') || vis('pause') || vis('start') || vis('speed') || vis('nwl') || vis('board'), n: document.querySelectorAll('#home .world').length,
             soon: [...document.querySelectorAll('#home .world.soon')].map((w) => w.textContent.includes('Coming soon')), garden: Math.round(g.top - bar.bottom), y: Math.round(scrollY), wide: document.documentElement.scrollWidth <= innerWidth, small,
-            here: (() => { const e = document.querySelector('.mapb.here'), r = e && e.getBoundingClientRect(); return e ? { m: e.dataset.map, ok: r.top >= bar.bottom && r.bottom <= innerHeight } : null; })(), next: document.querySelector('.world[data-w="2"] .nextl').textContent, desk: document.querySelector('.world[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
+            here: (() => { const e = document.querySelector('.mapb.here'), r = e && e.getBoundingClientRect(); return e ? { m: e.dataset.map, ok: r.top >= bar.bottom && r.bottom <= innerHeight } : null; })(), next: document.querySelector('.wmap[data-w="2"] .nextl').textContent, desk: document.querySelector('.wmap[data-w="1"] .nextl').textContent, nx: (document.querySelector('.mapb.next') || {}).dataset };
         });
         check(h.mode === 'pick' && h.home && !h.hud && h.n === 6, `${tag}: Home is its own page: 6 world cards, no HUD, Pause, Start, 2x, chips or board`);
         check(h.soon.length === 0, `${tag}: no Coming soon cards (v1.106.0: the Roof is open too)`);
-        check(h.y > 0 && h.here && h.here.m === '9' && h.here.ok, `${tag}: v1.169.0 Home opens with the kid on the newest open stage (Hose Line) in view under the bar (${JSON.stringify(h.here)}, scrolled ${h.y})`);
+        check(h.here && h.here.m === '9' && h.here.ok, `${tag}: v1.170.0 Home opens on the Garden's map with the kid on the newest open stage (Hose Line) in view under the bar (${JSON.stringify(h.here)}, scrolled ${h.y})`);
         check(h.wide && h.small.length === 0, `${tag}: no sideways scroll, every button 44 px or more` + (h.small.length ? ' (' + h.small.join(', ') + ')' : ''));
         check(/Next: 4 Hose Line/.test(h.next) && /All 5 won\. Replay for stars: 3 Two Gates, 5 Staple Run/.test(h.desk) && h.nx && h.nx.map === '9', `${tag}: 'Next: 4 Hose Line' on the Garden; the Desk: replay for stars (${h.desk})`);
         // motion: cards rise in and the stars fill; reduced motion: the end state at once, still
@@ -1267,7 +1271,8 @@ async function pickPort() {
           const end = await ph.evaluate(() => ({ hv: document.querySelector('.world[data-w="1"] .hv').textContent, lock: document.querySelector('.world[data-w="3"] .pbar i').style.width }));
           check(end.hv === '13' && end.lock === '70%', `${tag}: the star count fills to 13/15 and the Kitchen bar to 7/10, never past (${end.hv}, ${end.lock})`);
         }
-        // a locked tap: shake (not under reduced motion), ink lock, a toast saying what opens it
+        // a locked tap: shake (not under reduced motion), ink lock, a toast saying what opens it (v1.170.0 on Worlds)
+        await ph.evaluate(() => BugPathUI.showWorlds()); await ph.waitForTimeout(400);
         await ph.click('.world[data-w="3"]');
         const lk = await ph.evaluate(() => ({ tapped: document.querySelector('.world[data-w="3"]').classList.contains('tapped'), shake: document.querySelector('.world[data-w="3"]').getAnimations().filter((a) => a.constructor === Animation).length, toast: document.getElementById('home-toast').textContent,
           text: document.querySelector('.world[data-w="3"] .lockl').textContent }));
@@ -1315,7 +1320,8 @@ async function pickPort() {
         check(c.mode === 'pick' && c.first && c.y === 0 && c.top && /Continue your run/i.test(c.text) && c.text.includes('Desk 4 · Margin') && c.text.includes('Wave 6 of 12 · 14 lives · 230 gold'), `${tag}: a saved run opens Home with the Continue card first, in view (${(c.text || '').replace(/\s+/g, ' ')})`);
         if (RM !== 'reduce') { await ph.waitForTimeout(2000); await ph.screenshot({ path: path.join(OUT, `home-cont-${W}.png`) }); }
         // another stage while the run is saved: ask first (Q2); Keep keeps it, Leave counts it as a loss
-        // v1.169.0: the first tap walks the kid to Hose Line (no ask yet), the second opens it
+        // v1.169.0: the first tap walks the kid to Hose Line (no ask yet), the second opens it (v1.170.0 on the Garden's map, from Pond Edge)
+        await onMap(ph, 9); await ph.click('.mapb[data-map="8"]'); await ph.waitForFunction(() => !BugPathHouse.walking);
         await ph.click('.mapb[data-map="9"]'); await ph.waitForFunction(() => !BugPathHouse.walking);
         check(await ph.isHidden('#leave') && await ph.evaluate(() => BugPathHouse.here === 9 && BugPath.ui.mode === 'pick'), `${tag}: a tap on another spot walks the kid there, no ask yet`);
         await ph.click('.mapb[data-map="9"]');
@@ -1516,9 +1522,9 @@ async function pickPort() {
       const bp = await pv.evaluate(() => ({ t: document.getElementById('home-toast').textContent, c: BugPath.ui.save.crumbs, n: document.getElementById('crumbs-n').textContent, f: JSON.parse(localStorage.getItem('og.bugpath.v2')).starBack }));
       check(bp.t === 'Star bonus: +150 crumbs for your 27 stars' && bp.c === 154 && bp.n === '154' && bp.f === 1, `${W}: old save: '${bp.t}', 4 -> ${bp.c} crumbs, flag saved`);
       const hint = await pv.evaluate(() => ({ s8: (document.querySelector('.mapb[data-map="8"] .scr') || {}).textContent, s9: (document.querySelector('.mapb[data-map="9"] .scr') || {}).textContent, s7: !!document.querySelector('.mapb[data-map="7"] .scr'),
-        w: (document.querySelector('.world[data-w="2"] .wcl') || {}).textContent, nl: document.querySelector('.world[data-w="2"] .nextl').textContent, lab: document.querySelector('.mapb[data-map="8"]').getAttribute('aria-label') }));
+        w: (document.querySelector('.wmap[data-w="2"] .wcl') || {}).textContent, nl: document.querySelector('.wmap[data-w="2"] .nextl').textContent, lab: document.querySelector('.mapb[data-map="8"]').getAttribute('aria-label') }));
       check(hint.s8 === '+13' && hint.s9 === '+6' && !hint.s7 && hint.w === '+19 crumbs left' && hint.nl.includes('+19 crumbs for the 3 stars left') && hint.lab.includes('13 star crumbs left'), `${W}: Home: +13 / +6 under stages 8 / 9, none on a 3-star stage, '+19 crumbs left' (${hint.nl})`);
-      await pv.evaluate(() => { const w = document.querySelector('.world[data-w="2"]'); if (w) w.scrollIntoView(); });
+      await pv.evaluate(() => BugPathUI.showWorld(2));
       await pv.screenshot({ path: SH('home-stars') });
       await pv.reload(); await pv.waitForSelector('#board', { state: 'attached' });
       check(await pv.evaluate(() => BugPath.ui.save.crumbs === 154 && document.getElementById('home-toast').textContent === ''), `${W}: the back pay runs once`);
@@ -2321,7 +2327,7 @@ async function pickPort() {
         localStorage.setItem('og.bugpath.v2', JSON.stringify({ v: 2, best, mk, crumbs: 0, tree: {}, run: null, starBack: 1, mkBack: 1, pt: 0 })); });
       await pw.reload(); await pw.waitForSelector('.mapb', { state: 'attached' });
       // the marks chip: it says what it counts; a tap opens the sheet (the Desk open, the Roof not yet)
-      const chip = await pw.evaluate(() => { const a = document.querySelector('.wc-1 .wmk'), b = document.querySelector('.wc-6 .wmk'); const r = a.getBoundingClientRect();
+      const chip = await pw.evaluate(() => { BugPathUI.showWorld(1); const a = document.querySelector('.wc-1 .wmk'), b = document.querySelector('.wc-6 .wmk'); const r = a.getBoundingClientRect();
         return { a: a.textContent, b: b.textContent, btn: a.tagName === 'BUTTON' && b.tagName === 'BUTTON', fit: r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth, label: a.getAttribute('aria-label') }; });
       check(chip.a === '\u25c6 Marks 3/25' && chip.b === 'Marks: win stage 5' && chip.btn && chip.fit && /3 of 25/.test(chip.label), `${W}: the world card's marks chip says Marks n/25, a button that fits (${JSON.stringify(chip)})`);
       await pw.evaluate(() => document.querySelector('.wc-1 .wmk').scrollIntoView({ block: 'center' }));
@@ -2333,7 +2339,7 @@ async function pickPort() {
       await pw.screenshot({ path: path.join(SHOTS, `marks-sheet-${W}.png`) });
       await pw.keyboard.press('Escape');
       check(await pw.evaluate(() => document.getElementById('mksheet').hidden && document.activeElement.classList.contains('wmk')), `${W}: Esc closes the marks sheet, focus back on the chip`);
-      await pw.click('.wc-6 .wmk');
+      await pw.evaluate(() => BugPathUI.showWorld(6)); await pw.click('.wc-6 .wmk');
       check(/Not open yet\. Win stage 5, Storm Roof/.test(await pw.textContent('#mks-b')), `${W}: the Roof's chip: not open yet, win stage 5 (Storm Roof)`);
       await pw.click('#mks-close');
       // tree lines: every box's short line fits its button, every branch
@@ -2462,8 +2468,8 @@ async function pickPort() {
       await pc.evaluate(() => scrollTo(0, 0)); await pc.screenshot({ path: path.join(SHOTS, `ch-kit-locked-${W}.png`) });
       // every world won, Staple Run 2 stars, Switchback gold already
       await seed(30, { chal: { 1: { f: 2, l: 0 } } }); await pc.reload(); await pc.waitForSelector('.mapb', { state: 'attached' });
-      check(await flags() === 'gold,open,open,open,stars' && /1 gold/.test(await pc.textContent('.world.wc-1 .chl')), `${W}: Home: Switchback gold, 2-4 open, 5 locked; the line counts them (${await flags()})`);
-      await pc.evaluate(() => { const c = document.querySelector('.world.wc-1'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); }); await pc.waitForTimeout(1500);
+      check(await flags() === 'gold,open,open,open,stars' && /1 gold/.test(await pc.textContent('.wmap.wc-1 .chl')), `${W}: Home: Switchback gold, 2-4 open, 5 locked; the line counts them (${await flags()})`);
+      await pc.evaluate(() => BugPathUI.showWorld(1)); await pc.waitForTimeout(1500);
       await pc.screenshot({ path: path.join(SHOTS, `ch-home-${W}.png`) });
       await stage(pc, 2, true);
       const ok = await pc.evaluate((w) => { const c = document.querySelector('.chc'), b = document.getElementById('chgo').getBoundingClientRect(); return { open: c.classList.contains('open'), dis: document.getElementById('chgo').disabled, h: b.height, fit: c.getBoundingClientRect().right <= w && b.right <= w }; }, W);
@@ -2547,10 +2553,10 @@ async function pickPort() {
       check(lk.dis && /Own .*Storm Rod.* first \(The Roof\)\.$/.test(lk.w), `${W}: a locked world card names the Roof (${lk.w})`);
       // every world won
       await seedW(30); await pw2.reload(); await pw2.waitForSelector('.mapb', { state: 'attached' });
-      const all = await pw2.evaluate(() => [2, 3, 4, 5, 6].filter((w) => BugPath.CHALLENGES[BugPath.WORLDS[w - 1].stages[0]]).map((w) => document.querySelector('.world.wc-' + w + ' .chl') ? document.querySelector('.world.wc-' + w + ' .chl').textContent : '-'));
+      const all = await pw2.evaluate(() => [2, 3, 4, 5, 6].filter((w) => BugPath.CHALLENGES[BugPath.WORLDS[w - 1].stages[0]]).map((w) => document.querySelector('.wmap.wc-' + w + ' .chl') ? document.querySelector('.wmap.wc-' + w + ' .chl').textContent : '-'));
       check(await wflags(2) === 'open,open,open,open,open' && all.length >= 2 && all.every((t) => /0 gold \u00b7 0 silver \u00b7 5 open/.test(t)), `${W}: Home: 5 open flags and a line on every world card with challenges (${all.join(' | ')})`);
       check(/challenge open/.test(await pw2.getAttribute('.mapb[data-map="9"]', 'aria-label')), `${W}: a Garden stage button says its challenge`);
-      await pw2.evaluate(() => { const c = document.querySelector('.world.wc-2'); scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); }); await pw2.waitForTimeout(1500);
+      await pw2.evaluate(() => BugPathUI.showWorld(2)); await pw2.waitForTimeout(1500);
       await pw2.screenshot({ path: path.join(SHOTS, `chw-home-${W}.png`) });
       // Hose Line bans the Slingshot; its challenge has one
       await stage(pw2, 9, true);
@@ -2580,7 +2586,7 @@ async function pickPort() {
       check(win.won && win.lives === 20 && win.f === 2 && win.cr === 40 && win.t === 'Challenge held', `${W}: the Lawn plan wins in the page: gold, +40 crumbs (${JSON.stringify(win)})`);
       await pw2.waitForTimeout(900); await pw2.screenshot({ path: path.join(SHOTS, `chw-win-${W}.png`) });
       await pw2.click('#again'); await pw2.waitForTimeout(300);
-      check(await wflags(2) === 'gold,open,open,open,open' && /1 gold/.test(await pw2.textContent('.world.wc-2 .chl')) && /0 gold/.test(await pw2.textContent('.world.wc-1 .chl')), `${W}: Home: Lawn gold, counted on the Garden card only (${await wflags(2)})`);
+      check(await wflags(2) === 'gold,open,open,open,open' && /1 gold/.test(await pw2.textContent('.wmap.wc-2 .chl')) && /0 gold/.test(await pw2.textContent('.wmap.wc-1 .chl')), `${W}: Home: Lawn gold, counted on the Garden card only (${await wflags(2)})`);
       await cw.close();
     }
 
@@ -2648,7 +2654,7 @@ async function pickPort() {
       });
       await pb.goto(GAME);
       await pb.waitForSelector('.world', { state: 'attached' });
-      const nl = await pb.evaluate(() => { const w = document.querySelector('.world[data-w="5"] .nextl'); const b = document.querySelector('.mapb[data-map="24"]'); return [w ? w.textContent : '', b ? b.getAttribute('aria-label') : '']; });
+      const nl = await pb.evaluate(() => { const w = document.querySelector('.wmap[data-w="5"] .nextl'); const b = document.querySelector('.mapb[data-map="24"]'); return [w ? w.textContent : '', b ? b.getAttribute('aria-label') : '']; });
       check(nl[0].includes('Paint Shelf') && nl[0].includes('Bans: Pin, Ink Pot') && nl[1].includes('bans: Pin, Ink Pot'), `${W} bans: the stage card says the bans (${nl[0].slice(-40)})`);
       await stage(pb, 24, true);
       const kv = await pb.evaluate(() => {
@@ -2761,10 +2767,10 @@ async function pickPort() {
       const HS = await pr.evaluate(() => [...document.querySelectorAll('.mapb[data-map="2"] .stars i')].map((i) => (i.classList.contains('on') ? 'on' : 'off') + i.textContent).join(' '));
       check(HS === 'on\u2605 on\u2605 off\u2606', `${tag}: Home: lit stars filled, unlit an outline (${HS})`);
       // the world rules How to play cut in v1.151.0, back on each open world card (numbers from the engine)
-      const WR = await pr.evaluate(() => { const o = {}; document.querySelectorAll('.world:not(.locked)').forEach((w) => { const d = w.querySelector('details.wrules'); o[w.dataset.w] = d ? d.textContent : ''; }); const sm = document.querySelector('.wrules summary').getBoundingClientRect(); return { o, h: sm.height, fit: [...document.querySelectorAll('.wrules')].every((d) => d.getBoundingClientRect().right <= innerWidth) }; });
+      const WR = await pr.evaluate(() => { const o = {}; document.querySelectorAll('.world:not(.locked)').forEach((w) => { const d = document.querySelector('.wmap[data-w="' + w.dataset.w + '"] details.wrules'); o[w.dataset.w] = d ? d.textContent : ''; }); const sm = document.querySelector('.wmap:not([hidden]) .wrules summary').getBoundingClientRect(); return { o, h: sm.height, fit: [...document.querySelectorAll('.wrules')].every((d) => d.getBoundingClientRect().right <= innerWidth) }; });
       check(/x1\.25 health/.test(WR.o[2]) && /all x1\.25 here/.test(WR.o[2]) && /always come: Sprinkler\./.test(WR.o[2]) && /Split tiles/.test(WR.o[3]) && /Short cuts/.test(WR.o[3]) && /come hidden/.test(WR.o[3]) && /Dark: .*30% less range/.test(WR.o[4]) && /Oiled 3 s, and fire hits it x2/.test(WR.o[5]) && WR.h >= 44 && WR.fit,
         `${tag}: each open world card has its rules (${Object.keys(WR.o).join(',')}; summary ${Math.round(WR.h)} px)`);
-      await pr.evaluate(() => { const d = document.querySelector('.world[data-w="2"] details.wrules'); d.open = true; d.scrollIntoView({ block: 'center' }); }); await pr.waitForTimeout(1500);
+      await pr.evaluate(() => { BugPathUI.showWorld(2); const d = document.querySelector('.wmap[data-w="2"] details.wrules'); d.open = true; d.scrollIntoView({ block: 'center' }); }); await pr.waitForTimeout(1500);
       await pr.screenshot({ path: SR('world-rules') });
       await pr.evaluate(() => scrollTo(0, 0));
       await stage(pr, 1);

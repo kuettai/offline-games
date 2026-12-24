@@ -1,22 +1,16 @@
-// Bug Path UI: the house map on Home (v1.169.0, design offline-apps-design/bug-path-2/house-map). The 6 worlds are
-// rooms of one house, top to bottom: the Roof, the Attic, the Desk (a study), the Kitchen, the Garage, the Garden (the
-// yard). Each room's 5 stages are spots on a dashed path; stairs in the side walls join the rooms into one walk.
-// A kid stands on a spot and walks the path to the spot you tap (faster the further it goes, 1.5 s at most), facing
-// the way it moves. The rooms keep DOM order 1-6 (the order you play them); CSS order stacks them as the house.
-// Drawing: each room's scene and the walls are built once a render and size (house.js room(), from ui/bg.js BugPathBG.kit); only the kid moves,
-// and its loop stops when it stands. Reduced motion: the kid jumps. No DOM in the state: { s, s0, s1, t, dur, face }.
-// Loaded after ui/bg.js and before ui/home.js (Home calls BugPathHouse.mount after each render).
+// Bug Path UI: a world's map on Home (v1.170.0, design offline-apps-design/bug-path-2/world-map; was the v1.169.0 house).
+// One world at a time, the PvZ2 way: its room scene (room(), from ui/bg.js's BugPathBG.kit), its 5 stages as nodes on
+// one winding road in order. Portrait: a snake down the scene, stage 1 at the top left, the boss (5) at the bottom
+// middle. Landscape (a wide scene): left to right. A kid stands on a stage and walks the road to the one you tap (0.28-1 s,
+// eased), facing the way it moves. The scene is built once a render and size; only the kid moves, and its loop stops
+// when it stands. Reduced motion: the kid jumps. The state holds no DOM: { s, s0, s1, t, dur, face, m, to }.
+// Loaded after ui/bg.js and before ui/home.js (Home calls BugPathHouse.mount on the shown world's scene).
 (function (root) {
   'use strict';
-  var VIS = [6, 4, 1, 3, 5, 2];   // top to bottom
-  // the side a room's path comes in by and leaves by (the stairs alternate sides); FIRST: the side stage 1 sits on
-  var SIDE = { 6: [null, 'R'], 4: ['R', 'L'], 1: ['L', 'R'], 3: ['R', 'L'], 5: ['L', 'R'], 2: ['R', null] };
-  var FIRST = { 1: 'L', 2: 'R', 3: 'L', 4: 'L', 5: 'L', 6: 'R' };
-  var SX = [0.11, 0.305, 0.5, 0.695, 0.89], SY = [0.66, 0.33, 0.66, 0.33, 0.66], DOOR_Y = 0.5, LIFT = 21, SHAFT = 18;
-  var SPEED = 300, MIN_T = 0.28, MAX_T = 1.5;   // px a second; a walk takes 0.28-1.5 s
-  function slot(wid, i) { return FIRST[wid] === 'L' ? i : 4 - i; }
-  // a stage's spot in its scene, as fractions: [x, y]
-  function spotAt(wid, i) { var j = slot(wid, i); return [SX[j], SY[j]]; }
+  // node spots as fractions of the scene, stage 1 -> 5
+  var PORT = [[0.24, 0.11], [0.76, 0.31], [0.26, 0.51], [0.74, 0.7], [0.5, 0.88]];
+  var LAND = [[0.09, 0.64], [0.29, 0.33], [0.5, 0.64], [0.71, 0.33], [0.9, 0.58]];
+  var SPEED = 320, MIN_T = 0.28, MAX_T = 1, STEPS = 18, LIFT = 26;   // px a second; a walk takes 0.28-1 s; the kid's feet sit 26 px over a node's centre
   var KID = '<svg viewBox="0 0 30 38" width="30" height="38"><g class="kid">' +
     '<ellipse cx="15" cy="36.5" rx="9" ry="1.8" fill="#000" opacity=".18"/>' +
     '<path class="lg1" d="M13 26v8" stroke="#33405a" stroke-width="3.4" stroke-linecap="round"/><path class="lg2" d="M17 26v8" stroke="#2a3549" stroke-width="3.4" stroke-linecap="round"/>' +
@@ -28,64 +22,16 @@
     '<circle cx="17.6" cy="9.6" r="1" fill="#1b1b1b"/>' +
     '<path d="M8.6 7.8a6.4 6.4 0 0 1 12.8 0z" fill="#f2c230" stroke="#1b1b1b" stroke-width="1.2"/><path d="M20.6 7.6h4.6" stroke="#1b1b1b" stroke-width="2.2" stroke-linecap="round"/>' +
     '</g></svg>';
-  var H = { el: null, pts: [], at: {}, rooms: {}, s: 0, s0: 0, s1: 0, t: 0, dur: 0, face: 1, m: 0, to: 0, raf: 0, last: 0, opts: null, frames: 0 };
+  var H = { el: null, pts: [], at: {}, nodes: [], land: false, s: 0, s0: 0, s1: 0, t: 0, dur: 0, face: 1, m: 0, to: 0, raf: 0, last: 0, opts: null, frames: 0, then: null };
   function reduced() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function off(e, top) { var x = 0, y = 0; while (e && e !== top) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x, y]; }
+  function f1(n) { return Math.round(n * 10) / 10; }
 
-  // ---- the chain: one path through every room, top to bottom; at[m] = its length up to stage m's spot
-  function layout() {
-    var el = H.el, W = el.clientWidth, pts = [], at = {}, rooms = {};
-    VIS.forEach(function (wid) {
-      var sec = el.querySelector('.world[data-w="' + wid + '"]'), sc = sec && sec.querySelector('.scene'); if (!sc) return;
-      var o = off(sc, el), w = sc.clientWidth, h = sc.clientHeight, sd = SIDE[wid], dy = o[1] + h * DOOR_Y;
-      var R = { x: o[0], y: o[1], w: w, h: h, pts: [], spots: {}, door: [] };
-      var sx = function (side) { return side === 'L' ? SHAFT / 2 : W - SHAFT / 2; };
-      if (sd[0]) { pts.push([sx(sd[0]), dy]); R.pts.push([sx(sd[0]) - o[0], h * DOOR_Y]); R.door.push(sd[0]); }
-      var ltr = sd[0] ? sd[0] === 'L' : sd[1] === 'R', js = ltr ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0], stg = (H.opts.stages[wid] || []);
-      js.forEach(function (j) {
-        var i = FIRST[wid] === 'L' ? j : 4 - j, p = [o[0] + SX[j] * w, o[1] + SY[j] * h - LIFT];
-        pts.push(p); R.pts.push([SX[j] * w, SY[j] * h]);
-        if (stg[i] != null) { pts[pts.length - 1].m = stg[i]; R.spots[stg[i]] = [SX[j] * w, SY[j] * h]; }
-      });
-      if (sd[1]) { pts.push([sx(sd[1]), dy]); R.pts.push([sx(sd[1]) - o[0], h * DOOR_Y]); R.door.push(sd[1]); }
-      R.boss = stg[4] != null ? R.spots[stg[4]] : null;
-      rooms[wid] = R;
-    });
-    var len = 0;
-    pts.forEach(function (p, i) { if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); p.s = len; if (p.m != null) at[p.m] = len; });
-    H.pts = pts; H.at = at; H.rooms = rooms; H.W = W; H.Ht = el.clientHeight;
-  }
-  function posAt(s) {
-    var P = H.pts; if (!P.length) return [0, 0, 0];
-    for (var i = 1; i < P.length; i++) if (P[i].s >= s) { var a = P[i - 1], b = P[i], k = b.s > a.s ? (s - a.s) / (b.s - a.s) : 1; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] - a[0]]; }
-    var z = P[P.length - 1]; return [z[0], z[1], 0];
-  }
-
-  // ---- the walls: stair shafts on both sides, the house walls down to the garage, the yard outside
-  function walls() {
-    var W = H.W, Ht = H.Ht, s = '', k;
-    VIS.forEach(function (wid, n) {
-      var R = H.rooms[wid]; if (!R) return;
-      var sec = H.el.querySelector('.world[data-w="' + wid + '"]'), top = off(sec, H.el)[1], bot = top + sec.offsetHeight, c = wid === 2 ? '#cfe2b8' : wid === 6 ? '#dfe9ef' : '#d9cfbf';
-      s += '<rect x="0" y="' + top + '" width="' + SHAFT + '" height="' + (bot - top) + '" fill="' + c + '"/><rect x="' + (W - SHAFT) + '" y="' + top + '" width="' + SHAFT + '" height="' + (bot - top) + '" fill="' + c + '"/>';
-      if (wid !== 2) s += '<path d="M1 ' + top + 'V' + bot + 'M' + (W - 1) + ' ' + top + 'V' + bot + '" stroke="#1b1b1b" stroke-width="2"/>';
-      var nx = VIS[n + 1], N = nx && H.rooms[nx];
-      if (N) {   // the stairs from this room's door down to the next one's, in that side's shaft
-        var side = SIDE[wid][1], y1 = R.y + R.h * DOOR_Y, y2 = N.y + N.h * DOOR_Y, x0 = side === 'L' ? 2 : W - SHAFT + 2, d = '';
-        for (k = y1; k < y2; k += 9) d += 'M' + x0 + ' ' + Math.round(k) + 'h' + (SHAFT - 4);
-        s += '<rect x="' + (x0 - 1) + '" y="' + Math.round(y1 - 14) + '" width="' + (SHAFT - 2) + '" height="' + Math.round(y2 - y1 + 28) + '" rx="3" fill="#b88a5c" opacity=".35"/>' +
-          '<path d="' + d + '" stroke="#6b5536" stroke-width="1.6" opacity=".65"/>';
-      }
-    });
-    var g = H.el.querySelector('.hwalls');
-    if (g) g.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Ht + '" viewBox="0 0 ' + W + ' ' + Ht + '" aria-hidden="true">' + s + '</svg>';
-  }
-  // one room's scene, built once a render and size, from ui/bg.js's palette and props (BugPathBG.kit). W x H px;
-  // pts = the walk path [[x, y]...] (a dashed pencil line); boss = [x, y] of stage 5's spot (its boss touch).
+  // one room's scene, from ui/bg.js's palette and props (BugPathBG.kit). W x H px; pts = a dashed path (or null);
+  // boss = [x, y] of stage 5's node (its v1.165.0 boss touch). Also the world cards' art (ui/home.js).
   function room(wid, W, H, pts, boss) {
     var BG = root.BugPathBG, K = BG.kit, P = K.P, G = K.G, T = K.T, rect = K.rect, path = K.path, f = K.f, r = K.r;
     var k = BG.PAL[wid] || BG.PAL[1], s = '', i, x;
-    var pt = K.pat(wid, k).replace('id="bpp"', 'id="bph' + wid + '"'), fl = Math.round(H * 0.4);
+    var pt = K.pat(wid, k).replace('id="bpp"', 'id="bph' + wid + '"'), fl = Math.round(Math.min(H * 0.4, 150));
     s += '<defs>' + pt + '</defs>';
     if (wid === 1) {   // a study: a wall, a window, a long desk top
       s += rect(0, 0, W, fl, '#efe4d2') + rect(W * 0.42, 8, W * 0.16, fl - 18, '#dcebf3', ' stroke="' + k[1] + '" stroke-opacity=".4" stroke-width="2"') + path('M' + f(W * 0.5) + ' 8v' + (fl - 18), k[1], 1.2).replace('stroke=', 'stroke-opacity=".4" stroke=');
@@ -96,8 +42,8 @@
       s += rect(0, 0, W, fl, '#e4f0f6') + P.cloud(W * 0.25, 18, 0.7, 0.9, '#fff') + P.cloud(W * 0.78, 26, 0.5, 0.9, '#fff');
       for (x = 6; x < W; x += 22) s += rect(x, fl - 26, 8, 28, '#f6f1e4', ' stroke="' + k[1] + '" stroke-opacity=".35"');
       s += rect(0, fl - 18, W, 3, k[1], ' opacity=".25"') + rect(0, fl, W, H - fl, '#cfe2b8');
-      for (i = 0; i < 9; i++) s += P.tuft(W * (0.05 + i * 0.11), H - 4 - r(i) * 30, 0.7, k);
-      s += P.daisy(W * 0.06, H * 0.55) + P.daisy(W * 0.95, H * 0.85);
+      for (i = 0; i < 9; i++) s += P.tuft(W * (0.05 + i * 0.11), fl + 20 + r(i) * (H - fl - 26), 0.7, k);
+      s += P.daisy(W * 0.06, fl + (H - fl) * 0.3) + P.daisy(W * 0.95, fl + (H - fl) * 0.8);
     } else if (wid === 3) {   // the kitchen: tiles, a counter
       s += rect(0, 0, W, fl, '#f3f6f8') + (pt ? rect(0, 0, W, fl, 'url(#bph3)') : '') + rect(0, fl - 6, W, 6, '#c98a5a', ' opacity=".6"');
       s += rect(0, fl, W, H - fl, '#e7e3da') + P.jar(W * 0.06, fl - 6, k) + P.pot(W * 0.94, fl - 6, k);
@@ -115,19 +61,53 @@
     }
     if (boss) {   // stage 5's boss touch (as on its board page, v1.165.0)
       var bx = boss[0], by = boss[1] + 24;
-      s += [0, function () { return P.note(bx + 28, by - 6, k, true); }, function () { return P.mound(bx - 26, by + 4, 12) + P.mound(bx + 26, by + 6, 9); },
-        function () { return P.pot(bx, by + 18, k); }, function () { return P.web(bx, by - 40, 1, 1, 34, k, 0.4) + P.web(bx, by - 40, -1, 1, 34, k, 0.4); },
-        function () { return G(1, P.hazard(by + 16, 60), T(bx - 30, 0)); }, function () { return P.cloud(bx, by - 52, 0.8, 0.55, '#56656f'); }][wid]();
+      s += [0, function () { return P.note(bx + 40, by - 6, k, true); }, function () { return P.mound(bx - 40, by + 4, 12) + P.mound(bx + 40, by + 6, 9); },
+        function () { return P.pot(bx + 52, by + 10, k); }, function () { return P.web(bx, by - 40, 1, 1, 44, k, 0.4) + P.web(bx, by - 40, -1, 1, 44, k, 0.4); },
+        function () { return G(1, P.hazard(by + 22, 90), T(bx - 45, 0)); }, function () { return P.cloud(bx, by - 62, 0.8, 0.55, '#56656f'); }][wid]();
     }
     if (pts && pts.length > 1) s += path('M' + pts.map(function (p) { return f(p[0]) + ' ' + f(p[1]); }).join('L'), k[1], 2).replace('stroke=', 'stroke-dasharray="2 7" stroke-opacity=".55" stroke-linejoin="round" stroke=');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + s + '</svg>';
   }
-  function paintScenes() {
-    var BG = root.BugPathBG; if (!BG || !BG.kit) return;
-    VIS.forEach(function (wid) {
-      var R = H.rooms[wid], sec = H.el.querySelector('.world[data-w="' + wid + '"]'), art = sec && sec.querySelector('.sart'); if (!R || !art) return;
-      art.innerHTML = room(wid, Math.round(R.w), Math.round(R.h), R.pts.map(function (p) { return [p[0], p[1]]; }), R.boss);
+
+  // ---- the road: node spots, then each leg an elbow curve (a quadratic, control = [next x, this y]), sampled
+  function sceneSize(el) {
+    var W = el.clientWidth, vw = root.innerWidth || W, vh = root.innerHeight || 800, land = W >= 520 && vw > vh;
+    return { W: W, H: land ? Math.round(Math.max(230, Math.min(300, vh * 0.62))) : Math.round(Math.max(430, Math.min(620, W * 1.32))), land: land };
+  }
+  function layout() {
+    var el = H.el, z = sceneSize(el), W = z.W, Ht = z.H, F = z.land ? LAND : PORT, n = H.opts.stages.length;
+    el.style.height = Ht + 'px';
+    var nodes = F.slice(0, n).map(function (p) { return [p[0] * W, p[1] * Ht]; }), pts = [], at = {};
+    nodes.forEach(function (b, i) {
+      if (!i) { pts.push([b[0], b[1]]); } else {
+        var a = nodes[i - 1], c = [b[0], a[1]];
+        for (var k = 1; k <= STEPS; k++) { var t = k / STEPS, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); }
+      }
+      pts[pts.length - 1].m = H.opts.stages[i];
     });
+    var len = 0;
+    pts.forEach(function (p, i) { if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); p.s = len; if (p.m != null) at[p.m] = len; });
+    H.pts = pts; H.at = at; H.nodes = nodes; H.land = z.land; H.W = W; H.Ht = Ht;
+    el.querySelectorAll('.stg[data-map]').forEach(function (b) {
+      var i = H.opts.stages.indexOf(+b.dataset.map); if (i < 0) return;
+      b.style.left = f1(nodes[i][0]) + 'px'; b.style.top = f1(nodes[i][1]) + 'px';
+    });
+  }
+  function roadD(a, b) { return 'M' + H.pts.slice(a, b).map(function (p) { return f1(p[0]) + ' ' + f1(p[1]); }).join('L'); }
+  function paint() {
+    var BG = root.BugPathBG, art = H.el.querySelector('.sart'); if (!BG || !BG.kit || !art) return;
+    var wid = H.opts.wid, k = BG.PAL[wid] || BG.PAL[1], n = H.nodes.length, done = H.opts.done || 0;   // done: stages won in a row from stage 1
+    var svg = room(wid, Math.round(H.W), H.Ht, null, n === 5 ? H.nodes[4] : null);
+    var cut = done > 1 ? H.pts.indexOf(H.pts.filter(function (p) { return p.m === H.opts.stages[Math.min(done, n) - 1]; })[0]) + 1 : 0;   // inked up to the last stage won in a row
+    var road = '<path d="' + roadD(0) + '" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + roadD(0) + '" fill="none" stroke="' + k[1] + '" stroke-opacity=".6" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (cut > 1 ? '<path class="done" d="' + roadD(0, cut) + '" fill="none" stroke="' + k[1] + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' : '');
+    art.innerHTML = svg.replace('</svg>', road + '</svg>');
+  }
+  function posAt(s) {
+    var P = H.pts; if (!P.length) return [0, 0];
+    for (var i = 1; i < P.length; i++) if (P[i].s >= s) { var a = P[i - 1], b = P[i], k = b.s > a.s ? (s - a.s) / (b.s - a.s) : 1; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+    var z = P[P.length - 1]; return [z[0], z[1]];
   }
 
   // ---- the kid
@@ -139,7 +119,8 @@
       if (dx > 0.2) H.face = 1; else if (dx < -0.2) H.face = -1;
     }
     var walking = !!H.raf, ph = dist / 7, sw = walking ? Math.sin(ph) * 5 : 0, bob = walking ? Math.abs(Math.sin(ph)) * -1.6 : 0;
-    k.style.transform = 'translate(' + Math.round(p[0] - 15) + 'px,' + Math.round(p[1] - 37 + bob) + 'px)';
+    H.x = p[0]; H.y = p[1];
+    k.style.transform = 'translate(' + Math.round(p[0] - 15) + 'px,' + Math.round(p[1] - LIFT - 37 + bob) + 'px)';
     var g = k.querySelector('.kid'); g.setAttribute('transform', H.face < 0 ? 'translate(30 0) scale(-1 1)' : '');
     k.querySelector('.lg1').setAttribute('d', 'M13 26l' + (sw * 0.6) + ' 8'); k.querySelector('.lg2').setAttribute('d', 'M17 26l' + (-sw * 0.6) + ' 8');
     k.querySelector('.ar1').setAttribute('d', 'M15 18l' + (4 - sw * 0.5) + ' 6'); k.querySelector('.ar2').setAttribute('d', 'M15 18l' + (-4 + sw * 0.5) + ' 6');
@@ -149,7 +130,7 @@
   function tick(now) {
     var dt = H.last ? Math.min(1 / 30, (now - H.last) / 1000) : 0; H.last = now; H.frames++;
     H.t += dt;
-    var e = ease(H.t / H.dur); H.s = H.s0 + (H.s1 - H.s0) * e;
+    H.s = H.s0 + (H.s1 - H.s0) * ease(H.t / H.dur);
     if (H.t >= H.dur) { H.s = H.s1; H.raf = 0; draw(0); arrive(); return; }
     draw(Math.abs(H.s - H.s0)); H.raf = requestAnimationFrame(tick);
   }
@@ -165,7 +146,7 @@
   }
   // walk to stage m (then = called on arrival); calm or now: jump
   function go(m, then, now) {
-    if (H.at[m] == null) return false;
+    if (!H.el || H.at[m] == null) return false;
     H.to = m; H.then = then || null;
     if (now || reduced()) { if (H.raf) cancelAnimationFrame(H.raf); H.raf = 0; H.s = H.at[m]; draw(0); arrive(); return true; }
     H.s0 = H.s; H.s1 = H.at[m]; H.t = 0;
@@ -176,22 +157,23 @@
   }
   function finish() { if (!H.raf) return; cancelAnimationFrame(H.raf); H.raf = 0; H.s = H.s1; draw(0); arrive(); }
 
-  // opts: { stages: { wid: [map ids] }, spot: map, onArrive(m) }
+  // el = the world's .scene (with .sart, its .stg buttons and a .walker); opts: { wid, stages: [map ids], spot, done, onArrive(m) }
   function mount(el, opts) {
     if (H.raf) cancelAnimationFrame(H.raf);
     H.el = el; H.opts = opts; H.raf = 0; H.then = null;
-    layout(); paintScenes(); walls();
-    var m = H.at[opts.spot] != null ? opts.spot : +Object.keys(H.at)[0];
+    layout(); paint();
+    var m = H.at[opts.spot] != null ? opts.spot : opts.stages[0];
     H.m = H.to = m; H.s = H.at[m] || 0; draw(0); mark();
   }
   function relayout() {
-    if (!H.el || !document.contains(H.el)) return;
+    if (!H.el || !document.contains(H.el) || !H.el.clientWidth) return;
     if (H.raf) { cancelAnimationFrame(H.raf); H.raf = 0; H.m = H.to; H.then = null; }
-    layout(); paintScenes(); walls(); H.s = H.at[H.m] || 0; draw(0); mark();
+    layout(); paint(); H.s = H.at[H.m] || 0; draw(0); mark();
   }
+  function unmount() { if (H.raf) cancelAnimationFrame(H.raf); H.raf = 0; H.el = null; }
   root.BugPathHouse = {
-    VIS: VIS, spotAt: spotAt, mount: mount, relayout: relayout, go: go, finish: finish, KID: KID,
-    get here() { return H.m; }, get target() { return H.to; }, get walking() { return !!H.raf; }, get face() { return H.face; },
-    get frames() { return H.frames; }, test: function () { var p = posAt(H.s); return { x: p[0], y: p[1], s: H.s, at: H.at, m: H.m, to: H.to, face: H.face, walking: !!H.raf, dur: H.dur }; }
+    PORT: PORT, LAND: LAND, room: room, mount: mount, relayout: relayout, unmount: unmount, go: go, finish: finish, KID: KID,
+    get here() { return H.m; }, get target() { return H.to; }, get walking() { return !!H.raf; }, get face() { return H.face; }, get land() { return H.land; },
+    get frames() { return H.frames; }, test: function () { var p = posAt(H.s); return { x: p[0], y: p[1], s: H.s, at: H.at, m: H.m, to: H.to, face: H.face, walking: !!H.raf, dur: H.dur, land: H.land }; }
   };
 })(this);

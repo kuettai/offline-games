@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.170.0', date: '2026-12-24', items: [
+      'Bug Path: worlds work like Plants vs. Zombies 2 now. Home opens on one world\u2019s map, with its 5 stages on one road: 1 at the top, the boss at the end.',
+      'Bug Path: the next stage glows. Tap a stage and the kid walks there; a card shows the stage with a Play button.',
+      'Bug Path: tap Worlds to swipe through all 6 worlds in order: Desk, Garden, Kitchen, Attic, Garage, Roof. A locked world says how many stars open it.'
+    ] },
     { version: 'v1.169.2', date: '2026-12-24', items: [
       'Pip Climb Archer: Nock is the big shot now. Your next bow shot this turn deals the die more (a 6: +6). Nock+ adds 1.',
       'Pip Climb: a first fight with the Short Bow takes about 5 turns, not 12.',
@@ -52,12 +57,6 @@
       'Bug Path: the road looks like a road: a paper strip, a dirt trail, a runner, a rug, a painted lane, crawl boards. The Roof gutter looks like a gutter.',
       'Bug Path: small things move on the board: dust in lamp light, leaf shadows, steam, clouds. They stay calm at 3x, stop on Pause and stand still when your phone asks for less motion.',
       'Bug Path: every boss stage has its own look, from a red-pen test sheet on the Desk to a storm on the Roof. The Garage floor no longer has dark stains that looked like oil.'
-    ] },
-    { version: 'v1.164.0', date: '2026-12-23', items: [
-      'Pip Parade: each room has its own look: wallpaper and a sconce in the Hallway, tiles and a kettle in the Kitchen, a tub in the Bathroom, a staircase on the Stairs, rafters and a bulb in the Attic.',
-      'Pip Parade: small things move: dust in the lamp light, steam, bubbles, a swaying bulb. They stand still when your phone asks for less motion.',
-      'Pip Parade: each wave stands in a new spot of the room, and the walk scrolls there. A hit shakes the room less than the fighters.',
-      'Pip Parade: when the Dust King\u2019s wave comes, the Attic goes dark, the moon hides and dust rolls in. His hits shake the room harder.'
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
