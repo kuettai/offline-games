@@ -89,10 +89,11 @@ const SECTIONS = [
   { id: 'review153', t: 25, w: 1, tags: ['fight', 'howto', 'map', 'levels', 'pause', 'words', 'reward', '320'] },   // v1.153.0 the persona review's quick fixes
   { id: 'progress', t: 8, w: 1, tags: ['stats', 'cover', 'daily', 'tree', '320'] },   // v1.154.0 Your progress
   { id: 'fightfit', t: 14, tags: ['fight', 'pause', 'gear', 'shorttext', 'magician', '320'] },   // v1.168.2 the fight fits the screen
+  { id: 'evart', t: 10, tags: ['events', 'art', '320'] },   // v1.171.0 a picture per ? event
   { id: 'offline', t: 3, tags: ['offline'] },
 ]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
-const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'],
+const FILE_TAGS = { 'games/dice/dice-meta.js': ['tree', 'pacts', 'lib'], 'games/dice/dice-lib.js': ['lib'], 'games/dice/map-art.js': ['map', 'art'], 'games/dice/art.js': ['art'], 'games/dice/event-art.js': ['events', 'art'],
   'games/dice/dice-stats.js': ['stats'], 'js/run.js': ['stats', 'share'], 'js/stats.js': ['stats'], 'js/menu.js': ['menu'], 'sw.js': ['offline'],
   'js/app.js': ['home', 'zoom'], 'css/common.css': ['home'] };
 const WORD_TAGS = { pause: /pause|\bpz-|resign/i, quests: /quest|\blit\b/i, menu: /menu|continue/i, practice: /\btut|practice/i, map: /\bmap|floor|room|gate/i, motion: /anim|float|shake|lag\b/i,
@@ -5176,6 +5177,51 @@ async function worker() {
     if (PSH && W === 390) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(PSH, 'pact-switch-perks-390.png') }); }
     await p.click('#psh-close');
     check(!ext.length, W + ' px pactsw: no outside requests');
+    await cx.close();
+  }
+  });
+  sec('evart', async () => {
+  // ---- v1.171.0 at 390 x 844, 320 x 568 and 844 x 390: every ? event (and the dark stair) shows its picture at the top
+  // of the event card: alt text, the floor's colours, it fits, a card step keeps it, reduced motion is still, nothing
+  // from outside. EVART_SHOTS (env): the shots ----
+  const ESH = process.env.EVART_SHOTS || '';
+  if (ESH) fs.mkdirSync(ESH, { recursive: true });
+  const IDS = await (async () => { const cx = await browser.newContext(), p = await cx.newPage(); await p.goto(GAME); const x = await p.evaluate(() => Object.keys(Dice.EVENTS)); await cx.close(); return x; })();
+  check(IDS.length >= 9, 'evart: the events: ' + IDS.join());
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const cx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320, reducedMotion: W === 320 ? 'reduce' : 'no-preference' });
+    const p = await cx.newPage(), ext = [], tag = W + 'x' + H;
+    const tapc = (sel) => (W === 320 ? p.tap(sel) : p.click(sel));
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) ext.push(r.url()); });
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'off'); localStorage.setItem('og.dice.tipA.v1', '1'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    const vset = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await tapc('#resume'); await p.waitForSelector('#event.on'); await p.waitForTimeout(150); };
+    const look = () => p.evaluate(() => { const a = document.getElementById('ev-art'), box = document.getElementById('ev-artbox'), r = box.getBoundingClientRect(), b = document.getElementById('ev-banner').getBoundingClientRect(), l = document.querySelector('#ev-lines .pick').getBoundingClientRect();
+      return { key: a.getAttribute('data-ev'), role: a.getAttribute('role'), alt: a.getAttribute('aria-label') || '', hidden: box.hidden, w: r.width, h: r.height, left: r.left, right: r.right, top: r.top - document.getElementById('event').getBoundingClientRect().top, under: b.top >= r.bottom - 1, pickTop: l.top, ink: a.querySelectorAll('.ev-ink path').length, wash: !!a.querySelector('.ev-wash rect'), sw: document.documentElement.scrollWidth,
+        idle: [...a.querySelectorAll('.ev-sway,.ev-bob,.ev-glow')].map((e) => getComputedStyle(e).animationName) }; });
+    const alts = new Set();
+    for (let i = 0; i < IDS.length; i++) {
+      const id = IDS[i], fl = 1 + i % 3;
+      await vset(`s.phase = 'event'; s.offer = null; s.floor = ${fl}; while (s.cleared.length < ${fl}) s.cleared.push([]); while (s.path.length < ${fl}) s.path.push([0]); s.at = 5; s.ev = { id: '${id}', step: '' };`);
+      const g = await look(); alts.add(g.alt);
+      check(g.key === id + ':' + fl && g.role === 'img' && g.alt.length > 10 && !g.hidden && g.ink > 4 && g.wash, tag + ' evart ' + id + ' (floor ' + fl + '): a picture with alt text: ' + JSON.stringify({ key: g.key, alt: g.alt, ink: g.ink }));
+      check(g.left >= 0 && g.right <= W + 0.5 && g.sw <= W && g.under && g.top < 16 && g.h >= 60 && g.h <= Math.max(140, H * 0.36) && g.pickTop < H, tag + ' evart ' + id + ': at the top, fits, the first choice on screen: ' + JSON.stringify({ w: g.w, h: g.h, top: g.top, pickTop: g.pickTop }));
+      check(g.idle.length >= 1 && g.idle.every((n) => W === 320 ? n === 'none' : n !== 'none'), tag + ' evart ' + id + ': the idle part ' + (W === 320 ? 'is still (reduced motion)' : 'moves') + ': ' + g.idle.join());
+      if (ESH) await p.screenshot({ path: path.join(ESH, 'ev-' + id + '-' + tag + '.png') });
+    }
+    check(alts.size === IDS.length, tag + ' evart: each picture has its own alt text');
+    // a card step (the shrine's bowl) keeps the picture; Back keeps it
+    await vset(`s.phase = 'event'; s.floor = 2; while (s.cleared.length < 2) s.cleared.push([]); while (s.path.length < 2) s.path.push([0]); s.at = 5; s.ev = { id: 'shrine', step: 'swap' };`);
+    check((await look()).key === 'shrine:2', tag + ' evart: a card step keeps the picture');
+    // the dark stair (after the floor 3 boss)
+    await vset(`s.floor = 3; s.path = [[0], [0], [0]]; s.cleared = [[0], [0], [0]]; s.fight = null; s.ev = null; s.phase = 'stair'; s.thrPick = { hp: 1 }; s.thr = { hp: 0.1 };`);
+    const st = await look();
+    check(st.key === 'stair:3' && /steps/i.test(st.alt) && st.under, tag + ' evart: the dark stair has its picture: ' + st.key);
+    if (ESH) await p.screenshot({ path: path.join(ESH, 'ev-stair-' + tag + '.png') });
+    check(!ext.length, tag + ' evart: no outside requests: ' + ext.join(' '));
     await cx.close();
   }
   });

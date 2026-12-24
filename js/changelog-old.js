@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.165.0', date: '2026-12-23', items: [
+      'Bug Path: each world has its own page round the board: rulers on the Desk, grass in the Garden, tiles in the Kitchen, webs in the Attic, pegboard in the Garage, sky on the Roof.',
+      'Bug Path: board squares fit their world: graph paper, mown lawn, glazed tiles, planks, concrete slabs, slates. Only squares you can build on show the grid.',
+      'Bug Path: the road looks like a road: a paper strip, a dirt trail, a runner, a rug, a painted lane, crawl boards. The Roof gutter looks like a gutter.',
+      'Bug Path: small things move on the board: dust in lamp light, leaf shadows, steam, clouds. They stay calm at 3x, stop on Pause and stand still when your phone asks for less motion.',
+      'Bug Path: every boss stage has its own look, from a red-pen test sheet on the Desk to a storm on the Roof. The Garage floor no longer has dark stains that looked like oil.'
+    ] },
     { version: 'v1.164.0', date: '2026-12-23', items: [
       'Pip Parade: each room has its own look: wallpaper and a sconce in the Hallway, tiles and a kettle in the Kitchen, a tub in the Bathroom, a staircase on the Stairs, rafters and a bulb in the Attic.',
       'Pip Parade: small things move: dust in the lamp light, steam, bubbles, a swaying bulb. They stand still when your phone asks for less motion.',

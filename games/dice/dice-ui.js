@@ -2613,6 +2613,7 @@
   function renderEvent() {
     var s = S, e = D.eventOf(s);
     $('ev-h').textContent = e.name;
+    evArt(s.ev.id);
     $('ev-scene').textContent = D.eventAsk(s);
     $('ev-lines').innerHTML = D.eventLines(s).map(function (l, i) {
       var g = l.card != null ? s.gear[l.card] : null, c = g ? D.card(g, s) : null, hn = g ? hints(s, g, l.card) : null;   // v1.76.0 hints
@@ -2623,9 +2624,15 @@
     }).join('');
     $('ev-bag').innerHTML = bag(s);
   }
+  // v1.171.0 the event's picture (event-art.js) at the top of the card, on the floor's colours.
+  function evArt(id) {
+    var ok = window.PCEvent && PCEvent.draw($('ev-art'), id, S.floor || 1);
+    $('ev-artbox').hidden = !ok;
+  }
   // Foe dice round 2: 'A dark stair' after the floor 3 boss (level 3 with a threat), on the event screen.
   function renderStair() {
     $('ev-h').textContent = 'A dark stair';
+    evArt('stair');
     $('ev-scene').textContent = 'The ' + foeName('king') + ' is beaten: the run is won. Behind its throne, steps go down into the dark. Go down?';
     var lines = [{ say: 'Go down', sub: 'Floor 4 \u00b7 Secret: a Gold Camp, a camp, then the ' + foeName(D.deepBoss(cur().seed)) + '. Win: +' + D.DEEP_PIPS + ' Pips and a Deep mark. Lose: still won.' }, { say: 'End the run', sub: 'Keep the win as it is.' }];
     $('ev-lines').innerHTML = lines.map(function (l, i) { return '<button type="button" class="pick" data-ev="' + i + '" aria-label="' + esc(l.say + ': ' + l.sub) + '"><span><b>' + esc(l.say) + '</b><span>' + esc(l.sub) + '</span></span></button>'; }).join('');

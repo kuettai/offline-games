@@ -1419,3 +1419,22 @@ strong next to Barbs.
 - Bot (`tools/dice-sim.js`): a Nock counts while a bow can still start a shot this turn (`nockLive`). New sim fields:
   `f1Len` (turns a won floor-1 fight takes), `fight1Len`, `atk1Pct` (first reward with an attack card), `nockDropPct`
   (runs that swapped Nock out, `meta.swap`), `wShare` (the starting weapon's share of placed damage, floors 1-3).
+
+## ? event pictures (v1.171.0)
+
+Item it_876a2ffb, `offline-apps-design/pip-event-art/PR.md` (mock, pick, shots). User: "for the ? event, can we add
+some graphics to enrich player imagination?"
+
+- **`event-art.js`** (`window.PCEvent`, 14 KB, 5 KB gzip): one pencil sketch per event in `D.EVENTS` (Bone Dice Game,
+  Mossy Shrine, Netted Goblin, Rope Bridge, Blue Toadstools, Fallen Climber, Still Pool, Toll Gate, Cold Forge,
+  Shouting Cave) and the dark stair, drawn with Rough.js like `art.js` (fixed seeds), in a 300 x 110 box on a wash of
+  the floor's colours (`PCBack.ST`: grass, desert, volcano, gold cave). `PCEvent.draw(svg, id, floor)`; same id +
+  floor: no work. `PCEvent.alt[id]`: the picture's alt text (`role="img"`, `aria-label`).
+- The event card (`#ev-artbox` / `#ev-art`, above `#ev-banner`): `renderEvent` and `renderStair` call `evArt(id)`; a
+  card step (the shrine's bowl, the pool, the cave) keeps the picture. Width `min(100%, 420px, 82vh)`, so a phone on
+  its side keeps the choices on screen.
+- One small idle part a picture (`.ev-sway`: the net, the bridge, the rope; `.ev-bob`: the bone dice; `.ev-glow`: the
+  toadstools, the torch, the pool, a glint). `prefers-reduced-motion: reduce`: still. Light mode only.
+- No game numbers change. Tests: `tests/logic-diceevart.test.js` (every event has a picture and its own alt text,
+  16 KB budget, script order, precached, no outside requests), e2e-dice `evart` (390 x 844, 320 x 568, 844 x 390:
+  each event and the stair, alt text, at the top, fits, idle moves / reduced motion still, no outside requests).
