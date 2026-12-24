@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.175.2', date: '2026-12-24', items: [
+      'Pip Parade: the world pick fills your screen now. All 5 worlds show at once, with their boss, stars, next stage and today\u2019s loot.',
+      'Pip Parade: your party and Captain sit on top. Tap them to change the team.',
+      'Pip Parade: one big Play button starts your next stage. A fight in progress shows Continue there instead.'
+    ] },
     { version: 'v1.175.1', date: '2026-12-24', items: [
       'Pip Parade: star counts were wrong after the worlds update, so stars and stage wins start again.',
       'Pip Parade: worlds you had reached stay open at their first stage.',

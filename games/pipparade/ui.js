@@ -125,6 +125,7 @@
     var nx = nextStage(); $('b-play').textContent = 'Play ' + stName(nx);
     var psort = save.party.slice().sort(function (a, b) { return H[a].role - H[b].role; });
     $('l-cap').textContent = 'Captain: tap 1 hero for the crown (Lv ' + PQ.CAP.lv + '+)';
+    var capAny = psort.some(capOpen); $('l-cap').hidden = !capAny; $('caps').hidden = !capAny; // v1.183.1: no row of 3 locked chips; the line below says it
     $('caps').innerHTML = psort.map(function (id) {
       var on = capOpen(id), u = PQ.ultText(id);
       return '<button class="pc cp c-' + id + '" type="button" data-cap="' + id + '" aria-pressed="' + (id === cap) + '"' + (on ? '' : ' disabled') +
