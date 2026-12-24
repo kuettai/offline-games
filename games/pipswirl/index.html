@@ -89,7 +89,7 @@
     <section class="fight no-zoom" id="v-fight" hidden aria-label="Fight">
       <div class="scene" id="scene"><canvas id="scenec" aria-hidden="true"></canvas><div class="foes" id="foes" role="group" aria-label="Foes: tap one to aim"></div><p class="goal" id="goal" hidden></p></div>
       <div class="team" id="team" role="group" aria-label="Your team: tap a hero for its skill"></div>
-      <div class="hp" id="hpbar" aria-hidden="true"><i class="trail" id="hp-trail"></i><i class="fillb" id="hp-fill"></i><em id="hp-t"></em></div>
+      <div class="hp" id="hpbar" aria-hidden="true"><i class="trail" id="hp-trail"></i><i class="fillb" id="hp-fill"></i><em id="hp-t"></em><b class="hpw" id="hp-w" hidden>Danger</b></div>
       <div class="info"><span class="phase" id="phase"></span><span class="tm" id="tm" hidden><i id="tm-i"></i></span><span class="cb" id="combo"></span><button class="btn sm" id="b-pause" type="button" aria-label="Pause">II</button></div>
       <div class="boardw" id="boardw"><canvas id="boardc" class="board" tabindex="0" role="grid" aria-label="Orb board" aria-describedby="keys"></canvas><div class="sr-only" id="grid"></div></div>
       <div class="mode" id="modebar">
@@ -122,6 +122,7 @@
   <p id="ps-toast" class="toast" role="status"></p>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
+  <script src="ps-steep.js"></script>
   <script src="pipswirl.js"></script>
   <script src="ps-prog.js"></script>
   <script src="ps-art.js"></script>

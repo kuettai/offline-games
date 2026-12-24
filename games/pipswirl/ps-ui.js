@@ -123,7 +123,7 @@
       var on = P.stageOpen(prog, i), n = prog.stars[st.id] || 0, best = prog.best[st.id];
       return '<button type="button" class="pc st" data-place="' + st.id + '"' + (on ? '' : ' disabled') + ' aria-label="Stage ' + (i + 1) + ', ' + st.name + (on ? (n ? ', ' + n + ' of 3 stars' : ', not won yet') + ', drops ' + P.SHNAME[st.shard] : ', locked') + '">' +
         '<b class="num">' + (i + 1) + '</b><span class="mid"><b>' + esc(st.name) + '</b>' + (on ? previewLine(st.id) : '<span class="pv">Win ' + esc(PS.STAGES[i - 1].name) + ' first</span>') + '</span>' +
-        '<span class="end">' + (on ? stars(n) + (best ? '<small>best ' + best + ' combo</small>' : '') : '<span class="lock">Locked</span>') + '</span></button>';
+        '<span class="end">' + (on ? stars(n) + (best ? '<small>best ' + best + ' combo</small>' : '') + (P.steepOpen(prog, st.id + 'h') ? '<small class="stp">' + (prog.first.indexOf(st.id + 'h') >= 0 ? 'Steep \u2713' : 'Steep open') + '</small>' : '') : '<span class="lock">Locked</span>') + '</span></button>';
     }).join('');
     A.fill($('stages'));
   }
@@ -224,14 +224,18 @@
   function openPlace(id) {
     var pl = PS.place(id);
     if (pl.quests) { show('quests'); return; }
-    var stage = PS.isStage(id), foes = {};
+    var stage = PS.isStage(id), steep = !!pl.steep, sid = steep ? pl.steep : id, foes = {};
+    var steepOk = (stage || steep) && P.steepOpen(prog, sid + 'h');
+    var path = stage || steep ? '<div class="seg sm path" role="group" aria-label="Path"><button type="button" data-act="easy" aria-pressed="' + !steep + '">Easy path</button>' +
+      '<button type="button" data-act="steep" aria-pressed="' + steep + '"' + (steepOk ? '' : ' disabled') + '>Steep path</button></div>' +
+      (steepOk ? '' : '<p class="small">Steep path: win this stage with 3 stars to open it.</p>') : '';
     pl.waves.forEach(function (w) { w.forEach(function (f) { foes[f] = 1; }); });
     var t = P.teamFor(prog, id), rule = pl.weekly ? P.weekRule(today()) : null, pv = P.preview(prog, id, today());
     var weak = PS.weakTo(id, rule ? rule.id : '').slice(0, 2);
-    var rw = pv.kind === 'first' ? (pv.n ? 'First clear: ' + sh(pv.sh, pv.n, 14) : 'First clear:') + (pv.hero ? ' + ' + esc(PS.HEROES[pv.hero].name) : '') + (pv.crest ? ' + ' + sh('C', pv.crest, 14) : '') + '. First win today: ' + sh(pv.sh, pv.today, 14)
+    var rw = pv.kind === 'first' ? (pv.n ? 'First clear: ' + sh(pv.sh, pv.n, 14) : 'First clear:') + (pv.hero ? ' + ' + esc(PS.HEROES[pv.hero].name) : '') + (pv.crest ? (pv.n || pv.hero ? ' + ' : ' ') + sh('C', pv.crest, 14) + ' Crest' + (pv.crest > 1 ? 's' : '') : '') + '. First win today: ' + sh(pv.sh, pv.today, 14)
       : pv.kind === 'today' ? 'First win today: ' + sh(pv.sh, pv.n, 14) + ' (+' + P.COMBO8 + ' for an 8+ combo turn)' : 'Won today. Each win now: ' + sh(pv.sh, pv.n, 14);
     var pick = pl.daily && pl.daily.pick ? '<div class="lab">Reward shard</div><div class="seg sm" id="pick" role="group" aria-label="Reward shard">' + PS.SHARDS.map(function (k) { return '<button type="button" data-pick="' + k + '" aria-pressed="' + (prog.pick === k) + '">' + A.tag('shard:' + k, 14) + P.SHNAME[k] + '</button>'; }).join('') + '</div>' : '';
-    panel('<h2 id="ov-h">' + (stage ? 'Stage ' + id.slice(1) + ': ' : '') + esc(pl.name) + '</h2>' +
+    panel('<h2 id="ov-h">' + (stage || steep ? 'Stage ' + sid.slice(1) + ': ' : '') + esc(pl.name) + '</h2>' + path +
       (stage ? '<p>' + stars(prog.stars[id] || 0) + ' Par ' + pl.par + ' turns' + (prog.best[id] ? ' \u00b7 best ' + prog.best[id] + ' combo' : '') + '</p>' : '<p>' + esc(pl.twist) + '</p>') +
       (rule ? '<p><b>This week: ' + esc(rule.name) + '.</b> ' + esc(rule.says) + '</p>' : '') +
       '<p class="foes-l">' + Object.keys(foes).map(function (f) { return '<span>' + A.tag('foe:' + f, 34) + '<small>' + esc(PS.FOES[f].name) + '</small></span>'; }).join('') + '</p>' +
@@ -240,6 +244,8 @@
       '<p class="rw">' + rw + '</p>' + pick + '<div class="lab">Team</div>' + teamLine(id) + (t.length ? T.tsLine(t.map(function (h) { return h.id; })) : '') +
       '<div class="row2"><button class="btn primary" type="button" data-act="play"' + (t.length ? '' : ' disabled') + '>Play</button><button class="btn" type="button" data-act="team">Team</button><button class="btn" type="button" data-act="close">Close</button></div>', function (act, b) {
       if (act === 'pick') { prog.pick = b.getAttribute('data-pick'); write(); openPlace(id); return; }
+      if (act === 'easy') { if (steep) openPlace(sid); return; }
+      if (act === 'steep') { if (!steep && steepOk) openPlace(sid + 'h'); return; }
       closePanel();
       if (act === 'play') startFight(id);
       if (act === 'team') show('team');

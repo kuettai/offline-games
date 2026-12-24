@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var INK = '#1d1a22';
-  var FOES = { moth: { k: 'E' }, toad: { k: 'W' }, snail: { k: 'L' }, wasp: { k: 'S' }, bat: { k: 'M' }, gloom: { k: 'M' } };
+  var FOES = { moth: { k: 'E' }, toad: { k: 'W' }, snail: { k: 'L' }, wasp: { k: 'S' }, bat: { k: 'M' }, gloom: { k: 'M' }, beetle: { k: 'L' }, crab: { k: 'W' }, frog: { k: 'E' }, cricket: { k: 'S' } };
   var HEROES = { cinder: { k: 'E' }, coalby: { k: 'E' }, flint: { k: 'E' }, ripple: { k: 'W' }, brine: { k: 'W' }, misty: { k: 'W' }, sprout: { k: 'L' }, tansy: { k: 'L' }, moss: { k: 'L' },
     glint: { k: 'S' }, goldie: { k: 'S' }, lumen: { k: 'S' }, dusk: { k: 'M' }, sable: { k: 'M' }, hollow: { k: 'M' } };
   var COL = { E: '#d6452a', W: '#2577cc', L: '#33923b', S: '#e09c12', M: '#7a4cc2', H: '#dc4f8c', X: '#8a8a84' };
@@ -54,7 +54,23 @@
     }
     g.restore();
   }
-  // One orb. o: { a: alpha, lift: 0..1 (held), glow: 0..1 (in a set), scale }
+  function star(g, x, y, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); g.stroke(); }
+  function gleamMark(g, x, y, r) {
+    g.save(); g.strokeStyle = '#b88a1a'; g.lineWidth = Math.max(2, r * 0.14); g.beginPath(); g.arc(x, y, r * 1.04, 0, 7); g.stroke();
+    g.fillStyle = '#fff1c9'; g.strokeStyle = '#8a6400'; g.lineWidth = Math.max(1, r * 0.06); star(g, x + r * 0.72, y - r * 0.72, r * 0.36); g.restore();
+  }
+  function burrMark(g, x, y, r) {
+    g.save(); g.fillStyle = '#6b4a2a'; g.strokeStyle = '#2d1d0e'; g.lineWidth = Math.max(0.8, r * 0.04);
+    for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 + 0.3, r1 = r * 0.9, r2 = r * 1.2, d = 0.16; g.beginPath(); g.moveTo(x + Math.cos(a - d) * r1, y + Math.sin(a - d) * r1); g.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); g.lineTo(x + Math.cos(a + d) * r1, y + Math.sin(a + d) * r1); g.closePath(); g.fill(); g.stroke(); }
+    g.restore();
+  }
+  // Danger: a red heart with a white crack (the next strikes can knock the team out). s: size.
+  function danger(g, x, y, s) {
+    g.save(); g.translate(x, y); g.fillStyle = '#b3201e'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.2, s * 0.1); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, s * 0.5); g.bezierCurveTo(-s * 0.7, 0, -s * 0.45, -s * 0.6, 0, -s * 0.25); g.bezierCurveTo(s * 0.45, -s * 0.6, s * 0.7, 0, 0, s * 0.5); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(0, -s * 0.22); g.lineTo(-s * 0.1, 0); g.lineTo(s * 0.08, s * 0.1); g.lineTo(-s * 0.02, s * 0.38); g.stroke(); g.restore();
+  }
+  // One orb. o: { a: alpha, lift: 0..1 (held), glow: 0..1 (in a set), scale, gleam, burr }
   function orb(g, x, y, r, k, o) {
     o = o || {}; var sc = o.scale == null ? 1 : o.scale; if (sc <= 0.01) return;
     r *= sc;
@@ -64,7 +80,9 @@
     if (k === 'X') { g.fillStyle = shade(g, x, y, r, 'X'); roundRect(g, x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8, r * 0.35); g.fill(); }
     else { g.fillStyle = shade(g, x, y, r, k); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = Math.max(1, r * 0.06); g.stroke();
-    g.translate(x, y + r * 0.04); glyph(g, k, r * 0.92);
+    g.save(); g.translate(x, y + r * 0.04); glyph(g, k, r * 0.92); g.restore();
+    if (o.burr) burrMark(g, x, y, r);
+    if (o.gleam) gleamMark(g, x, y, r);
     g.restore();
   }
   function roundRect(g, x, y, w, h, r) {
@@ -187,7 +205,42 @@
       ['mask', 'M50 25Q60 27 60 39Q58 50 50 52Q42 50 40 39Q40 27 50 25Z'],
       ['tex', 'M50 25L49 31L51 35M44 46Q50 49 56 46'],
       ['accent', 'M44 61A8 8 0 1 0 56 70A6 6 0 1 1 44 61Z'],
-      ['eye', 'M42 37L48 38.5L42 40ZM58 37L52 38.5L58 40Z']] }
+      ['eye', 'M42 37L48 38.5L42 40ZM58 37L52 38.5L58 40Z']] },
+    beetle: { hatch: 40, parts: [
+      ['line', 'M30 70L17 82M38 75L32 89M62 75L68 89M70 70L83 82'],
+      ['body', E(50, 62, 30, 22)],
+      ['line', 'M50 41L50 76'],
+      ['tex', C(38, 56, 1.6) + C(62, 56, 1.6) + C(40, 68, 1.4) + C(60, 68, 1.4) + C(34, 62, 1.2) + C(66, 62, 1.2)],
+      ['accent', 'M30 47L24 34L36 43ZM43 41L42 27L50 40ZM57 41L60 27L62 42ZM70 47L77 35L72 49Z'],
+      ['dark', E(50, 80, 12, 8)],
+      ['line', 'M45 75L39 67M55 75L61 67'],
+      ['eye', C(46, 79, 1.9)], ['eye', C(54, 79, 1.9)]] },
+    crab: { hatch: 45, parts: [
+      ['line', 'M28 74L18 88M35 78L30 90M65 78L70 90M72 74L82 88'],
+      ['line', 'M22 52L27 62M78 52L73 62'],
+      ['body', 'M15 51Q3 40 11 28Q20 31 18 40Q25 37 26 46Q22 56 15 51Z'], ['body', 'M85 51Q97 40 89 28Q80 31 82 40Q75 37 74 46Q78 56 85 51Z'],
+      ['body', E(50, 67, 29, 16)],
+      ['line', 'M44 54L42 43M56 54L58 43'],
+      ['accent', 'M40 65L50 57L60 65L50 74Z'], ['tex', 'M40 65L60 65M50 57L50 74'],
+      ['eye', C(42, 41, 2.8)], ['eye', C(58, 41, 2.8)]] },
+    frog: { hatch: 30, parts: [
+      ['wing', C(50, 60, 41)], ['wing', C(86, 26, 6) + C(14, 32, 4)],
+      ['dark', 'M18 88Q12 80 22 75L31 88ZM82 88Q88 80 78 75L69 88Z'],
+      ['body', 'M22 88Q16 64 32 57Q38 45 50 47Q62 45 68 57Q84 64 78 88Z'],
+      ['body', C(39, 51, 7)], ['body', C(61, 51, 7)],
+      ['line', 'M34 67Q50 75 66 67'],
+      ['accent', E(50, 80, 10, 5)],
+      ['tex', C(30, 70, 1.4) + C(70, 70, 1.4) + C(44, 60, 1.2) + C(57, 60, 1.2)],
+      ['eye', E(39, 51, 2.8, 1.5)], ['eye', E(61, 51, 2.8, 1.5)]] },
+    cricket: { hatch: 40, flip: 1, parts: [
+      ['line', 'M40 72L33 88M50 73L52 88M30 70L19 85'],
+      ['dark', 'M55 60L76 33L82 37L64 66Z'], ['line', 'M79 35L90 88'],
+      ['body', 'M22 66Q30 52 58 54Q82 56 86 66Q82 75 58 75Q30 77 22 66Z'],
+      ['accent', 'M40 57Q61 51 82 61Q61 65 40 61Z'],
+      ['tex', 'M46 65L46 73M56 65L56 74M66 65L66 73'],
+      ['body', C(21, 62, 10)],
+      ['line', 'M16 55Q6 30 20 13M20 53Q21 30 37 17'],
+      ['eye', C(17, 60, 2.3)]] }
   };
   // Heroes: head circle r 30 at 50,58, so the hero's r is 30 box units.
   var head = ['body', C(50, 58, 30)], muzzle = ['mask', E(50, 69, 17, 11)];
@@ -362,7 +415,8 @@
       var a = art.split(':'), px = +c.getAttribute('data-px') || 24, dpr = Math.min(2, devicePixelRatio || 1);
       c.width = c.height = Math.round(px * dpr); c.style.width = c.style.height = px + 'px'; c.setAttribute('aria-hidden', 'true');
       var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, px, px);
-      if (a[0] === 'orb') orb(g, px / 2, px / 2, px * 0.44, a[1]);
+      if (a[0] === 'orb') orb(g, px / 2, px / 2, px * (a[2] ? 0.36 : 0.44), a[1], { gleam: a[2] === 'g', burr: a[2] === 'b' });
+      else if (a[0] === 'danger') danger(g, px / 2, px * 0.52, px * 0.8);
       else if (a[0] === 'shard') shard(g, px / 2, px / 2, px * 0.44, a[1]);
       else if (a[0] === 'crest') crest(g, px / 2, px / 2, px * 0.44);
       else if (a[0] === 'hero') hero(g, px / 2, px * 0.56, px * 0.36, a[1], { grey: a[2] === 'off' });
@@ -373,5 +427,5 @@
   }
   function tag(art, px, cls) { return '<canvas class="' + (cls || 'pi') + '" data-art="' + art + '" data-px="' + (px || 16) + '"></canvas>'; }
   window.PSArt = { K: ['E', 'W', 'L', 'S', 'M', 'H'], COL: COL, DARK: DARK, INK: INK, orb: orb, glyph: glyph, roundRect: roundRect, backdrop: backdrop, tray: tray, hedge: hedge, hidden: hidden,
-    dial: dial, foe: foe, hero: hero, sprite: sprite, FOE: FOE, HERO: HERO, shard: shard, crest: crest, building: building, fill: fill, tag: tag, SH: SH };
+    dial: dial, danger: danger, gleamMark: gleamMark, burrMark: burrMark, foe: foe, hero: hero, sprite: sprite, FOE: FOE, HERO: HERO, shard: shard, crest: crest, building: building, fill: fill, tag: tag, SH: SH };
 })();

@@ -5,7 +5,7 @@ const PS = require('../games/pipswirl/pipswirl.js');
 const CODE = { E: 0, W: 1, L: 2, S: 3, M: 4, H: 5, X: 6, '#': 7 };
 function toInts(b, fogAsUnknown) {
   const a = new Int8Array(b.w * b.h);
-  for (let i = 0; i < a.length; i++) a[i] = fogAsUnknown && b.f[i] ? 20 + (i % 50) : CODE[b.c[i]];
+  for (let i = 0; i < a.length; i++) a[i] = fogAsUnknown && b.f[i] === 1 ? 20 + (i % 50) : CODE[b.c[i]];
   return a;
 }
 // Count sets (3+ in a row or column, touching lines of a kind joined) on an int board; w x h. Kinds 6+ never match.
@@ -40,7 +40,7 @@ function route(st, o) {
   const starts = []; for (let i = 0; i < N; i++) starts.push(i);
   for (let i = N - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; const t = starts[i]; starts[i] = starts[j]; starts[j] = t; }
   for (const start of starts) {
-    if (plan[start] >= 7) continue; // a hedge or a hidden orb: not picked up
+    if (plan[start] >= 7 || !PS.canPick(st, start)) continue; // a hedge, a hidden or a burr orb: not picked up
     let beam = [{ a: plan, at: start, prev: -1, path: [start] }];
     for (let step = 0; step < L; step++) {
       const next = [];
@@ -120,23 +120,25 @@ function solveQuest(q, o) {
 // ---- a human-like player (tunes the stages) ----
 // A person with a finger and a 5 s timer does not search: they pick up an orb that looks good, push it a few
 // steps, each step the one that makes the most sets right now, and let go once they see "enough" sets.
+// Burrs: a casual player steps round them on 60% of turns (good: 90%); otherwise the drag may run into one and stop.
 // Assumption (checked by the calibration in tests/logic-pipswirl.test.js): on a random 6x5 board with 5 s a
 // casual player gets about 2-3 combos a turn (drops included), a good player about 3-4. Fingers slip: some
 // steps go to a wrong neighbour. They use a skill when it is ready and the simple rule says it helps.
 const HUMAN = {
-  casual: { starts: 3, steps: 10, want: [2, 3], slip: 0.13, colour: false },
-  good: { starts: 6, steps: 14, want: [3, 4], slip: 0.1, colour: true }
+  casual: { starts: 3, steps: 10, want: [2, 3], slip: 0.13, colour: false, see: 0.6 },
+  good: { starts: 6, steps: 14, want: [3, 4], slip: 0.1, colour: true, see: 0.9 }
 };
 function humanRoute(st, prof, R, want) {
   const b = st.b, w = b.w, h = b.h, N = w * h, P = typeof prof === 'string' ? HUMAN[prof] : prof;
-  const L = Math.min(P.steps, PS.limits(st).steps), goal = P.want[(R() * P.want.length) | 0];
-  const plan = toInts(b, true), min = st.rule === 'big' ? 4 : 0;
+  const lim = PS.limits(st), L = Math.min(PS.hurry(st) ? Math.round(P.steps * 0.8) : P.steps, lim.steps), goal = P.want[(R() * P.want.length) | 0];
+  const plan = toInts(b, true), min = st.rule === 'big' ? 4 : 0, see = R() < (P.see == null ? 1 : P.see);
+  const u0 = b.f.map((x) => (x === 2 ? 1 : 0)); let uu = u0;
   const nb = (at, prev, a) => {
     const r = (at / w) | 0, c = at % w, out = [];
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
       if (!dr && !dc) continue; if (!st.diag && dr && dc) continue;
       const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= h || cc < 0 || cc >= w) continue;
-      const j = rr * w + cc; if (j === prev || a[j] === 7) continue; out.push(j);
+      const j = rr * w + cc; if (j === prev || a[j] === 7 || (see && uu[j])) continue; out.push(j);
     }
     return out;
   };
@@ -146,14 +148,16 @@ function humanRoute(st, prof, R, want) {
     let start = -1;
     for (let g = 0; g < 40 && start < 0; g++) { const i = (R() * N) | 0; if (plan[i] < 7 && PS.canPick(st, i)) start = i; }
     if (start < 0) continue;
-    let a = plan, at = start, prev = -1, top = 0, topAt = 2;
+    let a = plan, at = start, prev = -1, top = 0, topAt = 2; uu = u0.slice();
     const path = [start];
     for (let step = 0; step < L; step++) {
       const opts = nb(at, prev, a); if (!opts.length) break;
       let pick = -1, pn = -1, pa = null;
       if (R() < P.slip) { pick = opts[(R() * opts.length) | 0]; pa = sw(a, at, pick); pn = count(pa, w, h, mark, seen, stk, want, min); }
       else for (const j of opts) { const x = sw(a, at, j); const v = count(x, w, h, mark, seen, stk, want, min) + R() * 0.05; if (v > pn) { pn = v; pick = j; pa = x; } }
+      const hb = uu[pick]; { const tt = uu[at]; uu[at] = uu[pick]; uu[pick] = tt; }
       a = pa; prev = at; at = pick; path.push(pick);
+      if (hb) { top = Math.max(top, Math.floor(pn)); topAt = path.length; break; } // a burr: the drag ends here
       if (Math.floor(pn) > top) { top = Math.floor(pn); topAt = path.length; }
       if (top >= goal) break;
     }

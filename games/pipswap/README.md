@@ -15,6 +15,9 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 | `levels.js` | The 80 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes` |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
 | `pipswap-ui.js` | Worlds carousel, a world's road and level card, play screen, the role="grid" over the canvas, the step player (motion), end panel, How to play, save, stats |
+| `items.js` | Items (v1.184.0, `window.PipSwapItems`, also `require`): the item table, the bag (`readBag`), use, Pip Farm mail. No drawing. |
+| `items-ui.js` | The item buttons by the goals, the level card's Bag line, Use on the Out of moves panel, the mail toast (`PSItemsUI(ctx)`) |
+| `items.css` | Item buttons, Bag line, Use button |
 | `pipswap.css` | Layout for 390 x 844, 320 x 568 and 844 x 390 |
 | `tools/pipswap-sim.js` | (not shipped) the human-like bot plays every level; `--write` sets moves and star marks |
 
@@ -64,6 +67,27 @@ levels mix them. A world opens when every level of the one before is won; levels
 - Daily: a level a day from the date (`PipSwap.daily(key)`): a cut shape, 1-2 goals, moves at the human-like bot's 70%
   mark over 12 seeds, star marks from its moves left. Streak of days won shows on the map.
 
+## Items (v1.184.0)
+
+Design: `offline-apps-design/pipswap-items/` (README, mock, PR.md). `PipSwapItems.ITEMS` (`items.js`) is the item table, one row an item:
+`id, name, short, about, when, mail, use(S)` (the art is `PSItemsUI.ART[id]` in `items-ui.js`). A new item is one more row.
+
+| Item | Does | When | From |
+|---|---|---|---|
+| +3 Moves (`moves3`) | 3 more moves in this level | `play`: the button by the goals, any time; `out`: the Out of moves panel brings the level back | Pip Farm Trade, 100M pips, 1 a day |
+
+- Levels only, never the Daily. A bobbin that ran out is not saved by moves. A win cannot use one.
+- **Stars count from the level's own moves**: `PipSwap.starLeft(S)` = moves left minus moves items added (`S.bought`),
+  never below 0. So the same play wins the same stars with or without +3 Moves (tested), and the stars under the moves
+  never go up when one is used. Saved stars are never lowered; `lf` keeps the counted moves.
+- Out of moves with an item that fits: "Use +3 Moves (n left)" comes first. The loss goes to Stats only when you leave
+  the panel (Map, Again, Esc, Back) without using one. Shortcut: a reload on that panel drops the lost game with no loss
+  counted, as before items; if that matters, keep the lost game in the save until it is settled.
+- With none: the button is faded, a tap says "Get more in Pip Farm"; the level card says "Bag empty. Get +3 Moves in
+  Pip Farm." The panel says so too.
+- Pip Farm posts to `og.mail.v1` box `pipswap` (js/mail.js). Pip Swap takes it on open (`PipSwapItems.takeMail`),
+  saves and shows a toast. Pip Farm never writes `og.pipswap.v1`.
+
 ## Levels and the sim
 
 `node tools/pipswap-sim.js 200 --write`: a human-like bot (`PipSwap.HUMAN`: it sees 60% of the swaps, 85% of those with
@@ -93,7 +117,8 @@ map). The header shows Back on the play screen and How to play (js/app.js `OGBac
 
 ## Save
 
-`og.pipswap.v1`: `{ v: 1, best: { n: { st, sc, lf } }, days: { date: { st, sc, lf } }, cur: <the game in play>, hint, tries }`
+`og.pipswap.v1`: `{ v: 1, best: { n: { st, sc, lf } }, days: { date: { st, sc, lf } }, cur: <the game in play>, hint, tries, items: { moves3: n } }`
+(`items` from v1.184.0, read by `PipSwapItems.readBag`: 1-999 each, unknown ids dropped; a game in play keeps `bought`, the moves items added)
 (`lf`: the most moves left in a win, from v1.181.0). `PipSwap.readSave` checks every part; another `v` starts fresh.
 Saves from before v1.181.0 keep the stars they won (stars are only ever raised), keep their unlocks (levels keep
 their numbers; World 2 opens when 1-20 are won), and a game in play gets its level's moves-left marks
@@ -102,6 +127,9 @@ best chain, stars, Daily wins, leftover Zips).
 
 ## Tests
 
+`tests/logic-pipswap-items.test.js` (the item table, the bag in the save, +3 Moves in a level and on the Out of moves
+panel, the stars rule on real levels, Pip Farm trade -> mailbox -> bag) and `tests/e2e-pipswap-items.js` (Pip Farm row ->
+Pip Swap toast and bag -> level card -> use in a level -> Out of moves -> the Daily has none; 390, 320, 844 wide).
 `tests/logic-pipswap.test.js` (rules, swipe to fire, combos, each blocker, levels and worlds, the human-like bot in its
 band on every level, Daily, save and old saves) and `tests/e2e-pipswap.js` (Worlds and a world's road, the level card,
 touch, mouse, keys, swipe-fire, a combo and its hint, World 3 and 4 boards, win, loss, Again, 3 sizes, reduced motion,

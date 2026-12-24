@@ -15,7 +15,7 @@ function mem(init) {
 
 test('trade: the design numbers', () => {
   assert.equal(P.TRADE_PRICE, 1e8);
-  assert.deepEqual(P.TRADES.map((t) => [t.id, t.n, t.unit]), [['dice', 5, 'Pips'], ['bugpath', 5, 'crumbs'], ['pipparade', 2, 'dust']]);
+  assert.deepEqual(P.TRADES.map((t) => [t.id, t.n, t.unit]), [['dice', 5, 'Pips'], ['bugpath', 5, 'crumbs'], ['pipparade', 2, 'dust'], ['pipswap', 1, '+3 Moves item']]);
   assert.deepEqual(M.GAMES, P.TRADES.map((t) => t.id));
 });
 

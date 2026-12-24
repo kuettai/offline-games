@@ -106,6 +106,9 @@ button.st:not([disabled]):hover { border-color: var(--fg); }
 .hp .fillb { background: #3a9a4a; }
 .hp em { position: absolute; right: 6px; top: -1px; font: 700 10px/12px var(--font); font-style: normal; color: var(--fg); }
 .hp.hurt { animation: ps-hurt .35s; }
+.hp.ko { border: 2px solid #b3201e; }
+.hp.ko .fillb { background: #b3201e; }
+.hp .hpw { position: absolute; left: 6px; top: -1px; font: 700 10px/12px var(--font); color: #fff; text-shadow: 0 0 2px #7c1412; }
 @keyframes ps-hurt { 30% { box-shadow: 0 0 0 3px rgba(179, 32, 30, .45); } }
 .info { display: flex; align-items: center; gap: 8px; min-height: 30px; flex: none; font-size: .84rem; }
 .info .phase { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -185,3 +188,6 @@ body[data-view="fight"] .bar h1 { font-size: 1.25rem; }
 .tsl.none { background: none; border-color: transparent; padding: 0; color: var(--muted); }
 .tsrow .tsi { width: 28px; height: 28px; border-radius: 50%; background: #eef4ff; border: 1px solid #c9d8f2; display: inline-flex; align-items: center; justify-content: center; color: #3a5fa8; flex: none; }
 .tsrow.on .tsi { background: #3a5fa8; color: #fff; }
+.seg.path { display: flex; margin: 2px 0 6px; }
+.seg.path button { flex: 1; }
+.st .end .stp { color: #6b4b00; font-weight: 700; }

@@ -1,10 +1,11 @@
 // Offline Games mail: small gifts one game sends another (Pip Farm Trade). One key, og.mail.v1 =
-// { v: 1, box: { dice: n, bugpath: n, pipparade: n } }. Pip Farm only posts here; each game takes its own number
+// { v: 1, box: { dice: n, bugpath: n, pipparade: n, pipswap: n } }. Pip Farm only posts here; each game takes its own number
 // when it opens and adds it to its own save with its own code, so no game ever writes another game's save.
-// A bad or edited box reads as empty. No DOM. Tests: tests/logic-pipfarm-trade.test.js.
+// pipswap (v1.184.0): a count of +3 Moves items (PipSwap.ITEMS moves3; shortcut: one number a game, so a second
+// Pip Swap item that travels by mail needs its own box key). A bad or edited box reads as empty. No DOM. Tests: tests/logic-pipfarm-trade.test.js.
 (function (root) {
   'use strict';
-  var KEY = 'og.mail.v1', GAMES = ['dice', 'bugpath', 'pipparade'], MAX = 1e5;
+  var KEY = 'og.mail.v1', GAMES = ['dice', 'bugpath', 'pipparade', 'pipswap'], MAX = 1e5;
   function read(store) {
     var o = null, box = {};
     try { o = JSON.parse(store.getItem(KEY)); } catch (e) { o = null; }

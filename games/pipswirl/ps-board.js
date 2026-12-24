@@ -21,7 +21,7 @@
   function foeName(f) { return PS.FOES[f.id].name; }
   function say(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); if (F && F.opts.onSay) F.opts.onSay(t); }
   function rc(i) { var w = F.st.b.w; return 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1); }
-  function kindWord(k, hid) { return hid ? 'hidden' : k == null ? 'empty' : NAMES[k] || k; }
+  function kindWord(k, hid, gm) { return hid === 1 ? 'hidden' : k == null ? 'empty' : (NAMES[k] || k) + (hid === 2 ? ' with a burr' : '') + (gm ? ', Gleam' : ''); }
 
   // ---- sizes ----
   function layout() {
@@ -56,7 +56,7 @@
   // ---- display state (what is on screen; the engine state moves ahead during a show) ----
   function snap() {
     var st = F.st;
-    F.D = { c: st.b.c.slice(), f: st.b.f.slice(), foes: st.foes.map(function (f) { return { id: f.id, k: f.k, hp: f.hp, max: f.max, d: f.d, boss: f.boss, a: 1, enter: 0 }; }),
+    F.D = { c: st.b.c.slice(), f: st.b.f.slice(), g: PS.gl(st.b).slice(), foes: st.foes.map(function (f) { return { id: f.id, k: f.k, hp: f.hp, max: f.max, d: f.d, boss: f.boss, a: 1, enter: 0 }; }),
       hp: st.hp, hpMax: st.hpMax, trail: st.hp, combo: 0, pop: {}, fall: {}, ghost: {} };
   }
   function syncFoes() { F.D.foes = F.st.foes.map(function (f) { return { id: f.id, k: f.k, hp: f.hp, max: f.max, d: f.d, boss: f.boss, a: 1, enter: 0 }; }); }
@@ -119,9 +119,16 @@
       var dsc = p.r < 26 ? 1 : 1.25, grow = 0;
       F.fx.forEach(function (e) { if (e.type === 'tick' && e.foe === i) grow = 0.25 * Math.sin(Math.PI * (t - e.t0) / e.dur); });
       A.dial(sg, p.x - p.r * 0.95, p.y - p.r * 0.75, Math.max(0, f.d), f.d <= 1, dsc * (1 + grow));
-      if (F.st.aim === i && F.st.foes.length > 1 && f.hp > 0) {
-        sg.save(); sg.setLineDash([5, 4]); sg.strokeStyle = '#111'; sg.lineWidth = 2; sg.beginPath(); sg.ellipse(p.x, p.y + p.r * 0.95, p.r * 0.95, p.r * 0.22, 0, 0, 7); sg.stroke(); sg.restore();
+      var sf = F.st.foes[i], multi = F.st.foes.length > 1 && f.hp > 0;
+      if (multi && F.st.aimSet && F.st.aim === i) { // tapped: a solid ring
+        sg.save(); sg.strokeStyle = '#111'; sg.lineWidth = 2.5; sg.beginPath(); sg.ellipse(p.x, p.y + p.r * 0.95, p.r * 0.95, p.r * 0.22, 0, 0, 7); sg.stroke(); sg.restore();
+      } else if (multi && !F.st.aimSet && F.auto === i) { // smart aim's last pick: a dashed ring and an Auto tag
+        sg.save(); sg.setLineDash([5, 4]); sg.strokeStyle = '#111'; sg.lineWidth = 2; sg.beginPath(); sg.ellipse(p.x, p.y + p.r * 0.95, p.r * 0.95, p.r * 0.22, 0, 0, 7); sg.stroke(); sg.setLineDash([]);
+        badge(p.x, Math.min(h - 9, p.y + p.r * 1.25), 'Auto', true); sg.restore();
       }
+      if (sf && f.hp > 0 && sf.trick === 'bubble' && (sf.pops || 0) < PS.RULE.bubble) bubbleTag(p.x + p.r * 0.85, p.y - p.r * 0.75, PS.RULE.bubble - (sf.pops || 0));
+      if (sf && f.hp > 0 && sf.trick === 'prism') badge(p.x, Math.min(h - 9, p.y + p.r * 1.25 + (multi && !F.st.aimSet && F.auto === i ? 17 : 0)), '3 kinds', true);
+      if (F.danger && F.danger.indexOf(i) >= 0 && f.hp > 0) A.danger(sg, p.x - p.r * 0.95 + 12 * dsc + 9, p.y - p.r * 0.75, 15 * dsc);
       sg.globalAlpha = 1;
     });
     // flying orbs and numbers
@@ -141,11 +148,23 @@
     });
     sg.restore();
   }
+  // a small white tag with text, centred at x, y
+  function badge(x, y, t, centre) {
+    sg.save(); sg.font = '700 10px system-ui, sans-serif'; var w = sg.measureText(t).width + 10; x = centre ? x - w / 2 : x;
+    x = Math.max(2, Math.min(G.sw - w - 2, x));
+    sg.fillStyle = '#fff'; sg.strokeStyle = '#1d1a22'; sg.lineWidth = 1.2; A.roundRect(sg, x, y - 7.5, w, 15, 7); sg.fill(); sg.stroke();
+    sg.fillStyle = '#1d1a22'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(t, x + w / 2, y + 0.5); sg.restore();
+  }
+  // Foam Frog's bubble: a pale ring with the hits left
+  function bubbleTag(x, y, n) {
+    x = Math.min(G.sw - 12, x); sg.save(); sg.fillStyle = 'rgba(225,240,250,.95)'; sg.strokeStyle = '#24548a'; sg.lineWidth = 1.5; sg.beginPath(); sg.arc(x, y, 10, 0, 7); sg.fill(); sg.stroke();
+    sg.fillStyle = '#1d1a22'; sg.font = '700 11px system-ui, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText(String(n), x, y + 0.5); sg.restore();
+  }
   function drawBoard() {
     var b = F.st.b, D = F.D, cell = G.cell, r = cell * 0.43, t = now(), dr = F.drag;
     bg.clearRect(0, 0, G.bw, G.bh);
     A.tray(bg, 0, 0, G.bw, G.bh, b.w, b.h);
-    var c = dr ? dr.c : D.c, f = dr ? dr.f : D.f;
+    var c = dr ? dr.c : D.c, f = dr ? dr.f : D.f, gm = dr ? dr.g : D.g;
     for (var i = 0; i < c.length; i++) {
       if (dr && i === dr.at) continue;
       var p = cellXY(i), k = c[i], o = {};
@@ -156,7 +175,8 @@
       var fl = D.fall[i];
       if (fl) { var fk = Math.min(1, (t - fl.t0) / fl.dur), ease = fk * fk; p = { x: p.x, y: p.y - fl.dy * cell * (1 - ease) + (fk > 0.85 ? Math.sin((fk - 0.85) / 0.15 * Math.PI) * cell * 0.04 : 0) }; if (fk >= 1) delete D.fall[i]; }
       if (dr && dr.slide && dr.slide.i === i) { var sk = Math.min(1, (t - dr.slide.t0) / 150), q = cellXY(dr.slide.from); p = { x: q.x + (p.x - q.x) * sk, y: q.y + (p.y - q.y) * sk }; if (sk >= 1) dr.slide = null; }
-      if (f[i]) A.hidden(bg, p.x, p.y, r); else A.orb(bg, p.x, p.y, r, k, o);
+      o.gleam = gm[i]; o.burr = f[i] === 2;
+      if (f[i] === 1) A.hidden(bg, p.x, p.y, r); else A.orb(bg, p.x, p.y, r, k, o);
       if (F.cue && F.cue[i]) { bg.save(); bg.strokeStyle = '#111'; bg.lineWidth = 3; bg.beginPath(); bg.arc(p.x, p.y, r + 2, 0, 7); bg.stroke(); bg.restore(); }
     }
     for (var key in D.pop) if (t - D.pop[key].t0 >= D.pop[key].dur) delete D.pop[key];
@@ -174,7 +194,7 @@
       var hp = dr.px != null && F.mode !== 'tap' ? { x: dr.px, y: dr.py } : cellXY(dr.at);
       var lift = motion() ? 1 : 0;
       if (!lift) { bg.save(); bg.strokeStyle = '#111'; bg.lineWidth = 3; bg.beginPath(); bg.arc(hp.x, hp.y, r + 3, 0, 7); bg.stroke(); bg.restore(); }
-      A.orb(bg, hp.x, hp.y, r, c[dr.at], { lift: lift });
+      A.orb(bg, hp.x, hp.y, r, c[dr.at], { lift: lift, gleam: gm[dr.at] });
     }
     if (F.kb && !F.busy) { // keyboard cursor
       var cp = cellXY(F.cur); bg.save(); bg.strokeStyle = '#24548a'; bg.lineWidth = 3; bg.setLineDash([6, 4]); bg.strokeRect(cp.x - cell / 2 + 2, cp.y - cell / 2 + 2, cell - 4, cell - 4); bg.restore();
@@ -185,9 +205,11 @@
   function placeFoes() {
     var D = F.D, n = D.foes.length, html = '';
     D.foes.forEach(function (f, i) {
-      var p = foePos(i, n), dead = f.hp <= 0, aim = F.st.aim === i;
+      var p = foePos(i, n), dead = f.hp <= 0, aim = F.st.aimSet && F.st.aim === i, sf = F.st.foes[i] || {};
+      var tw = sf.trick === 'bubble' && (sf.pops || 0) < PS.RULE.bubble ? ', bubble: ' + (PS.RULE.bubble - (sf.pops || 0)) + ' hits left' : sf.trick === 'prism' ? ', hurt only with 3 kinds' : sf.trick === 'burr' ? ', puts burrs on orbs' : sf.trick === 'hurry' ? ', drags 1 second shorter' : '';
+      if (!dead && F.danger && F.danger.indexOf(i) >= 0) tw += ', danger';
       html += '<button type="button" class="foe-b" data-foe="' + i + '" style="left:' + (p.x - p.r) + 'px;top:' + (p.y - p.r * 1.2) + 'px;width:' + (2 * p.r) + 'px;height:' + (2.2 * p.r) + 'px"' + (dead ? ' disabled' : '') +
-        ' aria-pressed="' + (aim && n > 1) + '" aria-label="' + foeName(f) + ', ' + NAMES[f.k] + (f.boss ? ', boss' : '') + ', ' + Math.max(0, f.hp) + ' of ' + f.max + ' HP' + (dead ? ', beaten' : ', strikes in ' + f.d) + (aim && n > 1 ? ', aimed' : '') + '"></button>';
+        ' aria-pressed="' + (aim && n > 1) + '" aria-label="' + foeName(f) + ', ' + NAMES[f.k] + (f.boss ? ', boss' : '') + ', ' + Math.max(0, f.hp) + ' of ' + f.max + ' HP' + (dead ? ', beaten' : ', strikes in ' + f.d) + tw + (n > 1 ? (aim ? ', aimed: tap again for smart aim' : ', tap to aim') : '') + '"></button>';
     });
     foesEl.innerHTML = html;
   }
@@ -204,7 +226,8 @@
     teamEl.innerHTML = html; A.fill(teamEl);
   }
   function renderHP() {
-    var D = F.D;
+    var D = F.D, dz = !!(F.danger && F.danger.length);
+    $('hpbar').classList.toggle('ko', dz); $('hp-w').hidden = !dz;
     $('hp-fill').style.width = Math.max(0, 100 * D.hp / D.hpMax) + '%';
     $('hp-trail').style.width = Math.max(0, 100 * Math.max(D.hp, D.trail) / D.hpMax) + '%';
     $('hp-t').textContent = Math.max(0, Math.round(D.hp)) + ' / ' + D.hpMax;
@@ -227,7 +250,7 @@
     var b = F.st.b, c = F.drag ? F.drag.c : F.D.c, f = F.drag ? F.drag.f : F.D.f, html = '';
     for (var r = 0; r < b.h; r++) {
       html += '<div role="row">';
-      for (var q = 0; q < b.w; q++) { var i = r * b.w + q; html += '<span role="gridcell">' + rc(i) + ', ' + kindWord(c[i], f[i]) + '</span>'; }
+      for (var q = 0; q < b.w; q++) { var i = r * b.w + q; html += '<span role="gridcell">' + rc(i) + ', ' + kindWord(c[i], f[i], (F.drag ? F.drag.g : F.D.g)[i]) + '</span>'; }
       html += '</div>';
     }
     gridEl.innerHTML = '<div role="grid" aria-label="Orb board">' + html + '</div>';
@@ -246,7 +269,8 @@
     if (!canStart() || !PS.canPick(F.st, i)) return false;
     var b = F.st.b, lim = PS.limits(F.st);
     if (F.st.stepCap) lim.steps = F.st.stepCap;
-    F.drag = { at: i, path: [i], c: b.c.slice(), f: b.f.slice(), t0: 0, lim: lim, px: null, py: null, slide: null };
+    F.drag = { at: i, path: [i], c: b.c.slice(), f: b.f.slice(), g: PS.gl(b).slice(), t0: 0, lim: lim, px: null, py: null, slide: null };
+    F.auto = -1; F.danger = [];
     if (F.mode === 'timer') phase('Drag: the clock starts at the first swap'); else phase('Move the orb, then ' + (F.mode === 'tap' ? 'Go' : 'let go'));
     renderMode(); draw(); return true;
   }
@@ -256,14 +280,16 @@
     if (!PS.adj(b, dr.at, j, F.st.diag)) return false;
     var lim = dr.lim, used = dr.path.length - 1;
     if ((F.mode !== 'timer' || F.st.stepCap) && used >= lim.steps) return false;
-    // swap in the drag copy
-    var t = dr.c[dr.at]; dr.c[dr.at] = dr.c[j]; dr.c[j] = t; t = dr.f[dr.at]; dr.f[dr.at] = dr.f[j]; dr.f[j] = t;
+    // swap in the drag copy; a burr on j ends the drag after this swap
+    var burr = dr.f[j] === 2;
+    var t = dr.c[dr.at]; dr.c[dr.at] = dr.c[j]; dr.c[j] = t; t = dr.f[dr.at]; dr.f[dr.at] = dr.f[j]; dr.f[j] = t; t = dr.g[dr.at]; dr.g[dr.at] = dr.g[j]; dr.g[j] = t;
     if (motion()) dr.slide = { i: dr.at, from: j, t0: now() };
     if (dr.path.length >= 2 && dr.path[dr.path.length - 2] === j && F.mode !== 'timer') { /* stepping back is still a step */ }
     dr.path.push(j); dr.at = j;
     if (!dr.t0) { dr.t0 = now(); }
     renderMode(); wake();
     if (F.kb || F.mode === 'tap') say(NAMES[dr.c[j]] + ' to ' + rc(j).toLowerCase().replace('row', 'row'));
+    if (burr) { say('A burr: the drag stops here'); endDrag(); return false; }
     if ((F.mode === 'calm' || F.st.stepCap) && dr.path.length - 1 >= lim.steps && F.mode !== 'tap') { endDrag(); }
     return true;
   }
@@ -282,7 +308,7 @@
   function undo() {
     var dr = F.drag; if (!dr || dr.path.length < 2 || F.mode === 'timer') return;
     var j = dr.path.pop(), back = dr.path[dr.path.length - 1];
-    var t = dr.c[j]; dr.c[j] = dr.c[back]; dr.c[back] = t; t = dr.f[j]; dr.f[j] = dr.f[back]; dr.f[back] = t;
+    var t = dr.c[j]; dr.c[j] = dr.c[back]; dr.c[back] = t; t = dr.f[j]; dr.f[j] = dr.f[back]; dr.f[back] = t; t = dr.g[j]; dr.g[j] = dr.g[back]; dr.g[back] = t;
     dr.at = back; dr.slide = null; renderMode(); draw(); say('Step back. ' + (dr.path.length - 1) + ' steps.');
   }
   function cancelDrag() { F.drag = null; phase(idleText()); renderMode(); draw(); }
@@ -301,7 +327,7 @@
   // ---- a turn and its show ----
   function commit(dr) {
     var st = F.st, q = F.q;
-    F.D.c = dr.c.slice(); F.D.f = dr.f.map(function () { return 0; });
+    F.D.c = dr.c.slice(); F.D.f = dr.f.map(function (x) { return x === 2 ? 2 : 0; }); F.D.g = dr.g.slice();
     var before = { foes: F.D.foes.map(function (f) { return Object.assign({}, f); }), hp: F.D.hp };
     var log = q ? PS.questTurn(st, q, dr.path, F.mode === 'tap' ? 'tap' : 'calm') : PS.turn(st, dr.path, F.mode === 'tap' ? 'tap' : F.mode);
     if (!log) { snap(); renderAll(); return; }
@@ -312,6 +338,7 @@
   // Build the steps of the show: pops one by one, falls, hits, heal, the wave, foe strikes and dials.
   function show(log, before) {
     var mv = motion(), steps = [], st = F.st, D = F.D, popMs = mv ? 280 : 250, n = 0;
+    if (log.burr >= 0) steps.push({ ms: mv ? 300 : 250, run: function () { phase('A burr stopped the drag'); } });
     log.passes.forEach(function (ps, pi) {
       ps.sets.forEach(function (s) {
         steps.push({ ms: popMs, run: function () {
@@ -325,7 +352,7 @@
       });
       steps.push({ ms: mv ? 300 : 250, run: function () {
         ps.sets.forEach(function (s) { s.cells.forEach(function (i) { delete D.pop[i]; }); });
-        D.c = ps.after.slice();
+        D.c = ps.after.slice(); if (ps.afterG) D.g = ps.afterG.slice();
         if (mv) { var t0 = now(); ps.falls.forEach(function (m) { D.fall[m.to] = { t0: t0, dur: 260, dy: ((m.to - m.from) / st.b.w) }; }); ps.adds.forEach(function (a) { D.fall[a.i] = { t0: t0, dur: 260, dy: a.drop + 0.3 }; }); }
         wake();
       } });
@@ -333,7 +360,7 @@
     if (log.spark) steps.push({ ms: 300, run: function () { n++; combo(n, PS.comboX(st, n).toFixed(2)); phase('Lumen: +1 combo'); } });
     if (log.tw) steps.push({ ms: 300, run: function () { n++; combo(n, PS.comboX(st, n).toFixed(2)); phase('Twilight: +1 combo'); } });
     // the final board (stones turned back) once the drops are done
-    steps.push({ ms: 10, run: function () { D.c = st.b.c.slice(); D.f = st.b.f.map(function () { return 0; }); if (!log.combos) phase('No set this turn'); } });
+    steps.push({ ms: 10, run: function () { D.c = st.b.c.slice(); D.g = PS.gl(st.b).slice(); D.f = st.b.f.map(function (x) { return x === 2 ? 2 : 0; }); if (!log.combos) phase('No set this turn'); } });
     // hits
     var hitsByHero = {};
     (log.hits || []).forEach(function (h) { (hitsByHero[h.hero] = hitsByHero[h.hero] || []).push(h); });
@@ -342,6 +369,9 @@
       steps.push({ ms: mv ? 260 : 250, run: function () { heroHits(+hi, hitsByHero[hi], big, mv); } });
     });
     if (log.hits && log.hits.length) steps.push({ ms: mv ? 320 : 10, run: function () {} });
+    if (log.shielded && log.shielded.length) steps.push({ ms: mv ? 420 : 250, run: function () {
+      phase(log.shielded.map(function (fi) { var f = st.foes[fi]; return foeName(f) + (f.trick === 'prism' ? ': Prism, it needs sets of 3 kinds' : ': its bubble took the hit'); }).join('. '));
+    } });
     if (log.heal) steps.push({ ms: mv ? 380 : 250, run: function () {
       D.hp = Math.min(D.hpMax, D.hp + log.heal); D.trail = D.hp; renderHP();
       var r = $('hpbar').getBoundingClientRect(), sr = $('scene').getBoundingClientRect();
@@ -366,7 +396,7 @@
           var r = $('hpbar').getBoundingClientRect(), sr = $('scene').getBoundingClientRect();
           fx({ type: 'num', dur: mv ? 800 : 900, text: '\u2212' + s.dmg, x: G.sw * 0.5, y: Math.min(G.sh - 14, r.top - sr.top - 10), col: '#b3201e', still: !mv, big: true });
           if (mv) { $('hpbar').classList.remove('hurt'); void $('hpbar').offsetWidth; $('hpbar').classList.add('hurt'); }
-          var f = st.foes[s.foe], tx = s.trick === 'glare' ? '. Glare: 3 orbs turn to Stone' : s.trick === 'mend' ? '. Mend: ' + foeName(st.foes[s.mend.foe]) + ' +' + s.mend.hp : s.trick === 'fog' ? '. Fog: 6 orbs are hidden' : '';
+          var f = st.foes[s.foe], tx = s.trick === 'glare' ? '. Glare: 3 orbs turn to Stone' : s.trick === 'mend' ? '. Mend: ' + foeName(st.foes[s.mend.foe]) + ' +' + s.mend.hp : s.trick === 'fog' ? '. Fog: 6 orbs are hidden' : s.trick === 'burr' ? '. Burr: 2 orbs get burrs' : '';
           phase(foeName(f) + ' strikes: \u2212' + s.dmg + tx);
           if (s.mend) { D.foes[s.mend.foe].hp = st.foes[s.mend.foe].hp; }
           if (FX && FX.vibrate) FX.vibrate(20);
@@ -420,6 +450,7 @@
   function finish(log, before) {
     var st = F.st;
     F.show = null; F.busy = false;
+    F.auto = log.auto != null ? log.auto : -1; F.danger = PS.danger(st);
     snap(); D_sync();
     var lines = [(log.combos || 0) + ' combo'];
     if (F.turnWords.length) lines.push(F.turnWords.join('. ')); F.turnWords = [];
@@ -427,13 +458,15 @@
     if (log.strikes && log.strikes.length) lines.push(log.strikes.map(function (s) { return foeName(st.foes[s.foe]) + ' hit for ' + s.dmg; }).join('. '));
     if (!st.over && !F.q) { var al = PS.alive(st); if (al.length) lines.push(al.map(function (f) { return foeName(f) + ' strikes in ' + f.d; }).join('. ')); }
     if (log.fog && log.fog.length) lines.push('6 orbs are hidden');
+    if (log.burrs && log.burrs.length) lines.push(log.burrs.length + ' orbs have burrs');
+    if (F.danger.length) lines.push('Danger: the next strikes can knock you out');
     say(lines.join('. ') + '.');
     phase(st.over === 'won' ? 'Won!' : st.over === 'lost' ? 'Lost' : idleText());
     renderAll();
     if (F.opts.save) F.opts.save();
     if (st.over && F.opts.onEnd) { var o = F.opts; setTimeout(function () { if (F && F.st === st) o.onEnd(st, log); }, F.fast ? 0 : 500); }
   }
-  function D_sync() { F.D.c = F.st.b.c.slice(); F.D.f = F.st.b.f.slice(); }
+  function D_sync() { F.D.c = F.st.b.c.slice(); F.D.f = F.st.b.f.slice(); F.D.g = PS.gl(F.st.b).slice(); }
 
   // board sparks (on the board canvas, after the orbs)
   var drawBoard0 = drawBoard;
@@ -461,7 +494,7 @@
     var after = function () {
       if (!F) return;
       if (res.wave === 'next') { syncFoes(); placeFoes(); }
-      snap(); renderAll(); phase(heroName(h.id) + ': ' + res.says);
+      F.danger = PS.danger(st); snap(); renderAll(); phase(heroName(h.id) + ': ' + res.says);
       say(heroName(h.id) + ' used the skill: ' + res.says + '.');
       if (F.opts.save) F.opts.save();
       if (st.over && F.opts.onEnd) F.opts.onEnd(st, null);
@@ -537,15 +570,15 @@
   $('b-go').addEventListener('click', function () { if (F && F.drag) endDrag(); });
   foesEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-foe]'); if (!b || !F || F.busy) return;
-    PS.setAim(F.st, +b.getAttribute('data-foe')); placeFoes(); draw();
-    var f = F.st.foes[F.st.aim]; say('Aim: ' + foeName(f)); if (F.opts.save) F.opts.save();
+    PS.setAim(F.st, +b.getAttribute('data-foe')); F.auto = -1; placeFoes(); draw();
+    var f = F.st.foes[F.st.aim]; say(F.st.aimSet ? 'Aim: ' + foeName(f) : 'Smart aim: your heroes pick the best foe'); if (F.opts.save) F.opts.save();
   });
   window.addEventListener('resize', function () { if (F) layout(); });
 
   // ---- API ----
   function start(st, opts) {
     stop();
-    F = { st: st, q: opts.quest || null, opts: opts, mode: opts.mode || 'timer', drag: null, busy: false, cur: 0, fx: [], raf: 0, kb: false, turnWords: [], fast: !!window.__psFast, paused: false };
+    F = { st: st, q: opts.quest || null, opts: opts, mode: opts.mode || 'timer', drag: null, busy: false, cur: 0, fx: [], raf: 0, kb: false, turnWords: [], fast: !!window.__psFast, paused: false, auto: -1, danger: opts.quest ? [] : PS.danger(st) };
     snap();
     $('goal').hidden = !F.q; if (F.q) $('goal').textContent = F.q.says + (F.q.steps ? ' (at most ' + F.q.steps + ' steps)' : '') + (F.q.diag === false ? ' 4 ways only.' : '');
     renderTeam(); layout(); renderAll(); phase(idleText()); combo(0);

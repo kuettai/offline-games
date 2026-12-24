@@ -338,7 +338,7 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
     await page.click('#b-lib');
     check((await page.$$('#lib-body .lrow')).length === 15, 'Library: 15 heroes');
     await page.click('#lib-tabs [data-tab="foes"]');
-    check((await page.$$('#lib-body .lrow')).length === 6, 'Library: 6 foes');
+    check((await page.$$('#lib-body .lrow')).length === 10, 'Library: 10 foes');
     await shot(page, 'lib-foes-390');
     await page.goto(BASE);
     await page.waitForSelector('[data-game="pipswirl"], a[href*="pipswirl"]', { timeout: 10000 }).catch(() => {});
@@ -390,6 +390,85 @@ const PROG = { sh: { E: 26, W: 31, L: 40, G: 4 }, cr: 2, heroes: { cinder: 2, ri
       const st = (await fstate(page)).st;
       check(st.ts.join() === 'rainbow,steam' && /Timer 6 s/.test(await page.textContent('#mode-fight')), 'fight: Rainbow and Steam on, Timer 6 s');
     }
+    await cx.close();
+  }
+
+  // ---- 12. v1.185.0: Steep path card, Danger, Gleam and Burr orbs, Bubble and Prism tags, smart aim, Hurry, the new Library and How to play text; 3 sizes ----
+  // "fits": inside the screen and its box, no cut text (scrollWidth <= clientWidth), no two given boxes on top of each other.
+  const fitAll = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => {
+    const r = e.getBoundingClientRect(); return { cut: e.scrollWidth > e.clientWidth + 1, out: r.right > innerWidth + 1 || r.left < -1, t: (e.textContent || '').slice(0, 30) };
+  }).filter((x) => x.cut || x.out), sel);
+  const apart = (page, a, b) => page.evaluate(([a, b]) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5; }, [a, b]);
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H, prog: Object.assign({}, PROG, { stars: { s1: 3, s2: 2, s3: 1 } }) });
+    await page.click('#t-hill');
+    check(/Steep open/.test(await page.textContent('#stages [data-place="s1"]')) && !/Steep/.test(await page.textContent('#stages [data-place="s2"]')), `${W}x${H} hill: Meadow shows Steep open (3 stars), Brook does not`);
+    check((await fitAll(page, '#stages .st, #stages .st .end small')).length === 0, `${W}x${H} hill rows: no cut or off-screen text`);
+    await page.click('#stages [data-place="s2"]');
+    check(await page.isDisabled('#ov-panel [data-act="steep"]') && /3 stars to open/.test(await page.textContent('#ov-panel')), `${W}x${H} Brook card: Steep path locked until 3 stars`);
+    await page.click('#ov [data-act="close"]');
+    await page.click('#stages [data-place="s1"]');
+    await page.click('#ov-panel [data-act="steep"]');
+    const card = await page.textContent('#ov-panel');
+    check(/Stage 1: Meadow/.test(card) && /Burr Beetle/.test(card) && /1 Crest/.test(card) && (await page.getAttribute('#ov-panel [data-act="steep"]', 'aria-pressed')) === 'true', `${W}x${H} Meadow Steep card: Burr Beetle, 1 Crest, Steep pressed`);
+    check((await fitAll(page, '#ov-panel, #ov-panel .seg.path button, #ov-panel p, #ov-panel .foes-l small')).length === 0 && await noSide(page), `${W}x${H} Steep card: fits, no cut text`);
+    if (W !== 844) await shot(page, 'steep-card-' + W);
+    await page.click('#ov-panel [data-act="easy"]');
+    check((await page.getAttribute('#ov-panel [data-act="easy"]', 'aria-pressed')) === 'true' && !/Burr Beetle/.test(await page.textContent('#ov-panel')), `${W}x${H} back to the Easy path`);
+    await page.click('#ov-panel [data-act="steep"]');
+    await page.click('#ov [data-act="play"]');
+    await page.waitForSelector('#v-fight:not([hidden])');
+    check((await fstate(page)).st.place === 's1h', `${W}x${H} Steep fight starts (s1h)`);
+    // rig: 3 foes (Foam Frog, Prism Crab, Tick Cricket) at dial 1, low HP: Danger; a Gleam and a Burr on the board
+    await page.evaluate(() => {
+      const F = window.PSFight.state(), st = F.st, PS = window.PipSwirl, base = st.foes[0];
+      st.foes = ['frog', 'crab', 'cricket'].map((id) => Object.assign({}, base, { id, k: PS.FOES[id].k, trick: PS.FOES[id].trick, hp: 400, max: 400, d: 1, dial: 2, hit: 60, pops: 0 }));
+      st.hp = 100; st.b.g = st.b.c.map(() => 0); st.b.g[2] = 1; st.b.f[9] = 2; F.danger = PS.danger(st); window.PSFight.redraw();
+    });
+    const dz = await page.evaluate(() => ({ ko: document.getElementById('hpbar').classList.contains('ko'), w: !document.getElementById('hp-w').hidden, labels: [...document.querySelectorAll('#foes .foe-b')].map((b) => b.getAttribute('aria-label')) }));
+    check(dz.ko && dz.w && dz.labels.every((l) => /danger/.test(l)), `${W}x${H} Danger: red HP bar, the word Danger, every foe button says danger`);
+    check(await apart(page, '#hp-w', '#hp-t') && (await fitAll(page, '#hpbar')).length === 0, `${W}x${H} Danger word and HP numbers do not overlap`);
+    check(/bubble: 4 hits left/.test(dz.labels[0]) && /hurt only with 3 kinds/.test(dz.labels[1]) && /1 second shorter/.test(dz.labels[2]) && dz.labels.every((l) => /tap to aim/.test(l)), `${W}x${H} foe buttons: Bubble, Prism, Hurry in words; tap to aim`);
+    const hu = await page.evaluate(() => { const st = window.PSFight.state().st, PS = window.PipSwirl, a = PS.limits(st).secs, txt = document.querySelector('#mode-fight [data-mode="timer"]').textContent; st.foes[2].hp = 0; const b = PS.limits(st).secs; st.foes[2].hp = 400; return { a, b, txt }; });
+    check(hu.b - hu.a === 1 && (hu.txt === 'Timer ' + hu.a + ' s' || (hu.a === 5 && /^Timer( 5 s)?$/.test(hu.txt))), `${W}x${H} Hurry: drags 1 s shorter while Tick Cricket stands (${hu.txt})`);
+    const grid = await page.evaluate(() => [...document.querySelectorAll('#grid [role="gridcell"]')].map((c) => c.textContent));
+    check(/Gleam/.test(grid[2]) && /with a burr/.test(grid[9]), `${W}x${H} screen reader board: Gleam and burr cells`);
+    const fitF = await page.evaluate(() => { const r = document.getElementById('boardc').getBoundingClientRect(), m = document.getElementById('modebar').getBoundingClientRect(); return Math.max(r.bottom, m.bottom) <= innerHeight + 1; });
+    check(fitF && await noSide(page) && (await fitAll(page, '#team .hc, #modebar .seg button, .info')).length === 0, `${W}x${H} fight with the new marks: fits, no cut text`);
+    if (W !== 844) await shot(page, 'fight-new-' + W);
+    // tap to aim, tap again: smart aim
+    await page.click('#foes [data-foe="1"]');
+    check(/aimed: tap again/.test(await page.getAttribute('#foes [data-foe="1"]', 'aria-label')) && (await fstate(page)).st.aimSet === 1, `${W}x${H} tap a foe: aimed`);
+    await page.click('#foes [data-foe="1"]');
+    check((await fstate(page)).st.aimSet === 0 && /tap to aim/.test(await page.getAttribute('#foes [data-foe="1"]', 'aria-label')), `${W}x${H} tap it again: smart aim`);
+    // a drag onto the burr stops there: one swap, one turn
+    const stB = (await fstate(page)).st, from = [3, 8, 10, 15].find((i) => PS.canPick(stB, i) && PS.adj(stB.b, i, 9, stB.diag));
+    const to2 = [3, 4, 10, 14, 15, 16].find((j) => j !== from && PS.adj(stB.b, 9, j, stB.diag));
+    await page.evaluate(([a, b, c]) => window.PSFight.drag([a, b, c]), [from, 9, to2]);
+    await idle(page);
+    const after = await fstate(page);
+    check(after.st.turn === 1, `${W}x${H} a drag onto a burr ends there and is one turn`);
+    await cx.close();
+  }
+  // How to play and Library: the new rows, 3 sizes
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const { cx, page } = await open({ W, H });
+    await page.click('#b-how');
+    const how = await page.textContent('#v-how');
+    check(/Smart aim/.test(how) && /Danger/.test(how) && /Steep path/.test(how) && /Gleam/.test(how), `${W}x${H} How to play: Smart aim, Danger, Steep path, Gleam`);
+    check((await fitAll(page, '#v-how table.rules td, #v-how table.rules th, #v-how p')).length === 0 && await noSide(page), `${W}x${H} How to play: no cut text`);
+    if (W !== 844) await shot(page, 'how-new-' + W);
+    await page.click('[data-exit]'); await page.click('#b-lib');
+    await page.click('#lib-tabs [data-tab="orbs"]');
+    const orbs = await page.textContent('#lib-body');
+    check(/Gleam/.test(orbs) && /Burr/.test(orbs) && (await page.$$('#lib-body canvas[data-art="orb:E:g"], #lib-body canvas[data-art="orb:L:b"]')).length === 2, `${W}x${H} Library orbs: Gleam and Burr with icons`);
+    await page.click('#lib-tabs [data-tab="foes"]');
+    const foes = await page.textContent('#lib-body');
+    check(['Burr Beetle', 'Prism Crab', 'Foam Frog', 'Tick Cricket'].every((n) => foes.includes(n)) && /On: Steep paths: Meadow, Mill/.test(foes) && /and on Steep paths/.test(foes), `${W}x${H} Library foes: the 4 new foes, on Steep paths`);
+    check((await fitAll(page, '#lib-body .lrow, #lib-body .lrow p, #lib-body .lrow b')).length === 0 && await noSide(page), `${W}x${H} Library foes: no cut text`);
+    if (W !== 844) await shot(page, 'lib-foes-new-' + W);
+    await page.click('#lib-tabs [data-tab="places"]');
+    check(/Steep paths/.test(await page.textContent('#lib-body')) && (await fitAll(page, '#lib-body p')).length === 0, `${W}x${H} Library places: Steep paths line fits`);
     await cx.close();
   }
 

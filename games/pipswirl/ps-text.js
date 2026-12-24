@@ -11,9 +11,12 @@
     return '<p><b>Drag one orb.</b> Press any orb, then drag it. Every orb it passes swaps with it (8 ways, diagonals too). Let go to end the move. ' +
       'With <b>Timer 5 s</b> the clock starts at your first swap, not when you press, so you can look first.</p>' +
       '<p><b>Lines pop.</b> 3 or more of one kind in a row or column pop. Touching lines of one kind are one set. Each set is one <b>combo</b>. Orbs fall, new ones drop in, and new lines pop too: they count.</p>' +
-      '<p><b>Your heroes hit.</b> Each hero hits once for each set of its own kind. The combo makes every hit bigger: \u00d71.25 for 2 combos, \u00d71.75 for 4, \u00d72.5 for 7. A set of 5 or more hits <b>every</b> foe. ' + o('H') + ' Heart sets heal.</p>' +
+      '<p><b>Your heroes hit.</b> Each hero hits once for each set of its own kind. The combo makes every hit bigger: \u00d71.25 for 2 combos, \u00d71.75 for 4, \u00d72.5 for 7. A set of 5 or more hits <b>every</b> foe and leaves one ' + A.tag('orb:E:g', 18) + ' <b>Gleam</b> orb of its kind: a Gleam counts as 2 orbs in a set. ' + o('H') + ' Heart sets heal.</p>' +
       '<table class="rules"><tr><th scope="row">Elements</th><td>' + o('E') + ' Ember beats ' + o('L') + ' Leaf, Leaf beats ' + o('W') + ' Wave, Wave beats Ember: \u00d72, and \u00d7\u00bd the other way. ' + o('S') + ' Sun and ' + o('M') + ' Moon beat each other.</td></tr>' +
-      '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Tap a foe to aim. Beat every wave to win.</td></tr>' +
+      '<tr><th scope="row">Foes</th><td>Each foe has a dial. It counts down each turn. At 0 the foe hits your team. Beat every wave to win.</td></tr>' +
+      '<tr><th scope="row">Aim</th><td><b>Smart aim</b> is on: each turn your heroes pick the best foe, one they can beat, else the next to strike (a dashed ring and Auto show the pick). Tap a foe to aim at it yourself; tap it again for smart aim.</td></tr>' +
+      '<tr><th scope="row">Danger</th><td>' + A.tag('danger', 18) + ' A cracked red heart by a dial, and a red HP bar: the next strikes can knock your team out. Heal, or use a skill.</td></tr>' +
+      '<tr><th scope="row">Steep path</th><td>Win a stage with 3 stars to open its Steep path: tougher foes, and a trick foe joins. First clear: 1 Crest. First win today: +4 shards.</td></tr>' +
       '<tr><th scope="row">Skills</th><td>Tap a hero. When its count is 0, Use it before your drag. Skills change the board, the time or the dials.</td></tr>' +
       '<tr><th scope="row">Leader</th><td>Your first hero leads: its leader skill is on all fight.</td></tr>' +
       '<tr><th scope="row">Team skills</th><td>Some heroes help each other, like Ember + Wave (Steam: +1 s drag). Up to ' + PS.TS_MAX + ' are on. See them in the Library.</td></tr>' +
@@ -70,7 +73,9 @@
       '<p>' + esc(s.says) + '.</p>' + (on ? '<p class="earn">On in your team</p>' : '') + '</div></div>';
   }
   function foeRow(id) {
-    var f = PS.FOES[id], where = PS.STAGES.filter(function (s) { return s.waves.some(function (w) { return w.indexOf(id) >= 0; }); }).map(function (s) { return s.name; });
+    var inW = function (s) { return s.waves.some(function (w) { return w.indexOf(id) >= 0; }); };
+    var f = PS.FOES[id], where = PS.STAGES.filter(inW).map(function (s) { return s.name; }), steep = PS.STEEP.filter(inW).map(function (s) { return s.name; });
+    if (steep.length) { if (where.length) where[where.length - 1] += ', and on Steep paths'; else where = ['Steep paths: ' + steep.join(', ')]; }
     return '<div class="lrow">' + A.tag('foe:' + id, 48) + '<div><b>' + esc(f.name) + '</b>' + (f.boss ? ' <small>boss</small>' : '') + ' <small>' + PS.NAME[f.k] + ', dial ' + f.dial + '</small>' +
       '<p>' + (f.trick ? esc(PS.TRICK[f.trick]) : 'No trick: it hits when its dial reaches 0.') + (f.boss ? ' Bosses hit 15% harder each strike.' : '') + '</p>' +
       '<p class="earn">' + (where.length ? 'On: ' + esc(where.join(', ')) : 'In the places you build') + '</p></div></div>';
@@ -93,8 +98,10 @@
         PS.TEAM_SKILLS.map(function (s) { return tsRow(s, on.indexOf(s.id) >= 0); }).join('');
     }
     if (tab === 'foes') return Object.keys(PS.FOES).map(foeRow).join('');
-    if (tab === 'orbs') return ELEM.map(orbRow).join('') + '<div class="lrow">' + A.tag('orb:X', 36) + '<div><b>Stone</b><p>Matches nothing. It turns back after one drag.</p></div></div>';
-    if (tab === 'places') return PS.PLACES.map(placeRow).join('') + '<h3>Moon Gate weeks</h3>' + PS.RULES.map(function (r) { return '<p><b>' + esc(r.name) + '</b>: ' + esc(r.says) + '</p>'; }).join('');
+    if (tab === 'orbs') return ELEM.map(orbRow).join('') + '<div class="lrow">' + A.tag('orb:X', 36) + '<div><b>Stone</b><p>Matches nothing. It turns back after one drag.</p></div></div>' +
+      '<div class="lrow">' + A.tag('orb:E:g', 36) + '<div><b>Gleam</b><p>A set of 5 or more leaves one Gleam orb of its kind where its last orb was. A Gleam counts as 2 orbs in a set, for hits and heals.</p></div></div>' +
+      '<div class="lrow">' + A.tag('orb:L:b', 36) + '<div><b>Burr</b><p>Burr Beetle puts burrs on orbs. Moving onto a burr ends your drag. A burr orb cannot be picked up; it goes when it pops. Brine washes burrs off.</p></div></div>';
+    if (tab === 'places') return '<p><b>Steep paths</b>: each hill stage has one. Win the stage with 3 stars to open it. Tougher foes, 3 waves, a trick foe in wave 2. First clear: 1 Crest. First win today: +4 shards. No stars.</p>' + PS.PLACES.map(placeRow).join('') + '<h3>Moon Gate weeks</h3>' + PS.RULES.map(function (r) { return '<p><b>' + esc(r.name) + '</b>: ' + esc(r.says) + '</p>'; }).join('');
     return PS.ORDER.map(function (id) { return heroRow(id, prog); }).join('');
   }
   window.PSText = { how: how, lib: lib, TABS: TABS, esc: esc, ELEM: ELEM, lvTable: lvTable, nextLv: nextLv, tsLine: tsLine, leadShort: leadShort };
