@@ -101,6 +101,7 @@
   function packKind(team) { var c = {}, out = ''; team.forEach(function (t) { c[t.k] = (c[t.k] || 0) + 1; if (c[t.k] >= 3) out = t.k; }); return out; }
   // Bloom passives (ps-bloom.js) are read here too: st.bp, one id for each Lv 4 hero on the team.
   function bloomMod() { return typeof module !== 'undefined' && module.exports ? require('./ps-bloom.js') : root.PSBloom; }
+  function rushMod() { return typeof module !== 'undefined' && module.exports ? require('./ps-rush.js') : root.PSRush; }
   function fxOf(id) { return teamSkill(id) || (id.indexOf('bloom:') === 0 && bloomMod() ? bloomMod().get(id) : null); }
   function tsFx(st, key) { var out = []; (st.ts || []).concat(st.bp || []).forEach(function (id) { var s = fxOf(id); if (s && s.fx[key] != null) out.push(s.fx[key]); }); return out; }
   function tsMul(st, key) { return tsFx(st, key).reduce(function (a, v) { return a * v; }, 1); }
@@ -322,6 +323,7 @@
     var st = { v: 1, place: P.id, rule: rule, r: (opts.seed | 0) || 1, team: team, leads: helperLead(leadsOf(team, rule === 'two'), opts.helper), kinds: kinds, ts: ts, helper: HEROES[opts.helper] ? opts.helper : '', date: opts.date || '',
       heal: P.heal || ['H'], diag: P.diag !== false, hedges: P.hedges || [], w: rule === 'small' ? 5 : 6, h: rule === 'small' ? 4 : 5,
       wave: 0, turn: 0, aim: 0, still: 0, spark: 0, fogNext: 0, best: 0, combo8: false, over: '', mode: opts.mode || 'timer' };
+    if (opts.rush === 'on' || opts.rush === 'calm') st.rushOn = opts.rush; // Swirl Rush (ps-rush.js), opt-in: off adds nothing
     var BM = bloomMod(); st.bp = BM ? BM.of(team) : [];
     st.own = {}; st.bp.forEach(function (pid) { var x = BM.get(pid); if (x.fx.own) st.own[x.hero] = x.fx.own; if (x.fx.hold) st.hold = 1; });
     st.hpMax = Math.round(team.reduce(function (a, t) { return a + t.hp; }, 0) * leadMul(st, 'hp') * (hasLead(st, 'heal') ? 1.1 : 1) * tsMul(st, 'hp'));
@@ -373,7 +375,7 @@
   }
   // One hit, before rounding: attack x (sets / 3) x combo x element x leaders (x 1/2 for Shell under 5 combos).
   function hitOf(st, h, f, share, n) {
-    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (st.boost && st.boost.k === h.k ? st.boost.x : 1) * (st.own && st.own[h.id] || 1) *
+    return h.atk * share * comboX(st, n) * elemX(h.k, f.k) * leadX(st, h, f, n) * (st.pk && h.k === st.pk ? tsMul(st, 'packX') : 1) * (st.boost && st.boost.k === h.k ? st.boost.x : 1) * (st.own && st.own[h.id] || 1) * (st.rushX || 1) *
       (f.trick === 'shell' && !st.shellOff && n < RULE.shell - tsSum(st, 'shell') ? 0.5 : 1);
   }
   // Prism: no damage from drags on a turn with fewer than 3 kinds of attack sets. Bubble: the first 4 hits do 0.
@@ -518,6 +520,7 @@
     st.spark = 0; st.still = 0;
     log.unstone = unstone(st);
     if (n > st.best) st.best = n;
+    if (st.rushOn) rushMod().onTurn(st, n);
     st.cs = (st.cs || 0) + n; // combos so far (for the tip on a loss)
     if (n >= 8) st.combo8 = true;
     // Hearts (or a Trial's kinds) heal
@@ -567,7 +570,7 @@
   // Foe hits on the team: guard leaders, team skills and a Duo ward.
   function foeGuard(st) { return leadMul(st, 'guard') * tsMul(st, 'guard') * (st.ward && st.ward.n > 0 ? st.ward.x : 1); }
   // A Duo's one-turn bonus ends with the turn; a ward counts down its turns.
-  function duoTurnEnd(st) { st.boost = null; st.shellOff = 0; if (st.ward && --st.ward.n <= 0) st.ward = null; }
+  function duoTurnEnd(st) { st.boost = null; st.shellOff = 0; if (st.ward && --st.ward.n <= 0) st.ward = null; if (st.rushX) delete st.rushX; } // and a Rush bonus
   function tick(st) { st.team.forEach(function (h) { if (h.cd > 0) h.cd--; }); }
   function stars(st) {
     if (st.over !== 'won') return 0;

@@ -10,6 +10,8 @@
   if (!save.hstars || typeof save.hstars !== 'object') save.hstars = {};
   if (!save.gnt || typeof save.gnt !== 'object') save.gnt = { best: 0, runs: 0, dust: 0 };
   ['best', 'runs', 'dust'].forEach(function (k) { save.gnt[k] = Math.max(0, save.gnt[k] | 0); });
+  // v1.195.0: a Gauntlet paused on its between-bosses panel (save.gpend = { k: bosses beaten, S: the won fight }) resumes from Home
+  if (save.gpend && !(save.gpend.S && PQ.valid(PQ.fix(save.gpend.S)) && save.gpend.S.gk != null && save.gpend.k >= 1 && save.gpend.k < 4)) delete save.gpend;
   ui.write(KEY, save);
   function hardOn() { return U.world != null && !!U.hard && PQ.hardWorld(U.world, save.stars); }
   function runMode() { return hardOn() ? { hard: 1 } : null; }
@@ -34,7 +36,8 @@
   }
   // Home: the Gauntlet card (after the Dust King)
   function renderGaunt() {
-    var g = $('gaunt'), on = PQ.gauntOpen(save.stars), b = save.gnt.best;
+    var g = $('gaunt'), on = PQ.gauntOpen(save.stars), b = save.gnt.best, p = save.gpend;
+    if (p && on) { g.hidden = false; g.innerHTML = '<div class="pc gnt"><div class="gt"><b>Gauntlet paused</b><small>Boss ' + p.k + ' of 4 beaten. ' + PQ.gauntLoot(p.k) + ' dust waiting.</small></div><button class="gb go" type="button" id="b-gon">Go on</button><button class="gb" type="button" id="b-gtake">Take</button></div>'; return; }
     g.hidden = !on && !(save.stars[19] > 0); // shown from the Attic on (locked until the Dust King), so a new Home stays short
     if (g.hidden) { g.innerHTML = ''; return; }
     g.innerHTML = '<div class="pc gnt' + (on ? '' : ' lk') + '"><div class="gt"><b>Gauntlet</b><small>' + (on ? '4 Hard bosses in a row. After each: go on, or take the loot.' + (b ? ' Best: ' + b + ' of 4.' : '') : 'Beat 5.5 The Dust Throne to open') + '</small></div>' +
@@ -44,6 +47,8 @@
     var m = e.target.closest('#w-mode [data-mode]');
     if (m) { U.hard = +m.getAttribute('data-mode'); U.stage = U.world * 5; var c = U.hard ? hardCtx() : null; if (c && c.next(U.world) != null) U.stage = c.next(U.world); ui.renderHome(); var f = $('w-mode').querySelector('[aria-pressed="true"]'); if (f) f.focus(); return; }
     if (e.target.closest('#b-gaunt')) startGaunt();
+    else if (e.target.closest('#b-gon') && save.gpend) goOn(PQ.fix(save.gpend.S));
+    else if (e.target.closest('#b-gtake') && save.gpend) { take(save.gpend.k); ui.renderHome(); var f = $('b-gaunt'); if (f) f.focus(); }
   });
   function startGaunt() {
     var s = save; ui.start(ui.gearRun(PQ.gauntStart(s.charm, Date.now() >>> 0, s.party, ui.levels(), ui.skills(), ui.captain(), PQGear.stats(s.gear, s.party, ui.skills()))));
@@ -67,6 +72,7 @@
       if (won && !g) save.hstars[st] = Math.max(save.hstars[st] || 0, S.stars);
       U.errs = PQErrUI.count(S, won);
       if (g && (!won || last)) endGaunt(won ? beaten : 0, beaten);
+      if (g && won && !last) save.gpend = { k: beaten, S: JSON.parse(JSON.stringify(S)) }; else delete save.gpend; // a reload resumes the panel
       save.run = null; ui.write(KEY, save);
       if (window.Stats) Stats.record('pipparade', { result: won ? 'win' : 'loss', level: (g ? 'g' + (S.gk + 1) : 'h' + PQWorlds.code(st)), extra: won && !g ? { stars: S.stars } : {} });
       if (won && window.FX && FX.confetti) FX.confetti(30);
@@ -84,16 +90,18 @@
       body = won ? ui.starsHtml(S.stars, 'bigstars') : '<p>Hard ' + esc(ui.stName(st)) + ', wave ' + (S.wave + 1) + ' of ' + ST[st].waves.length + '. Watch the Mousetrap: hit it with 1- and 2-chains.</p>';
       btns = (next ? '<button class="gb go" type="button" id="ov-hnext">Next Hard stage</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-hagain">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button>';
     }
-    $('ov-panel').innerHTML = '<h2 id="ov-h">' + head + '</h2>' + body + xpRow() + PQErrUI.endNote(U.errs) + '<div class="row2">' + btns + '</div>';
+    $('ov-panel').innerHTML = '<h2 id="ov-h">' + head + '</h2>' + body + xpRow() + PQErrUI.endNote(U.errs) + (ui.keepNote ? ui.keepNote() : '') + '<div class="row2">' + btns + '</div>';
     ui.openOv();
     var home = function () { ui.closeOv(); U.stage = st; ui.S = null; ui.show('home'); };
     if ($('ov-home')) $('ov-home').onclick = home;
-    if ($('ov-goon')) $('ov-goon').onclick = function () { ui.closeOv(); ui.start(ui.gearRun(PQ.gauntNext(S, Date.now() >>> 0))); };
-    if ($('ov-take')) $('ov-take').onclick = function () { endGaunt(beaten, beaten); ui.write(KEY, save); ui.say('You take ' + PQ.gauntLoot(beaten) + ' dust.'); ui.closeOv(); ui.S = null; U.world = null; ui.show('home'); };
+    if ($('ov-goon')) $('ov-goon').onclick = function () { ui.closeOv(); goOn(S); };
+    if ($('ov-take')) $('ov-take').onclick = function () { take(beaten); ui.closeOv(); ui.S = null; U.world = null; ui.show('home'); };
     if ($('ov-gagain')) $('ov-gagain').onclick = function () { ui.closeOv(); startGaunt(); };
     if ($('ov-hnext')) $('ov-hnext').onclick = function () { ui.closeOv(); U.stage = st + 1; ui.start(ui.newRun(st + 1, Date.now() >>> 0, { hard: 1 })); };
     if ($('ov-hagain')) $('ov-hagain').onclick = function () { ui.closeOv(); ui.start(ui.newRun(st, (Date.now() >>> 0) ^ 7, { hard: 1 })); };
   }
+  function goOn(S) { delete save.gpend; ui.write(KEY, save); ui.start(ui.gearRun(PQ.gauntNext(S, Date.now() >>> 0))); }
+  function take(beaten) { delete save.gpend; endGaunt(beaten, beaten); ui.write(KEY, save); ui.say('You take ' + PQ.gauntLoot(beaten) + ' dust.'); }
   // A Gauntlet run ends: taken (beaten bosses' loot to the dust) or lost (nothing); the best is kept
   function endGaunt(taken, beaten) {
     save.gnt.runs++; save.gnt.best = Math.max(save.gnt.best, beaten);

@@ -258,7 +258,7 @@
     }
     gridEl.innerHTML = '<div role="grid" aria-label="Orb board">' + html + '</div>';
   }
-  function renderAll() { placeFoes(); renderTeam(); renderHP(); renderMode(); renderGrid(); draw(); }
+  function renderAll() { placeFoes(); renderTeam(); renderHP(); renderMode(); renderGrid(); draw(); if (window.PSRushUI) PSRushUI.paint(); }
 
   // ---- the drag ----
   function cellAt(x, y, strict) {
@@ -267,7 +267,7 @@
     if (strict) { var cx = (c + 0.5) * G.cell, cy = (r + 0.5) * G.cell; if (Math.hypot(x - cx, y - cy) > G.cell * 0.46) return -2; }
     return r * b.w + c;
   }
-  function canStart() { return F && !F.busy && !F.st.over && !F.paused; }
+  function canStart() { return F && !F.busy && !F.st.over && !F.paused && !F.rush; } // no drag during a Swirl Rush
   function pick(i) {
     if (!canStart() || !PS.canPick(F.st, i)) return false;
     var b = F.st.b, lim = PS.limits(F.st);
@@ -475,6 +475,7 @@
   var drawBoard0 = drawBoard;
   drawBoard = function () {
     drawBoard0();
+    if (window.PSRushUI) PSRushUI.overlay(bg, cellXY, G.cell * 0.43);
     var t = now();
     F.fx.forEach(function (e) {
       if (e.type !== 'bspark') return; var k = Math.min(1, (t - e.t0) / e.dur);
@@ -486,7 +487,7 @@
   // ---- skills ----
   function useSkill(hi) {
     var st = F.st, h = st.team[hi];
-    if (!h || F.busy || F.drag || st.over) return null;
+    if (!h || F.busy || F.drag || F.rush || st.over) return null;
     var res = PS.useSkill(st, hi);
     if (!res.ok) return res;
     if (res.hits && res.hits.length) {
@@ -531,6 +532,7 @@
     if (i < 0) return;
     e.preventDefault();
     F.kb = false;
+    if (F.rush && window.PSRushUI) { PSRushUI.tap(i); return; } // Swirl Rush: a tap pops a group
     if (F.mode === 'tap') {
       if (!F.drag) { pick(i); return; }
       if (i === F.drag.at) return;
@@ -573,6 +575,7 @@
     }
     if (k === ' ' || k === 'Enter') {
       e.preventDefault();
+      if (F.rush && window.PSRushUI) { PSRushUI.tap(F.cur); return; }
       if (F.drag) { F.cur = F.drag.at; endDrag(); }
       else if (pick(F.cur)) say('Picked up ' + NAMES[F.st.b.c[F.cur]] + '. Move it with the arrows, or Q E Z C for diagonals.');
       else say(PS.canPick(F.st, F.cur) ? 'Wait' : 'That orb cannot be picked up');
@@ -606,7 +609,7 @@
   function setMode(m) { if (!F || F.drag || F.busy) return false; F.mode = m; renderMode(); phase(idleText()); draw(); return true; }
   function pause(on) { if (!F) return; F.paused = on; if (on && F.drag) cancelDrag(); if (!on && F.resumeShow) { F.resumeShow = false; runSteps(); } }
   window.PSFight = {
-    start: start, stop: stop, setMode: setMode, useSkill: useSkill, useDuo: useDuo, pause: pause, layout: layout,
+    start: start, stop: stop, setMode: setMode, useSkill: useSkill, useDuo: useDuo, phase: function (t) { if (F) phase(t); }, pause: pause, layout: layout,
     state: function () { return F; }, redraw: function () { if (F) { snap(); renderAll(); } },
     // test hooks: play a whole path as if dragged; finish a show at once
     drag: function (path) { if (!F || !pick(path[0])) return false; for (var i = 1; i < path.length; i++) if (!stepTo(path[i])) return false; if (F.drag) endDrag(); return true; },

@@ -24,6 +24,8 @@ Pip Climb and Bug Path. Offline: everything is drawn on canvas; nothing comes fr
 | `ps-team.css` | The Duo star between two team cards, Duo and kin lines. |
 | `ps-bloom.js` | Bloom (Lv 4), no DOM: the 15 passives, the Bloom fight (place `bloom` in `PS.EXTRA`), cost, pay / win, the save part (`prog.bloom`). |
 | `ps-bloom-ui.js` | The Bloom part of a hero card and the end card of a Bloom fight. |
+| `ps-rush.js` | Swirl Rush, no DOM: the meter, groups, pop (fall, refill with no ready line), the bonus. Off by default: then no Rush state at all. |
+| `ps-rush-ui.js`, `ps-rush.css` | The camp switch, the fight's Rush button and meter, the calm intro, taps, keys and the gold rings. |
 | `ps-prog.js` | Progress, no DOM: shards and Crests, first clears, stars, the daily first win (local date), +1 repeats, the 8+ combo bonus, building, recruits, levels, the team, quest rewards, the Monday Moon Gate week, the save (`load` / `fix`). |
 | `ps-art.js` | Orbs with glyphs, the day hill, tray, hedges, hidden orbs, dials, foes and 15 heroes in style B, shards, the Crest, camp places. Each foe and hero is drawn once per size into a sprite (and a white one for the hit flash). |
 | `ps-board.js` | The fight screen: scene, team cards, HP, readout, board, the drag (mouse, touch, Calm, Tap path, keyboard) and the show of a turn. |
@@ -167,6 +169,22 @@ passive while the hero is on the team (`st.bp`, read like a team skill; `own` = 
 Bloom fight, Lv 3, 200 runs: good 73-95% for every hero (Hollow 73, Flint 76.5, Lumen 78 ... Moss 95.5), casual 26-73% (Sprout 26 ... Tansy
 73.5). Lv 4 teams: Sun Peak casual (Glint, Goldie, Cinder, Ripple) Lv 3 79 → Lv 4 86; Boss Rush good (Glint, Goldie, Dusk, Sable) 79.5 → 87;
 Long Climb good Lv 4 15+ 59%, all 20 17.5%; Sun Peak Steep good Lv 4 87. Stage numbers at Lv 1 do not change (Sun Peak casual Lv 1 48).
+
+## Swirl Rush (`ps-rush.js`, opt-in)
+
+A camp switch: **Off** (the default), **On** (8 s) or **No clock** (6 taps). With Off nothing in a fight changes: no Rush state at all,
+seeded fights play the same (test). With it on, each turn's combos past 3 fill a meter (6). When it is full, a ⚡ Rush button lights up by
+Pause. The first time, a calm card explains it and nothing runs until Start. In a Rush you do not drag: tap a group of 3+ touching orbs of
+one kind (4-way; not Stone or hidden orbs) to pop it. A gold ring marks every group you can pop. The orbs above fall, and new ones drop
+in with no ready line. Each pop adds 5% to your next drag's hits, up to +50% (`st.rushX`, gone after that drag). Twice a fight. On: 8 s
+from your first tap (Done ends it early). No clock: 6 taps, no timer. With reduced motion, On plays as No clock. Keys: arrows move the
+cursor, Space or Enter pops the group under it. Words for screen readers on every pop.
+
+Tuning (the design's 2% a pop and a meter of 8 changed nothing): now 5% and 6. The bots pop the biggest groups: casual 4 in 8 s, good 8,
+both 6 with No clock. 200 runs, Off / On / No clock: Sun Peak casual 48 / 52 / 50, good 97 / 95.5 / 96; Moon Pool casual 54 / 53.5 /
+54.5; Boss Rush good Lv 3 79.5 / 78.5 / 79.5; Sun Peak Steep good Lv 2 52 / 52 / 53.5. A Rush comes 0.4 times a fight for a casual player,
+1 for a good one. Stages 1-5 with it on: Meadow 100, Brook 100 (start team 90.5), Mill 95, Bramble 89, Lantern Path 76.5, the same.
+It is an extra for fun, not a must: slow and fast players come out about the same.
 
 ## Progress
 

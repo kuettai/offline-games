@@ -6,6 +6,15 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.196.0', date: '2026-12-25', items: [
+      'Pip Swirl: Swirl Rush, an extra you can turn on in camp. Combos past 3 fill a meter; when it is full, tap groups of 3+ orbs for a bonus on your next drag.',
+      'Pip Swirl: Swirl Rush is off unless you turn it on, and nothing changes when it is off. No clock gives 6 calm taps; with reduced motion, On is No clock.'
+    ] },
+    { version: 'v1.195.0', date: '2026-12-25', items: [
+      'Pip Parade: the Laundry Chute opens after 3.5 The Tub. Climb 10 floors a day. Each day some heroes sit out, so every hero gets its turn to shine. New floors give dust.',
+      'Pip Parade: Keepsakes. A shelf of 12 little trophies for odd things you do, and one secret. Just for fun: no stats.',
+      'Pip Parade: if the page closes between two Gauntlet bosses, your run waits on Home. Go on, or take the dust so far.'
+    ] },
     { version: 'v1.194.0', date: '2026-12-24', items: [
       'Pip Parade: Hard stages. Beat a world\'s boss to open its Hard side: stronger foes, sooner big hits, and a Mousetrap in every wave that bites back at a 3-chain.',
       'Pip Parade: the Gauntlet opens after the Dust King. Four Hard bosses in a row; your party keeps its HP. After each one, go on or take the dust so far. Lose, and that run\'s dust is gone.',
@@ -46,14 +55,6 @@
       'Pip Farm: Today has 3 small quests a day, a reroll, a chest and a diary stamp. Each day has weather, and there are 6 new goals.',
       'Pip Farm Trade: the first trade of the day costs 100M; each more that day costs 5 times the one before. So you choose which games get a gift.'
     ] },
-    { version: 'v1.188.1', date: '2026-12-24', items: [
-      'Pip Climb loads in smaller parts. Nothing about play changed.'
-    ] },
-    { version: 'v1.188.0', date: '2026-12-24', items: [
-      'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.',
-      'Pip Swirl: leave the climb any time and keep what you earned: +3 shards every 5 waves, +1 Crest for all 20. A new climb each day.',
-      'Pip Swirl: lost a fight twice in a row? A friend offers help. Only the friend\u2019s leader skill joins; stars and drops stay the same.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

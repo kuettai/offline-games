@@ -3,6 +3,7 @@
 // K stands in for skill: the bot stops at the first route with K sets (4 = a quick player, 5 fair, 6 good).
 const PS = require('../games/pipswirl/pipswirl.js');
 const Duo = require('../games/pipswirl/ps-duo.js');
+const Rush = require('../games/pipswirl/ps-rush.js');
 const CODE = { E: 0, W: 1, L: 2, S: 3, M: 4, H: 5, X: 6, '#': 7 };
 function toInts(b, fogAsUnknown) {
   const a = new Int8Array(b.w * b.h);
@@ -72,6 +73,15 @@ function route(st, o) {
   })();
 }
 // Skills before the drag, as in the design sim: use when it helps.
+// Swirl Rush (when the fight has it on): pop the biggest groups. With the clock a casual player pops 4 in 8 s, a good
+// one 8; with No clock both use the 6 taps.
+function rush(st, prof) {
+  if (!Rush.ready(st)) return;
+  Rush.start(st);
+  const n = st.rushOn === 'calm' ? Rush.TAPS : prof === 'good' ? 8 : 4;
+  for (let k = 0; k < n; k++) { const gs = Rush.groups(st.b).sort((a, b) => b.length - a.length); if (!gs.length || !Rush.pop(st, gs[0][0])) break; }
+  Rush.end(st);
+}
 function skills(st) {
   // a Duo move first when one is ready (both partners side by side, both skills at 0); DUO=0 turns it off (sims)
   if (process.env.DUO !== '0') Duo.ready(st).forEach((p) => { if (Duo.ready(st).some((q) => q.id === p.id)) Duo.use(st, p.id); });
@@ -179,6 +189,7 @@ function playHuman(st, prof, seed, opts) {
   const R = rng(seed * 7 + 3); let combos = 0, turns = 0;
   while (!st.over && turns < (opts.cap || 60)) {
     if (opts.skills !== false) skills(st);
+    rush(st, typeof prof === 'string' ? prof : 'casual');
     if (st.over) break;
     const path = humanRoute(st, P, R, P.colour ? wantOf(st) : null) || route(st, { K: 1, rand: R });
     const log = path && PS.turn(st, path, 'calm');
@@ -187,4 +198,4 @@ function playHuman(st, prof, seed, opts) {
   }
   return { won: st.over === 'won', turns, hp: st.hp / st.hpMax, combos: turns ? combos / turns : 0, stars: PS.stars(st) };
 }
-module.exports = { route, skills, play, solveQuest, toInts, count, rng, HUMAN, humanRoute, playHuman };
+module.exports = { rush, route, skills, play, solveQuest, toInts, count, rng, HUMAN, humanRoute, playHuman };

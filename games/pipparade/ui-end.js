@@ -36,6 +36,8 @@
   function finish() {
     pause();
     var won = ui.S.phase === 'won';
+    ui.keepAfter(ui.S, won); // v1.195.0 Keepsakes (ui-keep.js)
+    if (ui.S.cf != null) { ui.chuteFinish(won); return; } // a Laundry Chute floor (ui-chute.js)
     if (ui.S.hard) { ui.hardFinish(won); return; } // v1.194.0 a Hard stage or a Gauntlet fight (ui-hard.js)
     if (!U.recorded) {
       U.recorded = true;
@@ -61,7 +63,7 @@
       (won ? starsHtml(ui.S.stars, 'bigstars') + PQGearUI.loot(U.loot, won, ui.S.stage, ui.S.stars) + '<p>' + ['', 'Won.', 'Won with all three standing.', 'All three standing and 60% HP or more.'][ui.S.stars] + '</p>'
         : '<span class="face">' + PQArt.svg(ST[ui.S.stage].n === 5 && ui.S.wave === ST[ui.S.stage].waves.length - 1 ? ST[ui.S.stage].waves[ui.S.wave][0] : 'bunny') + '</span><p>Wave ' + (ui.S.wave + 1) + ' of ' + ST[ui.S.stage].waves.length + '. Try a different charm, or wait for more 3-chains.</p>' + PQGearUI.loot(U.loot, won, ui.S.stage, ui.S.stars)) +
       '<div class="xpl">' + (U.gain || []).map(function (x) { return '<span class="c-' + x.id + '"><i class="face">' + PQArt.svg(x.id) + '</i>' + H[x.id].name + ' +' + x.xp + ' XP' + (x.up ? ' <b>Level ' + x.up + '!</b>' : '') + '</span>'; }).join('') + '</div>' + (U.bench ? '<p class="benchx">Heroes on the bench: +' + U.bench + ' XP each.</p>' : '') +
-      PQErrUI.endNote(U.errs) + (U.newCharm ? '<p class="opened">New charm: <b>' + esc(PQ.CHARMS[U.newCharm].name) + '</b>. ' + esc(PQ.CHARMS[U.newCharm].says) + '. Pick it under Charm.</p>' : '') + ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
+      PQErrUI.endNote(U.errs) + ui.keepNote() + (U.newCharm ? '<p class="opened">New charm: <b>' + esc(PQ.CHARMS[U.newCharm].name) + '</b>. ' + esc(PQ.CHARMS[U.newCharm].says) + '. Pick it under Charm.</p>' : '') + ((U.opened || []).length ? '<p class="opened">New hero: <b>' + U.opened.map(function (id) { return H[id].name + ' the ' + H[id].job; }).join(', ') + '</b>. Pick them on the home page.</p>' : '') +
       '<div class="row2">' + (next ? '<button class="gb go" type="button" id="ov-next">Next stage</button>' : '') + (U.loot && U.loot.got && U.loot.got.fresh ? '<button class="gb wear" type="button" id="ov-wear">Wear it</button>' : '') + '<button class="gb' + (next ? '' : ' go') + '" type="button" id="ov-again">' + (won ? 'Play again' : 'Try again') + '</button><button class="gb" type="button" id="ov-home">Home</button></div>';
     openOv();
     var st = ui.S.stage;
@@ -73,7 +75,7 @@
   function pausePanel() {
     if (!ui.S || U.view !== 'game' || ui.S.phase === 'won' || ui.S.phase === 'lost') return;
     pause();
-    $('ov-panel').innerHTML = '<h2 id="ov-h">Paused</h2><p>' + esc(stName(ui.S.stage)) + ', wave ' + (ui.S.wave + 1) + ' of ' + ST[ui.S.stage].waves.length + '. Saved.</p>' +
+    $('ov-panel').innerHTML = '<h2 id="ov-h">Paused</h2><p>' + esc($('room').textContent) + ', wave ' + (ui.S.wave + 1) + ' of ' + PQ.stageOf(ui.S).waves.length + '. Saved.</p>' +
       '<div class="row2"><button class="gb go" type="button" id="ov-go">Resume</button><button class="gb" type="button" id="ov-how">How to play</button><button class="gb" type="button" id="ov-lib">Library</button><button class="gb" type="button" id="ov-quit">Home</button>' +
       (land() ? '<button class="gb" type="button" id="ov-exit">Exit</button>' : '') + '</div>';
     openOv();

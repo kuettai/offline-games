@@ -5,6 +5,14 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.188.1', date: '2026-12-24', items: [
+      'Pip Climb loads in smaller parts. Nothing about play changed.'
+    ] },
+    { version: 'v1.188.0', date: '2026-12-24', items: [
+      'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.',
+      'Pip Swirl: leave the climb any time and keep what you earned: +3 shards every 5 waves, +1 Crest for all 20. A new climb each day.',
+      'Pip Swirl: lost a fight twice in a row? A friend offers help. Only the friend\u2019s leader skill joins; stars and drops stay the same.'
+    ] },
     { version: 'v1.187.0', date: '2026-12-24', items: [
       'Pip Parade: Relay. After a 3-chain, tap another hero: its blocks hit one size bigger. One block fires as two, two fire as three with the bonus. A bar over the lane and a glow show it for 3 seconds.',
       'Pip Parade: a small clock by each foe with a big hit shows when it comes. Peg Shot and Volley, Zap Frost and Nip Trip push it back.',
