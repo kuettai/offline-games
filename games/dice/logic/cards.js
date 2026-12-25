@@ -47,7 +47,7 @@
     trap:     { name: 'Trap', icon: 'trap', kind: 'def', quest: true, need: [1, 2], cool: true, sx: [1, 1], lines: ['A 1: foe Dazed 2 (its hits deal 30% less)', 'A 2: foe Dazed 1, Corrode +1 for 2 turns; rests 1 turn more'] },
     step:     { name: 'Step Back', icon: 'step', kind: 'def', need: [1, 3], text: 'Block that much', up: { need: [1, 4] } },
     // it_84c2660a: Nock is the big one-shot hit (was a split card: odd +1 this turn or next, even +2 now or +1 next turn).
-    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Your next bow shot this turn deals half the die more, round up', up: { add: 1, text: 'Your next bow shot this turn deals half the die more, round up, +1' } },   // v1.173.0 (the user: 'divide by 2 and round up'; was the die)
+    nock:     { name: 'Nock', icon: 'nock', kind: 'util', need: [1, 6], text: 'Your next bow shot this turn deals the die more, up to 4', up: { add: 1, text: 'Your next bow shot this turn deals the die more, up to 4, +1' } },   // v1.198.0 (the user, 2026-12-25: the full die, capped at +4; v1.173.0 was half, round up)
     // Archer rewards (v1.23.0): only in Archer runs (D.APOOL, D.ARARE). Not bow shots (Nock, Oiled Edge: bows only).
     quick:    { name: 'Quick Shot', icon: 'quick', kind: 'atk', need: [1, 2], text: 'Hit {v}+3 twice', up: { need: [1, 3] } },
     cloak:    { name: 'Cloak', icon: 'cloak', kind: 'def', need: [4, 5], text: 'Block {v}+2, foe Dazed 1', up: { need: [3, 5] } },   // v1.36.0 (#4): +3 -> +2, foe Weak 1
@@ -84,7 +84,7 @@
     lance:    { name: 'Frost Lance', icon: 'lance', kind: 'atk', spell: true, cost: 6, text: 'Deal {a}, Chill +1' },   // v1.30.0 tuning: 6 (design 5)
     shatter:  { name: 'Cold Crack', icon: 'shatter', kind: 'atk', spell: true, cost: 6, per: 1, text: 'Deal {a} per Chill, then clear Chill' },
     siphon:   { name: 'Siphon', icon: 'siphon', kind: 'atk', types: ['atk', 'def'], spell: true, cost: 4, text: 'Deal {a}, heal {b}' },
-    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 5, text: 'The foe\u2019s next hit is sent back at it. Then it rests a turn', up: { cost: 4 } },
+    mirror:   { name: 'Mirror', icon: 'mirror', kind: 'def', spell: true, cost: 5, text: 'The foe\u2019s next hit is sent back at it. Then it rests 2 turns', up: { cost: 4 } },   // v1.198.0 rests 2 (D.MIRROR_REST, was 1)
     overload: { name: 'Overload', icon: 'overload', kind: 'atk', spell: true, cost: 0, all: true, per: 1, text: 'Spend all mana: deal 1.5\u00d7 it', up: { text: 'Spend all mana: deal 1.5\u00d7 it +{a}' } },
     echo:     { name: 'Recast', icon: 'echo', kind: 'util', spell: true, cost: 0, half: true, per: 1, text: 'Cast your last spell again for half its mana', up: { text: 'Cast your last spell again for half its mana \u22121' } },
     // ---- Guardian (v1.28.0) ----

@@ -1275,16 +1275,16 @@ test('v1.23.0 Dodge, Trap (rest 3 turns), Step Back, Nock', () => {
   assert.ok(D.why(s, 1, gi(s, 'step')));
   s.gear[gi(s, 'step')].up = true; s.fight.uses = {};
   assert.equal(D.why(s, 1, gi(s, 'step')), '');
-  // v1.173.0 Nock (the user): any die; the next bow shot this turn deals half the die more, round up, then it is used;
-  // + one more (it_84c2660a was the die).
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(D.nockOf), [1, 1, 2, 2, 3, 3], 'D.NOCK: half, round up');
+  // v1.198.0 Nock (the user, 2026-12-25): any die; the next bow shot this turn deals the die more, up to 4, then it is
+  // used; + one more (v1.173.0 was half the die, round up).
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(D.nockOf), [1, 2, 3, 4, 4, 4], 'D.NOCK: the die, up to 4');
   s = archerAt('RAS-48213', [5, 2, 3]);
-  assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot this turn +3');
+  assert.equal(D.preview(s, 0, gi(s, 'nock')), 'next shot this turn +4');
   D.place(s, 0, gi(s, 'nock'));
-  assert.equal(D.preview(s, 1, 0), 'Deal 3: 2 \u22122 +3 Nock');   // v1.132.0: the Short Bow shot -2; v1.166.0 (F8): the parts are named
-  assert.equal(D.place(s, 1, 0).ev[1].n, 3, 'Short Bow 2 -2, Nock +3');
+  assert.equal(D.preview(s, 1, 0), 'Deal 4: 2 \u22122 +4 Nock');   // v1.132.0: the Short Bow shot -2; v1.166.0 (F8): the parts are named
+  assert.equal(D.place(s, 1, 0).ev[1].n, 4, 'Short Bow 2 -2, Nock +4 (a 5, up to 4)');
   assert.equal(D.place(s, 2, 0).ev[0].n, 1, 'the second shot has no Nock: 3 -2');
-  s = archerAt('RAS-48213', [6, 4]); s.gear[gi(s, 'nock')].up = true; D.place(s, 0, gi(s, 'nock')); assert.equal(s.fight.nock.n, 4, 'Nock+: half a 6 is 3, +1');
+  s = archerAt('RAS-48213', [6, 4]); s.gear[gi(s, 'nock')].up = true; D.place(s, 0, gi(s, 'nock')); assert.equal(s.fight.nock.n, 5, 'Nock+: a 6 is 4 (up to 4), +1');
   s.hp = 50; D.endTurn(s);
   assert.equal(s.fight.nock, null, 'unused, it is gone at the end of the turn');
 });
@@ -3761,8 +3761,8 @@ test('v1.33.0 converted split cards (SPLIT-REVIEW.md top 10): each line', () => 
   t = one('RASN-48213', 'trap', 2); assert.equal(t.fight.fweak, 1); assert.equal(t.fight.corrode, 1); assert.equal(D.coolLeft(t.fight, gi(t, 'trap')), D.COOL.trap + 1);
   t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'v1.132.0: Corrode fades 1 a turn, the Trap\u2019s share first'); assert.ok(!t.fight.tcor || t.fight.tcor.n === 0); t.hp = 99; D.endTurn(t); assert.equal(t.fight.corrode, 0, 'gone');
   // it_84c2660a Nock is one line now (not a split card): the die, this turn.
-  t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn });   // v1.173.0: half, round up
-  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 2, until: t.fight.turn });
+  t = one('RASN-48213', 'nock', 3); assert.deepEqual(t.fight.nock, { n: 3, until: t.fight.turn });   // v1.198.0: the die, up to 4
+  t = one('RASN-48213', 'nock', 4); assert.deepEqual(t.fight.nock, { n: 4, until: t.fight.turn });
   t = one('RASN-48213', 'nock', 1); assert.deepEqual(t.fight.nock, { n: 1, until: t.fight.turn });
   // v1.36.0 Mark: 4+, the next hit deals double (only the next one).
   t = v133('RASN-48213', [3]); t.gear.push({ id: 'mark', up: false }); assert.ok(D.why(t, 0, gi(t, 'mark')), 'Mark takes 4+');
@@ -3815,7 +3815,7 @@ test('v1.33.0 Mirror: one at a time (a 2nd cast is refused, with a reason)', () 
   assert.equal(D.cantCast(s, m), 'Mirror is up already (1 at a time).');
   assert.ok(!D.cast(s, m).ok); assert.equal(s.fight.mana, 15 - D.CARDS.mirror.cost);
 });
-test('v1.67.0 Mirror rests 1 turn after it sends a hit back', () => {
+test('v1.198.0 Mirror rests 2 turns after it sends a hit back (v1.67.0: 1)', () => {
   const s = D.newRun('RMO-48213'); D.enter(s, 0); s.gear.push({ id: 'mirror', up: false });
   const m = gi(s, 'mirror'), f = s.fight;
   f.foe = 'rat'; f.step = 0; f.mana = 15; s.hp = s.maxHp = 99; f.hp = f.max = 99;
@@ -3823,9 +3823,12 @@ test('v1.67.0 Mirror rests 1 turn after it sends a hit back', () => {
   D.endTurn(s);
   assert.ok(s.fight.hp < 99, 'the hit went back at the foe');
   s.fight.mana = 15;
-  assert.match(D.cantCast(s, m), /Mirror rests 1 more turn/);
-  s.fight.foe = 'rat'; s.fight.step = 1; D.endTurn(s); s.fight.mana = 15;
-  assert.equal(D.cantCast(s, m), '', 'ready again 2 turns later');
+  assert.equal(D.MIRROR_REST, 2);
+  assert.match(D.cantCast(s, m), /Mirror rests 2 more turns/);
+  s.fight.foe = 'rat'; s.fight.step = 1; s.hp = 99; D.endTurn(s); s.fight.mana = 15;
+  assert.match(D.cantCast(s, m), /Mirror rests 1 more turn\b/);
+  s.fight.foe = 'rat'; s.fight.step = 1; s.hp = 99; D.endTurn(s); s.fight.mana = 15;
+  assert.equal(D.cantCast(s, m), '', 'ready again 3 turns later');
 });
 test('v1.33.0 All to Well: every unused die that fits goes in the well (mana cap, Mute half, stuck dice stay)', () => {
   const s = v133('RMO-48213', [1, 2, 3, 4]);

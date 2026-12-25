@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.203.0', date: '2026-12-25', items: [
+      { g: ['dice'], h: 'Nock adds the full die', t: 'Pip Climb Archer: Nock now adds the full die to your next bow shot, up to 4 (a 3: +3, a 6: +4). Nock+ adds 1 more. It was half the die.' },
+      { g: ['dice'], t: 'Pip Climb Mage: Mirror rests 2 turns after it sends a hit back, not 1.' },
+      { g: ['dice'], t: 'Pip Climb Druid: a Wyvern run\'s burn goes up to 2, not 3 (Hot Scales: 3, not 4).' }
+    ] },
     { version: 'v1.202.0', date: '2026-12-25', items: [
       { g: ['app'], t: 'Home: Recently updated shows a scene from each game, with a few words on what is new. A game with no picture yet shows its icon.' },
       { g: ['app'], t: 'Home: more room for your games. The top is one slim row: Search and a menu. The menu has My games, Categories, What\u2019s new and Settings and About.' },
@@ -53,10 +58,6 @@
     { version: 'v1.196.1', date: '2026-12-25', items: [
       { g: ['pipparade'], h: 'A softer Sock Pile', t: 'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.' }
     ] },
-    { version: 'v1.196.0', date: '2026-12-25', items: [
-      { g: ['pipswirl'], h: 'New: Swirl Rush meter', t: 'Pip Swirl: Swirl Rush, an extra you can turn on in camp. Combos past 3 fill a meter; when it is full, tap groups of 3+ orbs for a bonus on your next drag.' },
-      { g: ['pipswirl'], t: 'Pip Swirl: Swirl Rush is off unless you turn it on, and nothing changes when it is off. No clock gives 6 calm taps; with reduced motion, On is No clock.' }
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

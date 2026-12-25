@@ -165,10 +165,10 @@
   var T4_CACHE = new Map();
   // Map 4 odds: row 1 fight / chest; rows 2-4 fight / chest / camp (the rest); a calm floor-1 room camp / chest. Fewer
   // chests than map 3's draw (0.6, then 0.5 / 0.25 / 0.25), as the 2-kind forks and the risk lane add chests (sims: PR.md).
-  // v1.173.0 Nock (the user: 'divide by 2 and round up'): what a die on Nock adds to the next bow shot, before Nock+'s +1.
-  // The one place for it (the user may still pick half +1, or the die capped at +4: { div: 1, add: 0, cap: 4 }); the card
-  // text (CARDS.nock), tools/dice-words.txt and How to play name it in words, so change them with it.
-  D.NOCK = { div: 2, add: 0, cap: 99 };
+  // v1.197.0 Nock (the user, 2026-12-25: the full die, capped at +4; was v1.173.0 half the die, round up): what a die on
+  // Nock adds to the next bow shot, before Nock+'s +1. The one place for it; the card text (CARDS.nock),
+  // tools/dice-words.txt and How to play name it in words, so change them with it.
+  D.NOCK = { div: 1, add: 0, cap: 4 };
   D.nockOf = function (v) { return Math.min(D.NOCK.cap, Math.ceil(v / D.NOCK.div) + D.NOCK.add); };
   D.ELITE_HP4 = 1.2;   // map 4: an elite has 20% more health (the risk lane pays; sims: offline-apps-design/pip-map-forks/PR.md)
   D.KEY4 = 0.4;   // a fight carries a key 2 times in 5, as on map 3 (0.25 and 0 screened: no change, PR.md)
