@@ -1,8 +1,61 @@
-// Pip Rails UI, part 3: the home screen and New game (role, first pencil, goals, scores board, click).
+// Pip Rails UI, part 3: the home screen and New game in 3 steps: this phone is (a carousel), the world (a carousel),
+// then the first pencil, goals, scores board, click.
 (function (root) {
   'use strict';
   var U = root.RailsUI, R = U.R, A = U.A, $ = U.$;
-  var pick = { role: null, first: null, goalsOn: true, goals: [], board: false };
+  var pick = { role: null, first: null, goalsOn: true, goals: [], board: false, map: 'my', stairs: 'fixed' };
+  // The map chooser: Malaysia (the classic Paris map) first, then the 4 worlds, each with its one new rule.
+  U.MAPINFO = {
+    my: ['Classic', 'The Paris rules on a 10 x 10 map.'],
+    wilds: ['Arena runs', 'Visit the arenas in number order: +3 each.'],
+    shores: ['Bridges', 'Only 3 bridges cross the strait. +5, one line each.'],
+    realms: ['Two gates', 'Only 2 gates cross the ice wall. One line each.'],
+    vale: ['Moving stairs', 'Each round one set of stairs over the lake is open.']
+  };
+  // The 4 phone roles, in the user's order.
+  U.ROLE_ORDER = ['player', 'hostplay', 'solo', 'host'];
+  U.ROLE_INFO = {
+    player: ['Player', 'Tap the card the host flips, then draw on your own map.'],
+    hostplay: ['Host + Play', 'Flip the cards for the table, and play a map too.'],
+    solo: ['Solo', 'Flip your own cards and play alone. Your score gets a rating.'],
+    host: ['Host only', 'Lay this phone in the middle and flip the cards, big.']
+  };
+  var mapSlides = null, carRole = null, carMap = null;
+  function slidesOfMaps() {
+    if (mapSlides) return mapSlides;
+    var was = R.MAP_ID, div = document.createElement('div');
+    mapSlides = R.MAP_IDS.map(function (id) {
+      R.use(id);
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      div.appendChild(svg); U.drawMap(svg, null, {}); div.removeChild(svg);
+      var M = R.MAPS[id];
+      return { id: id, label: M.name + ', ' + U.MAPINFO[id][0],
+        html: '<button class="banner wban" type="button" data-map="' + id + '" aria-pressed="false" aria-label="' + U.esc(M.name) + ': ' + U.esc(U.MAPINFO[id][1]) + '">' +
+          '<span class="wthumb' + (M.H > M.W ? ' tall' : '') + '"><svg viewBox="' + svg.getAttribute('viewBox') + '" aria-hidden="true">' + svg.innerHTML + '</svg></span>' +
+          '<span class="bt"><b>' + U.esc(M.name) + '</b><span class="mchip' + (id === 'my' ? ' classic' : '') + '">' + U.MAPINFO[id][0] + '</span><small>' + U.MAPINFO[id][1] + '</small></span></button>' };
+    });
+    R.use(was);
+    return mapSlides;
+  }
+  function slidesOfRoles() {
+    return U.ROLE_ORDER.map(function (id) {
+      return { id: id, label: U.ROLE_INFO[id][0],
+        html: '<button class="banner rban r-' + id + '" type="button" data-role="' + id + '" aria-pressed="false" aria-label="' + U.ROLE_INFO[id][0] + ': ' + U.ROLE_INFO[id][1] + '">' +
+          '<svg class="rart" viewBox="0 0 300 120" aria-hidden="true">' + A.ROLE_ART[id]() + '</svg>' +
+          '<span class="bt"><b>' + U.ROLE_INFO[id][0] + '</b><small>' + U.ROLE_INFO[id][1] + '</small></span></button>' };
+    });
+  }
+  // the 3 steps: 'role', 'map', 'pen'
+  U.setupStep = function (st) {
+    pick.step = st;
+    $('st-role').hidden = st !== 'role'; $('st-map').hidden = st !== 'map'; $('st-pen').hidden = st !== 'pen';
+    Array.prototype.forEach.call(document.querySelectorAll('#v-setup .steps [data-step]'), function (e) { e.classList.toggle('on', +e.getAttribute('data-step') === ['role', 'map', 'pen'].indexOf(st) + 1); });
+    if (st === 'map') carMap.go(R.MAP_IDS.indexOf(pick.map), false);
+    paint();
+    window.scrollTo(0, 0);
+  };
+  function chooseRole(id) { pick.role = id; U.set.role = id; U.saveSet(); U.setupStep('map'); }
+  function chooseMap(id) { pick.map = id; U.useMap(id); U.set.map = id; U.saveSet(); goalChips(); U.setupStep('pen'); }
 
   U.home = function () {
     var G = U.loadGame();
@@ -16,42 +69,64 @@
     $('bests').innerHTML = rows.some(function (r) { return r[1] > 0; })
       ? rows.map(function (r) { return '<li><span>' + r[0] + '</span><b>' + (r[1] > 0 ? r[1] : '&ndash;') + '</b></li>'; }).join('')
       : '<li class="none">No games yet</li>';
-    if (!$('cover').innerHTML) {
-      $('cover').innerHTML = '<svg viewBox="-0.7 -0.7 10.4 10.4"></svg>';
-      U.drawMap($('cover').firstChild, null, {});
-    }
+    // the cover: the map of the saved game, else the last map picked
+    if (!U.G) U.useMap(U.set.map);
+    $('cover').innerHTML = '<svg></svg>';
+    $('cover').classList.toggle('tall', R.DATA.H > R.DATA.W);
+    U.drawMap($('cover').firstChild, null, {});
+    if (U.G) $('cont-sub').textContent = R.DATA.name + ' · ' + U.ROLES[U.G.role] + ' · round ' + (U.G.round + 1) + '/4';
     U.show('v-home');
   };
 
   U.newSetup = function () {
-    pick = { role: null, first: null, goalsOn: true, goals: [], board: false };
+    pick = { role: U.set.role, first: null, goalsOn: true, goals: [], board: false, map: U.set.map, stairs: U.set.stairs, step: 'role' };
+    if (!carRole) {
+      carRole = U.carousel($('car-role'), { slides: slidesOfRoles(), start: U.ROLE_ORDER.indexOf(pick.role), say: $('car-say'),
+        onChange: function (id) { $('b-role').textContent = 'Choose: ' + U.ROLE_INFO[id][0]; }, onPick: chooseRole });
+      carMap = U.carousel($('car-map'), { slides: slidesOfMaps(), start: R.MAP_IDS.indexOf(pick.map), say: $('car-say'),
+        onChange: function (id) { $('b-map').textContent = 'Choose: ' + R.MAPS[id].name; $('stairs-pick').hidden = id !== 'vale'; }, onPick: chooseMap });
+    }
+    carRole.go(Math.max(0, U.ROLE_ORDER.indexOf(pick.role)), false);
+    U.useMap(pick.map);
     $('pens').innerHTML = R.COLORS.map(function (c) {
       return '<button class="btn pen" type="button" data-pen="' + c + '" aria-pressed="false">' + A.pencil(c) + '<span>' + U.cap(c) + '</span></button>';
     }).join('');
-    $('goalpick').innerHTML = R.GOALS.map(function (g) {
+    goalChips();
+    U.setClick(U.set.click);
+    U.show('v-setup', 'v-home');
+    U.setupStep('role');
+  };
+  U.wireSetup = function () {
+    $('b-role').addEventListener('click', function () { chooseRole(carRole.id()); });
+    $('b-map').addEventListener('click', function () { chooseMap(carMap.id()); });
+    $('b-map-back').addEventListener('click', function () { U.setupStep('role'); });
+    $('b-pen-back').addEventListener('click', function () { U.setupStep('map'); });
+    $('picked').addEventListener('click', function (e) { var b = e.target.closest('[data-goto]'); if (b) U.setupStep(b.getAttribute('data-goto')); });
+  };
+  function goalChips() {
+    $('goalpick').innerHTML = R.GOALS.map(function (g0) {
+      var g = R.goal(g0.id);
       return '<button class="btn gchip" type="button" data-goal="' + g.id + '" aria-pressed="false"><b>' + g.name + '</b><span>' + g.text + '</span></button>';
     }).join('');
-    U.setClick(U.set.click);
-    paint();
-    U.show('v-setup', 'v-home');
-  };
+  }
 
   function press(sel, attr, val) {
     Array.prototype.forEach.call(document.querySelectorAll(sel), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)); });
   }
   function paint() {
+    var r = pick.role;
     press('#roles [data-role]', 'data-role', pick.role);
+    press('#maps [data-map]', 'data-map', pick.map);
+    press('[data-stairs]', 'data-stairs', pick.stairs);
+    $('map-same').textContent = r === 'player' ? 'Use the same world as the host.' : r === 'host' || r === 'hostplay' ? 'Everyone picks the world you pick: tell the table.' : 'Each world has its own rule.';
+    if (r) $('picked').innerHTML = '<button type="button" class="pk" data-goto="role">' + U.ROLE_INFO[r][0] + '</button> &middot; <button type="button" class="pk" data-goto="map">' + U.esc(R.MAPS[pick.map].name) + '</button>' +
+      (pick.map === 'vale' ? ' <small>' + (pick.stairs === 'random' ? 'Random stairs' + (r === 'player' ? ': each round, tap the stairs the host shows' : '') : 'Stairs: Sun, Moon, Star') + '</small>' : '');
     press('#pens [data-pen]', 'data-pen', pick.first);
     press('[data-goals]', 'data-goals', pick.goalsOn ? 'on' : 'off');
     press('[data-board]', 'data-board', pick.board ? 'on' : 'off');
     Array.prototype.forEach.call(document.querySelectorAll('#goalpick [data-goal]'), function (b) { b.setAttribute('aria-pressed', String(pick.goals.indexOf(b.getAttribute('data-goal')) >= 0)); });
-    var r = pick.role, plays = r && r !== 'host';
-    $('role-note').textContent = {
-      solo: 'You flip the cards and play alone. Your score gets a rating.',
-      host: 'This phone flips the cards and shows them big. Lay it in the middle of the table.',
-      hostplay: 'This phone flips the cards and plays a map too. Tap the card to show it big.',
-      player: 'Tap the card the host flips, then draw on your map.'
-    }[r] || 'Pick one.';
+    var plays = r && r !== 'host';
+    $('role-note').textContent = r ? U.ROLE_INFO[r][1] : '';
     $('pen-panel').hidden = !plays;
     $('pen-note').textContent = pick.first
       ? U.cap(pick.first) + ' starts at the ' + pick.first + ' stop. Then ' + R.order(pick.first).slice(1).join(', ') + '. Same pencil as a friend? Fine: you each draw on your own map.'
@@ -67,8 +142,12 @@
   U.startGame = function () {
     var r = pick.role, goals = [];
     if (pick.goalsOn) goals = r === 'player' ? pick.goals.slice() : R.dealGoals();
-    var G = { v: 1, role: r, first: pick.first, goalsOn: pick.goalsOn, goals: goals, board: pick.board && (r === 'host' || r === 'hostplay'),
-      sheet: r === 'host' ? null : R.newSheet(pick.first, goals), host: r === 'player' ? null : R.newHost(), start: Date.now(), recorded: false, scores: [] };
+    U.useMap(pick.map);
+    U.set.map = pick.map; U.set.stairs = pick.stairs; U.saveSet();
+    var vale = R.DATA.rule === 'stairs', st = vale ? pick.stairs : undefined;
+    var H = r === 'player' ? null : R.newHost(null, st);
+    var G = { v: 1, map: pick.map, role: r, first: pick.first, goalsOn: pick.goalsOn, goals: goals, board: pick.board && (r === 'host' || r === 'hostplay'),
+      sheet: r === 'host' ? null : R.newSheet(pick.first, goals, { stairs: st, open: H ? H.open : null }), host: H, start: Date.now(), recorded: false, scores: [] };
     U.G = G; U.save();
     U.show(U.playView());
     U.refresh();
@@ -77,7 +156,8 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('button');
     if (!t || !$('v-setup') || $('v-setup').hidden || !$('v-setup').contains(t)) return;
-    if (t.hasAttribute('data-role')) pick.role = t.getAttribute('data-role');
+    if (t.hasAttribute('data-role') || t.hasAttribute('data-map')) return;   // the banners: the carousels pick them
+    else if (t.hasAttribute('data-stairs')) pick.stairs = t.getAttribute('data-stairs');
     else if (t.hasAttribute('data-pen')) pick.first = t.getAttribute('data-pen');
     else if (t.hasAttribute('data-goals')) pick.goalsOn = t.getAttribute('data-goals') === 'on';
     else if (t.hasAttribute('data-board')) pick.board = t.getAttribute('data-board') === 'on';

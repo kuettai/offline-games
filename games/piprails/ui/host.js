@@ -3,11 +3,19 @@
   'use strict';
   var U = root.RailsUI, R = U.R, A = U.A, $ = U.$;
 
-  U.deckHTML = function (spent, current) {
+  // The round's 11 cards as tiles: Local on top, Express below; each column is one kind. lf (a Player phone): a count
+  // of that kind left on each Local tile, and a 'left' pill in the free cell under the switch card (it opens the tray).
+  U.deckHTML = function (spent, current, lf) {
     function row(kind) {
       return '<div class="drow">' + R.CARDS.filter(function (c) { return c.kind === kind; }).map(function (c) {
-        return U.cardTile(c.id, current.indexOf(c.id) >= 0 ? 'now' : spent.indexOf(c.id) >= 0 ? 'spent' : '');
-      }).join('') + '</div>';
+        var t = U.cardTile(c.id, current.indexOf(c.id) >= 0 ? 'now' : spent.indexOf(c.id) >= 0 ? 'spent' : '');
+        if (lf && kind === 'local') {
+          var k = lf.kinds[c.t];
+          t = '<span class="tcell">' + t + '<b class="kleft' + (k.left ? '' : ' out') + '" aria-hidden="true">' + k.left + '</b></span>';
+        }
+        return t;
+      }).join('') + (lf && kind === 'express' ? '<button class="leftpill" type="button" data-left aria-expanded="' + !!U.trayOpen + '" aria-controls="p-tray" aria-label="' + lf.left + ' cards left this round. Express ' + lf.express + ' of 5. ' + (U.trayOpen ? 'Hide' : 'Show') + ' the cards">' +
+        '<b>' + lf.left + '</b> left<span>Ex ' + lf.express + '/5 ' + (U.trayOpen ? '&#9652;' : '&#9662;') + '</span></button>' : '') + '</div>';
     }
     return row('local') + row('express');
   };
@@ -23,13 +31,14 @@
     if (H.over) big = '<div class="bigmsg"><h2>Game over</h2><p>Everyone: read your total.' + (G.board ? ' Then type the scores here.' : '') + '</p></div>';
     else if (!last) big = '<div class="bigmsg"><h2>Round ' + (H.round + 1) + '</h2><p>Line ' + (H.round + 1) + ' of 4. Tap <b>Flip next card</b>.</p></div>';
     else {
-      big = (cur.length === 2 ? '<div class="pre">' + A.cardSvg(R.card(cur[0]), 'cardart sm') + '<span>Simpang! The next card:</span></div>' : '') +
+      big = (cur.length === 2 ? '<div class="pre">' + A.cardSvg(R.card(cur[0]), 'cardart sm') + '<span>' + U.esc(R.DATA.switchName) + '! The next card:</span></div>' : '') +
         A.cardSvg(R.card(last), 'cardart big') + '<p class="cname"><b>' + R.cardName(last) + '</b> <span>' + (R.card(last).kind === 'express' ? 'Express' : 'Local') + '</span></p>';
     }
     $('h-card').innerHTML = big;
     $('h-deck').innerHTML = H.over ? '' : U.deckHTML(flipped, cur);
     $('h-deck').hidden = H.over;
     $('h-goals').innerHTML = G.goals.length ? U.goalsHTML(G.goals) : '';
+    $('h-map').innerHTML = U.mapStateHTML(H, true);
     $('h-round').hidden = !over || H.over;
     if (over && !H.over) {
       $('h-round-h').textContent = 'Round ' + (H.round + 1) + ' over';

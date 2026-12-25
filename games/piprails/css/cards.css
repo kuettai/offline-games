@@ -62,3 +62,17 @@
   .hostcard .pre { margin-bottom: 0; }
   .hostcard .pre .cardart.sm { height: 40px; }
 }
+/* Player phone: a count of each kind left on its Local tile, and a 'left' pill in the free cell (opens the tray). */
+.tcell { position: relative; display: flex; justify-content: center; }
+.tcell .tile { width: 100%; }
+.kleft { position: absolute; top: -4px; right: -2px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: var(--ink); color: #fff; font-size: .7rem; line-height: 17px; text-align: center; pointer-events: none; }
+.kleft.out { background: #c9c2ab; }
+.leftpill { appearance: none; font: inherit; color: var(--ink); border: 1px solid var(--line2); background: #fffdf6; border-radius: 9px; min-height: 44px; padding: 1px 2px; cursor: pointer; touch-action: manipulation;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .7rem; line-height: 1.1; }
+.leftpill b { font-size: .95rem; }
+.leftpill span { font-size: .62rem; color: var(--soft); white-space: nowrap; }
+.leftpill[aria-expanded="true"] { background: #fff3cc; border-color: var(--sun); }
+.kcs { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 0 2px 2px; font-size: .74rem; }
+.kc b { font-variant-numeric: tabular-nums; }
+.kc.out { color: var(--soft); text-decoration: line-through; }
+@media (max-height: 600px) { .leftpill { min-height: 36px; } .leftpill b { font-size: .8rem; } }

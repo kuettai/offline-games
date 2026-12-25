@@ -1,13 +1,15 @@
 // Pip Rails sim: a careful greedy solo bot plays N games (Paris rules, our map) and prints scores by first pencil,
 // shape use, and the solo bands. Dev-only, not shipped.
-// Run: node tools/piprails-sim.js [--games 200] [--jobs 2] [--seed 1] [--goals] [--json]
+// Run: node tools/piprails-sim.js [--map my|wilds|shores|realms|vale] [--stairs random] [--games 200] [--jobs 2] [--seed 1] [--goals] [--json]
 'use strict';
 const path = require('path');
 const { fork } = require('child_process');
 const G = path.join(__dirname, '..', 'games', 'piprails', 'logic');
 const R = require(path.join(G, 'map.js'));
 require(path.join(G, 'rules.js')); require(path.join(G, 'score.js'));
-const MAP = R.MAP;
+function arg0(n, d) { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }
+R.use(arg0('map', 'my'));
+const MAP = R.MAP, D = R.DATA, STAIRS = arg0('stairs', 'fixed');
 
 function arg(n, d) { const i = process.argv.indexOf('--' + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); }
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -53,7 +55,7 @@ function botTurn(S, r) {
 function play(seed, first, goalsOn) {
   const r = rng(seed);
   const goals = goalsOn ? R.dealGoals(r) : [];
-  const S = R.newSheet(first, goals), H = R.newHost(r);
+  const H = R.newHost(r, STAIRS), S = R.newSheet(first, goals, { stairs: STAIRS, open: H.open });
   const cardsUsed = {};
   tours.n = 0;
   while (S.phase !== 'over') {
@@ -64,12 +66,16 @@ function play(seed, first, goalsOn) {
       botTurn(S, r);
       S.hist = [];
     }
-    if (S.phase === 'roundEnd') { R.nextRound(S); R.hostNextRound(H, r); }
+    if (S.phase === 'roundEnd') { R.hostNextRound(H, r); R.nextRound(S, { open: H.open }); }
   }
   const F = R.finalScore(S, true);
   const shapes = { d: 0, k: 0, w: 0, b: 0, mon: 0, hub: 0 };
   S.lines.forEach((L) => L.forEach((id) => { const l = MAP.links[id]; [l.a, l.b].forEach((s) => { const x = MAP.stops[s]; if (x.hub) shapes.hub++; else if (x.mon >= 0) shapes.mon++; else shapes[x.sym]++; }); }));
-  return { total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
+  // the best line's route (its set of districts) and how much the map rule paid
+  const bi = F.lines.reduce((a, l, i) => (l.total > F.lines[a].total ? i : a), 0);
+  const rule = { bonus: F.lines.reduce((a, l) => a + l.bonus, 0), n: F.lines.reduce((a, l) => a + l.bonusN, 0),
+    gates: MAP.stops.filter((x) => x.excl && S.lines.some((L) => L.some((id) => MAP.links[id].a === x.id || MAP.links[id].b === x.id))).length };
+  return { route: F.lines[bi].list.slice().sort().join(''), rule, total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
 }
 function runRange(a, b, goalsOn, seed0) {
   const out = [];
@@ -82,7 +88,7 @@ if (process.argv[2] === '--child') {
   const N = +arg('games', 200), J = Math.max(1, Math.min(2, +arg('jobs', 2))), goals = !!arg('goals', false), seed = +arg('seed', 1);
   const parts = [];
   for (let j = 0; j < J; j++) parts.push(new Promise((res) => {
-    const c = fork(__filename, ['--child']);
+    const c = fork(__filename, ['--child', '--map', R.MAP_ID, '--stairs', STAIRS]);
     c.on('message', res);
     c.send({ a: Math.floor(N * j / J), b: Math.floor(N * (j + 1) / J), goals, seed });
   }));
@@ -94,14 +100,21 @@ if (process.argv[2] === '--child') {
     all.forEach((x) => { (byFirst[x.first] = byFirst[x.first] || []).push(x.total); x.byColor.forEach(([c, v]) => (byCol[c] = byCol[c] || []).push(v)); });
     const sh = { d: 0, k: 0, w: 0, b: 0, mon: 0, hub: 0 };
     all.forEach((x) => { for (const k in sh) sh[k] += x.shapes[k]; });
-    const bands = R.BANDS.map((b) => [b.name, all.filter((x) => R.band(x.total) === b).length]);
+    const bands = R.bands().map((b) => [b.name + ' ' + b.min + '-' + (b.max > 999 ? '' : b.max), all.filter((x) => x.total >= b.min && x.total <= b.max).length]);
+    const routes = {}; all.forEach((x) => { routes[x.route] = (routes[x.route] || 0) + 1; });
+    const topR = Object.entries(routes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ' ' + (100 * v / all.length).toFixed(1) + '%');
+    const pencil = Object.values(byFirst).map(mean);
     const res = {
       games: all.length, goals, mean: +mean(tot).toFixed(1), min: tot[0], p10: tot[Math.floor(tot.length * 0.1)], median: tot[Math.floor(tot.length / 2)], p90: tot[Math.floor(tot.length * 0.9)], max: tot[tot.length - 1],
       lineMean: +mean([].concat(...all.map((x) => x.lines))).toFixed(1), junc: +mean(all.map((x) => x.junc)).toFixed(1), fly: +mean(all.map((x) => x.fly)).toFixed(1), goalPts: +mean(all.map((x) => x.goals)).toFixed(1), toursPerGame: +mean(all.map((x) => x.tours)).toFixed(2),
       byFirstPencil: Object.fromEntries(Object.entries(byFirst).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       lineByColor: Object.fromEntries(Object.entries(byCol).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       stopsVisitedPerGame: Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, +(v / all.length).toFixed(1)])),
-      bands
+      bands,
+      map: R.MAP_ID, stairs: D.rule === 'stairs' ? STAIRS : undefined,
+      pencilSpreadPct: +(100 * (Math.max(...pencil) - Math.min(...pencil)) / mean(tot)).toFixed(1),
+      bestLineRoutes: Object.keys(routes).length, topRoutes: topR,
+      ruleBonusPerGame: +mean(all.map((x) => x.rule.bonus)).toFixed(1), ruleUsesPerGame: +mean(all.map((x) => x.rule.n)).toFixed(2), gatesPerGame: +mean(all.map((x) => x.rule.gates)).toFixed(2)
     };
     console.log(JSON.stringify(res, null, arg('json', false) ? 0 : 1));
   });

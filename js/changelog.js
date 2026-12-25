@@ -6,6 +6,13 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.206.0', date: '2026-12-26', items: [
+      { g: ['piprails'], h: 'New: 4 worlds', t: 'Pip Rails: 4 new worlds, each with its own rule. Pebble Wilds: arenas in order. Sundered Shores: 3 bridges. Banner Realms: 2 gates in an ice wall. Hollowmere Vale: moving stairs.' },
+      { g: ['piprails'], t: 'Pip Rails: New game has 3 steps. Swipe to pick this phone (Player, Host + Play, Solo, Host only), then the world, then your pencil. It remembers your last pick.' },
+      { g: ['piprails'], t: 'Pip Rails: Hollowmere Vale stairs go Sun, Moon, Star, or pick Random stairs: the host shows them and players tap the same. Each world has its own Solo score bands.' },
+      { g: ['piprails'], t: 'Pip Rails: this round\'s line is a big chip with its score. Flyover and junction points show under it: tap one to see it. Flyover badges now sit over the track.' },
+      { g: ['piprails'], t: 'Pip Rails: a Player phone shows how many of each card are left this round. Tap the count to see all 11 cards.' }
+    ] },
     { version: 'v1.205.4', date: '2026-12-26', items: [
       { g: ['nonogram', 'wordhunt', 'klondike'], np: 1, t: 'Checks only: the Nonogram, Word Hunt and Klondike speed tests count the work, so a busy machine no longer fails them. Nothing about play changed.' }
     ] },
@@ -46,12 +53,6 @@
       { g: ['piprails'], t: 'Pip Rails: every start stop can now reach each of the 4 shapes on its first stretch. The orange start had no Ketupat next to it.' },
       { g: ['piprails'], t: 'Pip Rails: lines from earlier rounds are a little faded, so this round\'s line stands out. Tap a score row and its line shows full again.' },
       { g: ['piprails'], t: 'Pip Rails: flyovers are easy to spot: a teal bridge badge on the map. When two lines cross there, the second one hops over the first. A preview over one says Flyover, and the Library shows a picture.' }
-    ] },
-    { version: 'v1.201.0', date: '2026-12-25', items: [
-      { g: ['pipswap'], h: 'A new map for every world', t: 'Pip Swap: every world has its own map: a tape measure, a zig-zag stitch, a curling string, a chalk seam, a spiral in the hoop, a thread round pins and a dye river.' },
-      { g: ['pipswap'], t: 'Pip Swap: each map moves a little: drifting thread, lint, rolling buttons, a swinging needle, dye bubbles.' },
-      { g: ['pipswap'], t: 'Pip Swap: Pip stands on your last level and walks the path to the one you tap, then its card opens. Tap again to skip the walk. With reduced motion Pip just jumps.' },
-      { g: ['pipswap'], t: 'Pip Swap: at level 15 the path forks. The hard levels go on one way; the boss path goes through a gate that opens when you win 15.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

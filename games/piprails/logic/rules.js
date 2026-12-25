@@ -12,10 +12,27 @@
     var i = Math.max(0, R.COLORS.indexOf(first));
     return [0, 1, 2, 3].map(function (k) { return R.COLORS[(i + k) % 4]; });
   };
-  R.MAP_V = 2;   // the map's version (2: v1.199.0, the gaps map); a sheet from another map does not load
-  R.newSheet = function (first, goals) {
-    return { v: 1, map: R.MAP_V, order: R.order(first), round: 0, lines: [[], [], [], []], spent: [], card: null, branch: false, step: 0, mid: -1,
+  // Hollowmere Vale's moving stairs: 3 sets of stair links; one set is open a round. Fixed: Sun, Moon, Star, Sun.
+  R.STAIRS = ['sa', 'sb', 'sc'];
+  R.STAIR_NAMES = { sa: 'Sun', sb: 'Moon', sc: 'Star' };
+  R.stairsFixed = function (round) { return R.STAIRS[round % 3]; };
+  R.rollStairs = function (rng) { return R.STAIRS[Math.floor((rng || Math.random)() * 3)]; };
+  // A sheet is on the map in play (R.MAP_ID) at its version. opt: { stairs: 'fixed' | 'random', open } (Vale only).
+  R.newSheet = function (first, goals, opt) {
+    opt = opt || {};
+    var S = { v: 1, map: R.MAP_ID, mv: R.DATA.ver, order: R.order(first), round: 0, lines: [[], [], [], []], spent: [], card: null, branch: false, step: 0, mid: -1,
       phase: 'play', goals: goals || [], hist: [] };
+    if (R.DATA.rule === 'stairs') { S.stairs = opt.stairs === 'random' ? 'random' : 'fixed'; S.open = S.stairs === 'fixed' ? R.stairsFixed(0) : opt.open || null; }
+    return S;
+  };
+  // The map a saved sheet is on: { id, ver }. Sheets from v1.199.0 to v1.203.0 carry map: 2 (Malaysia, version 2).
+  R.sheetMap = function (S) { return !S ? null : typeof S.map === 'number' ? { id: 'my', ver: S.map } : { id: S.map, ver: S.mv }; };
+  R.sheetMapOk = function (S) { var m = R.sheetMap(S); return !!(m && R.MAPS[m.id] && R.MAPS[m.id].ver === m.ver); };
+  // Vale, random stairs: a player taps the set the host shows (until the first stretch of the round).
+  R.canSetStairs = function (S) { return S.stairs === 'random' && S.phase === 'play' && !S.lines[S.round].length; };
+  R.setStairs = function (S, set) {
+    if (!R.canSetStairs(S) || R.STAIRS.indexOf(set) < 0) return false;
+    snap(S); S.open = set; return true;
   };
   function snap(S) { var c = {}; for (var k in S) if (k !== 'hist') c[k] = S[k]; S.hist.push(JSON.stringify(c)); if (S.hist.length > 40) S.hist.shift(); }
   R.canUndo = function (S) { return S.hist.length > 0; };
@@ -73,6 +90,8 @@
         var l = MAP.links[lid], to = R.other(l, from), t = MAP.stops[to];
         if (used[lid] || on[to] || (!L.length && to === MAP.starts[S.order[i]])) return;
         if (l.no.some(function (x) { return used[x]; })) return;
+        if (l.tag && l.tag.charAt(0) === 's' && l.tag !== S.open) return;   // moving stairs: only this round's set
+        if (t.excl && S.lines.some(function (L2, j) { return j !== i && L2.length && R.lineStops(S, j).indexOf(to) >= 0; })) return;   // a gate holds one line
         if (from === MAP.hub && hubDeg >= (S.branch ? 3 : 2)) return;   // in once, out once; a Simpang may add one way out
         var any = c.t === 'any' || S.step === 1;
         if (!any && !(t.sym === c.t || t.mon >= 0 || t.hub)) return;
@@ -104,11 +123,12 @@
     finishCard(S);
     return true;
   };
-  R.nextRound = function (S) {
+  R.nextRound = function (S, opt) {
     if (S.phase !== 'roundEnd') return false;
     snap(S);
     S.round++; S.spent = []; S.card = null; S.branch = false; S.step = 0; S.mid = -1;
     S.phase = S.round >= 4 ? 'over' : 'play';
+    if (S.stairs) S.open = S.stairs === 'fixed' ? R.stairsFixed(S.round) : opt && opt.open || null;
     return true;
   };
 
@@ -117,7 +137,10 @@
   R.load = function (txt) {
     try {
       var S = typeof txt === 'string' ? JSON.parse(txt) : txt;
-      if (!S || S.v !== 1 || S.map !== R.MAP_V || !Array.isArray(S.lines) || S.lines.length !== 4 || !Array.isArray(S.order) || S.order.length !== 4) return null;
+      if (!S || S.v !== 1 || !Array.isArray(S.lines) || S.lines.length !== 4 || !Array.isArray(S.order) || S.order.length !== 4) return null;
+      var m = R.sheetMap(S);
+      if (!m || m.id !== R.MAP_ID || m.ver !== R.DATA.ver) return null;   // the caller runs R.use(map) first
+      S.map = m.id; S.mv = m.ver;
       var ok = S.lines.every(function (L) { return Array.isArray(L) && L.every(function (id) { return MAP.links[id]; }); });
       if (!ok || !(S.round >= 0 && S.round <= 4) || ['play', 'roundEnd', 'over'].indexOf(S.phase) < 0) return null;
       if (!Array.isArray(S.spent) || !S.spent.every(function (id) { return R.card(id); })) return null;
@@ -133,7 +156,11 @@
     for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t; }
     return d;
   };
-  R.newHost = function (rng) { return { v: 1, round: 0, deck: R.newDeck(rng), n: 0, over: false }; };
+  R.newHost = function (rng, stairs) {
+    var H = { v: 1, map: R.MAP_ID, round: 0, deck: R.newDeck(rng), n: 0, over: false };
+    if (R.DATA.rule === 'stairs') { H.stairs = stairs === 'random' ? 'random' : 'fixed'; H.open = H.stairs === 'fixed' ? R.stairsFixed(0) : R.rollStairs(rng); }
+    return H;
+  };
   R.hostFlipped = function (H) { return H.deck.slice(0, H.n); };
   R.hostExpress = function (H) { return R.hostFlipped(H).filter(function (id) { return R.card(id).kind === 'express'; }).length; };
   R.hostRoundOver = function (H) { return R.hostExpress(H) >= 5; };
@@ -143,6 +170,13 @@
     var f = R.hostFlipped(H);
     var cards = R.CARDS.map(function (c) { return { id: c.id, kind: c.kind, flipped: f.indexOf(c.id) >= 0 }; });
     return { cards: cards, left: cards.filter(function (c) { return !c.flipped; }).length, express: R.hostExpress(H), expressEnd: 5 };
+  };
+  // What is left of this round's deck on a Player phone: from the cards tapped this round (S.spent), so it follows
+  // Undo, the round end and a reload. kinds: each shape, the wild card and the switch, with how many are left.
+  R.sheetLeft = function (S) {
+    var cards = R.CARDS.map(function (c) { return { id: c.id, kind: c.kind, flipped: S.spent.indexOf(c.id) >= 0 }; }), kinds = {};
+    cards.forEach(function (c) { var t = R.card(c.id).t, k = kinds[t] || (kinds[t] = { left: 0, of: 0 }); k.of++; if (!c.flipped) k.left++; });
+    return { cards: cards, kinds: kinds, left: cards.filter(function (c) { return !c.flipped; }).length, express: R.expressSpent(S), expressEnd: 5 };
   };
   R.hostFlip = function (H) {
     if (R.hostRoundOver(H) || H.n >= H.deck.length) return [];
@@ -159,6 +193,7 @@
   R.hostNextRound = function (H, rng) {
     H.round++; H.n = 0; H.deck = R.newDeck(rng);
     if (H.round >= 4) H.over = true;
+    else if (H.stairs) H.open = H.stairs === 'fixed' ? R.stairsFixed(H.round) : R.rollStairs(rng);
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

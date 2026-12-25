@@ -10,6 +10,8 @@
 
   // A station shape centred on x,y, about s across. sw: outline width.
   A.shape = function (t, x, y, s, sw) {
+    var m = root.Rails && root.Rails.MAP_ID;
+    if (m && m !== 'my' && A.worldShape && 'dkwb'.indexOf(t) >= 0 && t) return A.worldShape(m, t, x, y, s, sw);
     var o = ' stroke="' + INK + '" stroke-width="' + f(sw || s * 0.12) + '" stroke-linejoin="round"', h = s / 2, i, p = '';
     if (t === 'd') {   // Durian: a round fruit with spikes
       for (i = 0; i < 12; i++) {
@@ -56,7 +58,7 @@
     peak: '<path d="M-.85 .65L-.15 -.65L.25 0L.42 -.25L.85 .65Z" fill="#8c9bb0"/><path d="M-.32 -.33L-.15 -.65L.02 -.33L-.08 -.25L-.18 -.35Z" fill="#fff"/>'
   };
   A.landmark = function (id, x, y, s) {
-    var g = LM[id] || '';
+    var g = LM[id] || (A.WORLD_LM && A.WORLD_LM[id]) || (/^a\d$/.test(id) && A.arena ? A.arena(id.charAt(1)) : '');
     return '<g transform="translate(' + f(x) + ' ' + f(y) + ') scale(' + f(s / 2) + ')" stroke-linejoin="round"><g stroke="' + INK + '" stroke-width=".08">' + g + '</g></g>';
   };
 

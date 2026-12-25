@@ -51,3 +51,50 @@
 .k-card { width: 40px; height: 56px; }
 .k-t { flex: 1; min-width: 0; }
 .k-tour, .k-fly { display: block; width: 100%; max-width: 220px; height: auto; margin-top: 4px; }
+/* New game in 3 steps: two banner carousels (this phone is, the world), then the pencil. */
+.steps { display: flex; justify-content: center; gap: 6px; margin: 2px 0 8px; font-size: .78rem; color: var(--soft); }
+.steps span { padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line2); background: var(--paper); }
+.steps span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sth { font-family: var(--serif); font-size: 1.15rem; margin: 2px 2px 6px; }
+.car { position: relative; outline-offset: 3px; border-radius: 18px; }
+.car:focus-visible { outline: 3px solid var(--ink); }
+.car-view { overflow: hidden; border-radius: 18px; touch-action: pan-y; }
+.car-track { display: flex; transition: transform .32s cubic-bezier(.2, .7, .2, 1); }
+.car-slide { flex: 0 0 100%; min-width: 0; padding: 0 2px; box-sizing: border-box; }
+.car-prev, .car-next { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ink); background: #fffdf6e6;
+  color: var(--ink); font: 700 1.6rem/1 var(--font, system-ui); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 0 3px; box-shadow: 0 2px 0 rgba(47, 51, 80, .2); }
+.car-prev { left: 4px; } .car-next { right: 4px; }
+.car-prev:disabled, .car-next:disabled { opacity: .25; cursor: default; }
+.car-dots { display: flex; justify-content: center; gap: 0; margin: 2px 0 6px; }
+.car-dot { appearance: none; border: 0; background: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.car-dot i { width: 10px; height: 10px; border-radius: 50%; background: #d8cfb8; transition: width .2s; }
+.car-dot[aria-current="true"] i { width: 24px; border-radius: 5px; background: var(--ink); }
+.banner { appearance: none; display: flex; flex-direction: column; width: 100%; padding: 0; margin: 0; border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; background: var(--paper);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.banner .rart { display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; }
+.banner .bt { display: block; padding: 8px 54px 10px 14px; min-height: 58px; }
+.banner .bt b { font-family: var(--serif); font-size: 1.2rem; margin-right: 6px; }
+.banner .bt small { display: block; font-size: .85rem; color: var(--soft); line-height: 1.3; margin-top: 2px; }
+.banner[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--sun); }
+.banner .bt { padding-left: 14px; padding-right: 14px; }
+.wban { flex-direction: row; align-items: center; gap: 10px; padding: 10px 52px; min-height: 150px; background: linear-gradient(#f3f8ee, #fffdf6); }
+.wthumb svg { display: block; width: 110px; height: 110px; border-radius: 10px; }
+.wthumb.tall svg { width: 80px; height: 118px; }
+.wban .bt { padding: 0; min-height: 0; flex: 1; min-width: 0; }
+.wban .bt b { display: block; margin: 0 0 3px; }
+.same { text-align: center; margin: 0 0 6px !important; }
+.picked { margin: 0 0 6px; font-size: .9rem; }
+.pk { appearance: none; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; border-radius: 99px; padding: 0 12px; min-height: 44px; cursor: pointer; }
+.mname .mchip { margin-left: 4px; }
+@media (max-width: 360px) {
+  .wban { padding: 8px 46px; gap: 8px; }
+  .wthumb svg { width: 84px; height: 84px; } .wthumb.tall svg { width: 64px; height: 94px; }
+  .banner .bt b { font-size: 1.05rem; } .banner .bt small { font-size: .8rem; }
+}
+@media (max-height: 600px) { .banner .rart { aspect-ratio: auto; height: 96px; } .banner .bt { min-height: 0; padding-top: 4px; padding-bottom: 6px; } .steps { margin: 0 0 4px; } .car-dots { margin: 0; } }
+@media (max-height: 420px) { .banner .rart { height: 78px; } .wban { min-height: 0; padding-top: 4px; padding-bottom: 4px; } .wthumb svg, .wthumb.tall svg { height: 86px; } .wthumb.tall svg { width: 58px; } }
+@media (prefers-reduced-motion: reduce) { .car-track, .car-dot i { transition: none !important; } }
+.mchip { display: inline-block; font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--roof); color: #fff; vertical-align: 2px; }
+.mchip.classic { background: #7d8aa8; }
+#stairs-pick { margin-top: 6px; }
+.cover.tall { max-width: 180px; }

@@ -21,7 +21,13 @@
         return '<span class="tcard' + (c.flipped ? ' out' : '') + '" role="img" aria-label="' + n + '" data-tcard="' + c.id + '">' + A.cardSvg(R.card(c.id)) + (c.flipped ? '<i aria-hidden="true">&#10003;</i>' : '') + '</span>';
       }).join('') + '</div>';
     }
-    return '<p class="tcap"><b>' + lf.left + '</b> of 11 to come &middot; 5th Express ends it</p>' + row('local') + row('express');
+    var kinds = lf.kinds || null, D = R.DATA;
+    if (!kinds) { kinds = {}; lf.cards.forEach(function (c) { var t = R.card(c.id).t, k = kinds[t] || (kinds[t] = { left: 0 }); if (!c.flipped) k.left++; }); }
+    var counts = R.SHAPES.concat(['any', 'branch']).map(function (t) {
+      var nm = t === 'any' ? D.wildName : t === 'branch' ? D.switchName : D.shapeNames[t];
+      return '<span class="kc' + (kinds[t].left ? '' : ' out') + '">' + U.esc(nm) + ' <b>' + kinds[t].left + '</b></span>';
+    }).join('');
+    return '<p class="tcap"><b>' + lf.left + '</b> of 11 to come &middot; Express <b>' + lf.express + '</b>/5 &middot; the 5th ends it</p><p class="kcs">' + counts + '</p>' + row('local') + row('express');
   }
   U.toggleTray = function (open) { U.trayOpen = open == null ? !U.trayOpen : !!open; U.renderPlay(); };
   U.cancelPreview = function () { if (pv) { pv = null; if (U.view === 'v-play') U.renderPlay(); } };
@@ -33,14 +39,23 @@
     $('p-status').innerHTML = 'Round <b>' + (S.round + 1) + '</b>/4 &middot; <span class="lc"><i style="background:' + A.LINE[col] + '"></i>' + U.cap(col) + ' line</span>';
     $('p-roofs').innerHTML = U.roofs(ex);
     // cards: tiles to tap (Player) or the flipped card + Flip (this phone flips)
+    $('v-play').classList.toggle('player', !flips());
     $('p-deck').hidden = flips();
     $('p-strip').hidden = !flips();
-    if (!flips()) $('p-deck').innerHTML = U.deckHTML(S.spent, S.card ? [S.card] : []);
+    if (!flips()) {
+      var plf = R.sheetLeft(S);
+      $('p-deck').innerHTML = U.deckHTML(S.spent, S.card ? [S.card] : [], plf);
+      $('p-deck').setAttribute('aria-description', R.SHAPES.concat(['any', 'branch']).map(function (t) {
+        return (t === 'any' ? R.DATA.wildName : t === 'branch' ? R.DATA.switchName : R.DATA.shapeNames[t]) + ' ' + plf.kinds[t].left + ' left';
+      }).join(', '));
+      $('p-tray').hidden = !U.trayOpen;
+      if (U.trayOpen) $('p-tray').innerHTML = trayHTML(plf);
+    }
     else {
       var fl = R.hostFlipped(H), last = fl[fl.length - 1];
       $('p-cardbtn').innerHTML = last ? A.cardSvg(R.card(last), 'cardart') : '<span class="nocard">?</span>';
       $('p-cardbtn').disabled = !last;
-      $('p-cardinfo').innerHTML = last ? '<b>' + R.cardName(last) + '</b> ' + (R.card(last).kind === 'express' ? 'Express' : 'Local') + (S.branch || (fl.length > 1 && R.card(fl[fl.length - 2]).t === 'branch') ? '<br><small>after a Simpang</small>' : '') : 'Round ' + (S.round + 1) + ': tap Flip';
+      $('p-cardinfo').innerHTML = last ? '<b>' + R.cardName(last) + '</b> ' + (R.card(last).kind === 'express' ? 'Express' : 'Local') + (S.branch || (fl.length > 1 && R.card(fl[fl.length - 2]).t === 'branch') ? '<br><small>after a ' + U.esc(R.DATA.switchName) + '</small>' : '') : 'Round ' + (S.round + 1) + ': tap Flip';
       $('p-flip').disabled = !!S.card || S.phase !== 'play' || R.hostRoundOver(H);
       var lf = R.hostLeft(H);
       $('p-left').innerHTML = '<b>' + lf.left + '</b> left &middot; Express <b>' + lf.express + '</b> / ' + lf.expressEnd + ' <span aria-hidden="true">' + (U.trayOpen ? '&#9652;' : '&#9662;') + '</span>';
@@ -49,19 +64,22 @@
       $('p-tray').hidden = !U.trayOpen;
       if (U.trayOpen) $('p-tray').innerHTML = trayHTML(lf);
     }
-    if (!flips()) $('p-tray').hidden = true;
+    $('p-map').innerHTML = U.mapStateHTML(S, false);
+    $('p-map').hidden = !$('p-map').innerHTML;
+    $('mapbox').classList.toggle('tall', R.DATA.H > R.DATA.W);
     var ms = R.moves(S);
     if (pv && !ms.some(function (m) { return m.link === pv.link; })) pv = null;
-    U.drawMap($('map'), S, { moves: ms, preview: pv, color: color() });
+    var hl = U.playHl ? R.highlight(S, { k: U.playHl }) : null;
+    U.drawMap($('map'), S, { moves: ms, preview: pv, color: color(), hl: hl });
     // hint
     var hint;
     if (S.phase === 'roundEnd') hint = 'Round over.';
     else if (pv) hint = 'Preview: ' + R.stopName(pv.to) + (MAP.links[pv.link].flys.length ? ', over a flyover' : '') + '. Tap it again or Confirm.';
-    else if (S.branch && !S.card) hint = flips() ? 'Simpang! Flip for the next card.' : 'Simpang! Now tap the next card the host flips.';
+    else if (S.branch && !S.card) hint = R.DATA.switchName + (flips() ? '! Flip for the next card.' : '! Now tap the next card the host flips.');
     else if (!S.card) hint = flips() ? 'Tap Flip for the next card.' : 'Tap the card the host flipped.';
-    else if (S.step === 1) hint = 'Jalan-Jalan: one more stretch from ' + R.stopName(S.mid) + ', to any stop. Or Skip.';
+    else if (S.step === 1) hint = R.DATA.wildName + ': one more stretch from ' + R.stopName(S.mid) + ', to any stop. Or Skip.';
     else if (!ms.length) hint = R.cardName(S.card) + ': no stop fits. Tap Skip.';
-    else hint = R.cardName(S.card) + (S.branch ? ' (Simpang: from any stop of the line)' : '') + ': tap a ringed stop, or Skip.';
+    else hint = R.cardName(S.card) + (S.branch ? ' (' + R.DATA.switchName + ': from any stop of the line)' : '') + ': tap a ringed stop, or Skip.';
     $('p-hint').textContent = hint;
     $('p-undo').disabled = !R.canUndo(S) || S.phase !== 'play';
     $('p-skip').disabled = !S.card || S.phase !== 'play';
@@ -69,13 +87,26 @@
     // screen readers: a button per reachable stop
     $('p-targets').innerHTML = targets().map(function (m) { return '<button type="button" data-to="' + m.to + '" data-link="' + m.link + '">' + U.esc(R.stopName(m.to)) + '</button>'; }).join('');
     $('p-lines').innerHTML = U.lineScoresHTML(S);
+    $('p-bonus').innerHTML = U.bonusHTML(S, U.playHl);
+    $('p-cap').textContent = hl ? hl.say : '';
     $('p-goals').innerHTML = G.goals.length ? 'Goals: ' + G.goals.map(function (id) { var g = R.goal(id); return '<span title="' + U.esc(g.text) + '">' + g.name + '</span>'; }).join(' &middot; ') : '';
     U.save();
+    U.fitMap();
     if (S.phase === 'roundEnd' && !U.isOpen('sheet')) U.openSheet();
   };
+  // A tall map (8 x 12) held upright: as big as the screen allows with every control still on it.
+  U.fitMap = function () {
+    var box = $('mapbox');
+    if (!box.classList.contains('tall') || innerWidth > innerHeight || U.view !== 'v-play') { box.style.maxWidth = ''; return; }
+    box.style.maxWidth = '200px';
+    var v = $('v-play'), rest = v.offsetTop + v.offsetHeight - box.offsetHeight, ar = R.DATA.H + 0.4, w = (innerHeight - rest - 14) * (R.DATA.W + 0.4) / ar;
+    box.style.maxWidth = Math.max(140, Math.min(box.parentNode.clientWidth, Math.floor(w))) + 'px';
+  };
+  if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (U.G && U.G.sheet && U.view === 'v-play') U.fitMap(); });
 
   // Place a move: Quick Click places it; Normal Click previews it first (the same stop again, Confirm or Enter places it).
   U.tapMove = function (m) {
+    U.playHl = null;
     if (!m) { U.cancelPreview(); return; }
     if (U.set.click === 'normal' && !(pv && pv.to === m.to && pv.link === m.link)) {
       pv = m; U.renderPlay();
@@ -97,13 +128,14 @@
   U.pickCard = function (id) {
     var S = U.G.sheet;
     if (!R.canPick(S, id)) { if (S.card) U.toast('Draw or Skip first.'); else if (S.spent.indexOf(id) >= 0) U.toast('That card was used this round.'); return; }
-    pv = null;
+    pv = null; U.playHl = null;
     R.pick(S, id);
     U.renderPlay();
   };
   U.flipHere = function () {
     var G = U.G, S = G.sheet, H = G.host;
     if (S.card || S.phase !== 'play') return;
+    U.playHl = null;
     var got = R.hostFlip(H);
     got.forEach(function (id) { R.pick(S, id); });
     U.renderPlay();
@@ -113,15 +145,34 @@
   };
   U.undoBtn = function () {
     var G = U.G, S = G.sheet;
-    pv = null;
+    pv = null; U.playHl = null;
     if (!R.undo(S)) return;
     if (flips()) G.host.n = Math.min(G.host.n, S.spent.length);   // undoing a card un-flips it
     U.renderPlay();
   };
-  U.skipBtn = function () { pv = null; if (R.skip(U.G.sheet)) U.renderPlay(); };
+  U.skipBtn = function () { pv = null; U.playHl = null; if (R.skip(U.G.sheet)) U.renderPlay(); };
 
+  // Vale, random stairs: a player taps the set the host shows (one tap mirrors it).
+  U.pickStairs = function (set) {
+    var S = U.G.sheet;
+    if (!R.setStairs(S, set)) return;
+    pv = null; U.renderPlay();
+    U.say(R.STAIR_NAMES[set] + ' stairs open');
+  };
   // map taps and keys
   U.wirePlay = function () {
+    $('p-map').addEventListener('click', function (e) { var b = e.target.closest('[data-set]'); if (b) U.pickStairs(b.getAttribute('data-set')); });
+    $('p-deck').addEventListener('click', function (e) { if (e.target.closest('[data-left]')) U.toggleTray(); });
+    $('p-bonus').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-hl]');
+      if (!b) return;
+      var k = b.getAttribute('data-hl');
+      U.playHl = U.playHl === k ? null : k;
+      pv = null;
+      U.renderPlay();
+      var nb = $('p-bonus').querySelector('[data-hl="' + k + '"]');
+      if (nb) nb.focus();
+    });
     $('map').addEventListener('click', function (e) {
       if (U.trayOpen) { U.toggleTray(false); return; }
       var S = U.G && U.G.sheet;

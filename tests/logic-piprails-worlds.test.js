@@ -1,0 +1,182 @@
+// Pip Rails: the 5 maps (Malaysia and the 4 worlds), their counts, starts, and each world's rule. Pure logic.
+// Run: node --test tests/logic-piprails-worlds.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const G = path.join(__dirname, '..', 'games', 'piprails', 'logic');
+const R = require(path.join(G, 'map.js'));
+require(path.join(G, 'rules.js')); require(path.join(G, 'score.js'));
+const WORLDS = ['wilds', 'shores', 'realms', 'vale'];
+
+function at(c, r) { const s = R.stopAt(c, r); assert.ok(s >= 0, 'a stop at ' + c + ',' + r); return s; }
+function linkOf(a, b) { const l = R.MAP.links.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); assert.ok(l, 'a link ' + a + '-' + b); return l; }
+// a sheet whose line i (this round) already holds links ids
+function sheet(first, lines, round) { const S = R.newSheet(first || 'blue', []); S.lines = lines.map((x) => x.slice()); S.round = round || 0; return S; }
+
+test('maps: 5, Malaysia first; R.use switches the map in place and falls back to Malaysia', () => {
+  assert.deepEqual(R.MAP_IDS, ['my', 'wilds', 'shores', 'realms', 'vale']);
+  const M = R.MAP, D = R.DATA;
+  R.use('wilds'); assert.equal(R.MAP_ID, 'wilds'); assert.equal(R.MAP, M); assert.equal(D.name, 'Pebble Wilds'); assert.equal(D.W, 8); assert.equal(D.H, 12);
+  R.use('nope'); assert.equal(R.MAP_ID, 'my'); assert.equal(R.MAP.links.length, 128); assert.equal(R.DATA.names.K, 'KL Sentral');
+});
+
+test('every map: Paris counts (52 stops + the hub, 11 of each shape, 8 landmarks, 8 flyovers each crossable, one-stop corners)', () => {
+  for (const id of R.MAP_IDS) {
+    R.use(id);
+    const M = R.MAP, D = R.DATA, sh = { d: 0, k: 0, w: 0, b: 0 };
+    M.stops.forEach((s) => { if (s.sym) sh[s.sym]++; });
+    assert.equal(M.stops.length, 53, id + ' stops');
+    assert.deepEqual(sh, { d: 11, k: 11, w: 11, b: 11 }, id + ' shapes');
+    assert.equal(M.stops.filter((s) => s.mon >= 0).length, 8, id + ' landmarks');
+    assert.equal(M.flys.length, 8, id + ' flyovers');
+    M.flys.forEach((f, n) => assert.ok(M.links.filter((l) => l.flys.includes(n)).length >= 2, id + ' flyover ' + n + ' has 2 ways'));
+    D.corners.split('').forEach((c) => assert.equal(M.stops.filter((s) => s.d === c).length, 1, id + ' corner ' + c));
+    M.stops.forEach((s, i) => assert.ok(M.adj[i].length >= 2, id + ' stop ' + i + ' has 2+ links'));
+    assert.equal(D.bands.length, 5, id + ' bands');
+  }
+});
+
+// The user's rule (fixes-2): each shape card has a first move from every start (to that shape, or a landmark,
+// which takes any card); on the worlds every start also has a landmark next to it.
+test('every world: from each start, every shape card has a first move, and a landmark is one stretch away', () => {
+  for (const id of WORLDS) {
+    R.use(id);
+    for (const col of R.COLORS) {
+      const S = R.newSheet(col, []), seen = { mon: false };
+      for (const t of R.SHAPES) {
+        S.card = 'L' + t; S.step = 0;
+        const ms = R.moves(S);
+        assert.ok(ms.some((m) => R.MAP.stops[m.to].sym === t || R.MAP.stops[m.to].mon >= 0), id + ' ' + col + ' has a move for ' + t);
+        if (ms.some((m) => R.MAP.stops[m.to].mon >= 0)) seen.mon = true;
+      }
+      assert.ok(seen.mon, id + ' ' + col + ' reaches a landmark');
+    }
+  }
+});
+
+test('Malaysia: unchanged, no map rule, Paris bands', () => {
+  R.use('my');
+  assert.equal(R.DATA.rule, null);
+  assert.deepEqual(R.bonusRows(sheet('blue', [[], [], [], []])), []);
+  assert.equal(R.band(100).name, 'Last stop'); assert.equal(R.band(181).name, 'Rail master');
+  assert.equal(R.cardName('Lj'), 'Jalan-Jalan'); assert.equal(R.cardName('Ls'), 'Simpang');
+  assert.equal(R.goal('whole').name, 'Whole peninsula');
+});
+
+test('Pebble Wilds, arena run: the longest run of numbers in a row on one line, 2 or more, +3 each', () => {
+  R.use('wilds');
+  const A = R.DATA.landmarks.map((m) => at(m.c, m.r));
+  assert.equal(R.mapBonus([], [A[2], A[3]]).pts, 6);
+  assert.equal(R.mapBonus([], [A[2], A[4]]).pts, 0, 'a gap in the numbers is no run');
+  assert.equal(R.mapBonus([], [A[0], A[1], A[5], A[6], A[7]]).pts, 9, 'only the longest run counts (6-7-8)');
+  assert.deepEqual(R.mapBonus([], [A[5], A[6], A[7]]).run, [5, 6, 7]);
+  assert.equal(R.cardName('Ej'), 'Lucky Map'); assert.equal(R.goal('whole').name, 'Whole region');
+  // a real line through two arenas in a row scores the run in its line score
+  const l = R.MAP.links.find((x) => R.MAP.stops[x.a].mon >= 0 && R.MAP.stops[x.b].mon >= 0 && Math.abs(R.MAP.stops[x.a].mon - R.MAP.stops[x.b].mon) === 1);
+  if (l) { const ls = R.lineScore([l.id]); assert.equal(ls.bonus, 6); assert.equal(ls.total, ls.districts * ls.most + 4 + 6); }
+});
+
+test('Sundered Shores: only the bridges and Freeport cross the strait; a bridge carries one line and pays +5', () => {
+  R.use('shores');
+  const M = R.MAP, y = R.DATA.barrier;
+  M.links.forEach((l) => {
+    const crosses = (l.xy[1] - y) * (l.xy[3] - y) < 0;
+    if (crosses) assert.ok(l.tag === 'bridge' || l.kind === 'h', 'link ' + l.id + ' crosses only as a bridge or from Freeport');
+  });
+  const br = M.links.filter((l) => l.tag === 'bridge');
+  assert.equal(br.length, 3);
+  const b = br[0], S = sheet('blue', [[b.id], [], [], []], 1);
+  assert.equal(R.lineScore([b.id]).bonus, 5);
+  // line 2 stands at the bridge's end: it may not draw the same bridge
+  S.lines[1] = []; S.card = 'Lj'; S.order = R.order('blue');
+  assert.ok(!R.moves(S).some((m) => m.link === b.id), 'a used bridge is closed to other lines');
+  const rows = R.bonusRows(S); assert.equal(rows[0][1], 'Bridge toll'); assert.equal(rows[0][3], 5);
+});
+
+test('Banner Realms: only the 2 gates cross the Rimewall; each gate holds one line', () => {
+  R.use('realms');
+  const M = R.MAP, gates = M.stops.filter((s) => s.excl);
+  assert.equal(gates.length, 2);
+  M.links.forEach((l) => {
+    const n = Math.min(l.xy[1], l.xy[3]) < 2 && Math.max(l.xy[1], l.xy[3]) > 2;
+    assert.ok(!n, 'no link jumps over the wall row');
+  });
+  // every way north goes through a gate: no link joins rows 0-1 to rows 3+ except through a gate stop
+  M.links.forEach((l) => {
+    const ya = M.stops[l.a].y, yb = M.stops[l.b].y;
+    if ((ya < 2 && yb > 2) || (yb < 2 && ya > 2)) assert.fail('link ' + l.id + ' skips the wall');
+  });
+  const g = gates[0], gl = M.links.find((l) => l.a === g.id || l.b === g.id);
+  const S = sheet('blue', [[gl.id], [], [], []], 1);
+  S.card = 'Lj';
+  // put line 2 next to the gate: its moves never enter a gate that line 1 holds
+  const nb = R.other(gl, g.id), lnk = M.links.find((l) => (l.a === nb || l.b === nb) && l.id !== gl.id && l.a !== g.id && l.b !== g.id);
+  if (lnk) { S.lines[1] = [lnk.id]; assert.ok(!R.moves(S).some((m) => m.to === g.id), 'a held gate is closed to other lines'); }
+  assert.equal(R.bonusRows(S)[0][3], '1/2');
+});
+
+test('Hollowmere Vale: fixed stairs Sun, Moon, Star, Sun; only the open set; +4 a stair; random stairs mirror the host', () => {
+  R.use('vale');
+  const S = R.newSheet('blue', []);
+  assert.equal(S.stairs, 'fixed'); assert.equal(S.open, 'sa');
+  assert.deepEqual([0, 1, 2, 3].map(R.stairsFixed), ['sa', 'sb', 'sc', 'sa']);
+  S.phase = 'roundEnd'; R.nextRound(S); assert.equal(S.open, 'sb');
+  assert.ok(!R.canSetStairs(S), 'fixed stairs cannot be set');
+  const st = R.MAP.links.filter((l) => l.tag && l.tag[0] === 's');
+  assert.equal(st.length, 6);
+  assert.equal(R.lineScore([st[0].id]).bonus, 4);
+  // a closed set is never a move, the open one can be
+  const T = R.newSheet('blue', []); T.card = 'Lj';
+  for (const set of R.STAIRS) {
+    T.open = set;
+    const ends = new Set(st.map((l) => l.a));
+    const ms = [];
+    ends.forEach((e) => { T.lines[0] = []; const U = Object.assign({}, T, { lines: [[], [], [], []] }); U.lines[0] = R.MAP.adj[e].filter((id) => !R.MAP.links[id].tag).slice(0, 1); if (!U.lines[0].length) return; R.moves(U).forEach((m) => ms.push(m)); });
+    assert.ok(!ms.some((m) => { const t = R.MAP.links[m.link].tag; return t && t[0] === 's' && t !== set; }), 'only the ' + set + ' stairs are moves');
+  }
+  // random: the host rolls; a player taps the same set until the first stretch of the round
+  const H = R.newHost(() => 0.5, 'random'); assert.equal(H.open, 'sb');
+  const P = R.newSheet('green', [], { stairs: 'random' });
+  assert.equal(P.open, null); assert.ok(R.canSetStairs(P));
+  assert.ok(R.setStairs(P, H.open)); assert.equal(P.open, 'sb');
+  assert.ok(R.undo(P)); assert.equal(P.open, null, 'Undo takes the tap back');
+  R.setStairs(P, 'sc'); P.lines[0] = [R.MAP.adj[R.MAP.starts.green][0]];
+  assert.ok(!R.setStairs(P, 'sa'), 'no change after the first stretch');
+  R.hostNextRound(H, () => 0.9); assert.equal(H.open, 'sc');
+});
+
+test('saves: a map id and version on the sheet; v1.199.0-v1.203.0 sheets (map: 2) load as Malaysia', () => {
+  R.use('my');
+  const old = R.newSheet('blue', []); old.map = 2; delete old.mv;
+  assert.deepEqual(R.sheetMap(old), { id: 'my', ver: 2 });
+  assert.ok(R.sheetMapOk(old));
+  const L = R.load(JSON.stringify(old)); assert.ok(L); assert.equal(L.map, 'my'); assert.equal(L.mv, 2);
+  assert.ok(!R.sheetMapOk(Object.assign({}, old, { map: 1 })), 'the v1.197.0 map does not go on');
+  R.use('wilds');
+  const W = R.newSheet('orange', []); assert.equal(W.map, 'wilds'); assert.equal(W.mv, 1);
+  assert.ok(R.load(R.save(W)));
+  R.use('my'); assert.equal(R.load(R.save(W)), null, 'a Wilds sheet loads only on the Wilds map');
+});
+
+test('every world: a careful bot game ends after 4 rounds with a score in its bands', () => {
+  for (const id of WORLDS) {
+    R.use(id);
+    let s = 7;
+    const rng = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const H = R.newHost(rng), S = R.newSheet('purple', [], { open: H.open });
+    while (S.phase !== 'over') {
+      while (S.phase === 'play') {
+        for (const c of R.hostFlip(H)) R.pick(S, c);
+        let ms = R.moves(S);
+        while (S.card && ms.length) { R.draw(S, ms[0].link); ms = R.moves(S); }
+        if (S.card) R.skip(S);
+      }
+      R.hostNextRound(H, rng); R.nextRound(S, { open: H.open });
+    }
+    const F = R.finalScore(S, true);
+    assert.ok(F.total > 30 && F.total < 260, id + ' score ' + F.total);
+    assert.ok(R.band(F.total).name, id + ' band');
+  }
+  R.use('my');
+});

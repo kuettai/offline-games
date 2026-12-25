@@ -14,8 +14,44 @@
     st.forEach(function (s) { var x = MAP.stops[s]; by[x.d] = (by[x.d] || 0) + 1; if (x.mon >= 0) mons++; });
     var ds = Object.keys(by), most = 0;
     ds.forEach(function (d) { if (by[d] > most) most = by[d]; });
-    var n = st.length ? ds.length : 0;
-    return { districts: n, most: most, mons: mons, total: n * most + 2 * mons, list: ds };
+    var n = st.length ? ds.length : 0, b = R.mapBonus(L, st);
+    return { districts: n, most: most, mons: mons, bonus: b.pts, bonusN: b.n, run: b.run, total: n * most + 2 * mons + b.pts, list: ds };
+  };
+  // The map rule's points for one line (Malaysia and Banner Realms: none).
+  // Arena run (Pebble Wilds): the longest run of arena numbers in a row on the line, 2 or more, D.chainPts each.
+  // Toll (Sundered Shores): D.tollPts a bridge on the line. Stairs (Hollowmere Vale): D.stairPts a stair on the line.
+  R.mapBonus = function (L, st) {
+    var out = { pts: 0, n: 0, run: [] };
+    if (D.rule === 'gyms') {
+      var has = {}, cur = [];
+      (st || stopsOf(L)).forEach(function (s) { if (MAP.stops[s].mon >= 0) has[MAP.stops[s].mon] = 1; });
+      for (var g = 0; g < D.landmarks.length; g++) {
+        cur = has[g] ? cur.concat([g]) : [];
+        if (cur.length > out.run.length) out.run = cur;
+      }
+      if (out.run.length < 2) out.run = [];
+      out.n = out.run.length; out.pts = out.n * D.chainPts;
+    } else if (D.rule === 'bridges' || D.rule === 'stairs') {
+      var want = D.rule === 'bridges' ? function (t) { return t === 'bridge'; } : function (t) { return !!t && t.charAt(0) === 's'; };
+      out.n = L.filter(function (id) { return want(MAP.links[id].tag); }).length;
+      out.pts = out.n * (D.rule === 'bridges' ? D.tollPts : D.stairPts);
+    }
+    return out;
+  };
+  R.BONUS_NAME = { gyms: 'Arena run', bridges: 'Bridge toll', stairs: 'Stairs', gates: 'Gates' };
+  // The map rule's live row for the bonus panel: [key, name, detail, points, words] (none on Malaysia).
+  R.bonusRows = function (S) {
+    if (!D.rule) return [];
+    var ls = S.lines.map(function (L) { return R.lineScore(L); });
+    if (D.rule === 'gates') {
+      var used = MAP.stops.filter(function (s) { return s.excl && S.lines.some(function (L) { return stopsOf(L).indexOf(s.id) >= 0; }); }).length;
+      return [['bonus', 'Gates', used + ' of 2 used', used + '/2', used + ' of the 2 gates used. Each gate takes one line']];
+    }
+    var pts = ls.reduce(function (a, l) { return a + l.bonus; }, 0), n = ls.reduce(function (a, l) { return a + l.bonusN; }, 0);
+    var det = D.rule === 'gyms' ? ls.filter(function (l) { return l.run.length; }).map(function (l) { return (l.run[0] + 1) + '-' + (l.run[l.run.length - 1] + 1); }).join(', ') || 'no run yet'
+      : n + ' &times; ' + (D.rule === 'bridges' ? D.tollPts : D.stairPts);
+    var words = D.rule === 'gyms' ? (n ? 'arenas in runs: ' + n : 'no run of 2 arenas in a row yet') : n + (D.rule === 'bridges' ? ' bridges' : ' stairs') + ' used';
+    return [['bonus', R.BONUS_NAME[D.rule], det, pts, words]];
   };
   R.junctions = function (lines) {
     var cnt = {};
@@ -38,9 +74,16 @@
     { id: 'tour', name: 'Grand tour', text: 'One line through 7 or more districts' },
     { id: 'sights', name: 'Sightseer', text: 'Reach 6 or more landmarks' },
     { id: 'fly', name: 'Flyover fan', text: 'Use both ways of 2 or more flyovers' },
-    { id: 'whole', name: 'Whole peninsula', text: 'A line in each of the 8 big districts (not the 4 corners, not KL Sentral)' }
+    { id: 'whole', name: 'Whole {place}', text: 'A line in each of the 8 big districts (not the 4 corners, not {hub})' }
   ];
-  R.goal = function (id) { for (var i = 0; i < R.GOALS.length; i++) if (R.GOALS[i].id === id) return R.GOALS[i]; return null; };
+  // A goal with this map's words in it.
+  R.goal = function (id) {
+    for (var i = 0; i < R.GOALS.length; i++) if (R.GOALS[i].id === id) {
+      var g = R.GOALS[i], w = function (t) { return t.replace('{place}', D.place).replace('{hub}', D.names.K); };
+      return { id: g.id, name: w(g.name), text: w(g.text) };
+    }
+    return null;
+  };
   R.goalMet = function (id, lines) {
     if (id === 'hubs') {
       var cnt = {}, n = 0;
@@ -132,6 +175,19 @@
         fly: many(H.flys.length, 'flyover') + ' used both ways', whole: H.districts.length + ' of 8 big districts' }[g];
       H.say = R.goal(g).name + (met ? ', met: ' : ', not met: ') + what + '.';
     }
+    if (row.k === 'bonus' || (row.k === 'line' && row.part === 'bonus')) {
+      var li = row.k === 'line' ? [row.i] : all;
+      if (row.k === 'line') { H.stops = []; H.districts = []; H.top = null; }
+      H.lines = li.slice();
+      li.forEach(function (i) {
+        var L = S.lines[i], b = R.mapBonus(L);
+        if (D.rule === 'gyms') b.run.forEach(function (g) { var id = MAP.at[D.landmarks[g].c + ',' + D.landmarks[g].r]; H.stops.push({ id: id, n: g + 1 }); });
+        else L.forEach(function (id) { var l = MAP.links[id]; if (l.tag && (D.rule === 'bridges' ? l.tag === 'bridge' : l.tag.charAt(0) === 's')) { H.stops.push({ id: l.a, n: 0 }); H.stops.push({ id: l.b, n: 0 }); } });
+      });
+      if (D.rule === 'gates') MAP.stops.forEach(function (s) { if (s.excl) H.stops.push({ id: s.id, n: 0 }); });
+      var bs = R.bonusRows(S)[0];
+      H.say = bs ? bs[1] + ': ' + String(bs[4]).replace(/&times;/g, 'x') + (D.rule === 'gates' ? '.' : ', ' + (row.k === 'line' ? R.lineScore(S.lines[row.i]).bonus : bs[3]) + ' points.') : '';
+    }
     H.stops.sort(function (a, b) { return a.id - b.id; });
     return H;
   };
@@ -142,10 +198,15 @@
     { min: 101, max: 120, name: 'Back on track', text: 'A start. The map needs more work.' },
     { min: 121, max: 140, name: 'Nearly there', text: 'A few kinks in the plan.' },
     { min: 141, max: 160, name: 'Well run', text: 'A good network. A bit more and you shine.' },
-    { min: 161, max: 180, name: 'Smooth ride', text: 'The whole peninsula runs on time.' },
+    { min: 161, max: 180, name: 'Smooth ride', text: 'The whole {place} runs on time.' },
     { min: 181, max: 9999, name: 'Rail master', text: 'Every town wants your map!' }
   ];
-  R.band = function (n) { for (var i = 0; i < R.BANDS.length; i++) if (n <= R.BANDS[i].max) return R.BANDS[i]; return R.BANDS[5]; };
+  // This map's bands: D.bands holds the top score of the first 5 (tuned by sim); the words are shared.
+  R.bands = function () {
+    var top = D.bands || [100, 120, 140, 160, 180], lo = 0;
+    return R.BANDS.map(function (b, i) { var o = { min: lo, max: i < 5 ? top[i] : 9999, name: b.name, text: b.text.replace('{place}', D.place) }; lo = o.max + 1; return o; });
+  };
+  R.band = function (n) { var B = R.bands(); for (var i = 0; i < B.length; i++) if (n <= B[i].max) return B[i]; return B[5]; };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);
