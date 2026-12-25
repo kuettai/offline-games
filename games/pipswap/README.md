@@ -22,6 +22,10 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 | `ps-types-ui.js` | Their art and words on screen (`window.PSTypesUI`): needle, pincushion, indigo, pin, form, thread path; goal chips, square labels, step looks, world cards |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
 | `ui/core.js` ... `ui/panels.js` | The screens (v1.193.1, split from `pipswap-ui.js` by screen; one namespace `window.PipSwapUI`, changing values as `ui.S`, `ui.busy`, `ui.cell`): `core` the state, save, goal words, starting, the goals and stars over the board; `map` Worlds carousel, a world's road and the level card; `board` the board's size and the role="grid" over the canvas (touch, mouse, keys), a move and its words; `steps` the step player (motion) and drawing; `panels` the hint, the end panel and starting the page |
+| `ui/map-path.js` | Map v2: each world's road in px (pure, also `require`; `tests/logic-pipswap-map.test.js`): levels 1-15 on the world's own shape, the fork at 15, 16-20 down one side, the gate, Boss 1 and Boss 2 down the other; walks along it |
+| `ui/map-art.js` | Map v2 drawings (`window.PipSwapMapArt`): each world's scene and set pieces, its road style, the boss road, Pip, the gate, the ambient bits |
+| `ui/map-live.js` | Map v2 live layer (`window.PipSwapMapLive`): one frame loop for Pip's walk, the ambient bits and the fx (Pip lands, the gate opens); sleeps when still, hidden or off screen |
+| `map.css` | Map v2 layers: scene, ambient, stages, Pip, fx; the gate and its tag |
 | `items.js` | Items (v1.184.0, `window.PipSwapItems`, also `require`): the item table, the bag (`readBag`), use, Pip Farm mail. No drawing. |
 | `items-ui.js` | The item buttons by the goals, the level card's Bag line, Use on the Out of moves panel, the mail toast (`PSItemsUI(ctx)`) |
 | `items.css` | Item buttons, Bag line, Use button |
@@ -144,8 +148,15 @@ marks come from the moves it had left in its wins with those moves (2 stars: the
 ## Screen, motion and access
 
 Map (v1.181.0, the Bug Path way): Worlds, a sideways carousel of 7 world cards in play order (art, stars x/60, a lock
-and "Win World N to open"), a Daily button, Hints and Effects, Play level N. Tap a world: its road of 20 levels on a
-tape measure in 1-20 order, the next one ringed, Back to Worlds (header Back, Esc). Tap a level: a card with its goals,
+and "Win World N to open"), a Daily button, Hints and Effects, Play level N. Tap a world: its scene (map v2,
+`offline-apps-design/match3-game/map-v2/`): a sewing tin with a tape-measure snake, a quilt with a zig-zag stitch, a
+button jar with a curling string, a tailor's bench with a chalk seam, a hoop with a spiral, a pincushion with a thread
+looped round pins, a dye pot with a river. Quiet motion in each (thread wisps, lint, a rolling button, a swinging
+needle, stitches, thimbles, dye bubbles). Levels sit on the road in tier rings; at 15 the road forks: 16-20 go on, and
+the boss road runs through a gate (shut until 15 is won, then it opens once with gold sparks) to Boss 1 and Boss 2.
+Pip stands on your last stage (save `map.at`) and walks the road to the one you tap (0.3-1.2 s), then the card opens;
+a second tap or a tap on the scene skips it; Enter opens at once; reduced motion jumps. After a win Pip walks on to
+the next level. Back to Worlds (header Back, Esc). Tap a level: a card with its goals,
 moves and star marks ("2 stars: 4 left, 3 stars: 8 left") and Play. Play: moves with the stars still in reach under
 them (one goes grey and a tag says so when the moves drop below its mark), goals, the score and the next star mark, the
 board, one live line. Motion follows `anim.html`: swap 0.36 s with a lift, match
@@ -160,7 +171,9 @@ map). The header shows Back on the play screen and How to play (js/app.js `OGBac
 
 `og.pipswap.v1`: `{ v: 1, best: { n: { st, sc, lf } }, days: { date: { st, sc, lf } }, cur: <the game in play>, hint, tries, items: { moves3: n } }`
 (`items` from v1.184.0, read by `PipSwapItems.readBag`: 1-999 each, unknown ids dropped; a game in play keeps `bought`, the moves items added)
-(`lf`: the most moves left in a win, from v1.181.0). `PipSwap.readSave` checks every part; another `v` starts fresh.
+(`lf`: the most moves left in a win, from v1.181.0). Map v2 adds `map: { at: { world: id Pip stands on }, gate: { world: 1 } }`
+(`gate`: that world's boss gate was seen open, so its sparks play once); an id from another world is dropped.
+`PipSwap.readSave` checks every part; another `v` starts fresh.
 Saves from before v1.181.0 keep the stars they won (stars are only ever raised), keep their unlocks (levels keep
 their numbers; World 2 opens when 1-20 are won), and a game in play gets its level's moves-left marks
 (`PipSwap.upgradeGame`). Stats id `pipswap` (levels played and won, streak,

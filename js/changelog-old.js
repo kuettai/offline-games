@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.193.1', date: '2026-12-25', items: [
+      { g: ['pipswap'], t: 'Pip Swap: level 3.17 (Jar mix) gives 26 moves, not 24, so it is fair again with the new way buttons drop in. Your stars stay.' }
+    ] },
     { version: 'v1.193.0', date: '2026-12-25', items: [
       { g: ['pipswap'], t: 'Pip Swap: 3 new worlds, 60 new levels. World 5, the Embroidery Hoop: run the gold thread from the pin to its form. Lint, knots and mildew on the path stop it.' },
       { g: ['pipswap'], t: 'Pip Swap: World 6, the Pincushion: swipe the needle onto a button next to it, one step a move, and walk it to the pincushion. Buttons stop on the needle.' },
