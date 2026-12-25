@@ -389,6 +389,34 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await cx.close();
   }
 
+  // ---- v1.205.2: a button on felt draws smaller (a ring of felt shows), every colour; taps still take the whole square ----
+  for (const [W, H] of [[390, 844], [320, 568]]) {
+    const { cx, page } = await open({ W, H });
+    await page.click('.wcard[data-w="0"]'); await page.click('.node[data-lv="1"]'); await page.click('#lc-go');
+    await page.waitForSelector('#v-play:not([hidden])');
+    // row 0: kinds 0-5 on 1 layer; row 1: on 2 layers; row 2: no felt
+    const px = await page.evaluate(() => {
+      const S = window.__pipswap.state(), UI = window.PipSwapUI;
+      for (let i = 0; i < 64; i++) { const r = i >> 3, k = (i & 7) % 6; S.p[i] = k; S.felt[i] = r === 0 ? 1 : r === 1 ? 2 : 0; S.lint[i] = 0; S.mold[i] = 0; }
+      UI.stopHint(); UI.done(); UI.stopHint();
+      const cv = document.querySelector('#cv'), g = cv.getContext('2d'), c = window.__pipswap.cell(), d = cv.width / cv.getBoundingClientRect().width;
+      const fill = window.PSArt.KINDS.map((K) => [1, 3, 5].map((j) => parseInt(K.c.substr(j, 2), 16)));
+      // pixels of the button's own fill colour in square i
+      const count = (i) => {
+        const k = S.p[i], x = Math.round((c.ox + (i & 7) * c.cell) * d), y = Math.round((c.oy + (i >> 3) * c.cell) * d), n = Math.round(c.cell * d);
+        const a = g.getImageData(x, y, n, n).data; let m = 0;
+        for (let j = 0; j < a.length; j += 4) if (Math.abs(a[j] - fill[k][0]) < 14 && Math.abs(a[j + 1] - fill[k][1]) < 14 && Math.abs(a[j + 2] - fill[k][2]) < 14) m++;
+        return m;
+      };
+      return [0, 1, 2, 3, 4, 5].map((k) => [count(k), count(8 + k), count(16 + k)]);
+    });
+    check(px.every(([one, two, off]) => off > 0 && one < off * 0.95 && two < off * 0.95), W + ': every colour draws smaller on 1 and 2 layers of felt: ' + JSON.stringify(px));
+    const c = await page.evaluate(() => window.__pipswap.cell()), b = await page.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.left, r.top]; });
+    await page.mouse.click(b[0] + c.ox + c.cell + 2, b[1] + c.oy + 2);
+    check(await page.evaluate(() => window.PipSwapUI.sel) === 1, W + ': a tap in the felt ring (2 px in) still picks that square');
+    await cx.close();
+  }
+
   check(outside.size === 0, '0 outside requests' + (outside.size ? ': ' + [...outside].join(' ') : ''));
   check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();

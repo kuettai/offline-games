@@ -95,14 +95,18 @@
     g.fillStyle = '#6e4a22'; g.beginPath(); g.ellipse(x, y - h / 2 + e * 0.5, s * 0.07, s * 0.035, 0, 0, Math.PI * 2); g.fill();
     g.restore();
   }
-  // Felt patch under a square: stitched edge; 2 layers is darker with a second stitch.
+  // Felt patch under a square: a light patch with a near-black stitched edge (3:1 or more against every button
+  // fill); 2 layers is a little darker with a second stitch inside. A button on felt draws FELT_PX smaller a side
+  // (feltScale), so a ring of felt shows round every colour (yellow hid the patch: user, 2026-12-25).
+  var FELT_PX = 2;
+  function feltScale(s) { return 1 - FELT_PX / (s * 0.46); }   // 0.46 s: a button's outer edge from its centre
   function felt(g, x, y, s, n) {
-    var p = s * 0.06;
-    g.fillStyle = (n > 1 ? '#6fb37f' : '#a6d6b0');
-    g.beginPath(); roundRect(g, x - s / 2 + p, y - s / 2 + p, s - 2 * p, s - 2 * p, s * 0.12); g.fill();
-    g.save(); g.setLineDash([s * 0.07, s * 0.06]); g.lineWidth = s * 0.03; g.strokeStyle = '#4f8c5d';
-    g.beginPath(); roundRect(g, x - s / 2 + p * 2, y - s / 2 + p * 2, s - 4 * p, s - 4 * p, s * 0.09); g.stroke();
-    if (n > 1) { g.beginPath(); roundRect(g, x - s / 2 + p * 3.2, y - s / 2 + p * 3.2, s - 6.4 * p, s - 6.4 * p, s * 0.07); g.stroke(); }
+    var p = s * 0.03, lw = Math.max(1.5, s * 0.04), d = p + lw / 2, d2 = d + lw + 1;
+    g.fillStyle = n > 1 ? '#9fd0aa' : '#c4e6cb';
+    g.beginPath(); roundRect(g, x - s / 2 + p, y - s / 2 + p, s - 2 * p, s - 2 * p, s * 0.14); g.fill();
+    g.save(); g.setLineDash([s * 0.08, s * 0.05]); g.lineWidth = lw; g.strokeStyle = '#0c2414';
+    g.beginPath(); roundRect(g, x - s / 2 + d, y - s / 2 + d, s - 2 * d, s - 2 * d, s * 0.12); g.stroke();
+    if (n > 1) { g.lineDashOffset = s * 0.065; g.lineWidth = lw * 0.8; g.beginPath(); roundRect(g, x - s / 2 + d2, y - s / 2 + d2, s - 2 * d2, s - 2 * d2, s * 0.1); g.stroke(); }
     g.restore();
   }
   // Lint: a fluffy grey ball that fills a square. A match next to it takes off one layer.
@@ -211,5 +215,5 @@
     g.beginPath(); g.ellipse(x, yy, s * 0.22, s * 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.restore();
   }
-  window.PSArt = { KINDS: KINDS, button: button, spool: spool, felt: felt, lint: lint, knot: knot, knot2: knot2, mold: mold, bobbin: bobbin, eye: eye, EYE: EYE, badge: badge, thimble: thimble, cloth: cloth, exit: exit, roundRect: roundRect };
+  window.PSArt = { KINDS: KINDS, button: button, spool: spool, felt: felt, feltScale: feltScale, FELT_PX: FELT_PX, lint: lint, knot: knot, knot2: knot2, mold: mold, bobbin: bobbin, eye: eye, EYE: EYE, badge: badge, thimble: thimble, cloth: cloth, exit: exit, roundRect: roundRect };
 })();

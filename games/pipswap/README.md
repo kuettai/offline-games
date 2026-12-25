@@ -73,7 +73,9 @@ Merry-go-round (needles ride a ring), The Stirring Pot (two rings turn opposite 
 - Combos: Zip + Zip a cross; Zip + Snap 3 rows and 3 columns; Snap + Snap 5 x 5; Spool + Zip or Snap: every button of
   that kind turns into one and all fire; Spool + Spool the whole board.
 - Score: 20 a button, times the chain step (x2 on the first falling match, x3 next).
-- Felt: a clear (or a cut knot) on the square takes a layer. Lint: fills its square, nothing falls through it; the
+- Felt: a clear (or a cut knot) on the square takes a layer. It draws as a light patch with a near-black stitched
+  edge (a second stitch on 2 layers), and a button on it draws 2 px smaller a side (`PSArt.feltScale`; draw only,
+  taps still take the whole square), so felt shows round every colour (v1.205.2). Lint: fills its square, nothing falls through it; the
   squares under it fill by a slide from the side; a match next to it or a blast on it takes a layer. Knot: cannot be swapped, still matches;
   its first match or blast cuts it and the button stays. Thimble: falls, never matches, leaves from the lowest square of
   its column; more drop in until the goal's count is made.
