@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.205.1', date: '2026-12-25', items: [
+      { g: ['dice'], h: 'Sidestep and Barbs even', t: 'Pip Climb Archer: Sidestep, on the Short Bow tree, now has a 25% chance to Duck on a 4 shot, not 30%. It was a little ahead of Barbs; now the two are close.' }
+    ] },
     { version: 'v1.205.0', date: '2026-12-25', items: [
       { g: ['pipfarm'], h: 'Your dice grow a farm', t: 'Pip Farm is a farm now. Each die sits in its own plot, and its crop grows with the face: a 1 is a sprout, a 6 a ripe pumpkin. Rich soil makes the soil darker.' },
       { g: ['pipfarm'], t: 'Pip Farm: crows land and peck, a mole peeks out, weeds sprout and a storm cloud rolls in. Tap the plot to stop them; a storm has a big Cover button. The time left shows on the plot.' },
@@ -58,11 +61,6 @@
       { g: ['pipswap'], t: 'Pip Swap: 14 bosses open after level 15, each with its own trick: a turning wheel, moths that walk, glass lids. Same board every try, so you can learn it.' },
       { g: ['pipswap'], t: 'Pip Swap: your stars stay with their levels, and anything you had open stays open.' }
     ] },
-    { version: 'v1.197.0', date: '2026-12-25', items: [
-      { g: ['piprails'], t: 'New game: Pip Rails. Flip a card, then draw one stretch of track on your own map of Malaysia. 4 lines, 4 pencils, KL Sentral in the middle, 8 landmarks like the Twin Towers and Batu Caves.' },
-      { g: ['piprails'], t: 'Pip Rails: play on many phones. One phone is the host: Flip only shows the card big, Flip + play flips and plays too. Players tap the flipped card on their phone. Solo has a rating.' },
-      { g: ['piprails'], t: 'Pip Rails: Click setting. Normal shows the track first and asks you to confirm; Quick places it in one tap. Goals are on: 2 shared goals, +10 each.' }
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

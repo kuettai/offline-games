@@ -325,20 +325,20 @@ test('v1.32.0 Short Bow: Pin Shot, Light Draw, Extra Arrow, Rising Shots; Hit an
 
 // it_84c2660a (the user's numbers): each roll is its own, seeded by the run (D._wRoll on a copy says what the next one is).
 const nextRoll = (s) => { const c = JSON.parse(JSON.stringify(s)); return D._wRoll(c, c.fight); };
-test('it_84c2660a Sidestep: a 4 shot, 30% to Duck; Barbs: a 1-2 shot, 50% to Corrode +1, stacks to the cap', () => {
-  assert.equal(M.node('short-by').fx.duck4, 30); assert.equal(M.node('short-bx').fx.barbs, 50);
+test('it_84c2660a Sidestep: a 4 shot, 25% to Duck (it_98214902, the user unlocked it: was 30%); Barbs: a 1-2 shot, 50% to Corrode +1, stacks to the cap', () => {
+  assert.equal(M.node('short-by').fx.duck4, 25); assert.equal(M.node('short-bx').fx.barbs, 50);
   let ducks = 0, cors = 0;
   for (let k = 0; k < 200; k++) {
     let s = at('short', [n('short', 'b1'), n('short', 'by')], [4]); s.seed += k;
     const r = nextRoll(s), ev = put(s, 0).ev;
-    assert.equal(!!s.fight.evade, r < 0.3, 'Sidestep follows the seeded roll');
+    assert.equal(!!s.fight.evade, r < 0.25, 'Sidestep follows the seeded roll');
     if (s.fight.evade) { ducks++; assert.ok(ev.some((e) => e.k === 'evade' && e.side)); }
     s = at('short', [n('short', 'b1'), n('short', 'bx')], [k % 2 ? 1 : 2]); s.seed += k; s.fight.corrode = 1;
     const r2 = nextRoll(s); put(s, 0);
     assert.equal(s.fight.corrode, r2 < 0.5 ? 2 : 1, 'Barbs stacks on Corrode 1');
     if (r2 < 0.5) cors++;
   }
-  assert.ok(ducks > 40 && ducks < 80, 'about 30%: ' + ducks); assert.ok(cors > 75 && cors < 125, 'about 50%: ' + cors);
+  assert.ok(ducks > 30 && ducks < 70, 'about 25%: ' + ducks); assert.ok(cors > 75 && cors < 125, 'about 50%: ' + cors);
   // same code, same rolls
   const a = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]), b = at('short', [n('short', 'b1'), n('short', 'by')], [4, 4]);
   put(a, 0); put(a, 1); put(b, 0); put(b, 1); assert.equal(a.fight.evade, b.fight.evade); assert.equal(a.fight.wr, 2, 'two 4 shots: two rolls');

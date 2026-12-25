@@ -1498,3 +1498,15 @@ goal's "L5" is L3 with every threat. Bot, 200 codes, `--jobs 2` (full L3: 500).
   full L3 94 -> 93.5. A fixed cut, never more with threats.
 - Sword, Short Bow, Tower at L3 + all threats stay under 5 (4, 0.5, 1.5): their full L3 is 85-89, and a buff pushes it
   out of 70-90. Sidestep 30%, Barbs 50%, Five of a Kind and the burn cap rule unchanged.
+
+## Sidestep 25% (it_98214902)
+
+The user unlocked Sidestep (was the user's 30%). Short Bow, full L3, forced picks (`offline-apps-design/pip-sidestep/`):
+
+| Sidestep | Sidestep path full L3 (200 / 500) | Barbs path = free pick (200 / 500) | Gap (500) | Sidestep path L3 + all threats |
+|---|---|---|---|---|
+| 20% | 86 / - | 89 / 85.2 | - | 0.5 |
+| **25%** | **87.5 / 87.2** | 89 / 85.2 | **2.0** | **1** |
+| 30% | 87.5 / 87.8 | 89 / 85.2 | 2.6 | 1.5 |
+
+The bot's free pick is Barbs, so the free pick and the Archer max-threat mean (7.25) do not move. Barbs 50% unchanged.
