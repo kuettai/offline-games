@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.207.0', date: '2026-12-26', items: [
+      { g: ['pipfarm'], h: 'A harvest every minute', t: 'Pip Farm: the dice no longer roll every few seconds. Once a minute a calm harvest comes in: it rolls your field many times and pays them all, as much as before. A ring shows when the next one comes.' },
+      { g: ['pipfarm'], t: 'Pip Farm: the Auto-roller is now Harvest size. Each level adds rolls to the harvest, at the same prices. Your level and your pips stay the same.' },
+      { g: ['pipfarm'], t: 'Pip Farm: tap a plot for a chore. Your farmer runs over, rolls that die and you get its pips. A tended plot pays 20% more in the next harvest, then rests 12 s while its watering can fills.' }
+    ] },
     { version: 'v1.206.0', date: '2026-12-26', items: [
       { g: ['piprails'], h: 'New: 4 worlds', t: 'Pip Rails: 4 new worlds, each with its own rule. Pebble Wilds: arenas in order. Sundered Shores: 3 bridges. Banner Realms: 2 gates in an ice wall. Hollowmere Vale: moving stairs.' },
       { g: ['piprails'], t: 'Pip Rails: New game has 3 steps. Swipe to pick this phone (Player, Host + Play, Solo, Host only), then the world, then your pencil. It remembers your last pick.' },
@@ -47,12 +52,6 @@
       { g: ['app'], t: 'Home: more room for your games. The top is one slim row: Search and a menu. The menu has My games, Categories, What\u2019s new and Settings and About.' },
       { g: ['app'], t: 'Home: Search opens only when you tap it, or press /. All games at the end of My games opens Categories.' },
       { g: ['app'], t: 'Recently updated skips changes that did not change play, like a game loading in smaller parts.' }
-    ] },
-    { version: 'v1.201.1', date: '2026-12-25', items: [
-      { g: ['piprails'], h: 'See which cards are left', t: 'Pip Rails: in Solo and Flip + play, tap the small count under the card to see which of the 11 cards are left this round, and how many Express cards are out.' },
-      { g: ['piprails'], t: 'Pip Rails: every start stop can now reach each of the 4 shapes on its first stretch. The orange start had no Ketupat next to it.' },
-      { g: ['piprails'], t: 'Pip Rails: lines from earlier rounds are a little faded, so this round\'s line stands out. Tap a score row and its line shows full again.' },
-      { g: ['piprails'], t: 'Pip Rails: flyovers are easy to spot: a teal bridge badge on the map. When two lines cross there, the second one hops over the first. A preview over one says Flyover, and the Library shows a picture.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

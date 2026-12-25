@@ -117,27 +117,28 @@ test('pipfarm: the shop', () => {
   assert.equal(s.faces.length, 12);
   assert.equal(P.price(s, 'dice'), null, 'full');
   assert.equal(P.canBuy(s, 'dice'), false);
-  // The first auto-roller waits a full step from when it is bought.
+  // The first harvest waits a full minute from when Harvest size is bought.
   const t = P.fresh(); t.pips = 1000; t.at = 5;
   P.buy(t, 'auto', now);
-  assert.equal(t.lv.auto, 1); assert.equal(t.at, now); assert.equal(P.autoMs(t), 10000);
-  assert.ok(t.goals.includes('auto'), 'goal: get the auto-roller');
-  assert.equal(P.says('auto', 3), 'Rolls every 6 s');
+  assert.equal(t.lv.auto, 1); assert.equal(t.at, now); assert.equal(P.harvestRolls(t), 6);
+  assert.ok(t.goals.includes('auto'), 'goal: get the harvest');
+  assert.equal(P.says('auto', 3), '10 rolls a minute');
   assert.equal(P.says('lucky', 2), 'A 6 pays x3');
-  // Auto-roller steps get shorter.
-  for (let i = 2; i < P.AUTO_SECS.length; i++) assert.ok(P.AUTO_SECS[i] < P.AUTO_SECS[i - 1]);
+  // Harvest size levels get bigger.
+  for (let i = 2; i < P.HARVEST.length; i++) assert.ok(P.HARVEST[i] > P.HARVEST[i - 1]);
 });
 
 test('pipfarm: time away from the saved time, capped at 8 hours', () => {
   const H = 3600 * 1000, t0 = Date.UTC(2026, 11, 8, 8);
   const s = P.fresh();
-  s.lv.dice = 3; s.lv.auto = 4;   // 4 dice, a roll every 5 s
+  s.lv.dice = 3; s.lv.auto = 4;   // 4 dice, 12 rolls a harvest (the old roll every 5 s)
   s.at = t0;
   const e = P.expected(s);
   let r = P.away(s, t0 + 60 * 1000 + 2000);
   assert.equal(r.rolls, 12);
   assert.equal(r.gain, Math.floor(12 * e));
-  assert.equal(s.at, t0 + 60 * 1000, 'the part roll left over carries on');
+  assert.equal(r.harvests, 1);
+  assert.equal(s.at, t0 + 60 * 1000, 'the part minute left over carries on');
   assert.equal(s.pips, r.gain);
   r = P.away(s, s.at + 2 * H);
   assert.equal(r.rolls, 2 * 3600 / 5);
@@ -149,7 +150,7 @@ test('pipfarm: time away from the saved time, capped at 8 hours', () => {
   // A clock set back pays nothing and starts again from now.
   const now = s.at;
   r = P.away(s, now - 5 * H);
-  assert.deepEqual(r, { ms: 0, rolls: 0, gain: 0 });
+  assert.deepEqual(r, { ms: 0, rolls: 0, harvests: 0, gain: 0 });
   assert.equal(s.at, now - 5 * H);
   // No auto-roller: time passes, no pips.
   const n = P.fresh(); n.at = t0;
@@ -210,22 +211,22 @@ test('pipfarm: replant', () => {
 });
 
 test('pipfarm: a simple player reaches the first replant in a calm time', () => {
-  // Taps every 2 s for 20 minutes, then leaves it to the auto-roller; buys the cheapest thing it can.
+  // A chore every 2 s for 20 minutes, then leaves it to the harvest; buys the cheapest thing it can.
   const s = P.fresh(), rng = mulberry32(7);
-  let t = 0, nextTap = 0, nextAuto = Infinity, firstReplant = null;
+  let t = 0, nextTap = 0, nextHarvest = Infinity, firstReplant = null;
   while (t < 12 * 3600 && firstReplant == null) {
     for (;;) {
       let best = null;
       for (const u of P.UPGRADES) { const c = P.price(s, u.id); if (c != null && s.pips >= c && (!best || c < best.c)) best = { id: u.id, c }; }
       if (!best) break;
       P.buy(s, best.id);
-      if (best.id === 'auto') nextAuto = t + P.AUTO_SECS[s.lv.auto];
+      if (best.id === 'auto' && s.lv.auto === 1) nextHarvest = t + 60;
     }
     if (P.canReplant(s)) firstReplant = t;
     const tap = t < 1200 ? nextTap : Infinity;
-    t = Math.min(tap, nextAuto);
-    if (t === tap) nextTap += 2; else nextAuto += P.AUTO_SECS[s.lv.auto];
-    P.roll(s, rng);
+    t = Math.min(tap, nextHarvest);
+    if (t === tap) { nextTap += 2; const i = P.nextChore(s, t * 1000); if (i >= 0) P.chore(s, i, t * 1000, rng); }
+    else { nextHarvest += 60; P.harvest(s, rng); }
   }
   assert.ok(firstReplant > 20 * 60 && firstReplant < 4 * 3600, 'first replant after ' + (firstReplant / 60).toFixed(0) + ' min');
 });

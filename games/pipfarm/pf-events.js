@@ -18,7 +18,7 @@
   var REST = 10 * MIN;                // a hurt plot rests 10 minutes of open time
   var SHOO_MIN = 3;                   // a stopped or guarded event pays 3 minutes of pay and an acorn
   var ACORN_GOLD = 10;                // 10 acorns = 1 Gold seed
-  var MIN_DICE = 4, FLAT_MIN = 5;     // events start at 4 dice and the auto-roller; a storm flattens only with 5+
+  var MIN_DICE = 4, FLAT_MIN = 5;     // events start at 4 dice and the harvest; a storm flattens only with 5+
   var BLOCK = [0, 0.4, 0.6, 0.8];     // a guard level blocks this share of its event (never all)
 
   // w: share of events (of 100). warn: seconds to stop it. taps: taps a plot needs. lump: minutes of pay a miss costs.

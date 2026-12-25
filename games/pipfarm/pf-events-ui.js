@@ -162,7 +162,7 @@
   // ---- hooks ----
   U.on('field', decorate);
   U.on('draw', function () { if (!rt) fresh(); drawGuards(); drawSwitch(); drawBar(); });
-  U.on('roll', function () { slow++; if (slow % 4 === 0) refreshGuards(); });
+  U.on('roll', function (r) { slow++; if (r.harvest || slow % 4 === 0) refreshGuards(); });
   U.on('tick', function (dt) {
     if (!rt) fresh();
     var hadRest = rt.rests.length;

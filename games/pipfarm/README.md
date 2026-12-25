@@ -1,12 +1,31 @@
 # Pip Farm
 
-A calm idle dice game: tap to roll, every pip shown is a pip earned, grow the farm, even while away.
+A calm idle dice game: tap a plot for a chore, a harvest every minute, every pip shown is a pip earned, grow the farm, even while away.
 
 Folder `games/pipfarm/`, menu group **Quick play**. Back to the [main README](../../README.md).
 
 The dice use the Pip Climb look (paper die, ink frame, ink pips), drawn by Pip Farm's own CSS and code; no code is shared with Pip Climb.
 
 **Light only** (v1.205.0, house rule for art-led games): `<html data-theme-only="light">`; the app's Dark choice does not change this page.
+
+## The harvest and chores (v1.207.0)
+
+Design and sims `offline-apps-design/pipfarm-harvest/` (DESIGN.md: the numbers, every per-roll rule and how it stays equal).
+
+- **One harvest a minute** (`PipFarm.harvest(s, rng)`): the field is rolled `harvestRolls(s)` times for real and the harvest
+  pays the sum. `HARVEST[l] = 6, 7.5, 10, 12, 15, 20, 24, 30` rolls is 60 / the old auto-roller's seconds a roll, so an hour
+  pays the same and sees the same rolls (goals, quests, best roll, Twin rows, Lucky 6). Rain: 10% more rolls. The part roll
+  left over carries to the next harvest (`hc`, saved). The field shows the best roll of the harvest.
+- **Harvest size** is the old Auto-roller row: the same 8 levels and prices, the same save field `lv.auto`, so an old save
+  keeps its level and income.
+- **Chores** (`PipFarm.chore(s, i, now, rng)`): a tap on plot i rolls that die and pays its share of the field right away.
+  The plot is **Tended**: +20% (`TEND_X`) on its share of every roll of the next harvest. Then it rests 12 s (`CHORE_REST`;
+  none before the first Harvest size level) while a watering can fills. **Tend**, Space and Enter work on the next ready
+  plot. Event taps (crows, mole, weeds, Cover) come first and never rest a plot. Tuned with a human-like tapper
+  (`tap-hour.js`): about +21-28% an open hour for a casual tapper, at most about x1.5 for a heavy one.
+- **Motion**: a calm wave once a minute (crops sway in turn), one pop and one ring set on the best roll's pairs and Lucky 6s;
+  a countdown ring (one 60 s CSS animation, no timer of its own); a chore sends the one Pip farmer (hoe, water or pick by
+  face). Reduced motion: no wave, no ring, no farmer, only the numbers. Hidden: nothing runs.
 
 ## The farm scene (v1.205.0, UI only)
 
@@ -30,7 +49,7 @@ Design `offline-apps-design/pipfarm-ui/` (DESIGN.md, static and animated mocks, 
 
 ## How to play and rules
 
-Tap the field, **Roll** or **Space** to roll every die (a short 350 ms rest between taps). A roll pays
+Tap a plot, **Tend** or **Space** for a chore on one die (a short 350 ms rest between taps); the harvest rolls every die. A roll pays
 `sum of (face + soil) x pair x lucky` over the dice, times `1 + bonus`, rounded.
 
 **Shop** (each level costs more):
@@ -38,7 +57,7 @@ Tap the field, **Roll** or **Space** to roll every die (a short 350 ms rest betw
 | Upgrade | Levels | Does | Cost of level l + 1 |
 |---|---|---|---|
 | More dice | 1 to 12 dice | one more die on the field | `10 x 3.6^l` |
-| Auto-roller | 8 | rolls every 10, 8, 6, 5, 4, 3, 2.5, 2 s | `40 x 5^l` |
+| Harvest size | 8 | a harvest a minute of 6, 7.5, 10, 12, 15, 20, 24, 30 rolls | `40 x 5^l` |
 | Rich soil | 15 | each die pays +1 a level | `25 x 2.3^l` |
 | Weeding | 2 | a 1 (then 1 and 2) rolls once more | 150, 20K |
 | Twin rows | 2 | dice in a pair pay x2; then three or more of a face x3 | 400, 150K |
@@ -56,7 +75,7 @@ and buy perks at the **Seed stall** (each once): Deep roots I/II (time away up t
 An old save keeps every seed: the bag is sized up to fit, rounded up to 10.
 
 **Farm events** (v1.189.0, `pf-events.js`; design `offline-apps-design/pipfarm-depth/DESIGN.md`): from 4 dice and the
-auto-roller, only while the page is open, visible and not paused: the first 3-6 minutes after opening, then every 6-10
+harvest (Harvest size Lv 1+), only while the page is open, visible and not paused: the first 3-6 minutes after opening, then every 6-10
 (1.5x as often on a Windy day), at most 6 a local day. Crows (40%, tap the plot, 20 s), Mole (25%, tap twice, 30 s),
 Weeds (25%, tap both plots, 45 s), Storm (10%, tap Cover, 60 s). Stopped or guarded: 3 minutes of pay and an acorn
 (2 when Windy). Missed: 5 / 8 / 4 minutes of pay from the wallet (never below 0) and the plot rests 10 minutes of open
@@ -68,7 +87,7 @@ half the weeds. Farm events On/Off in How to play.
 **Today** (v1.189.0, `pf-quests.js`): 3 quests a local day from 11 that fit the farm, picked from the date; a clock set
 back keeps the set. Each pays 15 minutes of pay; all 3: a chest (30 minutes) and a diary stamp; 7 stamps = 1 Gold seed;
 a missed day keeps the stamps. 1 reroll a day (2 with Spare reroll). **Weather** from the date: Sunny (a 6 pays one
-Lucky step more), Rain (auto-roller 10% faster), Windy (events 1.5x, 2 acorns), Calm.
+Lucky step more), Rain (harvests 10% bigger), Windy (events 1.5x, 2 acorns), Calm.
 
 **Trade** (v1.167.0, `js/mail.js`; design `offline-apps-design/pip-farm-exchange/`): pips
 from the wallet (not the field total) buy a gift in another game, once a game a local day (`OGMail.today`).
@@ -82,21 +101,20 @@ another game's save. Each game takes its own number when it opens, adds it with 
 a game never opened keeps the gift waiting. The row says Sent for the rest of the day and what still waits.
 
 **Time away.** Nothing runs while the app is closed or hidden. The save keeps `at`, the time of the last
-auto roll. Coming back, `PipFarm.away(s, now)` pays `floor(rolls x expected(s))` for the auto-roller's
-rolls since then, at most 8 hours (10 or 12 with Deep roots). `expected(s)` is the exact average roll (sums over each face with the
+harvest. Coming back, `PipFarm.away(s, now)` pays `floor(rolls x expected(s))` for the harvests (whole minutes) since then, at most 8 hours (10 or 12 with Deep roots). `expected(s)` is the exact average roll (sums over each face with the
 Binomial count of the other dice; tested against 60,000 real rolls). A clock set back pays nothing. After
 a minute or more away, a **Welcome back** panel says how long and how much. While open, a 250 ms check
-rolls the auto-roller for real (a gap of 4 or more rolls is paid as time away).
+brings in the harvest for real once a minute (a gap of 2 minutes or more is paid as time away).
 
 **Pause** (button, P; Esc or Resume ends it): the farm rests, nothing grows, not even while closed; it
 reopens resting. Exit and hiding the page only save, so time away counts. No notifications, no reminders.
 
 **Numbers**: `PipFarm.fmt`: 999, 1.2K, 34.5K, 678K, 1.2M, B, T, Qa, Qi, then `4.2e21`; cut, never rounded up.
 
-**Reduced motion**: the dice do not tumble and the auto-roller bar is not drawn (its text stays); the farm scene is still (see above).
+**Reduced motion**: the dice do not tumble, no harvest wave, no countdown ring (its text stays), no farmer; the farm scene is still (see above).
 
 Saved in `og.pipfarm.v1`:
-`{ v: 1, pips, field, life, best, rolls, faces, lv: { dice, auto, soil, weed, pair, lucky }, seeds, replants, goals, at, paused, tr: { day, done: [game ids] },
+`{ v: 1, pips, field, life, best, rolls, faces, hc, chores, lv: { dice, auto, soil, weed, pair, lucky }, seeds, replants, goals, at, paused, tr: { day, done: [game ids] },
 perk, bag, bags, gold, goldEver, spare, pk, guard: { scare, fence, barrel }, ev: { on, day, n, stops, covers, flatDay }, flat, acorns,
 dq: { day, list, done, rr, chest, c, life0, goal, seen }, stamps }` (each part reads and mends its own fields: `PipFarm.addPart`)
 (`PipFarm.readSave` mends bad values). Stats: one record per replant: replants, best field, seeds earned.
@@ -118,7 +136,7 @@ Run from the repo root.
 
 ```sh
 node --test tests/logic-pipfarm.test.js  # number format, pay, weeding, exact average vs real rolls, shop, time away + 8 h cap, goals, replant, pacing, save/load, menu + precache, size
-# Categories card, roll, shop, auto-roller, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, light only, the scene (pop, loop asleep, buildings jump), offline, 0 outside requests:
+# Categories card, chores at 390/320/844 (farmer, pay, Tended into the harvest, the can rest, event taps), shop, the harvest and its ring, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, light only, the scene (pop, loop asleep, buildings jump), offline, 0 outside requests:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8600-8624 node tests/e2e-pipfarm.js <outDir>
 node --test tests/logic-pipfarm-trade.test.js   # Trade: price, 1 a game a day, save field, mailbox send/take/bad boxes, precache
 # Trade rows, the cap over a reload, a gift landing in Pip Climb (never opened), Bug Path and Pip Parade (a worlds save kept; a pre-worlds save still gets its dust through the v1.175.1 stars reset), claimed once, no mail no change:
