@@ -89,9 +89,12 @@ css/facetoface.css      Face-to-face copies for Player 2 (Chess, Chinese Chess, 
 js/theme.js             Auto / Light / Dark: sets data-theme on <html> before first paint (load it in <head>)
 js/latin.js             shared Latin-square solver, random squares, codes and daily seeds
 js/latin-ui.js          shared play screen for the three Latin-square games
-js/menu/                the home menu, from one list, 5 parts in load order: core.js (keys, GROUPS), icons.js (ICONS),
-                        games.js (TAGS, GAMES), lists.js (search, saved data, My games), draw.js (the page); js/menu.js is
-                        the node entry tests require
+js/menu/                the home menu, from one list, 7 parts in load order: core.js (keys, GROUPS), icons.js (ICONS),
+                        games.js (TAGS, GAMES), lists.js (search, saved data, My games), updates.js (Recently updated, dots),
+                        sheet.js (the game info sheet), draw.js (the page); js/menu.js is the node entry tests require.
+                        gamelog.js (GameLog, pure): What's new by game, for the home and whatsnew/
+css/updates.css         the home's search box, Recently updated, dots, (i) buttons and game sheet (v1.200.0)
+tools/changelog-tag.js  tags plain What's new items with game ids (run it after adding an entry)
 js/changelog.js         the What's new list for players (see Releasing)
 js/changelog-old.js     older What's new versions, loaded on tap
 js/app.js               registers the service worker, shows the update banner, wires each game's Exit
@@ -181,7 +184,11 @@ const CACHE_VERSION = 'v1.1.1';   // was 'v1.1.0': a small fix
 **Releasing** (since v1.13.0): add a section for it in `CHANGELOG.md` (for
 developers) **and** an entry at the top of `js/changelog.js`
 (`{ version, date, items }`: 1-5 short lines for players, no file names, commit
-ids or test counts). Since v1.132.1 `js/changelog.js` keeps only the latest 10:
+ids or test counts). Since v1.200.0 each item is `{ g: ['<game id>', ...], t: '<text>' }`: the games it
+is about, or `'app'` for the app and home page. Write plain strings if you like, then run
+`node tools/changelog-tag.js`: it tags every plain item by the game names in it and prints the ones it
+could only tag `'app'`, for you to check. `tests/logic-gamelog.test.js` fails on an untagged item, an
+unknown id, or a line that names a game it is not tagged with. Since v1.132.1 `js/changelog.js` keeps only the latest 10:
 move the 11th (oldest) entry to the top of `js/changelog-old.js`, which the
 What's new page loads when the player taps "Show older versions".
 `tests/logic-changelog.test.js` fails when `CACHE_VERSION` has no entry there,
@@ -324,6 +331,19 @@ player from before v1.44.0 keeps every game they used: one they opened (`og.rece
 defaults not already there. Every game then counts as seen. This runs once; after that the list is the
 player's. `js/whatsnew-card.js` does not count `og.mygames.v1` as "played before", so a first visit
 still shows no What's new card.
+
+**Home v2 (v1.200.0).** My games starts with a **Search all games** box (it opens Categories with the
+cursor in its search), then Continue, Today, **Recently updated**, My games. Recently updated is one row
+of 7 tiles you can slide: the 7 games changed last in What's new (`GameLog.strip`, from the item tags,
+newest first), each with **New** (that version brings the game in) or **Updated** and the date; a tap opens
+the game. The index of every game's last change is kept in `og.updates.v1` for the version, so the home
+reads `js/changelog-old.js` once after an update. A red **dot** marks a game you played that changed
+since: `og.gamelog.v1` keeps the app version when you last opened it from the home (or read its news);
+for a game played before v1.200.0 the day of `og.recent.v1` counts. Every My games card and Categories
+row has an **(i)** button: the **game sheet** (a dialog from the bottom) with Play, a star (in My games or
+not), and the game's own What's new (last 3 versions, then **All N updates** = `whatsnew/?game=<id>`).
+Categories has two more chips after All: **My games** (in its order) and **Recent** (last 12 opened).
+`whatsnew/` has a **Show** box: All games, one game, or App and home (`?game=app`).
 
 ## Continue rows and Exit
 

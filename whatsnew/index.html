@@ -25,6 +25,15 @@
     .wn li { margin: 4px 0; line-height: 1.45; max-width: 68ch; }
     .wn li::marker { color: var(--muted); }
     .wn-more { border-top: 1px solid var(--line); padding: 16px 0 0; text-align: center; }
+    .wn-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+    .wn-pick select { flex: 1; min-width: 0; min-height: 44px; }
+    .wn-game { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    .wn-game[hidden] { display: none; }
+    .wn-game > svg { width: 44px; height: 44px; flex: none; }
+    .wn-gname { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 700; font-size: 1.3rem; }
+    .wn-game .btn { min-height: 44px; }
+    .icon-paper { fill: var(--card); }
+    .icon-ink { stroke: var(--fg); }
   </style>
 </head>
 <body>
@@ -37,6 +46,10 @@
     <p>The latest versions of Offline Games, newest first.</p>
   </main>
   <script src="../js/changelog.js"></script>
+  <script src="../js/menu/core.js"></script>
+  <script src="../js/menu/icons.js"></script>
+  <script src="../js/menu/games.js"></script>
+  <script src="../js/menu/gamelog.js"></script>
   <script src="whatsnew.js"></script>
   <script src="../js/app.js" data-root="../"></script>
 </body>

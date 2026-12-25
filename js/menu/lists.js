@@ -34,7 +34,14 @@
       .sort(function (a, b) { return b.s - a.s || a.g.name.localeCompare(b.g.name); })
       .map(function (x) { return x.g; });
   }
-  function chipGames(id) { return GAMES.filter(function (g) { return id === 'all' || g.group === id; }); }
+  // v1.200.0: two of the player's own chips after All: My games (the starred list, in its order) and
+  // Recent (the last 12 opened, latest first). They are not groups: a game can be in both and in its group.
+  var OWN = [{ id: 'mine', name: 'My games' }, { id: 'recent', name: 'Recent' }];
+  function chipGames(id) {
+    if (id === 'mine') return mine().map(byId);
+    if (id === 'recent') return recentGames(get(RECENT_KEY), 12).map(function (x) { return x.game; });
+    return GAMES.filter(function (g) { return id === 'all' || g.group === id; });
+  }
   // The last n games opened (og.recent.v1 = { id: time }), latest first.
   function recentGames(rec, n) {
     if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return [];
@@ -49,7 +56,7 @@
   function catsPrefs() {
     var d = get(CATS_KEY);
     d = d && typeof d === 'object' ? d : {};
-    return { chip: CHIPS.some(function (c) { return c.id === d.chip; }) ? d.chip : 'all', view: d.view === 'grid' ? 'grid' : 'list' };
+    return { chip: CHIPS.concat(OWN).some(function (c) { return c.id === d.chip; }) ? d.chip : 'all', view: d.view === 'grid' ? 'grid' : 'list' };
   }
 
   // ---- reading saved data (every read survives bad or blocked storage) ----
@@ -165,5 +172,5 @@
   }
 
 
-  priv.CATS_KEY = CATS_KEY; priv.CHIPS = CHIPS;
+  priv.CATS_KEY = CATS_KEY; priv.CHIPS = CHIPS; priv.OWN = OWN;
 })(typeof window !== 'undefined' ? window : globalThis);
