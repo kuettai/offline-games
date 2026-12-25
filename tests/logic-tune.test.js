@@ -66,12 +66,24 @@ test('nonogram: 20 x 20 and 25 x 25 random, pictures, codes, daily', () => {
   assert.ok(/^L15-\d{5}$/.test(N.dailyHardCode(15, d)));
 });
 
-test('nonogram: generation time (p95; a phone is 3-5x slower, budget 300 ms)', () => {
+// Speed: the work each puzzle takes (Nonogram.WORK: line-table cells in solveLine) is the same on every run, so it is
+// checked first and never depends on how busy the machine is. BUDGET is the p95 work of these 100 codes per size at
+// v1.205.1 plus 25%: more work than that is a real slowdown. Wall time is still checked (p95 under 60 ms, a phone at
+// 3-5x stays near 300 ms), but only on a quiet machine; when other jobs load it (1-minute load average over a quarter
+// of the cores) the wall limit widens to 300 ms. L25 read about 43 ms alone and failed 60 ms under load before.
+const NONO_BUDGET = { R20: 22500, R25: 51220, L10: 72730, L15: 154430, L20: 386580, L25: 744340 };
+test('nonogram: generation is fast enough for a phone (p95 work per size; wall time when the machine is quiet)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 300 : 60;
   for (const [kind, size] of [['R', 20], ['R', 25], ['L', 10], ['L', 15], ['L', 20], ['L', 25]]) {
-    const t = [];
-    for (let seed = 700; seed < 800; seed++) t.push(ms(() => N.fromCode(N.formatCode(kind, size, seed))));
-    console.log(`# ${kind}${size}: p95 ${p95(t).toFixed(1)} ms, phone estimate x5 ${(p95(t) * 5).toFixed(0)} ms`);
-    assert.ok(p95(t) < 60, `${kind}${size} p95 ${p95(t)}`);
+    const t = [], w = [];
+    for (let seed = 700; seed < 800; seed++) {
+      const u = N.WORK.u;
+      t.push(ms(() => N.fromCode(N.formatCode(kind, size, seed))));
+      w.push(N.WORK.u - u);
+    }
+    console.log(`# ${kind}${size}: p95 work ${p95(w)}, p95 ${p95(t).toFixed(1)} ms, phone estimate x5 ${(p95(t) * 5).toFixed(0)} ms`);
+    assert.ok(p95(w) <= NONO_BUDGET[kind + size], `${kind}${size} p95 work ${p95(w)} (budget ${NONO_BUDGET[kind + size]})`);
+    assert.ok(p95(t) < wallMax, `${kind}${size} p95 ${p95(t).toFixed(1)} ms (limit ${wallMax} ms${busy ? ', machine busy' : ''})`);
   }
 });
 
