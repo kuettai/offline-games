@@ -1,5 +1,5 @@
 // Home menu, part 7 (the last): drawing (index.html only): My games, Categories, Recently played, views,
-// Continue, the toast, Today, streaks; and the Menu object.
+// Continue, the toast, streaks; and the Menu object. (Today went in v1.204.0: Categories keeps the daily marks.)
 (function (root) {
   'use strict';
   var priv = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.MenuParts;   // names shared between the menu parts
@@ -12,9 +12,7 @@
       setHidden = priv.setHidden, streak = priv.streak, OWN = priv.OWN, infoBtn = priv.infoBtn;
   // ---- drawing (index.html only) ----
   var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  var CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   var CROSS = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  var TICK = '<svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
   function el(doc, tag, cls, text) {
     var e = doc.createElement(tag);
@@ -106,7 +104,6 @@
       to = to || (edit && !edit.hidden ? edit : doc.getElementById('add-more'));
       if (to) to.focus();
     }
-    drawToday(doc);
     drawStreaks(doc);
     if (priv.drawUpdates) priv.drawUpdates(doc);
   }
@@ -463,13 +460,15 @@
 
   // Continue: one row per game in progress, the latest first (an ink bar, id "continue"),
   // each with its own x. The x hides that row only; the saved game stays.
-  var undo = { timer: 0, id: null };
+  // v1.204.0: at most 3 rows. With 4 or more, 2 rows and an "N more in progress" row that shows the rest.
+  var undo = { timer: 0, id: null }, contAll = false, CONT_MAX = 3;
   function drawContinue(doc, focusAt) {
     var wrap = doc.getElementById('continue-wrap'), host = doc.getElementById('continue-list');
     if (!wrap || !host) return;
-    var list = inProgress();
+    var list = inProgress(), rest = 0;
     host.textContent = '';
     wrap.hidden = !list.length;
+    if (list.length > CONT_MAX && !contAll) { rest = list.length - (CONT_MAX - 1); list = list.slice(0, CONT_MAX - 1); }
     list.forEach(function (x, n) {
       var li = el(doc, 'li', 'c-row' + (n ? '' : ' first')), a = el(doc, 'a', 'continue');
       if (!n) a.id = 'continue';
@@ -492,6 +491,19 @@
       li.appendChild(b);
       host.appendChild(li);
     });
+    if (rest) {
+      var mli = el(doc, 'li', 'c-row c-more'), mb = el(doc, 'button', 'c-mb', rest + ' more in progress');
+      mb.type = 'button';
+      mb.setAttribute('aria-expanded', 'false');
+      mb.addEventListener('click', function () {
+        contAll = true;
+        drawContinue(doc);
+        var as = host.querySelectorAll('a.continue');
+        if (as[CONT_MAX - 1]) as[CONT_MAX - 1].focus();
+      });
+      mli.appendChild(mb);
+      host.appendChild(mli);
+    }
     if (focusAt != null) {
       var xs = host.querySelectorAll('.c-x');
       var to = xs[Math.min(focusAt, xs.length - 1)] || doc.getElementById('continue-undo');
@@ -518,7 +530,7 @@
     t.hidden = true;
     undo.id = null;
     if (had) {
-      var to = doc.querySelector('#continue-list .c-x, #today-list a, #today-all:not([hidden]), #mine-list a, #add-more');
+      var to = doc.querySelector('#continue-list .c-x, #mine-list a, #add-more');
       if (to) to.focus();
     }
   }
@@ -535,48 +547,6 @@
     });
   }
 
-  // Today: a chip for each daily game in My games (the section hides when there is none).
-  function drawToday(doc) {
-    var mineIds = mine(), wrap = doc.getElementById('today');
-    var dailies = mineIds.map(byId).filter(function (g) { return g.daily; });
-    if (wrap) wrap.hidden = !dailies.length;
-    var today = doc.getElementById('today-list');
-    if (today) {
-      today.textContent = '';
-      // Not done first (My games order), then the done ones, small and ticked.
-      dailies = dailies.map(function (g) { return { g: g, ok: dailyDone(g) }; });
-      var todo = dailies.filter(function (x) { return !x.ok; }), done = dailies.length - todo.length;
-      todo.concat(dailies.filter(function (x) { return x.ok; })).forEach(function (x) {
-        var g = x.g, li = el(doc, 'li'), a = el(doc, 'a', 'chip' + (x.ok ? ' done' : ''));
-        a.href = g.url + '?daily';
-        a.setAttribute('data-game', g.id);
-        if (x.ok) a.insertAdjacentHTML('beforeend', TICK);
-        a.appendChild(el(doc, 'span', null, g.name));
-        if (x.ok) a.appendChild(el(doc, 'span', 'vh', ', solved today'));
-        li.appendChild(a);
-        today.appendChild(li);
-      });
-      var n = dailies.length, all = n > 0 && done === n;
-      var cnt = doc.getElementById('today-count');
-      if (cnt) { cnt.textContent = done + ' of ' + n; cnt.hidden = all; }
-      // All done: one quiet line instead of the strip; it opens the done chips.
-      var line = doc.getElementById('today-all');
-      if (line) {
-        line.hidden = !all;
-        line.setAttribute('aria-expanded', 'false');
-        line.querySelector('.ta-text').textContent = n === 1 ? 'Done today' : 'All ' + n + ' done today';
-        if (!line._wired) {
-          line._wired = true;
-          line.addEventListener('click', function () {
-            var open = line.getAttribute('aria-expanded') !== 'true';
-            line.setAttribute('aria-expanded', String(open));
-            today.hidden = !open;
-          });
-        }
-      }
-      today.hidden = all;
-    }
-  }
   function drawStreaks(doc) {
     GAMES.forEach(function (g) {
       var m = doc.querySelector('a.game-card[data-game="' + g.id + '"] .c-meta');

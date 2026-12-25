@@ -88,7 +88,7 @@ function check(ok, msg) {
   check(!(await page.evaluate(() => Menu.mine().includes('dotlanes'))), 'menu: not in My games for a new player');
   await page.click('button.c-add[data-game="dotlanes"]');
   await page.goto(BASE);
-  check(await page.locator('#today-list a[href="games/dotlanes/?daily"]').count() === 1, 'menu: after Add, Today has a Dot Lanes chip');
+  check(await page.locator('#mine-list a.game-card[href="games/dotlanes/"]').count() === 1, 'menu: after Add, My games has a Dot Lanes card');
   await page.click('a.game-card[href="games/dotlanes/"]');
   await page.waitForSelector('#board circle.dot', { state: 'attached' });
   let s = await save();

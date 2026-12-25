@@ -2,7 +2,7 @@
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8600-8624] node tests/e2e-pipfarm.js [outDir]
 // Categories card, tap + Space roll, shop, auto-roller while open, time away (Welcome back, 8 h cap),
 // pause (nothing grows, survives a reload), goals, replant + Stats, reduced motion, Exit, 390 and 320 px,
-// dark, offline, and no outside requests.
+// light only, the farm scene (crops, buildings that jump to their panel, the fx loop asleep when idle), offline, and no outside requests.
 const path = require('path');
 const fs = require('fs');
 const net = require('net');
@@ -79,7 +79,8 @@ async function pickPort() {
       await new Promise((r2) => setTimeout(r2, 250));
     }
     await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
-    check(await page.locator('#view-mine a[href="games/pipfarm/"]').count() === 0, 'not in My games for a new player');
+    // v1.200.0 Home: the Recently updated strip may link Pip Farm too; My games is the card list.
+    check(await page.locator('#mine-list a[href="games/pipfarm/"]').count() === 0, 'not in My games for a new player');
     await page.goto(BASE + '#categories');
     await page.waitForSelector('#view-cats:not([hidden])');
     const card = page.locator('a.card[href="games/pipfarm/"]');
@@ -218,10 +219,38 @@ async function pickPort() {
       check(await p2.evaluate(() => !document.getElementById('field').classList.contains('rolled') &&
         getComputedStyle(document.querySelector('#field .die')).animationName === 'none'), 'reduced motion: dice do not tumble');
       check(await p2.evaluate(() => document.querySelector('.auto-bar').hidden) && await p2.isVisible('#auto-text'), 'reduced motion: no bar, the text stays');
+      // v1.205.0: no payout pop and the frame loop never runs; crops do not pop.
+      await p2.waitForTimeout(120);
+      check(await p2.evaluate(() => PipFarm.fx.alive === 0 && !PipFarm.fx.running &&
+        getComputedStyle(document.querySelector('#field .crop')).animationName === 'none'), 'reduced motion: no fx, the loop sleeps, crops still');
       await c2.close();
     }
 
-    // ---- 390 and 320 px: fits, no sideways scroll; dark ----
+    // ---- the scene (v1.205.0): a roll pops, the loop sleeps when idle; buildings jump to their panel; sky drawn ----
+    {
+      const { context: c5, page: p5 } = await newPage(390);
+      await p5.goto(GAME);
+      await p5.waitForSelector('#field .plot');
+      await openWith(p5, 's.lv.dice = 6; s.life = 5; s.pips = 50; s.at = Date.now();');
+      await tapField(p5);
+      check(await p5.evaluate(() => PipFarm.fx.alive >= 1 && PipFarm.fx.running), 'scene: a roll makes a payout pop and wakes the loop');
+      await p5.waitForTimeout(1300);
+      check(await p5.evaluate(() => PipFarm.fx.alive === 0 && !PipFarm.fx.running), 'scene: idle, the loop sleeps');
+      check(await p5.evaluate(() => { const c = document.getElementById('sky'); return c.width > 0 && !!c.dataset.band; }), 'scene: the sky is drawn');
+      const soil = await p5.evaluate(() => document.getElementById('field').dataset.soil);
+      check(soil === '0', 'scene: Rich soil Lv 0 is sandy soil (' + soil + ')');
+      for (const [b, sec] of [['#b-barn', '#shop-sec'], ['#b-board', '#today-sec'], ['#b-stall', '#stall-sec'], ['#b-mail', '#trade-sec']]) {
+        await p5.evaluate(() => scrollTo(0, 0));
+        await p5.click(b);
+        await p5.waitForTimeout(700);
+        const ok = await p5.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && document.activeElement === document.querySelector(q + ' h2'); }, sec);
+        check(ok, 'scene: ' + b + ' jumps to ' + sec + ' and focuses its heading');
+      }
+      check(await p5.evaluate(() => !document.getElementById('b-barn-dot').hidden), 'scene: the barn dot shows when a row can be bought');
+      await c5.close();
+    }
+
+    // ---- 390 and 320 px: fits, no sideways scroll; light only (v1.205.0) ----
     for (const W of [390, 320]) {
       const { context: c3, page: p3 } = await newPage(W, { viewport: { width: W, height: W === 320 ? 568 : 844 } });
       await p3.goto(GAME);
@@ -232,21 +261,25 @@ async function pickPort() {
         const f = document.getElementById('field').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect();
         const shop = [...document.querySelectorAll('.up')].map((e) => e.getBoundingClientRect().right);
         const dice = [...document.querySelectorAll('#field .die')].map((e) => e.getBoundingClientRect());
+        const plots = [...document.querySelectorAll('#field .plot')].map((e) => e.getBoundingClientRect());
         return { l: f.left, r: f.right, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, top: t.right,
-          shop: Math.max(...shop), dmin: Math.min(...dice.map((d) => d.width)) };
+          shop: Math.max(...shop), dmin: Math.min(...dice.map((d) => d.width)), pmin: Math.min(...plots.map((d) => Math.min(d.width, d.height))) };
       });
       check(box.l >= 0 && box.r <= W && box.sw <= box.cw && box.top <= W && box.shop <= W, `${W} px: field, top row and shop fit, no sideways scroll`);
-      check(box.dmin >= 44, `${W} px: dice at least 44 px (${box.dmin.toFixed(0)})`);
+      // v1.205.0: the plot is the tap target (at least 44 px); the die sits in its corner, still easy to read.
+      check(box.pmin >= 44 && box.dmin >= 28, `${W} px: plots at least 44 px (${box.pmin.toFixed(0)}), dice at least 28 px (${box.dmin.toFixed(0)})`);
+      check(await p3.locator('#field .plot .crop').count() === 12, `${W} px: a crop on every die`);
       check(await p3.locator('#field .die').count() === 12, `${W} px: 12 dice`);
       check(await p3.evaluate(() => getComputedStyle(document.getElementById('field')).touchAction) === 'manipulation', `${W} px: .no-zoom field`);
-      const btnH = await p3.evaluate(() => Math.min(...[...document.querySelectorAll('.up .btn, #roll, #pause')].map((b) => b.getBoundingClientRect().height)));
+      const btnH = await p3.evaluate(() => Math.min(...[...document.querySelectorAll('.up .btn, #roll, #pause, .yard .bld')].map((b) => b.getBoundingClientRect().height)));
       check(btnH >= 44, `${W} px: buttons at least 44 px tall`);
       await p3.waitForTimeout(450);
       await p3.screenshot({ path: path.join(OUT, `play-${W}.png`) });
-      if (W === 320) {
-        await p3.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); window.dispatchEvent(new Event('themechange')); });
-        await p3.waitForTimeout(100);
-        await p3.screenshot({ path: path.join(OUT, 'play-320-dark.png') });
+      if (W === 320) {   // light only: the app's Dark choice does not change this page
+        await p3.evaluate(() => localStorage.setItem('og.theme.v1', 'dark'));
+        await p3.reload(); await p3.waitForSelector('#field .plot');
+        check(await p3.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', `${W} px: light only, even with Dark picked`);
+        await p3.evaluate(() => localStorage.removeItem('og.theme.v1'));
       }
       await c3.close();
     }

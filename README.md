@@ -54,7 +54,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Car Park | Quick play | [games/carpark/README.md](games/carpark/README.md) | Slide cars and trucks to get the red car out of a 6 × 6 car park; 200 levels in 4 bands, a Daily, par and stars, Undo, Reset, Hint. |
 | Roll Brick | Quick play | [games/rollbrick/README.md](games/rollbrick/README.md) | Tip a 1 × 1 × 2 brick around the floor and stand it up on the hole; cracked tiles, switches and bridges; 60 levels, a Daily, par and stars. |
 | Pip Swap | Quick play | [games/pipswap/README.md](games/pipswap/README.md) | Swap sewing buttons to make 3 in a line; Zip, Snap and Spool specials and their combos; felt, thimbles, lint and knots; thread paths, needles and indigo cloth; 140 levels in 7 worlds, a Daily, stars; items (+3 Moves, from Pip Farm); no lives, no timers. |
-| Pip Farm | Quick play | [games/pipfarm/README.md](games/pipfarm/README.md) | A calm idle dice game: tap to roll, buy dice and upgrades, an auto-roller that also earns while away (8 h at most), goals, replant for seeds (a 60-seed bag, Gold seeds, a Seed stall), farm events you can stop (crows, mole, weeds, storm; guards), 3 daily quests, daily weather, and daily Trades (100M, then 5x each) for Pips, crumbs, dust or a +3 Moves item in Pip Climb, Bug Path, Pip Parade and Pip Swap. |
+| Pip Farm | Quick play | [games/pipfarm/README.md](games/pipfarm/README.md) | A calm idle dice game: tap to roll, buy dice and upgrades, an auto-roller that also earns while away (8 h at most), goals, replant for seeds (a 60-seed bag, Gold seeds, a Seed stall), farm events you can stop (crows, mole, weeds, storm; guards), 3 daily quests, daily weather, and daily Trades (100M, then 5x each) for Pips, crumbs, dust or a +3 Moves item in Pip Climb, Bug Path, Pip Parade and Pip Swap; a farm scene (crops by face, a yard of buildings, guards in the field, sky by time and weather); light only. |
 | Pip Climb | Adventure | [games/dice/README.md](games/dice/README.md) | A dice roguelite: roll dice, put them on your gear, beat a foe a room, climb 3 floors; run codes, daily, a practice fight; a compact fight for short phones (v1.153.0); a Your progress page (v1.154.0); a max-threat Wyvern tune (v1.156.0); an item balance pass (v1.161.0); Long Bow, Crossbow and Spiked Shield tuned (v1.161.1); each floor's place behind the foe, a hit-stop by hit size, a foe tell and bow cards that name their extras (v1.166.0); switch a hero tree off for your runs, no refund (v1.168.0); the Short Bow deals 1 at least (v1.168.1); a fight that fits the screen, one Pause, tips that wrap (v1.168.2). |
 | Pip Burrow | Adventure | [games/pipburrow/README.md](games/pipburrow/README.md) | A first-person pencil maze, 2 floors of 7 x 7 from a code: walk, turn, auto-map and your own marks, a key and a ladder, quick travel; one-die fights against a foe's 6-face strip (Back off, MUST foes), the Mole's stall, spin, dark and turning rooms, one-way flaps, map scraps, Pile Up to 21; the Gloom at the exit. Light only. |
 | Tile Crawler | Adventure | [games/tile/README.md](games/tile/README.md) | A hex-board roguelite: one step a turn, beat foes by moving, see every blow coming, find the stairs down 8 floors; run codes, daily, a guided first floor. |
@@ -72,7 +72,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
-The menu footer has an **Auto / Light / Dark** theme switch for the whole app.
+The menu's ☰ > **Configuration** has an **Auto / Light / Dark** theme switch for the whole app (the footer until v1.204.0).
 
 ## Shared parts
 
@@ -274,7 +274,7 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
    `sub`title, its `group` (one of `GROUPS`), `daily: true` if it has a Daily
    button, `stats` if its Stats ids are not just `[id]`, an `open(get)` that
    says what Continue shows for its saved game, and its icon in `ICONS` in `js/menu/icons.js` (an
-   inline 64 x 64 SVG). The menu draws the card, the Today chip and Continue from
+   inline 64 x 64 SVG). The menu draws the card, the Categories daily mark and Continue from
    it; `tests/logic.test.js` fails if a game has no group or no entry.
    **A new game goes in Categories only.** It shows there by itself with a "New" mark and is not
    added to anyone's My games: do not add it to `DEFAULT_MINE`, and do not write `og.mygames.v1`.
@@ -308,12 +308,13 @@ even though GitHub Pages lets browsers cache `sw.js` for up to 10 minutes.
 
 ## My games and Categories
 
-The home (v1.44.0) has two tabs. **My games** (the address with no `#`) shows Continue, Today and the
+The home (v1.44.0) has two tabs. **My games** (the address with no `#`) shows Continue and the
 player's own games, two cards a row. **Edit** turns them into rows with up, down and Remove (44 px buttons);
 **Done** ends it. **Categories** (`#categories`, so Back returns to My games) lists every game by group, one
 row a game: tapping the game opens it, **Add** / **Remove** puts it in or takes it out of My games (added
-games go last). Today shows only the daily games in My games, in that order. Continue still shows every
-game in progress.
+games go last). Continue still shows every game in progress. (Today, a row of daily chips, went in v1.204.0:
+the daily mark in Categories and each game's own Daily button do that job; `?daily` on a game's address still
+opens today's puzzle.)
 
 **Categories v2 (v1.122.0).** At the top, a sticky row: a search box (`Search 43 games`) and a list / grid
 switch. Typing searches **every** game (a chosen chip goes back to All): name starts first, then word starts
@@ -342,7 +343,7 @@ player's. `js/whatsnew-card.js` does not count `og.mygames.v1` as "played before
 still shows no What's new card.
 
 **Home v2 (v1.200.0).** My games starts with a **Search all games** box (it opens Categories with the
-cursor in its search), then Continue, Today, **Recently updated**, My games. Recently updated is one row
+cursor in its search), then Continue, **Recently updated**, My games. Recently updated is one row
 of 7 tiles you can slide: the 7 games changed last in What's new (`GameLog.strip`, from the item tags,
 newest first), each with **New** (that version brings the game in) or **Updated** and the date; a tap opens
 the game. The index of every game's last change is kept in `og.updates.v1` for the version, so the home
@@ -354,10 +355,17 @@ not), and the game's own What's new (last 3 versions, then **All N updates** = `
 Categories has two more chips after All: **My games** (in its order) and **Recent** (last 12 opened).
 `whatsnew/` has a **Show** box: All games, one game, or App and home (`?game=app`).
 
+**Home v3 (v1.204.0).** The ☰ sheet holds My games, Categories, What's new, **Stats** (`stats/`),
+**Configuration** and **About** (the footer: the name, the line, version, Credits, Check for updates).
+Configuration is its own small modal sheet (`#cfg-sheet`): Effects (+ Vibrate) and Auto / Light / Dark.
+`js/fx.js` and `js/theme.js` wire its buttons by their `data-` attributes, so the saved values
+(`og.fx.v1`, `og.theme.v1`) are the same as before. Focus starts on Effects, stays in the sheet, and Esc,
+the × or the backdrop close it, focus back on ☰. Notes: `../offline-apps-design/home-v3/v3/`.
+
 ## Continue rows and Exit
 
 The menu shows one Continue row per game in progress, the one opened last
-first. Each row has an × (`Hide Continue for <game>`). It hides that row only;
+first. At most 3 rows (v1.204.0): with 4 or more, 2 rows and an "N more in progress" row that shows the rest. Each row has an × (`Hide Continue for <game>`). It hides that row only;
 the saved game stays.
 
 The hidden rows live in `localStorage['og.continue.hidden.v1']`:
@@ -379,7 +387,7 @@ Win % is won / played. The streak counts days in a row (local date) with a win,
 or a finished game for games with no win; a loss ends it, and it shows 0 once a
 whole day passes without one. Best score is the highest, best time the lowest
 (wins only), per level. A game passes `daily: true` when it wins today's daily
-puzzle; that stores `dailyDay`, and `Stats.dailyDone(id)` gives the menu's Today tick.
+puzzle; that stores `dailyDay`, and `Stats.dailyDone(id)` marks the daily as done (the calendar mark in Categories goes).
 
 Older builds kept their own bests in `og.sudoku.best` and `og.2048.best`. Those
 games still write them, and Stats merges them in on every read (best of both),
@@ -393,9 +401,9 @@ a pop and a pencil glow, a sweep along a row, tile flips, a row hop, a pulse,
 short flecks of ink and pencil (one shared canvas), paper confetti, and a small
 badge or banner.
 
-- **Effects** (menu footer, and the Sudoku settings row): on by default, saved in
+- **Effects** (menu ☰ > Configuration, and the Sudoku settings row): on by default, saved in
   `og.fx.v1` as `{ on, haptic }`. Off means no effects at all: no nodes added, no animations.
-- **Vibrate** (menu footer, only where the phone supports `navigator.vibrate`): off by
+- **Vibrate** (menu ☰ > Configuration, only where the phone supports `navigator.vibrate`): off by
   default. A short buzz on a combo, a win, a check or a new best. Needs Effects on.
 - **Reduced motion** (the phone's "reduce motion" setting): nothing moves and there are no
   flecks or confetti. Pops become a short fade, sweeps run all at once, badges only fade in.
@@ -464,8 +472,8 @@ blocking script, so there is no flash). It sets `data-theme="light"` or
 dark colour in the CSS sits under `:root[data-theme="dark"]`; no stylesheet
 uses `prefers-color-scheme`. Pages that draw on a canvas listen for the
 `themechange` event (Snake redraws); effects read the colours when they run.
-Pip Climb and Bug Path are light only: `<html data-theme-only="light">` pins
-the light theme whatever the switch says, and both metas are `#ebebe8`.
+Pip Climb, Bug Path and Pip Farm (v1.205.0) are light only: `<html data-theme-only="light">` pins
+the light theme whatever the switch says, and the theme-color meta is `#ebebe8`. House rule: an art-led game is light only.
 
 ## Tests
 
@@ -490,7 +498,7 @@ NODE_PATH=/path/to/node_modules node tests/e2e-theme.js /tmp/theme-shots
 NODE_PATH=/path/to/node_modules node tests/e2e-whatsnew.js /tmp/whatsnew-shots
 # Home menu: My games (defaults, edit, move, remove, empty), Categories (groups, Add / Remove, New, search, chips,
 # grid / list kept, grid + / tick, Recently played, daily mark, 390 + 320 light + dark), migration,
-# Today chips open each daily and tick after a solve, Continue picks the latest game, 290-390 px, offline:
+# ?daily opens each daily, Continue picks the latest game (3 rows at most), ☰ Stats + Configuration, 290-390 px, offline:
 NODE_PATH=/path/to/node_modules E2E_PORT=8590 node tests/e2e-menu.js <outDir> [shotsDir]
 # Exit in every game (same spot, saves, menu) and the x on Continue rows (hide, reload, Undo, comes back when played):
 NODE_PATH=/path/to/node_modules node tests/e2e-exit.js /tmp/exit-out [/tmp/exit-shots]

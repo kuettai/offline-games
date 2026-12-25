@@ -539,7 +539,7 @@ test('menu: My games defaults, first-load migration, add, remove, move, New mark
   } finally { delete globalThis.localStorage; delete globalThis.Stats; Stats._setStorage(null); }
 });
 
-test('stats: a won daily ticks Today for that day only', () => {
+test('stats: a won daily marks that day only (Categories daily mark)', () => {
   const mem = {};
   Stats._setStorage({ getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } });
   const d1 = new Date(2026, 11, 3, 10), d2 = new Date(2026, 11, 4, 10);

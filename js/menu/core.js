@@ -6,8 +6,8 @@
 // put in My games: the player adds it. Do not add it to DEFAULT_MINE.
 //   id:    folder under games/
 //   group: one of GROUPS (Categories shows the groups in that order)
-//   daily: true if the game has a daily puzzle (a chip in Today, opened with ?daily)
-//   stats: its Stats ids (default [id]); Today ticks when any of them solved today's daily
+//   daily: true if the game has a daily puzzle (a calendar mark in Categories; the game opens it with ?daily)
+//   stats: its Stats ids (default [id]); the daily mark goes when any of them solved today's daily
 //   open(get): what "Continue" says about the saved game, or null when nothing is in progress.
 //          get(key) returns that localStorage key, parsed.
 // The menu page (index.html) draws it; js/app.js marks which game was open last (og.recent.v1).

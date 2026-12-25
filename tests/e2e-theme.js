@@ -58,6 +58,12 @@ const EARLY = `new MutationObserver(function (m, o) {
     }
     await page.waitForLoadState('load');
   };
+  // v1.204.0: the switch is in ☰ > Configuration (a modal sheet) on the menu page.
+  async function openCfg(page) {
+    if (await page.evaluate(() => document.getElementById('cfg-sheet').open)) return;
+    await page.click('#menu-open');
+    await page.click('#m-cfg');
+  }
   async function allPages(page, want, label) {
     const bad = [];
     for (const p of PAGES) {
@@ -77,13 +83,15 @@ const EARLY = `new MutationObserver(function (m, o) {
   check(s.choice === 'auto' && s.theme === 'light' && (await page.getAttribute('[data-theme-set="auto"]', 'aria-pressed')) === 'true',
     'default is Auto, light on a light system; Auto is pressed');
   check((await page.locator('[data-theme-switch][role="group"][aria-label="Theme"] button[data-theme-set]').count()) === 3, 'the switch is a labelled group of three buttons');
-  await page.locator('footer').screenshot({ path: path.join(OUT, 'menu-footer-light.png') });
+  await openCfg(page);
+  await page.locator('#cfg-sheet').screenshot({ path: path.join(OUT, 'menu-cfg-light.png') });
+  await openCfg(page);
   await page.click('[data-theme-set="dark"]');
   s = await state(page);
   check(s.theme === 'dark' && s.bg === BG.dark && (await page.getAttribute('[data-theme-set="dark"]', 'aria-pressed')) === 'true' &&
     (await page.getAttribute('[data-theme-set="auto"]', 'aria-pressed')) === 'false' &&
     (await page.evaluate(() => localStorage.getItem('og.theme.v1'))) === 'dark', 'Dark: applies at once, is pressed and saved');
-  await page.locator('footer').screenshot({ path: path.join(OUT, 'menu-footer-dark.png') });
+  await page.locator('#cfg-sheet').screenshot({ path: path.join(OUT, 'menu-cfg-dark.png') });
   await allPages(page, 'dark', 'Dark on a light system');
   await go(page, 'games/sudoku/');
   await page.reload(); await page.waitForLoadState('load');
@@ -108,6 +116,7 @@ const EARLY = `new MutationObserver(function (m, o) {
   check(fg === '#edede8', 'effect colours (--fg read by js/fx.js) are the dark ones: ' + fg);
   // Keyboard: Tab from Auto to Light, Enter picks it.
   await go(page, '');
+  await openCfg(page);
   await page.focus('[data-theme-set="auto"]');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -120,12 +129,14 @@ const EARLY = `new MutationObserver(function (m, o) {
   await go(page, '');
   s = await state(page);
   check(s.theme === 'dark' && s.choice === 'auto' && s.early === 'dark', 'Auto on a dark system is dark from the first paint');
+  await openCfg(page);
   await page.click('[data-theme-set="light"]');
   await allPages(page, 'light', 'Light on a dark system');
   await go(page, 'games/futoshiki/');
   await page.waitForSelector('#board .cell');
   await page.screenshot({ path: path.join(OUT, 'futoshiki-forced-light-system-dark.png'), fullPage: true });
   await go(page, '');
+  await openCfg(page);
   await page.click('[data-theme-set="auto"]');
   check((await state(page)).theme === 'dark' && (await page.evaluate(() => localStorage.getItem('og.theme.v1'))) === null, 'back to Auto: dark again, nothing saved');
   await page.emulateMedia({ colorScheme: 'light' });
@@ -135,6 +146,7 @@ const EARLY = `new MutationObserver(function (m, o) {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForTimeout(100);
   check((await state(page)).theme === 'dark', 'Auto follows the system when it turns dark');
+  await openCfg(page);
   await page.click('[data-theme-set="light"]');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -144,12 +156,13 @@ const EARLY = `new MutationObserver(function (m, o) {
   // ---- 320 px: the switch fits ----
   ({ context, page } = await newPage('light', 320));
   await go(page, '');
+  await openCfg(page);
   const fit = await page.evaluate(() => {
     const r = document.querySelector('[data-theme-switch]').getBoundingClientRect();
     return { l: r.left, r: r.right, sw: document.documentElement.scrollWidth, h: Math.min(...[...document.querySelectorAll('[data-theme-set]')].map((b) => b.getBoundingClientRect().height)) };
   });
   check(fit.l >= 0 && fit.r <= 320 && fit.sw <= 320 && fit.h >= 44, `the switch fits 320 px with 44 px targets (${Math.round(fit.l)}-${Math.round(fit.r)}, ${fit.h}px)`);
-  await page.locator('footer').screenshot({ path: path.join(OUT, 'menu-footer-320.png') });
+  await page.locator('#cfg-sheet').screenshot({ path: path.join(OUT, 'menu-cfg-320.png') });
   await context.close();
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

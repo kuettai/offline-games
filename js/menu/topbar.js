@@ -2,7 +2,8 @@
 // Search: on My games it opens a box under the bar with the cursor in it (the / key too); typing lists the
 // games that match (the same search as Categories). Esc, the x, or a tap outside an empty box closes it.
 // On Categories it puts the cursor in that page's own search. The menu is a small modal sheet: My games,
-// Categories (with the "N new" mark, also shown on ☰), What's new, Settings and About (the footer).
+// Categories (with the "N new" mark, also shown on ☰), What's new, Stats, Configuration and About (the footer).
+// v1.204.0 Configuration opens its own modal sheet (#cfg-sheet): Effects, Vibrate, Auto / Light / Dark.
 // The links keep their ids (tab-mine, tab-cats) so draw.js still routes them: #categories, and Back.
 // The name comes from js/title.js (TITLE): the hidden h1, the tab title and About.
 (function (root) {
@@ -95,7 +96,7 @@
   doc.addEventListener('keydown', function (e) {
     var a = doc.activeElement;
     if (e.key !== '/' || cats() || e.ctrlKey || e.metaKey || e.altKey || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
-    if ($('menu-sheet').open || ($('g-sheet') && $('g-sheet').open)) return;
+    if ($('menu-sheet').open || $('cfg-sheet').open || ($('g-sheet') && $('g-sheet').open)) return;
     e.preventDefault();
     open();
   });
@@ -124,7 +125,7 @@
   // A tap on the backdrop (the dialog box itself, outside its panel) closes it.
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeMenu(); });
   // My games and Categories are routed by draw.js (their own click handlers); then the sheet closes.
-  ['tab-mine', 'tab-cats', 'm-news'].forEach(function (id) { $(id).addEventListener('click', function () { closeMenu(); }); });
+  ['tab-mine', 'tab-cats', 'm-news', 'm-stats'].forEach(function (id) { $(id).addEventListener('click', function () { closeMenu(); }); });
   $('m-about').addEventListener('click', function (e) {
     e.preventDefault();
     keep = true;
@@ -132,6 +133,19 @@
     var f = $('about');
     if (f) { f.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }); }
   });
+  // Configuration: the menu closes, its sheet opens; closing it puts the focus back on ☰.
+  var cfg = $('cfg-sheet');
+  function shutCfg() { if (cfg.open) { if (cfg.close) cfg.close(); else { cfg.removeAttribute('open'); mb.focus(); } } }
+  $('m-cfg').addEventListener('click', function () {
+    keep = true;
+    closeMenu();
+    if (cfg.showModal) cfg.showModal(); else cfg.setAttribute('open', '');
+    var f = $('fx-toggle');
+    if (f) f.focus();
+  });
+  $('cfg-close').addEventListener('click', shutCfg);
+  cfg.addEventListener('click', function (e) { if (e.target === cfg) shutCfg(); });
+  cfg.addEventListener('close', function () { mb.focus(); });
   function calm() { try { return root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } }
 
   // The "N new" mark: the same count as Categories (its #cats-new), on ☰ too.

@@ -55,7 +55,7 @@ function startServer() {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check(await page.isVisible('a.stats-link[href="stats/"]'), 'menu has a Stats link');
+  check(await page.getAttribute('#m-stats', 'href') === 'stats/', 'menu ☰ has a Stats link');
   check(await page.locator('a.card').count() === require('../js/menu.js').GAMES.length && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
     'menu lists every game in js/menu.js (Categories) and the new Sudoku line');
   await page.screenshot({ path: path.join(OUT, 'menu-light.png'), fullPage: true });
@@ -64,7 +64,8 @@ function startServer() {
     localStorage.setItem('og.sudoku.best', JSON.stringify({ master: 123000 }));
     localStorage.setItem('og.2048.best', '3000');
   });
-  await page.click('a.stats-link');
+  await page.click('#menu-open');
+  await page.click('#m-stats');
   await page.waitForSelector('#stats-sudoku');
   const ids = await page.$$eval('section.game', (s) => s.map((x) => x.dataset.game));
   const menuIds = await page.evaluate(() => Stats.games().map((g) => g.id));

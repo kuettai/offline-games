@@ -32,8 +32,25 @@
       <a class="m-row" id="tab-mine" href="./" aria-current="page">My games</a>
       <a class="m-row" id="tab-cats" href="#categories">Categories <span class="tab-new" id="cats-new" hidden></span></a>
       <a class="m-row" id="m-news" href="whatsnew/">What’s new</a>
-      <a class="m-row" id="m-about" href="#about">Settings and About</a>
+      <a class="m-row" id="m-stats" href="stats/">Stats</a>
+      <button type="button" class="m-row" id="m-cfg" aria-haspopup="dialog" aria-controls="cfg-sheet">Configuration</button>
+      <a class="m-row" id="m-about" href="#about">About</a>
     </nav>
+  </dialog>
+  <!-- v1.204.0 Configuration (from ☰): Effects, Vibrate and the theme. js/fx.js and js/theme.js wire the buttons by their data- attributes. -->
+  <dialog class="m-sheet cfg-sheet" id="cfg-sheet" aria-labelledby="cfg-h">
+    <div class="cfg-top"><h2 id="cfg-h">Configuration</h2><button type="button" class="hq-x" id="cfg-close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="cfg-l">When you do well</p>
+    <div class="cfg-row">
+      <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
+      <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
+    </div>
+    <p class="cfg-l" id="cfg-th">Light or dark</p>
+    <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch>
+      <button type="button" class="btn" data-theme-set="auto" aria-pressed="true" title="Follow the phone's light or dark setting">Auto</button>
+      <button type="button" class="btn" data-theme-set="light" aria-pressed="false">Light</button>
+      <button type="button" class="btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
   </dialog>
   <main>
     <div id="view-mine">
@@ -47,11 +64,6 @@
       <ul id="continue-list" class="c-list"></ul>
     </section>
     <div id="continue-toast" class="toast c-toast" role="status" hidden><span class="ct-text"></span> <button type="button" class="ct-undo" id="continue-undo">Undo</button></div>
-    <section id="today" aria-labelledby="today-h">
-      <h2 class="t-head" id="today-h">Today <small id="today-count"></small></h2>
-      <button type="button" class="today-all" id="today-all" aria-controls="today-list" aria-expanded="false" hidden><svg class="ic tick" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span class="ta-text">All done today</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-      <ul class="today" id="today-list"></ul>
-    </section>
     <section id="upd" aria-labelledby="upd-h" hidden>
       <h2 class="t-head"><span id="upd-h">Recently updated</span><a class="t-link" href="whatsnew/">What’s new</a></h2>
       <ul class="upd-list" id="upd-list"></ul>
@@ -70,16 +82,6 @@
     <footer id="about" aria-labelledby="about-h" tabindex="-1">
       <h2 class="f-h" id="about-h">About <span id="about-name">Offline Games</span></h2>
       <p class="intro">No ads. No tracking. Works without internet.</p>
-      <div class="f-row">
-        <a class="btn stats-link" href="stats/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</a>
-        <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
-        <button type="button" class="btn" id="fx-haptic" data-fx-haptic aria-pressed="false" hidden title="A short buzz with each effect">Vibrate</button>
-        <div class="theme-switch" role="group" aria-label="Theme" data-theme-switch>
-          <button type="button" class="btn" data-theme-set="auto" aria-pressed="true" title="Follow the phone's light or dark setting">Auto</button>
-          <button type="button" class="btn" data-theme-set="light" aria-pressed="false">Light</button>
-          <button type="button" class="btn" data-theme-set="dark" aria-pressed="false">Dark</button>
-        </div>
-      </div>
       <div class="f-row f-meta">
         <span id="offline-status">Loading…</span>
         <a id="app-version" class="wn-link" href="whatsnew/" title="What’s new">What’s new</a>

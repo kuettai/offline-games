@@ -111,7 +111,7 @@
     markRecent();
     setupExit();
     window.addEventListener('pagehide', markRecent);
-    // ?daily (the menu's Today chips) opens today's puzzle: the page's own Daily button.
+    // ?daily opens today's puzzle: the page's own Daily button (a link a player can keep).
     var qs = new URLSearchParams(location.search), dailyBtn = document.getElementById('daily');
     if (qs.has('daily') && dailyBtn) {
       qs.delete('daily');

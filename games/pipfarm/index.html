@@ -1,11 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme-only="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pip Farm · Offline Games</title>
-  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebebe8">
   <script src="../../js/theme.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="../../manifest.webmanifest">
@@ -15,8 +14,30 @@
   <link rel="stylesheet" href="pipfarm.css">
   <link rel="stylesheet" href="pf-events.css">
   <link rel="stylesheet" href="pf-panels.css">
+  <link rel="stylesheet" href="css/scene.css">
+  <link rel="stylesheet" href="css/plots.css">
 </head>
 <body>
+  <svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <!-- Crops by face: 1 sprout, 2 seedling, 3 leafy, 4 bud, 5 flower, 6 pumpkin. Ground at y 40. -->
+    <symbol id="pf-c1" viewBox="0 0 40 40"><path d="M20 40v-9" fill="none" stroke="#3b6b2a" stroke-width="2.2" stroke-linecap="round"/><path d="M20 33c-5 0-8-3-8-7 5 0 8 3 8 7zM20 33c5 0 8-3 8-7-5 0-8 3-8 7z" fill="#86c95e" stroke="#2f5a22" stroke-width="1.3"/></symbol>
+    <symbol id="pf-c2" viewBox="0 0 40 40"><path d="M20 40V22" fill="none" stroke="#3b6b2a" stroke-width="2.2" stroke-linecap="round"/><path d="M20 34c-6 0-10-3-10-8 6 0 10 3 10 8zM20 34c6 0 10-3 10-8-6 0-10 3-10 8zM20 25c-4 0-7-2-7-6 4 0 7 2 7 6zM20 25c4 0 7-2 7-6-4 0-7 2-7 6z" fill="#7cc057" stroke="#2f5a22" stroke-width="1.3"/></symbol>
+    <symbol id="pf-c3" viewBox="0 0 40 40"><path d="M20 40V16" fill="none" stroke="#3b6b2a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 35c-8 1-14-3-14-9 8-1 14 3 14 9zM20 35c8 1 14-3 14-9-8-1-14 3-14 9zM20 27c-6 0-10-3-11-8 6 0 11 3 11 8zM20 27c6 0 10-3 11-8-6 0-11 3-11 8zM20 19c-3-1-5-4-4-8 3 1 5 4 4 8zM20 19c3-1 5-4 4-8-3 1-5 4-4 8z" fill="#6fb64c" stroke="#2f5a22" stroke-width="1.3"/></symbol>
+    <symbol id="pf-c4" viewBox="0 0 40 40"><path d="M20 40V12" fill="none" stroke="#3b6b2a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 36c-8 1-14-3-14-9 8-1 14 3 14 9zM20 36c8 1 14-3 14-9-8-1-14 3-14 9zM20 27c-6 0-11-3-12-8 6 0 12 3 12 8zM20 27c6 0 11-3 12-8-6 0-12 3-12 8z" fill="#68b046" stroke="#2f5a22" stroke-width="1.3"/><path d="M20 13c-4 0-5-4-3-8 1 2 2 2 3 0 1 2 2 2 3 0 2 4 1 8-3 8z" fill="#a9d46a" stroke="#2f5a22" stroke-width="1.3"/></symbol>
+    <symbol id="pf-c5" viewBox="0 0 40 40"><path d="M20 40V14" fill="none" stroke="#3b6b2a" stroke-width="2.4" stroke-linecap="round"/><path d="M20 36c-8 1-14-3-14-9 8-1 14 3 14 9zM20 36c8 1 14-3 14-9-8-1-14 3-14 9zM20 28c-6 0-11-3-12-8 6 0 12 3 12 8zM20 28c6 0 11-3 12-8-6 0-12 3-12 8z" fill="#62aa42" stroke="#2f5a22" stroke-width="1.3"/><g stroke="#8a5a10" stroke-width="1.2" fill="#f6c93a"><ellipse cx="20" cy="4.5" rx="3" ry="4"/><ellipse cx="20" cy="15.5" rx="3" ry="4"/><ellipse cx="14.5" cy="10" rx="4" ry="3"/><ellipse cx="25.5" cy="10" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="3" ry="3"/><ellipse cx="24" cy="6" rx="3" ry="3"/><ellipse cx="16" cy="14" rx="3" ry="3"/><ellipse cx="24" cy="14" rx="3" ry="3"/></g><circle cx="20" cy="10" r="3.6" fill="#8a5a1c" stroke="#5a3a10" stroke-width="1.2"/></symbol>
+    <symbol id="pf-c6" viewBox="0 0 40 40"><path d="M10 26c-6-2-9-7-8-12 6 1 9 6 8 12zM30 26c6-2 9-7 8-12-6 1-9 6-8 12zM20 20c-3-3-3-8 0-12 3 4 3 9 0 12z" fill="#62aa42" stroke="#2f5a22" stroke-width="1.3"/><path d="M20 22c-2-3 0-6 2-7" fill="none" stroke="#4a6a22" stroke-width="2.4" stroke-linecap="round"/><path d="M20 22c-9-2-17 2-17 9s7 9 12 8c2 1 8 1 10 0 5 1 12-1 12-8s-8-11-17-9z" fill="#f08a2c" stroke="#8a3e10" stroke-width="1.5"/><path d="M14 23c-3 4-3 12 1 16M26 23c3 4 3 12-1 16M20 22v17" fill="none" stroke="#c4621a" stroke-width="1.3"/></symbol>
+    <!-- Buildings, 64 x 48: barn (Shop), quest board (Today), seed stall, mailbox (flag down / up). -->
+    <symbol id="pf-barn" viewBox="0 0 64 48"><path d="M6 22 32 6l26 16v24H6z" fill="#c8402e" stroke="#4a1a10" stroke-width="2" stroke-linejoin="round"/><path d="M2 24 32 4l30 20" fill="none" stroke="#5a2618" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="26" width="20" height="20" fill="#f4ead8" stroke="#4a1a10" stroke-width="2"/><path d="M22 26l20 20M42 26 22 46" stroke="#c8402e" stroke-width="2.5"/><rect x="27" y="13" width="10" height="8" fill="#f4ead8" stroke="#4a1a10" stroke-width="1.6"/></symbol>
+    <symbol id="pf-board" viewBox="0 0 64 48"><path d="M14 46V8M50 46V8" stroke="#6e4824" stroke-width="4" stroke-linecap="round"/><rect x="8" y="6" width="48" height="28" rx="2" fill="#b07a42" stroke="#4a2e14" stroke-width="2"/><path d="M8 4h48" stroke="#6e4824" stroke-width="4" stroke-linecap="round"/><g fill="#fbf6e6" stroke="#6a5a3a" stroke-width="1.2"><rect x="12" y="11" width="11" height="14" transform="rotate(-4 17 18)"/><rect x="27" y="10" width="11" height="14"/><rect x="42" y="11" width="10" height="14" transform="rotate(5 47 18)"/></g><g fill="#c8402e"><circle cx="17" cy="12" r="1.5"/><circle cx="32.5" cy="11" r="1.5"/><circle cx="47" cy="12" r="1.5"/></g></symbol>
+    <symbol id="pf-stall" viewBox="0 0 64 48"><path d="M10 18v28M54 18v28" stroke="#6e4824" stroke-width="3"/><rect x="8" y="32" width="48" height="14" fill="#b07a42" stroke="#4a2e14" stroke-width="2"/><path d="M4 18 10 6h44l6 12z" fill="#fbf6e6" stroke="#4a1a10" stroke-width="2" stroke-linejoin="round"/><path d="M16 6l-3 12M28 6l-1 12M40 6l1 12M52 6l3 12" stroke="#4a1a10" stroke-width=".8"/><path d="M10 6h6l-3 12H4zM22 6h6l-1 12h-7zM34 6h6l1 12h-7zM46 6h6l2 12h-7z" fill="#d9483a"/><path d="M4 18q3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0" fill="#fbf6e6" stroke="#4a1a10" stroke-width="1.4"/><g stroke="#6a4a24" stroke-width="1.4"><path d="M16 32c-4 0-5-7 0-8 5 1 4 8 0 8z" fill="#e4cf98"/><path d="M30 32c-4 0-5-8 0-9 5 1 4 9 0 9z" fill="#d8bb7a"/><path d="M44 32c-4 0-5-7 0-8 5 1 4 8 0 8z" fill="#e4cf98"/></g></symbol>
+    <symbol id="pf-mail" viewBox="0 0 64 48"><path d="M32 46V26" stroke="#6e4824" stroke-width="4"/><path d="M18 26V16a8 8 0 0 1 8-8h14a8 8 0 0 1 8 8v10z" fill="#4f7fb5" stroke="#1c3050" stroke-width="2"/><path d="M26 8a8 8 0 0 0-8 8v10h16V16a8 8 0 0 0-8-8" fill="#6a98cc" stroke="#1c3050" stroke-width="2"/><path d="M48 18v-2" stroke="#1c3050" stroke-width="2"/><path d="M47 20V8" stroke="#6e4824" stroke-width="2" stroke-linecap="round"/><path d="M47 20h7v-3h-7z" fill="#c8402e" stroke="#4a1a10" stroke-width="1.4"/></symbol>
+    <symbol id="pf-mail-up" viewBox="0 0 64 48"><path d="M32 46V26" stroke="#6e4824" stroke-width="4"/><path d="M18 26V16a8 8 0 0 1 8-8h14a8 8 0 0 1 8 8v10z" fill="#4f7fb5" stroke="#1c3050" stroke-width="2"/><path d="M26 8a8 8 0 0 0-8 8v10h16V16a8 8 0 0 0-8-8" fill="#6a98cc" stroke="#1c3050" stroke-width="2"/><path d="M50 22V4" stroke="#6e4824" stroke-width="2" stroke-linecap="round"/><path d="M50 4h9v6h-9z" fill="#e0452e" stroke="#4a1a10" stroke-width="1.4"/></symbol>
+    <!-- Guards, 40 x 48: scarecrow (post only at Lv 0), rain barrel (pipe at Lv 3). -->
+    <symbol id="pf-post" viewBox="0 0 40 48"><path d="M20 48V14M10 22h20" stroke="#6e4824" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="pf-scare" viewBox="0 0 40 48"><path d="M20 48V12" stroke="#6e4824" stroke-width="3" stroke-linecap="round"/><path d="M3 20h34" stroke="#6e4824" stroke-width="3" stroke-linecap="round"/><path d="M11 18h18l-2 18H13z" fill="#5b88c2" stroke="#1c3050" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 20l8-2v6l-8 2zM37 20l-8-2v6l8 2z" fill="#5b88c2" stroke="#1c3050" stroke-width="1.4"/><rect x="16" y="24" width="5" height="5" fill="#e0b04a" stroke="#6a4a10" stroke-width="1"/><circle cx="20" cy="12" r="6" fill="#ead2a0" stroke="#6a4a24" stroke-width="1.6"/><path d="M17.5 11.5h.1M22.5 11.5h.1" stroke="#2a1a10" stroke-width="2" stroke-linecap="round"/><path d="M17 15q3 2 6 0" fill="none" stroke="#2a1a10" stroke-width="1.2"/><path d="M8 8h24M13 8l2-7h10l2 7" fill="#a8743f" stroke="#4a2e14" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 36l-2 4M26 36l2 4M20 36v5" stroke="#d9b85a" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="pf-barrel" viewBox="0 0 40 48"><path d="M8 18q-2 14 1 28h22q3-14 1-28z" fill="#a8743f" stroke="#4a2e14" stroke-width="2" stroke-linejoin="round"/><ellipse cx="20" cy="18" rx="12" ry="4" fill="#7ab8e0" stroke="#4a2e14" stroke-width="2"/><path d="M7.5 26h25M7.8 38h24.4" stroke="#4a3a2a" stroke-width="2.4"/><path d="M15 21v24M25 21v24" stroke="#7a5030" stroke-width="1"/></symbol>
+    <symbol id="pf-barrel3" viewBox="0 0 40 48"><path d="M24 2h14v6H30v10" fill="none" stroke="#7a8a96" stroke-width="3" stroke-linejoin="round"/><path d="M8 18q-2 14 1 28h22q3-14 1-28z" fill="#a8743f" stroke="#4a2e14" stroke-width="2" stroke-linejoin="round"/><ellipse cx="20" cy="18" rx="12" ry="4" fill="#7ab8e0" stroke="#4a2e14" stroke-width="2"/><path d="M7.5 26h25M7.8 38h24.4" stroke="#4a3a2a" stroke-width="2.4"/><path d="M15 21v24M25 21v24" stroke="#7a5030" stroke-width="1"/></symbol>
+  </svg>
   <header class="bar">
     <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
     <h1>Pip Farm</h1>
@@ -29,8 +50,23 @@
       <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
     <p class="wx" id="wx"></p>
-    <div class="board-wrap" id="wrap">
-      <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap to roll every die."></div>
+    <div class="scene board-wrap" id="wrap">
+      <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+      <nav class="yard" aria-label="Farm">
+        <button class="bld" id="b-board" type="button" data-go="today-sec"><svg viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-board"/></svg><span>Board <b id="b-board-n">0/3</b></span></button>
+        <button class="bld big" id="b-barn" type="button" data-go="shop-sec"><svg viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-barn"/></svg><span>Barn</span><i class="dot" id="b-barn-dot" hidden></i></button>
+        <button class="bld" id="b-stall" type="button" data-go="stall-sec"><svg viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-stall"/></svg><span>Stall <b id="b-stall-n">0</b></span></button>
+        <button class="bld" id="b-mail" type="button" data-go="trade-sec"><svg viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use id="b-mail-u" href="#pf-mail"/></svg><span>Mail</span></button>
+      </nav>
+      <div class="farm" id="farm" data-fence="0">
+        <div class="headland" id="headland" role="img" aria-label="Guards">
+          <svg class="g-scare" id="g-scare" viewBox="0 0 40 48" aria-hidden="true" focusable="false" hidden><use href="#pf-post"/></svg><span class="path"></span>
+          <svg class="g-barrel" id="g-barrel" viewBox="0 0 40 48" aria-hidden="true" focusable="false" hidden><use href="#pf-barrel"/></svg>
+        </div>
+        <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap to roll every die."></div>
+      </div>
+      <canvas class="fxc" id="fxc" aria-hidden="true"></canvas>
+      <button class="btn cover" id="ev-cover" type="button" hidden>Cover the field <b></b></button>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
         <h2 id="pn-title">Paused</h2>
         <p id="pn-text"></p>
@@ -45,17 +81,19 @@
     <div class="auto" id="auto" hidden><span class="auto-bar"><span id="auto-fill"></span></span><span id="auto-text"></span></div>
     <p class="msg" id="msg">Tap the field to roll.</p>
 
-    <section class="today" aria-labelledby="dq-title">
-      <h2 class="sec" id="dq-title">Today <span class="muted" id="dq-sum"></span></h2>
+    <section class="today" id="today-sec" aria-labelledby="dq-title">
+      <h2 class="sec" id="dq-title"><svg class="sec-ic" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-board"/></svg>Today <span class="muted" id="dq-sum"></span></h2>
       <div class="dq" id="dq"></div>
       <div class="dq-foot"><span id="dq-chest"></span><span class="stamps" id="stamps" role="img"></span></div>
     </section>
 
-    <h2 class="sec">Shop</h2>
-    <div class="shop" id="shop"></div>
+    <section class="shop-sec" id="shop-sec" aria-labelledby="sh-title">
+      <h2 class="sec" id="sh-title"><svg class="sec-ic" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-barn"/></svg>Shop</h2>
+      <div class="shop" id="shop"></div>
+    </section>
 
     <section class="guards" id="guards-sec" aria-labelledby="gd-title" hidden>
-      <h2 class="sec" id="gd-title">Guards</h2>
+      <h2 class="sec" id="gd-title"><svg class="sec-ic" viewBox="0 0 40 48" aria-hidden="true" focusable="false"><use href="#pf-scare"/></svg>Guards</h2>
       <div class="shop" id="guards"></div>
       <p class="tr-note" id="gd-note"></p>
     </section>
@@ -67,14 +105,14 @@
       <button id="rp" class="btn wide" type="button" disabled>Replant</button>
     </section>
 
-    <section class="stall" aria-labelledby="st-title">
-      <h2 class="sec" id="st-title">Seed stall <span class="muted" id="st-sum"></span></h2>
+    <section class="stall" id="stall-sec" aria-labelledby="st-title">
+      <h2 class="sec" id="st-title"><svg class="sec-ic" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-stall"/></svg>Seed stall <span class="muted" id="st-sum"></span></h2>
       <div class="shop" id="stall"></div>
       <p class="tr-note">Gold seeds come from acorns (stop farm events: 10 acorns = 1), 7 diary stamps, and seeds that do not fit the bag (20 = 1).</p>
     </section>
 
-    <section class="trade" aria-labelledby="tr-title">
-      <h2 class="sec" id="tr-title">Trade</h2>
+    <section class="trade" id="trade-sec" aria-labelledby="tr-title">
+      <h2 class="sec" id="tr-title"><svg class="sec-ic" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-mail"/></svg>Trade</h2>
       <div class="shop" id="trade"></div>
       <p class="tr-note" id="tr-note">Each game takes 1 trade a day. A gift waits until you open that game.</p>
     </section>
@@ -87,6 +125,7 @@
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
         <p>Tap the field (or Roll) to roll every die. Each pip you see is a pip you earn.</p>
+        <p>Each die grows a crop: a 1 is a sprout, a 6 a ripe pumpkin. Tap the Board, Barn, Stall or Mail in the yard to jump to Today, the Shop, the Seed stall or Trade.</p>
         <p>Spend pips in the Shop: more dice, rich soil (each die pays more), weeding (1s roll again), twin rows (pairs pay double), a lucky 6 and an auto-roller.</p>
         <p>The auto-roller rolls for you, even while the app is closed: up to 8 hours of rolls wait for you when you come back. Pause rests the farm: nothing grows then.</p>
         <p>Goals add +5% to every roll, for good. All sixes needs exactly 3 dice, so try it early, or after a replant. Once a field has earned 1M pips you can replant: start again with one die, and get seeds. Each seed adds +10%, for good.</p>
@@ -110,6 +149,10 @@
   <script src="pf-events-ui.js"></script>
   <script src="pf-seeds-ui.js"></script>
   <script src="pf-day-ui.js"></script>
+  <script src="ui/art.js"></script>
+  <script src="ui/plots.js"></script>
+  <script src="ui/scene.js"></script>
+  <script src="ui/fx.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>
 </html>

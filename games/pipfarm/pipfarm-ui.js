@@ -35,21 +35,20 @@
   function load() { var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; } s = P.readSave(raw); }
 
   // ---- drawing ----
-  var PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function face(v) { var on = PIPS[v] || [], h = ''; for (var i = 0; i < 9; i++) h += '<i' + (on.indexOf(i) >= 0 ? ' class="p"' : '') + '></i>'; return h; }
+  // v1.205.0: each plot is tilled soil with a crop that grows with the face (ui/plots.js); Rich soil darkens the soil.
   function drawField(animate) {
-    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [];
+    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [], L = P.plots;
     var count = [0, 0, 0, 0, 0, 0, 0];
     s.faces.forEach(function (v) { count[v]++; });
     for (var i = 0; i < P.MAX_DICE; i++) {
       if (i < s.faces.length) {
         var v = s.faces[i], t = tw.indexOf(i) >= 0, l = lk.indexOf(i) >= 0;
-        h += '<span class="plot"><span class="die' + (t ? ' twin' : '') + (l ? ' lucky' : '') + '" data-v="' + v + '"' +
-          (t ? ' data-t="' + (s.lv.pair >= 2 && count[v] >= 3 ? 3 : 2) + '"' : '') + (l ? ' data-x="' + (1 + s.lv.lucky) + '"' : '') +
-          ' aria-hidden="true">' + face(v) + '</span></span>';
-      } else h += '<span class="plot"><span class="gap" aria-hidden="true"></span></span>';
+        h += L.dug(v, (t ? ' twin' : '') + (l ? ' lucky' : ''),
+          (t ? ' data-t="' + (s.lv.pair >= 2 && count[v] >= 3 ? 3 : 2) + '"' : '') + (l ? ' data-x="' + (1 + s.lv.lucky) + '"' : ''));
+      } else h += L.empty();
     }
     field.innerHTML = h;
+    field.dataset.soil = String(L.soilBand(s.lv.soil));
     field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + '. Tap to roll every die.');
     field.classList.remove('rolled');
     if (animate && !mq.matches) { void field.offsetWidth; field.classList.add('rolled'); }

@@ -63,7 +63,7 @@ function check(ok, msg) {
     await page.goto(BASE + '#categories');
     await page.click(`button.c-add[data-game="${id}"]`);
     await page.goto(BASE);
-    check(await page.locator(`#today-list a[href="games/${id}/?daily"]`).count() === 1, `menu: after Add, Today chip for ${name}`);
+    check(await page.locator(`#mine-list a.game-card[href="games/${id}/"]`).count() === 1, `menu: after Add, My games card for ${name}`);
   }
   const CV = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = '([^']+)'/)[1];
   check(/^v1\.\d{2,}\.\d+$/.test(CV), 'CACHE_VERSION is v1.10.0 or later: ' + CV);   // v1.132.3: 3-digit minors too

@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.203.0';
+const CACHE_VERSION = 'v1.205.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -274,6 +274,12 @@ const PRECACHE = [
   './games/pipfarm/pf-day-ui.js',
   './games/pipfarm/pf-events.css',
   './games/pipfarm/pf-panels.css',
+  './games/pipfarm/css/scene.css',
+  './games/pipfarm/css/plots.css',
+  './games/pipfarm/ui/art.js',
+  './games/pipfarm/ui/plots.js',
+  './games/pipfarm/ui/scene.js',
+  './games/pipfarm/ui/fx.js',
   './games/fence/',
   './games/fence/index.html',
   './games/fence/fence.css',

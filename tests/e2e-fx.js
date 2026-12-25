@@ -64,15 +64,17 @@ function watchFx() {
     if (res && res.ok()) break;
     await sleep(250);
   }
-  await page.waitForSelector('#fx-toggle');
-  check(await page.getAttribute('#fx-toggle', 'aria-pressed') === 'true', 'menu footer: Effects is on by default');
-  check(await page.getAttribute('#fx-haptic', 'aria-pressed') === 'false', 'menu footer: Vibrate is off by default');
+  await page.waitForSelector('#fx-toggle', { state: 'attached' });
+  check(await page.getAttribute('#fx-toggle', 'aria-pressed') === 'true', 'menu ☰ > Configuration: Effects is on by default');
+  check(await page.getAttribute('#fx-haptic', 'aria-pressed') === 'false', 'menu ☰ > Configuration: Vibrate is off by default');
+  await page.click('#menu-open');
+  await page.click('#m-cfg');   // v1.204.0: Effects is in ☰ > Configuration
   await page.click('#fx-toggle');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('og.fx.v1')));
   check(saved && saved.on === false && await page.getAttribute('#fx-toggle', 'aria-pressed') === 'false', 'Effects off is saved (og.fx.v1 on:false)');
   check(await page.isDisabled('#fx-haptic'), 'Vibrate is disabled while Effects is off');
   await page.reload();
-  await page.waitForSelector('#fx-toggle');
+  await page.waitForSelector('#fx-toggle', { state: 'attached' });
   check(await page.getAttribute('#fx-toggle', 'aria-pressed') === 'false', 'Effects off survives a reload');
 
   // ---- Sudoku with Effects off: no effects nodes, no animations ----

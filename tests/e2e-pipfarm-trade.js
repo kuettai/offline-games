@@ -3,7 +3,7 @@
 // The Trade rows (price, Sent, the daily cap over a reload, waiting gifts), a gift landing in Pip Climb (never opened),
 // Bug Path (an old save: kept, + crumbs) and Pip Parade (a worlds save, wv: 3, with stars and gear: kept, + dust; and a
 // pre-worlds save: the v1.175.1 move resets its stage stars, the dust and gear still land) with a toast each, claimed once,
-// a game with no mail left as it was, 390 and 320, light and dark, 0 outside requests, no page errors.
+// a game with no mail left as it was, the mailbox flag in the farm scene (v1.205.0), 390 and 320 (light only), 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
 const net = require('net');
@@ -64,6 +64,8 @@ async function pickPort() {
     check(await page.locator('#trade .up').count() === 4, 'Trade: 4 rows (v1.183.0 Pip Swap)');
     check((await page.textContent('#trade')).includes('5 Pips') && (await page.textContent('#trade')).includes('5 crumbs') && (await page.textContent('#trade')).includes('2 dust') && (await page.textContent('#trade')).includes('1 +3 Moves item'), 'Trade: the gifts');
     check(await page.isDisabled('button[data-trade="dice"]') && (await page.textContent('button[data-trade="dice"]')) === '100M', 'a new farm: 100M, off');
+    const flag = () => page.evaluate(() => document.getElementById('b-mail-u').getAttribute('href'));
+    check(await flag() === '#pf-mail', 'scene (v1.205.0): no trade to buy, the mailbox flag is down');
     // A farm with 3.1B pips (the page saves on its way out, so write it while the page is away).
     // v1.189.0: trades today cost 100M, 500M, 2.5B, 12.5B; no daily quests here (a set for a far day), so the pips are exact.
     // The old page must not save over it on its way out; the reloaded page saves as usual.
@@ -72,6 +74,9 @@ async function pickPort() {
     await page.reload();
     await page.waitForSelector('#trade .up');
     check(!(await page.isDisabled('button[data-trade="dice"]')), '3.1B: Pip Climb trade on');
+    check(await flag() === '#pf-mail-up', 'scene: a trade can be bought, the mailbox flag is up');
+    await page.click('#b-mail'); await page.waitForTimeout(700);
+    check(await page.evaluate(() => document.activeElement === document.getElementById('tr-title')), 'scene: Mail jumps to Trade');
     await page.click('button[data-trade="dice"]');
     let fs1 = await saved(page), m1 = await mail(page);
     check(fs1.pips === 3e9 && fs1.field === 4e8 && fs1.tr.done.join() === 'dice', 'paid from the wallet, marked today ' + JSON.stringify(fs1.tr));
@@ -88,6 +93,7 @@ async function pickPort() {
     check(JSON.stringify((await mail(page)).box) === JSON.stringify({ dice: 5, bugpath: 5, pipparade: 2 }), 'three gifts wait');
     check((await saved(page)).pips === 0 && await page.locator('#trade .up.sent').count() === 3, 'three trades paid: 100M + 500M + 2.5B');
     check((await page.textContent('button[data-trade="pipswap"]')) === '12.5B' && await page.isDisabled('button[data-trade="pipswap"]'), 'the 4th costs 12.5B');
+    check(await flag() === '#pf-mail', 'scene: none affordable, the flag is down again');
     await page.locator('.trade').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(OUT, 'trade-light-390.png') });
     await context.close();
@@ -99,6 +105,7 @@ async function pickPort() {
       await p.reload(); await p.waitForSelector('#trade .up');
       const wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
       check(wide, W + ' ' + th + ': no side scroll');
+      check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', W + ' ' + th + ' phone: the page stays light');
       check((await p.textContent('#trade')).includes('Waiting: 10 Pips. Open Pip Climb to collect.'), W + ' ' + th + ': waiting line');
       await p.locator('.trade').scrollIntoViewIfNeeded();
       await p.screenshot({ path: path.join(OUT, `trade-${th}-${W}.png`) });

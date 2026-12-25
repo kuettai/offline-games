@@ -1,12 +1,11 @@
 // Browser test for the home menu (v1.44.0): My games, Categories, add / remove / move, first-load
-// migration, a new game, Continue, Today, 320 px. Dev-only, not shipped.
+// migration, a new game, Continue (v1.204.0: no Today; Stats and Configuration in ☰), 320 px. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_PORT=8590] node tests/e2e-menu.js [outDir] [shotsDir]
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const Menu = require('../js/menu.js');
-const Futoshiki = require('../games/futoshiki/futoshiki.js');
 const GameLog = require('../js/menu/gamelog.js');
 const CL = require('../js/changelog.js');
 const CLOLD = require('../js/changelog-old.js');
@@ -68,9 +67,7 @@ function check(ok, msg) {
   check(!(await page.isVisible('a.card')), 'no Categories card is on the front page');
   check(!(await page.isVisible('#continue')), 'no Continue bar before any game');
   check(!(await page.isVisible('#wn-card')), 'first visit: no What\u2019s new card (og.mygames.v1 does not count as played)');
-  const chips0 = await page.$$eval('#today-list a.chip', (as) => as.map((a) => a.dataset.game));
-  check(JSON.stringify(chips0) === JSON.stringify(['sudoku', 'dice', 'word']) && (await page.textContent('#today-count')) === '0 of 3',
-    'Today: a chip for each daily in My games, in its order: ' + chips0);
+  check(await page.locator('#today, #today-list, .today-all').count() === 0, 'v1.204.0: no Today section on the home');
   const s0 = await saved();
   check(JSON.stringify(s0.ids) === JSON.stringify(['sudoku', 'dice', 'word']) && s0.seen.length === N, 'og.mygames.v1 saved, every game seen');
   for (const w of [390, 320]) {
@@ -115,8 +112,6 @@ function check(ok, msg) {
   await page.waitForTimeout(150);
   check(!page.url().includes('#') && await page.isVisible('#view-mine') && JSON.stringify(await mineIds()) === JSON.stringify(['sudoku', 'word', 'nonogram', 'snake']),
     'Back: My games again, with the changes: ' + await mineIds());
-  check(JSON.stringify(await page.$$eval('#today-list a.chip', (as) => as.map((a) => a.dataset.game))) === JSON.stringify(['sudoku', 'word', 'nonogram']),
-    'Today follows My games (Snake has no daily)');
   // A Categories card still opens its game, and a game not in My games opens fine.
   await page.goto(BASE + '#categories');
   check(await page.isVisible('#view-cats'), 'opening the address with #categories shows Categories');
@@ -166,8 +161,8 @@ function check(ok, msg) {
   // Empty: a line and Add games.
   await page.click('#mine-edit');
   for (let i = 0; i < 3; i++) await page.click('.m-row .m-rm');
-  check(await page.isVisible('#mine-empty') && !(await page.isVisible('#mine-edit')) && !(await page.isVisible('#today')) &&
-    await page.evaluate(() => document.activeElement.id) === 'add-more', 'all removed: "No games here yet", no Edit, no Today, focus on Add games');
+  check(await page.isVisible('#mine-empty') && !(await page.isVisible('#mine-edit')) &&
+    await page.evaluate(() => document.activeElement.id) === 'add-more', 'all removed: "No games here yet", no Edit, focus on Add games');
   await shot('home-empty-light-390');
   await page.click('#add-more');
   check(page.url().endsWith('#categories') && await page.isVisible('#view-cats'), 'Add games opens Categories');
@@ -210,78 +205,22 @@ function check(ok, msg) {
   await page.goto(BASE + '#categories');
   check(await page.locator('#groups .new-tag').count() === 0 && !(await page.isVisible('#menu-new')), 'opening the other clears its mark too (and the one on ☰)');
 
-  // ---- Today with every daily game in My games ----
+  // ---- v1.204.0: no Today. ?daily still opens each daily game's puzzle (a link a player can keep). ----
   await page.evaluate(() => localStorage.clear());
   await setMine(ALL);
   await page.goto(BASE);
-  const chips = await page.$$eval('#today-list a.chip', (as) => as.map((a) => a.getAttribute('href')));
-  const daily = DAILY.map((g) => g.url + '?daily');
-  const ND = daily.length;
-  check(JSON.stringify(chips) === JSON.stringify(daily), `Today has ${ND} chips: ` + chips.join(' '));
+  check(await page.locator('#today, #today-list, a.chip').count() === 0, 'every game in My games: still no Today');
+  const ND = DAILY.length;
   let opened = 0;
   for (const g of DAILY) {
-    await page.goto(BASE);
-    await page.click(`#today-list a[href="${g.url}?daily"]`);
+    await page.goto(BASE + g.url + '?daily');
     try {
       await page.waitForSelector('#daily-tag:not([hidden])', { timeout: 5000 });
       opened++;
     } catch (e) { console.log('  no Daily tag on ' + g.id); }
     check(!page.url().includes('daily'), `${g.id}: ?daily is dropped from the address`);
   }
-  check(opened === ND, `every chip opens today's daily, Daily tag shown (${opened}/${ND})`);
-
-  // Solve today's Futoshiki from its chip: the chip gets a tick.
-  await page.goto(BASE);
-  check(await page.locator('#today-list a.chip.done').count() === 0 && (await page.textContent('#today-count')) === `0 of ${ND}`, `no ticks before a solve, count 0 of ${ND}`);
-  await page.click('#today-list a[href="games/futoshiki/?daily"]');
-  await page.waitForSelector('#daily-tag:not([hidden])');
-  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('og.futoshiki.v1')));
-  const p = Futoshiki.fromCode(st.code);
-  if (await page.isVisible('#resume')) await page.click('#resume');
-  for (let i = 0; i < p.solution.length; i++) {
-    if (p.givens[i]) continue;
-    await page.click(`#board .cell[data-i="${i}"]`);
-    await page.keyboard.press(String(p.solution[i]));
-  }
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('og.futoshiki.v1')).solved);
-  await page.goto(BASE);
-  const done = await page.$$eval('#today-list a.chip.done', (as) => as.map((a) => a.textContent));
-  check(done.length === 1 && done[0] === 'Futoshiki, solved today' && await page.locator('#today-list a.chip.done svg.tick').count() === 1 &&
-    (await page.textContent('#today-count')) === `1 of ${ND}`, 'after solving the daily, Futoshiki has a tick: ' + done);
-
-  // A second daily done: done chips go last, smaller, ticked.
-  await page.evaluate(() => Stats.record('calcudoku', { result: 'win', timeMs: 1000, level: 's4', daily: true }));
-  await page.goto(BASE);
-  const order = await page.$$eval('#today-list a.chip', (as) => as.map((a) => ({ id: a.dataset.game, done: a.classList.contains('done'),
-    tick: !!a.querySelector('svg.tick'), fs: parseFloat(getComputedStyle(a).fontSize), h: a.getBoundingClientRect().height, left: a.getBoundingClientRect().left })));
-  const todoIds = DAILY.filter((g) => g.id !== 'calcudoku' && g.id !== 'futoshiki').map((g) => g.id);
-  check(JSON.stringify(order.map((c) => c.id)) === JSON.stringify(todoIds.concat(['calcudoku', 'futoshiki'])),
-    'not done first in My games order, the 2 done last: ' + order.map((c) => c.id + (c.done ? '*' : '')).join(' '));
-  check(order.slice(ND - 2).every((c) => c.done && c.tick && c.fs < order[0].fs && c.h >= 44) && order.slice(0, ND - 2).every((c) => !c.done && !c.tick),
-    'the 2 done chips are ticked, smaller and still 44 px tall');
-  await page.focus('#today-list a.chip');
-  const tabbed = [];
-  for (let i = 0; i < ND; i++) { tabbed.push(await page.evaluate(() => document.activeElement.dataset.game)); await page.keyboard.press('Tab'); }
-  check(JSON.stringify(tabbed) === JSON.stringify(order.map((c) => c.id)) && order.every((c, i) => !i || c.left > order[i - 1].left), 'Tab order matches the left-to-right order');
-  check(!(await page.isVisible('#today-all')), 'no "All done" line while some are left');
-
-  // All done: one quiet line instead of the strip.
-  await page.evaluate((ids) => ids.forEach((id) => Stats.record(id, { result: 'win', timeMs: 1000, level: 'easy', daily: true })),
-    DAILY.map((g) => g.stats[0]).filter((id) => id !== 'calcudoku' && id !== 'futoshiki'));
-  await page.goto(BASE);
-  check(await page.isVisible('#today-all') && (await page.textContent('#today-all')) === `All ${ND} done today` &&
-    !(await page.isVisible('#today-list')) && !(await page.isVisible('#today-count')), `all done: one line "All ${ND} done today", strip and count hidden`);
-  await page.focus('#today-all');
-  await page.keyboard.press('Enter');
-  check(await page.getAttribute('#today-all', 'aria-expanded') === 'true' && await page.locator('#today-list a.chip.done:visible').count() === ND,
-    'Enter on the line opens the done chips');
-  // Only 1 daily in My games: "Done today".
-  await setMine(['futoshiki', 'snake']);
-  await page.goto(BASE);
-  check((await page.textContent('#today-all')) === 'Done today', 'one daily, solved: "Done today"');
-  await setMine(['snake']);
-  await page.goto(BASE);
-  check(!(await page.isVisible('#today')), 'no daily in My games: no Today');
+  check(opened === ND, `every ?daily link opens today's daily, Daily tag shown (${opened}/${ND})`);
   await page.evaluate(() => localStorage.removeItem('og.stats.v1'));
   // Streak line on a My games card.
   await setMine(['sudoku', 'word']);
@@ -321,6 +260,25 @@ function check(ok, msg) {
   await setMine(['dice']);
   await page.goto(BASE);
   check((await page.$$eval('#continue-list a.continue', (as) => as.length)) === 2, 'Continue keeps rows for games not in My games');
+  // v1.204.0: 3 rows at most. With 5 in progress: 2 rows and "3 more in progress", which shows the rest.
+  await page.evaluate(() => {
+    const t = { solved: false, elapsed: 5000, history: [1] };
+    localStorage.setItem('og.calcudoku.v1', JSON.stringify(Object.assign({ code: 'C-1' }, t)));
+    localStorage.setItem('og.futoshiki.v1', JSON.stringify(Object.assign({ code: 'F-1' }, t)));
+    localStorage.setItem('og.dice.v2', JSON.stringify({ code: 'K7Q2M', phase: 'battle', floor: 2 }));
+  });
+  await page.goto(BASE);
+  const cap = await page.evaluate(() => ({ rows: document.querySelectorAll('#continue-list a.continue').length,
+    more: (document.querySelector('#continue-list .c-mb') || {}).textContent, h: Math.round(document.getElementById('continue-wrap').getBoundingClientRect().height) }));
+  check(cap.rows === 2 && cap.more === '3 more in progress' && cap.h < 160, '5 in progress: 2 rows and "3 more in progress" (' + JSON.stringify(cap) + ')');
+  await page.focus('#continue-list .c-mb');
+  await page.keyboard.press('Enter');
+  const capd = await page.evaluate(() => ({ rows: document.querySelectorAll('#continue-list a.continue').length, more: !!document.querySelector('#continue-list .c-mb'),
+    focus: document.activeElement === document.querySelectorAll('#continue-list a.continue')[2] }));
+  check(capd.rows === 5 && !capd.more && capd.focus, 'Enter on it shows all 5, focus on the 3rd: ' + JSON.stringify(capd));
+  await page.evaluate(() => ['og.calcudoku.v1', 'og.futoshiki.v1', 'og.dice.v2'].forEach((k) => localStorage.removeItem(k)));
+  await page.goto(BASE);
+  check((await page.$$eval('#continue-list a.continue', (as) => as.length)) === 2 && !(await page.isVisible('#continue-list .c-mb')), '2 in progress: 2 rows, no "more" row');
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 844 });
     await setMine(['sudoku', 'dice', 'word']);
@@ -352,13 +310,14 @@ function check(ok, msg) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE);
-  const small = await page.$$eval('#today-list a.chip, .hb-b, #mine-edit, #add-more, footer .btn:not([hidden])', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44).length);
+  const small = await page.$$eval('.hb-b, #mine-edit, #add-more, footer .btn:not([hidden])', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44).length);
   await page.goto(BASE + '#categories');
   const small2 = await page.$$eval('.c-add', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44 || x.getBoundingClientRect().width < 44).length);
-  check(small === 0 && small2 === 0, 'chips, Search and ☰, Edit, All games, Add / Remove and footer buttons are 44 px or more');
-  check(await page.isVisible('footer a.stats-link[href="stats/"]') && await page.isVisible('#fx-toggle') && await page.isVisible('#check-update') &&
-    (await page.textContent('#app-version')).startsWith('Version v') && await page.locator('[data-theme-switch] [data-theme-set]').count() === 3,
-    'footer on Categories too: Stats, Effects, theme switch, version, Check for updates');
+  check(small === 0 && small2 === 0, 'Search and ☰, Edit, All games, Add / Remove and footer buttons are 44 px or more');
+  check(await page.isVisible('#check-update') && (await page.textContent('#app-version')).startsWith('Version v') &&
+    await page.locator('footer .stats-link, footer [data-fx-toggle], footer [data-theme-set]').count() === 0 &&
+    await page.locator('#cfg-sheet [data-theme-switch] [data-theme-set]').count() === 3 && await page.locator('#cfg-sheet [data-fx-toggle]').count() === 1,
+    'footer on Categories too: version, Check for updates; Stats, Effects and the theme are not in it (they are in ☰)');
 
   // ---- Categories v2 (v1.122.0): search, chips, list / grid, Recently played ----
   const cvNames = () => page.$$eval('#groups a.card', (as) => as.map((a) => a.dataset.game));
@@ -512,6 +471,8 @@ function check(ok, msg) {
         const now = Date.now();
         localStorage.setItem('og.recent.v1', JSON.stringify({ dice: now - 3600e3, sudoku: now - 3 * 86400e3 }));
         localStorage.setItem('og.gamelog.v1', JSON.stringify({ dice: 'v1.196.0' }));
+        // v1.204.0: a Sudoku in progress, so the first screen has Continue.
+        localStorage.setItem('og.sudoku.v1', JSON.stringify({ code: 'E-00001', solved: false, elapsed: 754000, history: [1] }));
       }, [theme, CL.current, card]);
       await setMine(['sudoku', 'dice', 'word']);
       await page.goto(BASE);
@@ -549,8 +510,13 @@ function check(ok, msg) {
           title: document.title, tabs: !!document.querySelector('.tabs'), introTop: !!document.querySelector('main > .intro, header .intro'),
           introFoot: !!document.querySelector('footer .intro'), qHidden: document.getElementById('home-q').hidden, stripTop: Math.round(r(document.getElementById('upd')).top),
           dotDice: !!document.querySelector('#mine-list a[data-game="dice"] .g-dot'), dotWord: !!document.querySelector('#mine-list a[data-game="word"] .g-dot'),
-          infos: document.querySelectorAll('#mine-list .g-info').length };
+          infos: document.querySelectorAll('#mine-list .g-info').length,
+          cont: (() => { const c = document.getElementById('continue'); return c && c.offsetParent ? { t: c.textContent, h: Math.round(r(document.getElementById('continue-wrap')).height),
+            above: r(document.getElementById('continue-wrap')).bottom <= r(document.getElementById('upd')).top } : null; })(),
+          today: document.querySelectorAll('#today, #today-list, a.chip').length };
       });
+      check(st.cont && st.cont.t.startsWith('Continue: Sudoku') && st.cont.h <= 60 && st.cont.above && st.today === 0,
+        `${tag} v1.204.0 Continue first (one row, ${st.cont && st.cont.h} px), above the strip; no Today: ` + JSON.stringify(st.cont));
       check(JSON.stringify(st.ids) === JSON.stringify(STRIP.map((x) => x.id)) && st.ids.length === 7, `${tag} Recently updated: the 7 games changed last, from What’s new: ` + st.ids);
       check(JSON.stringify(st.tags) === JSON.stringify(STRIP.map((x) => (x.nw ? 'New' : 'Updated'))) && JSON.stringify(st.dates) === JSON.stringify(STRIP.map((x) => x.d)) &&
         st.hrefs.every((h, i) => h === 'games/' + st.ids[i] + '/'), `${tag} each tile: New / Updated, its date, opens its game: ` + st.tags);
@@ -617,18 +583,62 @@ function check(ok, msg) {
       // The menu: a modal sheet; focus starts on My games and stays inside; Esc closes it.
       await page.click('#menu-open');
       const ms = await page.evaluate(() => ({ open: document.getElementById('menu-sheet').open, exp: document.getElementById('menu-open').getAttribute('aria-expanded'),
-        focus: document.activeElement.id, rows: [...document.querySelectorAll('#menu-sheet a.m-row')].map((a) => [a.id, a.getBoundingClientRect().height >= 44]),
+        focus: document.activeElement.id, rows: [...document.querySelectorAll('#menu-sheet .m-row')].map((a) => [a.id, a.getBoundingClientRect().height >= 44]),
         fits: (() => { const b = document.getElementById('menu-sheet').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; })() }));
-      check(ms.open && ms.exp === 'true' && ms.focus === 'tab-mine' && JSON.stringify(ms.rows.map((x) => x[0])) === '["tab-mine","tab-cats","m-news","m-about"]' && ms.rows.every((x) => x[1]) && ms.fits,
-        `${tag} ☰: My games, Categories, What’s new, Settings and About (44 px rows); focus on My games: ` + JSON.stringify(ms));
+      check(ms.open && ms.exp === 'true' && ms.focus === 'tab-mine' && JSON.stringify(ms.rows.map((x) => x[0])) === '["tab-mine","tab-cats","m-news","m-stats","m-cfg","m-about"]' && ms.rows.every((x) => x[1]) && ms.fits,
+        `${tag} ☰: My games, Categories, What’s new, Stats, Configuration, About (44 px rows); focus on My games: ` + JSON.stringify(ms));
       await page.waitForTimeout(250);   // the sheet fades in
       await shot(`home3-menu-${theme}-${W}`, { fullPage: false });
       let inside = true;
-      for (let k = 0; k < 6; k++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest('#menu-sheet')))) inside = false; }
+      for (let k = 0; k < 8; k++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest('#menu-sheet')))) inside = false; }
       await page.keyboard.press('Escape');
       await page.waitForTimeout(80);   // the dialog's close event comes after the key
       const mc = await page.evaluate(() => [document.getElementById('menu-sheet').open, document.getElementById('menu-open').getAttribute('aria-expanded'), document.activeElement.id]);
       check(inside && JSON.stringify(mc) === '[false,"false","menu-open"]', `${tag} focus stays in the menu; Esc closes it, focus back on ☰: ` + mc);
+      // v1.204.0 ☰ > Stats opens the Stats page.
+      check(await page.getAttribute('#m-stats', 'href') === 'stats/', `${tag} ☰ > Stats links to stats/`);
+      // v1.204.0 ☰ > Configuration: its own modal sheet with Effects (+ Vibrate) and Auto / Light / Dark.
+      await page.click('#menu-open');
+      await page.click('#m-cfg');
+      await page.waitForTimeout(250);
+      const cf = await page.evaluate(() => {
+        const d = document.getElementById('cfg-sheet'), b = d.getBoundingClientRect();
+        const btns = [...d.querySelectorAll('button:not([hidden])')];
+        return { open: d.open, menu: document.getElementById('menu-sheet').open, focus: document.activeElement.id,
+          fits: b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, small: btns.filter((x) => x.getBoundingClientRect().height < 44 || x.getBoundingClientRect().width < 44).length,
+          cut: btns.filter((x) => x.scrollWidth > x.clientWidth + 1).length, fx: d.querySelectorAll('[data-fx-toggle]').length, th: d.querySelectorAll('[data-theme-set]').length,
+          pressed: (d.querySelector('[data-theme-set][aria-pressed="true"]') || {}).textContent };
+      });
+      check(cf.open && !cf.menu && cf.focus === 'fx-toggle' && cf.fits && cf.small === 0 && cf.cut === 0 && cf.fx === 1 && cf.th === 3 && cf.pressed === (theme === 'light' ? 'Light' : 'Dark'),
+        `${tag} ☰ > Configuration: the sheet opens (menu closed), focus on Effects, Effects and 3 theme buttons, 44 px, fits: ` + JSON.stringify(cf));
+      await shot(`home4-cfg-${theme}-${W}`, { fullPage: false });
+      let cin = true;
+      for (let k = 0; k < 7; k++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest('#cfg-sheet')))) cin = false; }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(80);
+      const cc = await page.evaluate(() => [document.getElementById('cfg-sheet').open, document.activeElement.id]);
+      check(cin && JSON.stringify(cc) === '[false,"menu-open"]', `${tag} focus stays in Configuration; Esc closes it, focus back on ☰: ` + cc);
+      if (first) {
+        // Settings are saved and applied: Effects off, Dark (or Light), across a reload; then back.
+        const other = theme === 'light' ? 'dark' : 'light';
+        await page.click('#menu-open'); await page.click('#m-cfg');
+        await page.click('#fx-toggle');
+        await page.click(`#cfg-sheet [data-theme-set="${other}"]`);
+        await page.reload();
+        const sv = await page.evaluate(() => ({ fx: JSON.parse(localStorage.getItem('og.fx.v1') || '{}').on, th: localStorage.getItem('og.theme.v1'),
+          html: document.documentElement.getAttribute('data-theme'), on: window.FX && FX.on(), btn: document.getElementById('fx-toggle').getAttribute('aria-pressed'),
+          tb: document.querySelector('#cfg-sheet [data-theme-set][aria-pressed="true"]').getAttribute('data-theme-set') }));
+        check(sv.fx === false && sv.on === false && sv.btn === 'false' && sv.th === other && sv.html === other && sv.tb === other,
+          `${tag} Configuration: Effects off and ${other} are saved and applied after a reload: ` + JSON.stringify(sv));
+        // The backdrop closes it too.
+        await page.click('#menu-open'); await page.click('#m-cfg');
+        await page.click('#fx-toggle');
+        await page.click(`#cfg-sheet [data-theme-set="${theme}"]`);
+        await page.mouse.click(5, W === 844 ? 990 : 830);
+        await page.waitForTimeout(80);
+        check(!(await page.evaluate(() => document.getElementById('cfg-sheet').open)) && await page.evaluate(() => FX.on() && localStorage.getItem('og.theme.v1')) === theme,
+          `${tag} back to Effects on and ${theme}; a tap on the backdrop closes Configuration`);
+      }
       // Routes: ☰ > Categories is #categories; Back is My games again; All games at the end of My games opens Categories.
       await goCats();
       check(page.url().endsWith('#categories') && await page.isVisible('#view-cats') && !(await page.evaluate(() => document.getElementById('menu-sheet').open)), `${tag} ☰ > Categories: #categories, the sheet closes`);
@@ -666,6 +676,7 @@ function check(ok, msg) {
       check(await page.evaluate(() => document.getElementById('g-sheet').open && document.getElementById('gs-name').textContent === 'Sudoku'), `${tag} Categories row (i) opens the sheet`);
       await page.keyboard.press('Escape');
       // Tapping a strip tile opens the game and keeps the version for it.
+      await page.evaluate(() => localStorage.removeItem('og.sudoku.v1'));
       await page.goto(BASE);
       const t0 = STRIP[0].id;
       await page.click(`#upd-list a[data-game="${t0}"]`);
@@ -674,7 +685,7 @@ function check(ok, msg) {
       await page.goto(BASE);
       await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
     }
-    // v1.202.0 Settings and About: the footer, with the name and the line that used to be at the top.
+    // v1.202.0 About: the footer, with the name and the line that used to be at the top (v1.204.0: settings in Configuration).
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE);
     await page.click('#menu-open');
@@ -682,7 +693,7 @@ function check(ok, msg) {
     await page.waitForTimeout(400);
     const ab = await page.evaluate(() => ({ focus: document.activeElement.id, text: document.getElementById('about').textContent, top: Math.round(document.getElementById('about').getBoundingClientRect().top), h: innerHeight }));
     check(ab.focus === 'about' && ab.text.includes('About ' + TITLE.name) && ab.text.includes('No ads. No tracking. Works without internet.') && ab.top < ab.h,
-      'Settings and About: About ' + TITLE.name + ', the line, Stats, Effects and the theme; in view with focus: ' + JSON.stringify([ab.focus, ab.top]));
+      '☰ > About: About ' + TITLE.name + ', the line; in view with focus: ' + JSON.stringify([ab.focus, ab.top]));
     // Drift: the posters slide a few px as the strip scrolls; the New chip shines. Neither with reduced motion.
     const motion = async () => {
       await page.goto(BASE);
@@ -716,13 +727,6 @@ function check(ok, msg) {
     await page.evaluate(() => localStorage.setItem('og.theme.v1', 'light'));
   }
   await setMine(ALL);
-
-  // ---- reduced motion ----
-  await page.goto(BASE);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const tr = await page.$eval('.today-all .chev', (c) => [getComputedStyle(c).transitionProperty, parseFloat(getComputedStyle(c).transitionDuration)]);
-  check(tr[0] === 'none' || tr[1] <= 0.01, 'reduced motion: the All done chevron does not animate: ' + tr);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   // ---- offline: both views work with the network off ----
   await context.setOffline(true);
