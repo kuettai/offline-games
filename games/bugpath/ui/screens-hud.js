@@ -21,7 +21,7 @@
     if (mh) { mh.hidden = !mkn; mh.textContent = mkn ? '\u25c6' + mkn : ''; mh.setAttribute('aria-label', mkn + (mkn === 1 ? ' mark' : ' marks')); }
     $('lives-box').classList.toggle('low', !!UI.s && UI.s.lives <= 5);
     var cb = $('cap-box'), cap = UI.s && UI.s.ch && UI.s.cap;   // v1.144.1 a Challenge's tower limit: Towers 7/9
-    cb.hidden = !cap; if (cap) { $('caphud').textContent = UI.s.towers.length + '/' + cap; cb.classList.toggle('full', BP.atCap(UI.s)); cb.setAttribute('aria-label', 'Towers: ' + UI.s.towers.length + ' of ' + cap); }
+    cb.hidden = !cap; if (cap) { $('caphud').textContent = BP.towerCount(UI.s) + '/' + cap; cb.classList.toggle('full', BP.atCap(UI.s)); cb.setAttribute('aria-label', 'Towers: ' + BP.towerCount(UI.s) + ' of ' + cap); }
   }
   // The Start button. Review fix 12: once a wave's last bug is out it calls the next wave early: 'Wave 8 +7' (the gold
   // left to get for calling now, after Lean Purse; it counts down each second). UI.egShown: the value on show (frame).

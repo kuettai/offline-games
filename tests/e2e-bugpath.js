@@ -1375,6 +1375,9 @@ async function pickPort() {
         const onBoard = (r, g) => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= g.bw + 0.5 && r.y + r.h <= g.bh + 0.5;
         for (const m of [1, 6]) {
           await stage(pm, m); if (await mode(pm) === 'kit') await pm.click('#go');
+          // v1.205.3 test flake (the first tap on map 6 at 390 reduced, about 1 run in 2 on a busy machine, branch and with
+          // the tap fix off): let the new map settle (play mode, the board the same size and place for 2 frames) first
+          await pm.waitForFunction(() => new Promise((ok) => { const b0 = JSON.stringify(document.getElementById('board').getBoundingClientRect()); requestAnimationFrame(() => requestAnimationFrame(() => ok(BugPath.ui.mode === 'play' && JSON.stringify(document.getElementById('board').getBoundingClientRect()) === b0))); }));
           // squares: a middle one, one on an edge, one in a corner (all empty and buildable)
           const sqs = await pm.evaluate(() => {
             const s = BugPath.ui.s, ok = (c, r) => BugPath.canBuild(s, c, r, null, 'pin'), out = {};
@@ -2531,6 +2534,16 @@ async function pickPort() {
       await pc.evaluate(() => { BugPath.sell(BugPath.ui.s, BugPath.ui.s.towers[0]); BugPathUI.sel = null; BugPathUI.refresh(); });
       await build(pc, fr.free[0], fr.free[1], 'sling');
       check(await pc.evaluate((n) => BugPath.ui.s.towers.length === n && document.getElementById('caphud').textContent === n + '/' + n, fr.cap), `${W}: a sell frees a slot: the build goes in`);
+      // v1.205.3 bug fix: Candy Press mini cubes (in s.towers mid-wave) and bases do not count toward the limit
+      const mc = await pc.evaluate((fq) => { const s = BugPath.ui.s, road = Object.keys(s.pathTiles).filter((q) => { const [c, r] = q.split(',').map(Number); return !BugPath.towerAt(s, c, r); }).slice(0, 2);
+        road.forEach((q, i) => { const [c, r] = q.split(',').map(Number); s.towers.push({ k: 'sugar', c, r, lvl: 0, cd: 0, spent: 0, id: s.nextId++, mods: s.mods, n: 0, hp: 6, max: 6, mini: -1 - i }); });
+        let base = 0; for (let r = 0; r < s.rows && !base; r++) for (let c = 0; c < s.cols && !base; c++) if (BugPath.canBuild(s, c, r, null, 'sling') && BugPath.placeBase(s, 'mag', c, r)) base = 1;
+        BugPath.sell(s, s.towers.find((t) => !t.mini && t.c === fq[0] && t.r === fq[1])); BugPathUI.sel = null; BugPathUI.refresh();
+        const b = document.getElementById('cap-box'); return { cubes: s.towers.filter((t) => t.mini).length, base, hud: document.getElementById('caphud').textContent, say: b.getAttribute('aria-label'), full: b.classList.contains('full'), at: BugPath.atCap(s), cap: s.cap }; }, fr.free);
+      check(mc.cubes === 2 && mc.hud === (mc.cap - 1) + '/' + mc.cap && mc.say === 'Towers: ' + (mc.cap - 1) + ' of ' + mc.cap && !mc.full && !mc.at, `${W}: 2 mini cubes out + a base, one sold: HUD ${mc.hud}, a slot free (${JSON.stringify(mc)})`);
+      await build(pc, fr.free[0], fr.free[1], 'sling');
+      check(await pc.evaluate((n) => BugPath.towerCount(BugPath.ui.s) === n && document.getElementById('caphud').textContent === n + '/' + n && document.getElementById('cap-box').classList.contains('full'), fr.cap), `${W}: with the cubes still out, the build goes in: HUD full again`);
+      await pc.evaluate(() => { const s = BugPath.ui.s; s.towers = s.towers.filter((t) => !t.mini); BugPathUI.refresh(); });
       await pc.evaluate(() => BugPath.ui.setMode('pick')); await stage(pc, 4);
       check(await pc.evaluate(() => !BugPath.ui.s.ch && document.getElementById('hint').hidden && document.getElementById('chhud').hidden && document.getElementById('cap-box').hidden), `${W}: a stage run after it: no hint, no flag, no tower limit`);
       await cc.close();

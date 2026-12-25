@@ -16,7 +16,7 @@
   function toast() { return priv.toast.apply(this, arguments); }   // in a later part
   priv.NC = NC; priv.avoidBoxes = avoidBoxes; priv.boxOf = boxOf; priv.closeMenu = closeMenu;
   priv.drawRange = drawRange; priv.esc = esc; priv.forkSay = forkSay; priv.ic = ic; priv.iconAll = iconAll;
-  priv.menu = menu; priv.placeCard = placeCard; priv.rangeBox = rangeBox; priv.reducedMotion = reducedMotion;
+  priv.menu = menu; priv.placeCard = placeCard; priv.setMenu = setMenu; priv.rangeBox = rangeBox; priv.reducedMotion = reducedMotion;
   priv.spent = spent;
   var UI = window.BugPathUI = window.BugPathUI || {};
   var cv = UI.cv, saveRun = UI.saveRun, startBtn = UI.startBtn, startL = UI.startL, speedBtn = UI.speedBtn, nextEl = UI.nextEl, live = UI.live, toastEl = UI.toastEl, mapsEl = UI.mapsEl, LOCK_ICON = UI.LOCK_ICON, pnText = UI.pnText, write = UI.write, goBtn = UI.goBtn, pauseBtn = UI.pauseBtn, PLAY_ICON = UI.PLAY_ICON, PAUSE_ICON = UI.PAUSE_ICON, panel = UI.panel, againBtn = UI.againBtn, pnTitle = UI.pnTitle, drawTower = UI.drawTower, draw = UI.draw;
@@ -101,6 +101,46 @@
     sniper: 'The whole map: one bug every 6 s, hit 10, flyers too. One a map, Garage and Roof only.'
   };
   var menuEl = UI.menuEl, menuKey = '';
+  // v1.205.3 lost taps (user report: "I have to press many many times for upgrade or build"): mid-wave the gold moves
+  // and the menu was rebuilt (innerHTML), so a finger that went down on one button came up on a new one and the
+  // click never fired. Now, while the same menu stays open, setMenu keeps its nodes: it copies the new attributes and
+  // text onto them; only a part with no button in it (the caption) may be swapped whole. A new menu, or a new set of
+  // buttons, is built afresh. Safety net below: a tap whose button was swapped anyway still lands on its twin.
+  var menuSame = false;
+  function hasBtn(n) { return n.nodeType === 1 && (n.tagName === 'BUTTON' || !!n.querySelector('button')); }
+  function syncNode(o, n) {
+    if (o.nodeType !== n.nodeType) return false;
+    if (o.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return true; }
+    if (o.nodeType !== 1) return true;
+    if (o.tagName !== n.tagName || o.childNodes.length !== n.childNodes.length || o.id !== n.id || (o.dataset.f || '') !== (n.dataset.f || '')) {
+      if (hasBtn(o) || hasBtn(n)) return false;
+      o.replaceWith(n.cloneNode(true)); return true;
+    }
+    var pop = o.classList.contains('pop'), i, a;
+    for (i = o.attributes.length - 1; i >= 0; i--) { a = o.attributes[i].name; if (!n.hasAttribute(a)) o.removeAttribute(a); }
+    for (i = 0; i < n.attributes.length; i++) { a = n.attributes[i]; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); }
+    if (pop) o.classList.add('pop');   // (the open animation, added after the build)
+    if (o.tagName === 'BUTTON') o.disabled = n.hasAttribute('disabled');
+    for (i = 0; i < o.childNodes.length; i++) if (!syncNode(o.childNodes[i], n.childNodes[i])) return false;
+    return true;
+  }
+  function setMenu(h) {
+    if (menuSame && menuEl.firstElementChild) {
+      var tp = document.createElement('template'); tp.innerHTML = h;
+      var neu = tp.content.childNodes, ok = neu.length === menuEl.childNodes.length;
+      for (var i = 0; ok && i < neu.length; i++) ok = syncNode(menuEl.childNodes[i], neu[i]);
+      if (ok) return;
+    }
+    menuEl.innerHTML = h;
+  }
+  var downB = null;   // the button a finger went down on: its data-f (or id) and the menu
+  menuEl.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button'); downB = b && menuEl.contains(b) ? { el: b, f: b.dataset.f || b.id, key: menuKey } : null; }, true);
+  menuEl.addEventListener('pointerup', function (e) {
+    var d = downB; downB = null;
+    if (!d || !d.f || d.el.isConnected || d.key !== menuKey) return;   // the same button: the click fires as usual
+    var hit = document.elementFromPoint(e.clientX, e.clientY), b = hit && hit.closest && hit.closest('button');
+    if (b && menuEl.contains(b) && (b.dataset.f || b.id) === d.f && !b.disabled) b.click();
+  }, true);
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function narrow() { return UI.tile * NC() < 330; }
   function one(txt) { var i = txt.indexOf('. '); return i > 0 ? txt.slice(0, i + 1) : txt; }
@@ -199,6 +239,7 @@
     if (UI.mode !== 'play' || !sel || !UI.s) { if (menuKey) closeMenu(); return; }
     var key = (sel.tower ? 't' + sel.tower.id : sel.split ? 's' : sel.tip ? 'i' : sel.path ? 'p' : 'b') + ':' + sel.c + ',' + sel.r + ',' + sel.q;
     var had = menuEl.contains(document.activeElement) ? document.activeElement.dataset.f : null, fresh = key !== menuKey;
+    menuSame = !fresh && !menuEl.hidden;
     var z = UI.tile, bw = z * NC(), bh = z * (UI.s ? UI.s.rows : BP.ROWS);
     menuEl.style.width = bw + 'px'; menuEl.style.height = bh + 'px';
     menuEl.hidden = false; menuEl.className = 'tmenu' + (narrow() ? ' sm' : '') + (UI.byKey ? '' : ' pt');   // pt: opened by a tap, no focus ring
@@ -207,7 +248,7 @@
     else if (sel.tip) tipCard(bw, bh);
     else if (sel.tile || (sel.path && sel.road)) ring(bw, bh);
     else { closeMenu(); return; }
-    menuKey = key;
+    menuKey = key; menuSame = false;
     var f = had && menuEl.querySelector('[data-f="' + had + '"]');
     if (f && !f.disabled) f.focus({ preventScroll: true });
     else if (fresh || had) { var first = menuEl.querySelector('button:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
@@ -269,7 +310,7 @@
           : '<button class="btn" type="button" disabled>' + (sm ? 'Max' : 'Fully upgraded') + '<small>' + (F ? 'sell to choose again' : '&nbsp;') + '</small></button>') + sell + '</div>');
     }
     h += '<span class="tm-arrow" aria-hidden="true"></span></div>';
-    menuEl.innerHTML = h;
+    setMenu(h);
     placeCard(menuEl.firstElementChild, boxOf({ tower: t }), bw, bh);
     menuEl.querySelectorAll('.fcard').forEach(function (b) {
       b.onclick = function () { var sd = b.dataset.side; if (BP.upgrade(UI.s, t, sd)) { spent(t); tell(BP.FORKS[t.k][sd].name + '. You keep it; sell the tower to choose again.'); saveRun(); refresh(); } };
