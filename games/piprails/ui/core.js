@@ -38,6 +38,8 @@
   };
   U.loadGame = function () {
     var G = get(U.KEY);
+    // A game saved on the old map (v1.197.0, map 1): its track ids mean other links now, so it cannot go on.
+    if (G && G.v === 1 && G.role !== 'host' && !(G.sheet && G.sheet.map === R.MAP_V) && !G.over) { U.oldMap = true; U.clearGame(); return null; }
     if (!G || G.v !== 1 || !U.ROLES[G.role]) return null;
     if (G.role !== 'host') { G.sheet = R.load(G.sheet); if (!G.sheet) return null; }
     if (G.role !== 'player') {
@@ -51,13 +53,13 @@
   U.clearGame = function () { U.G = null; try { localStorage.removeItem(U.KEY); } catch (e) { /* ignore */ } };
 
   // ---- screens ----
-  var VIEWS = ['v-home', 'v-setup', 'v-host', 'v-play', 'v-end', 'v-how'];
+  var VIEWS = ['v-home', 'v-setup', 'v-host', 'v-play', 'v-end', 'v-how', 'v-lib'];
   U.view = 'v-home';
   U.show = function (id, backTo) {
     U.view = id;
     VIEWS.forEach(function (v) { var el = U.$(v); if (el) el.hidden = v !== id; });
     if (window.OGBack) {
-      if (id === 'v-setup' || id === 'v-how' || id === 'v-end') OGBack.set(function () { U.show(backTo || (U.G && !U.G.over ? U.playView() : 'v-home')); if (U.view === 'v-home') U.home(); else U.refresh(); });
+      if (id === 'v-setup' || id === 'v-how' || id === 'v-lib' || id === 'v-end') OGBack.set(function () { U.show(backTo || (U.G && !U.G.over ? U.playView() : 'v-home')); if (U.view === 'v-home') U.home(); else U.refresh(); });
       else OGBack.clear();
     }
     window.scrollTo(0, 0);

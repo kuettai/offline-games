@@ -1,6 +1,6 @@
 # Pip Rails: Malaysia
 
-A flip-and-draw rail game (v1.197.0). One card is flipped for the table; each player draws one stretch of track on
+A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows). One card is flipped for the table; each player draws one stretch of track on
 their own map. Four rounds, four lines, four pencil colours. The rules follow Next Station: Paris (Blue Orange Games);
 the name, the map of Peninsular Malaysia, the shapes and all the art are our own.
 
@@ -24,11 +24,14 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
 
 - Cards: 6 Local (Durian, Ketupat, Wau, Bunga Raya, Jalan-Jalan, Simpang), 5 Express (the 4 shapes, Jalan-Jalan).
   The round ends after the 5th Express card (5 to 10 cards).
-- A stretch: from an end of this round's line along a dotted link to the next stop with the card's shape. Landmarks
-  and KL Sentral take any card. No loop, no link twice, no crossing (a flyover's two diagonals may cross).
-  KL Sentral: in once and out once a line.
-- Jalan-Jalan: any stop; to a landmark, one more stretch from it to any stop. Simpang: the next card may leave from
-  any stop of the line.
+- The map (v1.199.0, map 2): 10 x 10 points, 52 stops + KL Sentral, 33 gaps and 11 sea points (44 empty, Paris's
+  density on our own layout). Each corner district is one stop (Langkawi Ketupat, Kota Bharu Wau, Melaka Bunga Raya,
+  Johor Bahru Durian). 8 flyovers: 4 in a cell (its two diagonals may cross), 4 on a gap (the two guides through it).
+- A stretch: from an end of this round's line along a dotted guide, in a straight line, to the next stop with the
+  card's shape, straight through any gaps (sea stops a guide). Landmarks and KL Sentral take any card. No loop, no link
+  twice, no crossing, at a gap too (flyovers excepted). KL Sentral: in once and out once a line.
+- Jalan-Jalan (Paris Free Entry / Guided Tour): any stop; or to a landmark, then one more stretch from it to any stop
+  (optional). Simpang: the next card may leave from any stop of the line.
 - Line: districts x most stops in one district + 2 a landmark. Game: lines + flyovers (2 / 6) + junctions (2 / 5 / 9)
   + 10 a goal. Solo with goals: -10. Ties: best line.
 
@@ -36,17 +39,26 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
 
 `og.piprails.settings.v1` `{ click: 'normal' | 'quick' }`: Normal (default) previews a stretch (dashed line, ring) and
 places it on Confirm, a second tap on the stop, or Enter; a tap elsewhere or Esc cancels. Quick places it in one tap.
-The game is saved in `og.piprails.v1` after every tap; bests in `og.piprails.best.v1`.
+The game is saved in `og.piprails.v1` after every tap; bests in `og.piprails.best.v1`. A sheet carries `map: 2`; a game
+saved on the v1.197.0 map (no `map`) is cleared on load and the home screen says "The map was updated" (a flip-only host
+game has no map and goes on).
+
+## Score highlight
+
+Every row of the round-end and final score is a button (`aria-pressed`): it shows on a map what earned it, and says it
+in words under the map (`aria-live`); a second tap clears. `R.highlight(sheet, row)` (logic/score.js) gives the data:
+a line's districts, its top district and count, its landmarks; junction stops with their line counts; flyovers used;
+each goal's parts.
 
 ## Files
 
 | File | Job |
 |---|---|
-| `data/map.js` | the map: districts, shapes, diagonals, landmarks, starts (tables) |
-| `logic/map.js` | builds stops, links, flyovers and crossing conflicts; the cards |
+| `data/map.js` | the map: districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts (tables) |
+| `logic/map.js` | builds stops, links (straight through gaps), flyovers and crossing conflicts; the cards |
 | `logic/rules.js` | a sheet: legal moves, Simpang, Jalan-Jalan, round end, undo, save; the host deck |
-| `logic/score.js` | line and game scores, the 5 goals, solo bands |
-| `ui/*.js` | core (state, saves), mapview, setup, host, play, sheet (scores), main (wiring) |
+| `logic/score.js` | line and game scores, the 5 goals, solo bands, the score highlight data |
+| `ui/*.js` | core (state, saves), mapview, setup, host, play, sheet (scores), library (the icon key), main (wiring) |
 | `css/*.css` | base, cards, map, screens |
 
 Tests: `tests/logic-piprails.test.js`, `tests/e2e-piprails.js`. Balance: `tools/piprails-sim.js`.

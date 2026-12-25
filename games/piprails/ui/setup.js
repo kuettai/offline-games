@@ -9,6 +9,7 @@
     U.G = G && !G.over ? G : null;
     var c = $('b-cont');
     c.hidden = !U.G;
+    $('oldmap').hidden = !U.oldMap;
     if (U.G) $('cont-sub').textContent = U.ROLES[U.G.role] + ' · round ' + (U.G.round + 1) + '/4';
     var b = U.get(U.BEST) || {};
     var rows = [['Best game', b.all], ['Best solo', b.solo], ['Best line', b.line]];

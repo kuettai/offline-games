@@ -14,6 +14,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 
 // Bot weights (careful, not perfect: it looks one segment ahead only).
 const W = { mob: 0.12, cover: 0.7, junc: 1, fly: 1 };
+const tours = { n: 0 };   // Jalan-Jalan stretches the bot took to a landmark (then one more stretch)
 function value(S) {
   const L = S.lines[S.round], ls = R.lineScore(L).total;
   const prev = S.lines.slice(0, S.round + 1);
@@ -37,10 +38,14 @@ function botTurn(S, r) {
     for (const m of ms) {
       const T = R.load(JSON.parse(JSON.stringify(Object.assign({}, S, { hist: [] }))));
       R.draw(T, m.link);
-      const v = value(T) + r() * 0.3;
+      // Jalan-Jalan to a landmark (Guided Tour): it also gets one more stretch from there, to any stop; value the best one
+      let v = value(T);
+      if (T.step === 1) for (const m2 of R.moves(T)) { const T2 = R.load(JSON.parse(JSON.stringify(T))); R.draw(T2, m2.link); v = Math.max(v, value(T2)); }
+      v += r() * 0.3;
       if (v > bv) { bv = v; best = m; }
     }
     if (bv < base - 1) { R.skip(S); break; }   // drawing makes things worse: pass
+    if (S.step === 0 && R.card(S.card).t === 'any' && MAP.stops[best.to].mon >= 0) tours.n++;
     R.draw(S, best.link);
     S.hist = [];
   }
@@ -50,6 +55,7 @@ function play(seed, first, goalsOn) {
   const goals = goalsOn ? R.dealGoals(r) : [];
   const S = R.newSheet(first, goals), H = R.newHost(r);
   const cardsUsed = {};
+  tours.n = 0;
   while (S.phase !== 'over') {
     while (S.phase === 'play') {
       const got = R.hostFlip(H);
@@ -63,7 +69,7 @@ function play(seed, first, goalsOn) {
   const F = R.finalScore(S, true);
   const shapes = { d: 0, k: 0, w: 0, b: 0, mon: 0, hub: 0 };
   S.lines.forEach((L) => L.forEach((id) => { const l = MAP.links[id]; [l.a, l.b].forEach((s) => { const x = MAP.stops[s]; if (x.hub) shapes.hub++; else if (x.mon >= 0) shapes.mon++; else shapes[x.sym]++; }); }));
-  return { total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes };
+  return { total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
 }
 function runRange(a, b, goalsOn, seed0) {
   const out = [];
@@ -91,7 +97,7 @@ if (process.argv[2] === '--child') {
     const bands = R.BANDS.map((b) => [b.name, all.filter((x) => R.band(x.total) === b).length]);
     const res = {
       games: all.length, goals, mean: +mean(tot).toFixed(1), min: tot[0], p10: tot[Math.floor(tot.length * 0.1)], median: tot[Math.floor(tot.length / 2)], p90: tot[Math.floor(tot.length * 0.9)], max: tot[tot.length - 1],
-      lineMean: +mean([].concat(...all.map((x) => x.lines))).toFixed(1), junc: +mean(all.map((x) => x.junc)).toFixed(1), fly: +mean(all.map((x) => x.fly)).toFixed(1), goalPts: +mean(all.map((x) => x.goals)).toFixed(1),
+      lineMean: +mean([].concat(...all.map((x) => x.lines))).toFixed(1), junc: +mean(all.map((x) => x.junc)).toFixed(1), fly: +mean(all.map((x) => x.fly)).toFixed(1), goalPts: +mean(all.map((x) => x.goals)).toFixed(1), toursPerGame: +mean(all.map((x) => x.tours)).toFixed(2),
       byFirstPencil: Object.fromEntries(Object.entries(byFirst).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       lineByColor: Object.fromEntries(Object.entries(byCol).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       stopsVisitedPerGame: Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, +(v / all.length).toFixed(1)])),

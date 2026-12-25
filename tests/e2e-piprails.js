@@ -1,4 +1,4 @@
-// Browser test for Pip Rails: Malaysia (v1.197.0). Dev-only, not shipped.
+// Browser test for Pip Rails: Malaysia (v1.197.0; v1.199.0: the Library, score highlights, the old-map save). Dev-only, not shipped.
 // Host (Flip only), Player, Flip + play, Solo; Normal and Quick Click (preview, confirm, cancel, one tap, the setting
 // survives a reload); round end, final score, save and resume; at 390x844, 320x568 and 844x390; 0 outside requests.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-piprails.js [outDir]
@@ -64,6 +64,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(await p.evaluate(() => document.documentElement.dataset.theme) === 'light', `${tag} light only`);
       await shot('home'); await fits('home');
 
+      // ---- Library: every icon and card, with what it does; the same key in How to play ----
+      const keyCheck = async (sel, what) => {
+        const k = await p.evaluate((s) => {
+          const root = document.querySelector(s), names = [...root.querySelectorAll('.key li b')].map((b) => b.textContent);
+          return { names, icons: root.querySelectorAll('.key .ic-k').length, cards: root.querySelectorAll('.key .k-card').length, text: root.textContent, tour: !!root.querySelector('.k-tour') };
+        }, sel);
+        const want = ['Durian', 'Ketupat', 'Wau', 'Bunga Raya', 'Landmark', 'The 8 landmarks', 'KL Sentral', 'Start stops', 'Dotted guide', 'Gap', 'Flyover', 'Districts', 'Local', 'Express', 'A shape card', 'Jalan-Jalan', 'Simpang'];
+        check(want.every((w) => k.names.includes(w)), `${tag} ${what}: every icon named ${k.names.join('|')}`);
+        check(k.icons >= 4 + 1 + 8 + 1 + 4 + 4 && k.cards === 5, `${tag} ${what}: icons ${k.icons}, cards ${k.cards}`);
+        check(/landmark tour: one stretch to a landmark, then one more stretch from that landmark/.test(k.text) && k.tour, `${tag} ${what}: the Jalan-Jalan landmark tour, with its example`);
+        check(['Kellie', 'Crystal Mosque', 'Penang Hill', 'Batu Caves', 'Twin Towers', 'Taman Negara', 'A Famosa', 'Gunung Ledang'].every((n) => k.text.includes(n)), `${tag} ${what}: the 8 landmark names`);
+      };
+      await p.click('#b-lib'); await p.waitForSelector('#v-lib:not([hidden])');
+      await keyCheck('#v-lib', 'library');
+      await p.screenshot({ path: path.join(OUT, 'library-' + tag + '.png'), fullPage: true }); await fits('library');
+      await p.click('#lib-back'); await p.waitForSelector('#v-home:not([hidden])');
+      await p.click('#b-how'); await p.waitForSelector('#v-how:not([hidden])');
+      await keyCheck('#v-how', 'how to play');
+      check((await p.textContent('#v-how')).includes('runs straight through any gap'), `${tag} how to play: gaps explained`);
+      await p.click('#how-back'); await p.waitForSelector('#v-home:not([hidden])');
+
       // ---- Player setup: role, pencil, the 2 goals the host shows ----
       await setup('player', 'orange');
       check(await p.isDisabled('#b-start'), `${tag} setup: Start waits for the 2 goals`);
@@ -80,7 +101,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(g.role === 'player' && g.sheet.order.join() === 'orange,purple,blue,green' && g.goals.join() === 'tour,fly', `${tag} player: order and goals ${g.sheet.order} ${g.goals}`);
 
       // ---- Normal Click: preview, cancel (off the map, Esc), confirm (button, second tap, Enter) ----
-      await p.click('[data-card="Ek"]');
+      await p.click('[data-card="Ew"]');
       check(await ringCount() > 0, `${tag} normal: rings after a card tap`);
       await tapRing(0);
       check(await p.$('#map .preview') !== null && await p.isVisible('#p-ok') && await segs() === 0, `${tag} normal: a tap shows a preview and Confirm, nothing placed`);
@@ -136,7 +157,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       g = await G(); if (g.sheet.card) await p.click('#p-skip');
 
       // ---- round end: the 5th Express card ----
-      for (const id of ['Ed', 'Ew', 'Eb', 'Ej']) {
+      for (const id of ['Ed', 'Ek', 'Eb', 'Ej']) {
         await p.click(`[data-card="${id}"]`);
         if ((await G()).sheet.card) await p.click('#p-skip');
         if ((await G()).sheet.card) await p.click('#p-skip');
@@ -144,6 +165,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.waitForSelector('#sheet.show');
       check((await p.textContent('#sheet-h')) === 'Round 1 over' && (await p.textContent('#sheet-next')).includes('Purple'), `${tag} round end: sheet after the 5th Express, next pencil Purple`);
       await shot('round');
+      // every round-end row can be tapped: it lights its part on the small map; a second tap clears it
+      const hlCount = (svg) => p.evaluate((s) => ({ d: document.querySelectorAll(s + ' .hl-d').length, top: document.querySelectorAll(s + ' .hl-top').length, s: document.querySelectorAll(s + ' .hl-s').length, n: document.querySelectorAll(s + ' .hl-n').length, dim: document.querySelectorAll(s + ' .seg[opacity]').length }), svg);
+      const rrows = await p.$$('#sheet-table button[data-hl]');
+      check(rrows.length === 4, `${tag} round end: 4 tappable rows`);
+      for (const b of rrows) {
+        const key = await b.getAttribute('data-hl');
+        await b.click();
+        const want = await p.evaluate((k) => { const q = k.split('.'); return window.Rails.highlight(window.RailsUI.G.sheet, { k: 'line', i: +q[1], part: q[2] }); }, key);
+        const h = await hlCount('#sheet-map');
+        check(await b.getAttribute('aria-pressed') === 'true' && (await p.textContent('#sheet-cap')) === want.say, `${tag} round end: ${key} says "${want.say}"`);
+        check(h.top === (want.top ? 1 : 0) && h.s === want.stops.length && (want.districts.length ? h.d > 0 : h.d === 0), `${tag} round end: ${key} lights ${JSON.stringify(h)}`);
+      }
+      await rrows[3].click();
+      check(await rrows[3].getAttribute('aria-pressed') === 'false' && (await hlCount('#sheet-map')).d === 0, `${tag} round end: a second tap clears`);
+      await rrows[0].click(); await shot('round-hl'); await rrows[0].click();
+      await p.$eval('#sheet-go', (e) => e.scrollIntoView());
+      check(await p.isVisible('#sheet-go'), `${tag} round end: Next round reachable`);
       await p.click('#sheet-go');
       g = await G();
       check(g.sheet.round === 1 && g.sheet.spent.length === 0 && (await p.textContent('#p-status')).includes('Purple'), `${tag} next round: round 2, purple line, fresh tiles`);
@@ -167,6 +205,33 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(+tot === F && /Final score: \d+/.test(await p.textContent('#end-h')), `${tag} final score shown: ${tot}`);
       check((await p.$$eval('#end-table tr', (a) => a.length)) >= 8, `${tag} final: 4 lines, flyovers, junctions, 2 goals, total`);
       await shot('final'); await fits('final');
+      // every final row can be tapped: line, flyovers, junctions, each goal
+      const frows = await p.$$('#end-table button[data-hl]');
+      const fkeys = await Promise.all(frows.map((b) => b.getAttribute('data-hl')));
+      check(['line.0', 'line.1', 'line.2', 'line.3', 'fly', 'junc', 'goal.tour', 'goal.fly'].every((k) => fkeys.includes(k)), `${tag} final: tappable rows ${fkeys.join(',')}`);
+      for (let i = 0; i < frows.length; i++) {
+        const key = fkeys[i];
+        await frows[i].click();
+        const want = await p.evaluate((k) => {
+          const q = k.split('.'), row = q[0] === 'line' ? { k: 'line', i: +q[1] } : q[0] === 'goal' ? { k: 'goal', id: q[1] } : { k: q[0] };
+          const S = window.RailsUI.G.sheet, H = window.Rails.highlight(S, row);
+          H.dimmed = S.lines.reduce((a, L, j) => a + (H.lines.includes(j) ? 0 : L.length), 0);
+          return H;
+        }, key);
+        const h = await hlCount('#end-map');
+        check(await frows[i].getAttribute('aria-pressed') === 'true' && (await p.textContent('#end-cap')) === want.say, `${tag} final: ${key} says "${want.say}"`);
+        const nBadges = want.stops.filter((x) => x.n).length + want.flys.length;
+        check(h.s === want.stops.length + want.flys.length && h.n === nBadges && h.dim === want.dimmed && h.top === (want.top ? 1 : 0) && (want.districts.length > 0) === (h.d > 0), `${tag} final: ${key} lights ${JSON.stringify(h)}`);
+        check(await p.getAttribute(`#end-table button[data-hl="${key}"]`, 'aria-label') !== null, `${tag} final: ${key} has a label`);
+        if (i === 0 || key === 'junc' || key === 'fly') await p.screenshot({ path: path.join(OUT, 'final-hl-' + key + '-' + tag + '.png'), fullPage: true });
+      }
+      await frows[frows.length - 1].click();
+      check((await hlCount('#end-map')).s + (await hlCount('#end-map')).d === 0 && (await p.textContent('#end-cap')).startsWith('Tap a row'), `${tag} final: a second tap clears`);
+      await frows[0].focus(); await p.keyboard.press('Enter');
+      check(await frows[0].getAttribute('aria-pressed') === 'true', `${tag} final: Enter on a row highlights it`);
+      await p.keyboard.press('Enter');
+      check(await frows[0].getAttribute('aria-pressed') === 'false', `${tag} final: Enter again clears`);
+      await fits('final highlight');
 
       // ---- Host: flip only ----
       await p.click('#end-new');
@@ -217,6 +282,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       });
       await p.waitForSelector('#v-end:not([hidden])');
       check(/Last stop|Back on track|Nearly there|Well run|Smooth ride|Rail master/.test(await p.textContent('#end-sub')), `${tag} solo: a band: ${await p.textContent('#end-sub')}`);
+
+      // ---- a game saved on the old map (v1.197.0) does not crash: a clean "map updated, new game" note ----
+      await p.evaluate(() => {
+        window.RailsUI.G = null;   // the page saves its own game when it hides; drop it so the old save stays
+        localStorage.setItem('og.piprails.v1', JSON.stringify({ v: 1, role: 'solo', first: 'blue', goalsOn: false, goals: [], board: false, round: 1, over: false, start: 1, scores: [],
+          host: { v: 1, round: 1, deck: ['Ld', 'Lk', 'Lw', 'Lb', 'Lj', 'Ls', 'Ed', 'Ek', 'Ew', 'Eb', 'Ej'], n: 2, over: false },
+          sheet: { v: 1, order: ['blue', 'green', 'orange', 'purple'], round: 1, lines: [[3, 7, 12], [], [], []], spent: ['Ld'], card: null, branch: false, step: 0, mid: -1, phase: 'play', goals: [], hist: [] } }));
+      });
+      await p.reload(); await p.waitForSelector('#v-home:not([hidden])');
+      check(await p.isVisible('#oldmap') && await p.isHidden('#b-cont') && (await p.textContent('#oldmap')).includes('The map was updated'), `${tag} old save: map updated note, no Continue`);
+      check(await p.evaluate(() => localStorage.getItem('og.piprails.v1')) === null, `${tag} old save: cleared`);
+      await shot('oldmap'); await fits('oldmap');
+      await p.click('#oldmap-x');
+      check(await p.isHidden('#oldmap'), `${tag} old save: OK hides the note`);
+      await p.reload(); await p.waitForSelector('#v-home:not([hidden])');
+      check(await p.isHidden('#oldmap'), `${tag} old save: the note shows once`);
       await cx.close();
     }
   } finally {
