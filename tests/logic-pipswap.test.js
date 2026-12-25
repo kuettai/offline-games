@@ -318,11 +318,13 @@ test('pipswap: no swap left: the board shuffles itself (a small 3 x 3 board)', (
   assert.equal(K.p[at(2, 2)], 1 + 64); assert.equal(K.p[at(5, 5)], E.THIMBLE);
 });
 
-test('pipswap: the 140 levels are valid: 8 x 8 text, goals that exist on the board, moves and moves-left star marks', () => {
-  assert.equal(E.LEVELS.length, 140);
-  assert.deepEqual(E.WORLDS.map((w) => [w.from, w.to]), [[1, 20], [21, 40], [41, 60], [61, 80], [81, 100], [101, 120], [121, 140]]);
-  E.LEVELS.forEach((lv, j) => {
-    assert.equal(lv.n, j + 1); assert.ok(lv.name);
+// v1.198.0: 154 levels in play order, 22 a world (tests/logic-pipswap-tiers.test.js checks the tiers and bosses).
+const W0 = (lv) => E.worldOf(lv.n);
+test('pipswap: the 154 levels are valid: 8 x 8 text, goals that exist on the board, moves and moves-left star marks', () => {
+  assert.equal(E.LEVELS.length, 154);
+  E.WORLDS.forEach((w, wi) => assert.deepEqual(w.ids.slice().sort((a, b) => a - b), Array.from({ length: 20 }, (_, k) => 20 * wi + k + 1).concat([141 + 2 * wi, 142 + 2 * wi]), 'World ' + (wi + 1) + ' keeps its own ids'));
+  E.LEVELS.forEach((lv) => {
+    assert.ok(lv.name);
     assert.equal(lv.rows.length, 8); lv.rows.forEach((r) => assert.ok(E.CH.test(r), lv.n + ': ' + r));
     const L = E.parse(lv), open = L.mask.filter(Boolean).length;
     assert.ok(open >= 30, lv.n + ': enough squares');
@@ -343,24 +345,24 @@ test('pipswap: the 140 levels are valid: 8 x 8 text, goals that exist on the boa
     if (!lv.goals.some((g) => g.t === 'felt')) assert.ok(!L.felt.some(Boolean), lv.n + ': felt only with a felt goal');
     if (!lv.goals.some((g) => g.t === 'mold') && !lv.thread) assert.ok(!L.mold.some(Boolean), lv.n + ': mildew only with a mildew goal (or on a thread path: World 5)');
     if (L.bob.length) assert.ok(lv.goals.some((g) => g.t === 'bobbin'), lv.n + ': bobbins only with a bobbin goal');
-    assert.ok(lv.m >= 8 && lv.m <= 60, lv.n + ': moves ' + lv.m);
+    assert.ok(lv.m >= 6 && lv.m <= 60, lv.n + ': moves ' + lv.m);
     assert.ok(lv.s[0] >= 1 && lv.s[1] > lv.s[0] && lv.s[1] <= lv.m, lv.n + ': star marks ' + lv.s + ' are moves left, under ' + lv.m);
     // the world's kinds; World 1 has none of World 2's or later blockers
-    if (lv.n <= 20) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && (!L.eyes.length || lv.n === 17), lv.n + ': World 1 is lines, specials and felt (1.17: its right side fills from the left)');
-    if (lv.n <= 80) assert.ok(!lv.thread && !lv.cushion && !/[ny]/.test(lv.rows.join('')) && !lv.goals.some((g) => g.t === 'combo'), lv.n + ': World 5-7 things wait');
-    if (lv.n <= 40) assert.ok(!L.mold.some(Boolean) && !L.bob.length && (!L.eyes.length || lv.n === 17) && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
+    if (W0(lv) === 0) assert.ok(!L.lint.some(Boolean) && !L.knot.some(Boolean) && !L.th.length && !L.bob.length && (!L.eyes.length || lv.n === 17), lv.n + ': World 1 is lines, specials and felt (1.17: its right side fills from the left)');
+    if (W0(lv) <= 3) assert.ok(!lv.thread && !lv.cushion && !/[ny]/.test(lv.rows.join('')) && !lv.goals.some((g) => g.t === 'combo'), lv.n + ': World 5-7 things wait');
+    if (W0(lv) <= 1) assert.ok(!L.mold.some(Boolean) && !L.bob.length && (!L.eyes.length || lv.n === 17) && !lv.goals.some((g) => g.t === 'make') && !L.knot.some((k) => k > 1), lv.n + ': World 3 and 4 things wait');
     (lv.eyes || []).forEach((e) => { assert.ok(L.mask[e[0] * 8 + e[1]] && L.mask[e[2] * 8 + e[3]], lv.n + ': eyes on squares'); });
     L.lint.forEach((x, i) => { if (x) assert.equal(L.felt[i], 0, 'no felt under lint'); });
   });
 });
 
-// tools/pipswap-sim.js sets m for the human-like bot at the band's rate (new thing or 1-10 85%, 11-20 75%, 21-80 55%);
-// World 1 (1-20) is played by the first-time bot (CASUAL).
+// tools/pipswap-sim.js sets m for the human-like bot at its tier's rate (v1.198.0: easy 88%, medium 70%, hard 55%);
+// World 1 is played by the first-time bot (CASUAL). Bosses: logic-pipswap-tiers.test.js.
 test('pipswap: the human-like bot wins every level within its moves near its band (60 seeds a level)', () => {
-  const rate = (lv) => (lv.tip || lv.n <= 10 ? 0.85 : lv.n <= 20 ? 0.75 : lv.n > 80 && (lv.n - 81) % 20 < 5 ? 0.7 : 0.55);
-  for (const lv of E.LEVELS) {
+  const rate = (lv) => ({ easy: 0.88, medium: 0.7, hard: 0.55 })[E.tierOf(lv.n)];
+  for (const lv of E.LEVELS.filter((l) => !l.boss)) {
     let won = 0;
-    for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: lv.n <= 20 ? 'casual' : true }).won) won++;
+    for (let s = 1; s <= 60; s++) if (E.botRun(lv, 31337 + s * 131, { human: W0(lv) === 0 ? 'casual' : true }).won) won++;
     const r = won / 60;
     assert.ok(r >= rate(lv) - 0.22 && r <= Math.min(1, rate(lv) + 0.22), `level ${lv.n}: human-like bot won ${won} of 60 (band ${rate(lv)})`);
   }
@@ -376,7 +378,9 @@ test('pipswap: every colour a goal needs drops at a fair rate, and no collect go
       assert.ok(g.k >= 0 && g.k < K, `level ${lv.n}: goal colour ${g.k} is one of its ${K} kinds`);
       assert.ok(g.n / lv.m <= 1.5 * 5 / K + 1e-9, `level ${lv.n}: ${g.n} ${E.KIND_NAMES[g.k]} in ${lv.m} moves`);
     }
-    // the start board and the refill (every open square emptied, then fall): each kind near 1 in K
+    // the start board and the refill (every open square emptied, then fall): each kind near 1 in K. A boss has one
+    // fixed drop list (the same every try), so it is not a sample: the cap above still holds.
+    if (lv.fixed) continue;
     const seen = new Array(K).fill(0); let all = 0;
     for (let s = 1; s <= 30; s++) {
       const S = E.start(lv, 4242 + s * 977);
@@ -516,7 +520,7 @@ test('pipswap: worlds open in order; old saves keep every star', () => {
   assert.equal(E.worldOpen(sv, 0), true); assert.equal(E.worldOpen(sv, 1), false);
   assert.equal(E.levelOpen(sv, 1), true); assert.equal(E.levelOpen(sv, 2), false); assert.equal(E.levelOpen(sv, 21), false);
   for (let n = 1; n <= 20; n++) sv.best[n] = { st: 1, sc: 1 };
-  assert.equal(E.worldOpen(sv, 1), true); assert.equal(E.levelOpen(sv, 21), true); assert.equal(E.levelOpen(sv, 22), false);
+  assert.equal(E.worldOpen(sv, 1), true); assert.equal(E.levelOpen(sv, 21), true); assert.equal(E.levelOpen(sv, E.idAt(1, 2)), false);
   // a v1.178 save: 25 levels won with score stars, a game in play with score marks
   const old = { v: 1, best: {}, days: { '2026-12-20': { st: 3, sc: 9000 } }, hint: true, tries: 2 };
   for (let n = 1; n <= 25; n++) old.best[n] = { st: 1 + (n % 3), sc: 5000 + n };
@@ -525,7 +529,7 @@ test('pipswap: worlds open in order; old saves keep every star', () => {
   const back = E.readSave(JSON.stringify(old));
   for (let n = 1; n <= 25; n++) assert.equal(back.best[n].st, old.best[n].st, 'level ' + n + ' keeps its stars');
   assert.equal(E.totalStars(back), E.totalStars(old)); assert.equal(back.days['2026-12-20'].st, 3);
-  assert.equal(E.unlocked(back), 26); assert.equal(E.levelOpen(back, 26), true); assert.equal(E.worldOpen(back, 1), true);
+  assert.equal(E.levelOpen(back, 26), true); assert.equal(E.worldOpen(back, 1), true); assert.equal(back.open[26], 1, 'the old next level stays open');
   assert.deepEqual(back.cur.ml, E.level(26).s, 'the game in play gets the level\'s moves-left marks'); assert.equal(back.cur.marks, undefined);
   const m = E.botPick(back.cur); assert.equal(E.move(back.cur, m[0], m[1]).ok, true, 'and plays on');
   // a new win with fewer stars never lowers the best (the UI keeps max)
@@ -553,7 +557,7 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
   const blank = E.readSave(null);
   assert.deepEqual(blank, E.blankSave());
   assert.deepEqual(E.readSave('{bad'), E.blankSave());
-  assert.deepEqual(E.readSave(JSON.stringify({ v: 2, best: { 1: { st: 3, sc: 9 } } })), E.blankSave(), 'another version starts fresh');
+  assert.deepEqual(E.readSave(JSON.stringify({ v: 3, best: { 1: { st: 3, sc: 9 } } })), E.blankSave(), 'another version starts fresh');
   const S = E.start(E.level(3), 9); const m = E.botPick(S); E.move(S, m[0], m[1]);
   const raw = JSON.stringify({ v: 1, best: { 1: { st: 3, sc: 9000 }, 2: { st: 9 }, 999: { st: 1 } }, days: { '2026-12-24': { st: 2, sc: 10 }, bad: { st: 1 } }, cur: S, hint: false, tries: 4 });
   const sv = E.readSave(raw);
@@ -565,7 +569,7 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
   E.move(live, m2[0], m2[1]); E.move(sv.cur, m2[0], m2[1]);
   assert.deepEqual(sv.cur.p, live.p);
   assert.equal(E.readSave(JSON.stringify({ v: 1, cur: Object.assign({}, S, { id: 777 }) })).cur, null, 'no such level');
-  assert.equal(E.unlocked({ best: {} }), 1); assert.equal(E.unlocked({ best: { 1: {}, 2: {} } }), 3);
+  assert.equal(E.nextUp({ best: {}, open: {} }), 1); assert.equal(E.nextUp({ best: { 1: {}, 2: {} }, open: {} }), E.idAt(0, 3));
   assert.equal(E.dailyStreak({ days: { '2026-12-23': {}, '2026-12-24': {}, '2026-12-21': {} } }, '2026-12-24'), 2);
   assert.equal(E.dailyStreak({ days: { '2026-12-23': {} } }, '2026-12-24'), 1, 'yesterday still counts');
 });
@@ -573,13 +577,13 @@ test('pipswap: the save: versioned, checked, and a game in play comes back', () 
 test('pipswap: wired in: menu (Quick play, daily), stats, precache, light only, size', () => {
   const ROOT = path.join(__dirname, '..');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
+  for (const f of ['index.html', 'pipswap.css', 'ps-art.js', 'levels.js', 'pipswap.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js', 'ps-tiers.js', 'ps-belt.js', 'ps-moth.js', 'ps-lid.js', 'ps-boss-ui.js', 'tiers.css']) assert.ok(sw.includes(`'./games/pipswap/${f}'`), f);
   const html = fs.readFileSync(path.join(ROOT, 'games/pipswap/index.html'), 'utf8');
   assert.ok(html.includes('data-theme-only="light"'));
   assert.ok(html.includes('role="grid"') && html.includes('id="daily"'));
   const menu = fs.readFileSync(path.join(ROOT, 'js/menu/games.js'), 'utf8');
   assert.ok(/id: 'pipswap', name: 'Pip Swap'[^\n]*group: 'quick', daily: true/.test(menu));
   assert.ok(fs.readFileSync(path.join(ROOT, 'js/stats.js'), 'utf8').includes("id: 'pipswap'"));
-  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
-  assert.ok(size < 260000, 'small: ' + size);
+  const size = ['pipswap.js', 'levels.js', 'ps-art.js', 'ui/core.js', 'ui/map.js', 'ui/board.js', 'ui/steps.js', 'ui/panels.js', 'pipswap.css', 'index.html', 'items.js', 'items-ui.js', 'items.css', 'ps-fall.js', 'ps-thread.js', 'ps-needle.js', 'ps-indigo.js', 'ps-types-ui.js', 'ps-tiers.js', 'ps-belt.js', 'ps-moth.js', 'ps-lid.js', 'ps-boss-ui.js', 'tiers.css'].reduce((n, f) => n + fs.statSync(path.join(ROOT, 'games/pipswap', f)).size, 0);
+  assert.ok(size < 300000, 'small: ' + size);
 });

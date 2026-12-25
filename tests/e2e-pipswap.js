@@ -74,11 +74,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(await page.locator('.wcard').count() === 7 && await page.locator('.wcard.locked').count() === 6, '7 world cards, 6 locked');
     const names = await page.$$eval('.wcard .wn', (x) => x.map((e) => e.textContent));
     check(names.join('|') === '1 \u00b7 The Sewing Tin|2 \u00b7 The Quilt Basket|3 \u00b7 The Button Jar|4 \u00b7 The Tailor\u2019s Bench|5 \u00b7 The Embroidery Hoop|6 \u00b7 The Pincushion|7 \u00b7 The Dye Pot', 'cards in play order: ' + names.join(', '));
-    check(/Win World 1 to open/.test(await page.textContent('.wcard[data-w="1"]')), 'a locked card says what opens it');
+    check(/Win level 10 to open/.test(await page.textContent('.wcard[data-w="1"]')), 'a locked card says what opens it');
     check((await page.textContent('#play-next')) === 'Play level 1', 'Play level 1');
     await shot(page, 'worlds-390');
     await page.click('.wcard[data-w="1"]');
-    check(await page.isVisible('#wpick') && /Win every level of World 1/.test(await page.textContent('#toast')), 'a locked world stays shut and says why');
+    check(await page.isVisible('#wpick') && /Win level 10 in World 1/.test(await page.textContent('#toast')), 'a locked world stays shut and says why');
     // keys on the carousel
     await page.focus('.wcard[data-w="0"]'); await page.keyboard.press('ArrowRight');
     check(await page.evaluate(() => document.activeElement.dataset.w) === '1', 'keys: an arrow moves to the next world');
@@ -87,8 +87,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(/Back/.test(await head(page)), 'a world map has Back');
     check((await page.textContent('#wm-h')) === '1 \u00b7 The Sewing Tin', 'World 1 map');
     const order = await page.$$eval('#worlds .node', (x) => x.map((e) => +e.dataset.lv));
-    check(order.join(',') === Array.from({ length: 20 }, (_, i) => i + 1).join(','), 'levels 1-20 in order on one road');
-    check(await page.locator('#worlds .node[disabled]').count() === 19 && await page.getAttribute('#worlds .node.now', 'data-lv') === '1', '19 locked, level 1 glows');
+    check(order.join(',') === E.WORLDS[0].ids.join(','), 'levels 1-20 and the 2 bosses in play order on one road');
+    check(await page.locator('#worlds .node[disabled]').count() === 21 && await page.getAttribute('#worlds .node.now', 'data-lv') === '1', '19 levels and 2 bosses locked, level 1 glows');
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '390: the world map has no side scroll');
     await page.click('.node[data-lv="1"]');
     check(await page.isVisible('#lcard') && new RegExp('2 stars: ' + E.level(1).s[0] + ' left, 3 stars: ' + E.level(1).s[1] + ' left').test(await page.textContent('#lcard')), 'tap: the level card with its star marks: ' + await page.textContent('#lcard'));
@@ -178,7 +178,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('#how-back'); await page.waitForSelector('#v-map:not([hidden])');
     // the save
     const sv = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
-    check(sv.v === 1 && sv.cur && sv.cur.id === 1 && sv.hint === false, 'saved: og.pipswap.v1 with the game in play');
+    check(sv.v === 2 && sv.cur && sv.cur.id === 1 && sv.hint === false, 'saved: og.pipswap.v1 (v 2) with the game in play');
     // reload: the game comes back on the play screen
     await page.reload(); await page.waitForSelector('#v-play:not([hidden])');
     check((await S(page)).moves === M1 - 3 && /Welcome back/.test(await page.textContent('#say')), 'reload: the game comes back');
@@ -380,10 +380,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const best = {}; for (let n = 1; n <= 25; n++) best[n] = { st: 1 + (n % 3), sc: 5000 };
     const { cx, page } = await open({ save: JSON.stringify({ v: 1, best, days: {}, cur: null, hint: true, tries: 1 }) });
     const total = Object.values(best).reduce((x, y) => x + y.st, 0);
-    check((await page.textContent('#m-sum')).startsWith(total + ' of 420 stars'), 'an old save keeps every star: ' + await page.textContent('#m-sum'));
+    check((await page.textContent('#m-sum')).startsWith(total + ' of 462 stars'), 'an old save keeps every star: ' + await page.textContent('#m-sum'));
     check(await page.locator('.wcard.locked').count() === 5 && !(await page.locator('.wcard[data-w="1"].locked').count()), 'World 2 open, 3-7 locked');
     await page.click('.wcard[data-w="1"]');
-    check(await page.getAttribute('#worlds .node.now', 'data-lv') === '26' && await page.locator('#worlds .node[disabled]').count() === 14, 'World 2: level 26 glows, 27-40 locked');
+    // v1.198.0: what is open comes from ps-tiers.js (levels won, the old save's next level, the one after a win in play order)
+    const mv = E.readSave(JSON.stringify({ v: 1, best })), shut = E.WORLDS[1].ids.filter((n) => !E.levelOpen(mv, n)).length;
+    check(await page.getAttribute('#worlds .node.now', 'data-lv') === String(E.nextUp(mv, 1)) && await page.locator('#worlds .node[disabled]').count() === shut, 'World 2: level ' + E.label(E.nextUp(mv, 1)) + ' glows, ' + shut + ' locked');
     await cx.close();
   }
 

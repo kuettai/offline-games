@@ -18,7 +18,7 @@
 // paths), ps-needle.js (needle walk), ps-indigo.js (indigo cloth and combo orders). Each file is a function (E, HK).
 (function (root) {
   'use strict';
-  var N = 8, EMPTY = -1, SPOOL = 40, THIMBLE = 48, NEEDLE = 56, KNOT = 64, KNOT2 = 128, BOB = 256;
+  var N = 8, EMPTY = -1, SPOOL = 40, THIMBLE = 48, NEEDLE = 56, MOTH = 57, KNOT = 64, KNOT2 = 128, BOB = 256;
   // Hooks the level-type files add to: start(S, def), ready(S) once filled, fillAt(S, i) -> piece, canSwap(S, a, b, x, y) -> bool, hit(S, i, v,
   // ev, line), count(S, ev, g), afterMove(S, steps), afterGrow(S, steps), combo(S, ev) a swapped combo, clone(S, C), value(S, ev, a, b, x, y) -> n, snap(S, o).
   var HK = { start: [], ready: [], fillAt: [], canSwap: [], hit: [], count: [], afterMove: [], afterGrow: [], combo: [], clone: [], value: [], snap: [] };
@@ -49,6 +49,7 @@
   function isThimble(v) { return base(v) === THIMBLE; }
   function isSpool(v) { return base(v) === SPOOL; }
   function isNeedle(v) { return base(v) === NEEDLE; }
+  function fixed(v) { return base(v) >= NEEDLE; }   // a needle or a moth (ps-moth.js): never matched or cleared, never falls
   function special(v) { return spec(v) > 0; }
   function make(k, sp) { return sp === 4 ? SPOOL : k + 8 * (sp || 0); }
 
@@ -74,7 +75,7 @@
     (def.eyes || []).forEach(function (e) { L.eyes.push([e[0] * N + e[1], e[2] * N + e[3]]); });
     return L;
   }
-  function kindsOf(def) { return def.kinds || (def.n > 20 ? 6 : 5); }
+  function kindsOf(def) { return def.kinds || (def.n > 20 ? 6 : 5); }   // World 1 is ids 1-20 (its bosses say kinds: 5)
   // Goal totals that come from the board: felt layers, lint layers, knots.
   function goalTotal(g, L) {
     var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
@@ -100,7 +101,10 @@
 
   // ---- new game ----
   // def: a level (LEVELS[n-1]) or a Daily; seed: one per try (Again rolls a new one).
+  // v1.198.0 bosses (def.fixed: a seed): the same start every try, and the drops come from their own stream (S.dr), so
+  // the k-th new button is the same every try whatever the moves. Other levels: a new seed each try, one stream.
   function start(def, seed) {
+    if (def.fixed) seed = def.fixed;
     var L = parse(def), S = {
       v: 1, id: def.day ? 'daily' : def.n, day: def.day || null, K: kindsOf(def),
       mask: L.mask, felt: L.felt, lint: L.lint, mold: L.mold, eyes: L.eyes, p: [], rs: seed >>> 0, seed: seed >>> 0,
@@ -108,6 +112,7 @@
       goals: def.goals.map(function (g) { var o = { t: g.t, k: g.k == null ? -1 : g.k, n: goalTotal(g, L), got: 0 }; if (g.sp) o.sp = g.sp; if (g.c) o.c = g.c; return o; }),
       thOut: 0, thMade: L.th.length, bobT: def.bob || 10, bobMade: L.bob.length, moldCut: 0, over: null, stars: 0, finish: 0, bought: 0
     };
+    if (def.fixed) S.dr = (def.fixed ^ 0x9e3779b9) >>> 0;
     hook('start', S, def);
     for (var tries = 0; tries < 200; tries++) {
       fill(S, L);
@@ -242,9 +247,9 @@
     spots.forEach(function (s) { keep[s.i] = 1; });
     hits.forEach(function (i) { q.push(i); line[i] = 1; });
     blast.forEach(function (i) { q.push(i); });
-    function felt(i) { if (feltDone[i]) return; feltDone[i] = 1; if (S.felt[i]) { S.felt[i]--; ev.felt.push(i); } if (HK.hit.length) hook('hit', S, i, S.p[i], ev, !!line[i]); }
+    function felt(i) { if (feltDone[i] || (S.lid && S.lid[i])) return; feltDone[i] = 1; if (S.felt[i]) { S.felt[i]--; ev.felt.push(i); } if (HK.hit.length) hook('hit', S, i, S.p[i], ev, !!line[i]); }
     function lint(i) {
-      if (!S.lint[i] || lintDone[i]) return;
+      if (!S.lint[i] || lintDone[i] || (S.lid && S.lid[i])) return;
       lintDone[i] = 1; S.lint[i]--;
       if (S.mold && S.mold[i]) { if (!S.lint[i]) { S.mold[i] = 0; ev.mold.push(i); } } else ev.lint.push(i);
     }
@@ -253,8 +258,8 @@
       if (seen[i]) continue; seen[i] = 1;
       var v = S.p[i];
       if (v < 0) { lint(i); continue; }
-      if (isThimble(v) || isNeedle(v)) continue;
-      if (knotted(v)) { S.p[i] = v & KNOT2 ? v & ~KNOT2 : v & ~KNOT; ev.knots.push(i); felt(i); continue; }
+      if (isThimble(v) || fixed(v)) continue;
+      if (knotted(v)) { if (S.lid && S.lid[i]) continue; S.p[i] = v & KNOT2 ? v & ~KNOT2 : v & ~KNOT; ev.knots.push(i); felt(i); continue; }
       felt(i);
       if (keep[i]) continue;
       var sp = spec(v);
@@ -291,11 +296,12 @@
   function fall(S) { return PSFall.fall(S, spawn); }
   function thimbleGoal(S) { for (var g = 0; g < S.goals.length; g++) if (S.goals[g].t === 'thimble') return S.goals[g]; return null; }
   function goalOf(S, t) { for (var g = 0; g < S.goals.length; g++) if (S.goals[g].t === t) return S.goals[g]; return null; }
+  function drop(S) { if (S.dr == null) return rnd(S); var o = { rs: S.dr }, x = rnd(o); S.dr = o.rs; return x; }
   function spawn(S, top) {
     var g = thimbleGoal(S), gb = goalOf(S, 'bobbin');
-    if (g && top && S.thMade < g.n && onBoard(S, THIMBLE) < 2 && rnd(S) < 0.3) { S.thMade++; return THIMBLE; }
-    if (gb && top && S.bobMade < gb.n && gb.got < gb.n && bobs(S).length < 2 && rnd(S) < 0.25) { S.bobMade++; return Math.floor(rnd(S) * S.K) + BOB + (S.bobT << 9); }
-    return Math.floor(rnd(S) * S.K);
+    if (g && top && S.thMade < g.n && onBoard(S, THIMBLE) < 2 && drop(S) < 0.3) { S.thMade++; return THIMBLE; }
+    if (gb && top && S.bobMade < gb.n && gb.got < gb.n && bobs(S).length < 2 && drop(S) < 0.25) { S.bobMade++; return Math.floor(drop(S) * S.K) + BOB + (S.bobT << 9); }
+    return Math.floor(drop(S) * S.K);
   }
   function onBoard(S, b) { var n = 0; for (var i = 0; i < N * N; i++) if (base(S.p[i]) === b) n++; return n; }
   function bobs(S) { var out = []; for (var i = 0; i < N * N; i++) if (S.mask[i] && bob(S.p[i])) out.push(i); return out; }
@@ -457,7 +463,7 @@
   function shuffle(S) {
     S.shuffles++;
     var at = [], i, t;
-    for (i = 0; i < N * N; i++) if (S.mask[i] && movable(S.p[i]) && !isThimble(S.p[i]) && !isNeedle(S.p[i])) at.push(i);
+    for (i = 0; i < N * N; i++) if (S.mask[i] && movable(S.p[i]) && !isThimble(S.p[i]) && !fixed(S.p[i])) at.push(i);
     for (t = 0; t < 80; t++) {
       var vals = at.map(function (j) { return S.p[j]; });
       for (i = vals.length - 1; i > 0; i--) { var j = Math.floor(rnd(S) * (i + 1)), x = vals[i]; vals[i] = vals[j]; vals[j] = x; }
@@ -566,6 +572,7 @@
     if (v < 0) return '';
     if (isThimble(v)) return 'thimble';
     if (isNeedle(v)) return 'needle';
+    if (base(v) === MOTH) return 'moth';
     if (isSpool(v)) return 'spool';
     var k = kind(v), sp = spec(v), name = KIND_NAMES[k] + ' ' + SHAPES[k] + ' button';
     if (sp === ZH) name = KIND_NAMES[k] + ' row Zip'; else if (sp === ZV) name = KIND_NAMES[k] + ' column Zip'; else if (sp === SNAP) name = KIND_NAMES[k] + ' Snap';
@@ -624,21 +631,9 @@
   }
 
   var LEVELS = (root.PipSwapLevels) || (typeof require === 'function' && typeof module === 'object' ? require('./levels.js') : []);
-  // Each world teaches its own things, one easy level first, then mixed. A world opens when the one before is won.
-  var WORLDS = [
-    { name: 'The Sewing Tin', from: 1, to: 20, about: 'Lines of 3, Zips, Snaps, Spools and felt.', teaches: ['Zip', 'Snap', 'Spool', 'felt'] },
-    { name: 'The Quilt Basket', from: 21, to: 40, about: '6 kinds. Thimbles, lint, knots and combos.', teaches: ['6 kinds', 'thimbles', 'lint', 'knots', 'combos'] },
-    { name: 'The Button Jar', from: 41, to: 60, about: 'Orders, double knots and mildew that grows.', teaches: ['orders', 'double knots', 'mildew'] },
-    { name: 'The Tailor\u2019s Bench', from: 61, to: 80, about: 'Bobbins that count down and needle eyes.', teaches: ['bobbins', 'needle eyes'] },
-    { name: 'The Embroidery Hoop', from: 81, to: 100, about: 'Run the thread from the pin to the gold form.', teaches: ['thread paths', 'mildew on a path'] },
-    { name: 'The Pincushion', from: 101, to: 120, about: 'Walk the needle to the pincushion.', teaches: ['needles', 'two needles'] },
-    { name: 'The Dye Pot', from: 121, to: 140, about: 'Indigo cloth and combo orders.', teaches: ['indigo cloth', 'combo orders'] }
-  ];
-  function level(n) { return LEVELS[n - 1] || null; }
-  function worldOf(n) { for (var w = 0; w < WORLDS.length; w++) if (n >= WORLDS[w].from && n <= WORLDS[w].to) return w; return 0; }
-  // World w is open when every level of the world before it is won; a level, when the one before it in its world is.
-  function worldOpen(sv, w) { if (!w) return true; for (var n = WORLDS[w - 1].from; n <= WORLDS[w - 1].to; n++) if (!sv.best[n]) return false; return true; }
-  function levelOpen(sv, n) { var w = worldOf(n); return worldOpen(sv, w) && (n === WORLDS[w].from || !!sv.best[n - 1]); }
+  // levels.js is in play order (ps-tiers.js); a level's n is its id, the key its stars are saved under.
+  var BYID = {}; LEVELS.forEach(function (l) { BYID[l.n] = l; });
+  function level(n) { return BYID[n] || null; }
   // A game saved before v1.179.0: score star marks (marks) become the level's moves-left marks; no mildew list yet.
   function upgradeGame(g, def) {
     if (!g) return g;
@@ -654,51 +649,16 @@
     return g;
   }
 
-  // ---- save: og.pipswap.v1 ----
-  // { v: 1, best: { "<n>": { st, sc, lf } }, days: { "<yyyy-mm-dd>": { st, sc } }, cur: <game> | null, hint: bool, tries: n,
-  //   items: { "<item id>": n } } (v1.184.0; read and checked by items.js PipSwapItems.readBag, not here)
-  var KEY = 'og.pipswap.v1';
-  function blankSave() { return { v: 1, best: {}, days: {}, cur: null, hint: true, tries: 0, items: {} }; }
-  function okGame(g) {
-    return g && g.v === 1 && Array.isArray(g.p) && g.p.length === 64 && Array.isArray(g.mask) && g.mask.length === 64 &&
-      Array.isArray(g.felt) && Array.isArray(g.lint) && Array.isArray(g.goals) && typeof g.moves === 'number' &&
-      (g.id === 'daily' ? /^\d{4}-\d\d-\d\d$/.test(g.day) : typeof g.id === 'number' && !!level(g.id));
-  }
-  function readSave(raw) {
-    var s = null;
-    try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { s = null; }
-    var b = blankSave();
-    if (!s || typeof s !== 'object' || s.v !== 1) return b;
-    if (s.best && typeof s.best === 'object') for (var k in s.best) { var x = s.best[k]; if (level(+k) && x && x.st >= 1 && x.st <= 3) b.best[k] = { st: x.st | 0, sc: +x.sc || 0 }; if (x.lf >= 0) b.best[k].lf = x.lf | 0; }
-    if (s.days && typeof s.days === 'object') for (var d in s.days) { var y = s.days[d]; if (/^\d{4}-\d\d-\d\d$/.test(d) && y && y.st >= 1 && y.st <= 3) b.days[d] = { st: y.st | 0, sc: +y.sc || 0 }; }
-    if (okGame(s.cur) && !s.cur.over) b.cur = upgradeGame(s.cur, s.cur.id === 'daily' ? null : level(s.cur.id));
-    b.hint = s.hint !== false;
-    b.tries = s.tries | 0;
-    return b;
-  }
-  // Levels open in order: the first not yet won, and every one before it. Stars in the save are never lowered: a
-  // save from before stars came from moves left keeps the stars it won.
-  function unlocked(sv) { var n = 1; while (sv.best[n] && n < LEVELS.length) n++; return sv.best[n] ? LEVELS.length : n; }
-  function totalStars(sv) { var t = 0; for (var k in sv.best) t += sv.best[k].st; return t; }
-  // Days in a row with the Daily won, ending today or yesterday.
-  function dailyStreak(sv, today) {
-    var n = 0, d = today || dayKey();
-    if (!sv.days[d]) d = dayBefore(d);
-    while (sv.days[d]) { n++; d = dayBefore(d); }
-    return n;
-  }
-  function dayBefore(key) { var p = key.split('-'); return dayKey(new Date(+p[0], +p[1] - 1, +p[2] - 1)); }
-
   var E = {
-    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, NEEDLE: NEEDLE, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN, CASUAL: CASUAL, HK: HK, GOAL_NAMES: GOAL_NAMES,
-    LEVELS: LEVELS, WORLDS: WORLDS, KEY: KEY, KIND_NAMES: KIND_NAMES, SHAPES: SHAPES, CH: CH, MAKE_NAMES: MAKE_NAMES,
-    level: level, parse: parse, kindsOf: kindsOf, start: start, rnd: rnd, fnv: fnv, worldOf: worldOf, worldOpen: worldOpen, levelOpen: levelOpen,
+    N: N, EMPTY: EMPTY, SPOOL: SPOOL, THIMBLE: THIMBLE, KNOT: KNOT, KNOT2: KNOT2, BOB: BOB, NEEDLE: NEEDLE, MOTH: MOTH, ZH: ZH, ZV: ZV, SNAP: SNAP, HUMAN: HUMAN, CASUAL: CASUAL, HK: HK, GOAL_NAMES: GOAL_NAMES,
+    LEVELS: LEVELS, KIND_NAMES: KIND_NAMES, SHAPES: SHAPES, CH: CH, MAKE_NAMES: MAKE_NAMES,
+    level: level, parse: parse, kindsOf: kindsOf, start: start, rnd: rnd, fnv: fnv,
     upgradeGame: upgradeGame, starMarks: starMarks, bob: bob, bobN: bobN, bobs: bobs, fires: fires, makeKind: makeKind, comboMove: comboMove, grow: grow,
-    base: base, kind: kind, spec: spec, knotted: knotted, isThimble: isThimble, isSpool: isSpool, isNeedle: isNeedle, movable: movable, nbrs: nbrs, goalOf: goalOf, settle: settle, resolve: resolve, withBoard: withBoard, special: special, make: make, combo: combo,
+    base: base, kind: kind, spec: spec, knotted: knotted, isThimble: isThimble, isSpool: isSpool, isNeedle: isNeedle, fixed: fixed, movable: movable, nbrs: nbrs, goalOf: goalOf, settle: settle, resolve: resolve, withBoard: withBoard, special: special, make: make, combo: combo,
     runs: runs, groups: groups, hasRuns: hasRuns, canSwap: canSwap, legalMoves: legalMoves, move: move, fall: fall, spawners: function (S) { return PSFall.spawners(S); },
     shuffle: shuffle, exits: exits, met: met, starsFor: starsFor, goalLeft: goalLeft, goalText: goalText, pieceName: pieceName,
     botPick: botPick, botRun: botRun, hint: hint, dayKey: dayKey, daily: daily, rc: rc, adjacent: adjacent,
-    readSave: readSave, blankSave: blankSave, starLeft: starLeft, unlocked: unlocked, totalStars: totalStars, dailyStreak: dailyStreak,
+    starLeft: starLeft,
     STATS: {
       id: 'pipswap', name: 'Pip Swap', href: 'games/pipswap/',
       fields: [{ id: 'played', label: 'Levels played' }, { id: 'won', label: 'Levels won' }, 'winPct', 'streak', 'bestStreak'],
@@ -708,7 +668,7 @@
     }
   };
   // the level-type files: in the page they load before this file and wait in root.PSTypes; in Node they are required here
-  var TYPES = root.PSTypes || (typeof require === 'function' && typeof module === 'object' ? ['./ps-thread.js', './ps-needle.js', './ps-indigo.js'].map(function (p) { return require(p); }) : []);
+  var TYPES = root.PSTypes || (typeof require === 'function' && typeof module === 'object' ? ['./ps-tiers.js', './ps-thread.js', './ps-needle.js', './ps-indigo.js', './ps-belt.js', './ps-moth.js', './ps-lid.js'].map(function (p) { return require(p); }) : []);
   TYPES.forEach(function (t) { t(E, HK); });
   if (typeof module === 'object' && module.exports) module.exports = E;
   else root.PipSwap = E;

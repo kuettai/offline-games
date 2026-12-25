@@ -4,7 +4,8 @@
 (function (root) {
   'use strict';
   var N = 8, EMPTY = -1, NEEDLE = 56;   // v1.193.0: a needle (pipswap.js NEEDLE) stays put and stops falls, like lint
-  function solid(S, i) { return S.lint[i] || S.p[i] === NEEDLE; }
+  // v1.198.0: so does a moth (57, ps-moth.js): pipswap.js fixed()
+  function solid(S, i) { return S.lint[i] || (S.p[i] >= NEEDLE && S.p[i] < 64); }
   // v1.184.0, the Candy Crush way. New buttons drop in only at a column's top square (a square with no square above
   // it in its column, and not a needle eye's way out). Holes and lint stop a straight fall. A needle eye (S.eyes
   // [from, to]) is a straight fall from 'from' into 'to'. When nothing more falls straight or drops in, a button slides

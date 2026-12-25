@@ -4,6 +4,7 @@ A swap-and-match level puzzle (Quick play). Swap two sewing buttons side by side
 Lines of 4, 5 and L or T shapes make special pieces. Buttons fall, new ones drop in, and falling lines clear too.
 Each level has a goal and a set number of moves. Design: `offline-apps-design/match3-game/README.md` (every star pick);
 v1.181.0 worlds 3 and 4, swipe to fire, moves-left stars: `offline-apps-design/match3-game/world3/PR.md`.
+v1.198.0 tiers (10 easy, 5 medium, 5 hard a world) and 14 bosses: `offline-apps-design/match3-game/tiers/PR.md`.
 
 Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`): an art-led game keeps one palette.
 
@@ -13,7 +14,10 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 |---|---|
 | `pipswap.js` | The engine (`window.PipSwap`, also `require` in Node): board, swaps, lines, specials, combos, goals, blockers, shuffle, the bot (best swap, or human-like) and hint, worlds, Daily, save checks. No drawing. |
 | `ps-fall.js` | The refill (`window.PSFall`, also `require` in Node), v1.184.0: straight falls, eyes, diagonal slides, new buttons only at column tops. No drawing. |
-| `levels.js` | The 140 levels (`window.PipSwapLevels`): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes`, `thread`, `cushion`, `hs` |
+| `levels.js` | The 140 levels and 14 bosses (`window.PipSwapLevels`) in play order, 22 a world; `n` is the level's id (its stars are saved by it): 8 rows of text, goals, moves `m`, moves-left star marks `s`, `tip`, `bob`, `eyes`, `thread`, `cushion`, `hs`; bosses `boss`, `fixed`, `belt`, `moth`, `lid` |
+| `ps-tiers.js` | v1.198.0 worlds, tiers, what is open, labels and the save (`readSave`, v 1 -> v 2) as an `(E, HK)` plug-in |
+| `ps-belt.js`, `ps-moth.js`, `ps-lid.js` | v1.198.0 boss tricks (rules only, `(E, HK)` plug-ins): belts that turn, moths (holes that walk), glass lids |
+| `ps-boss-ui.js`, `tiers.css` | The bosses on screen (`window.PSBossUI`): moth, belt arrows, lid glass, labels, steps; tier rings, the boss branch, card, play look and win panel |
 | `ps-thread.js`, `ps-needle.js`, `ps-indigo.js` | v1.193.0 level types (rules only, also `require` in Node; each a function `(E, HK)` that plugs into the engine's hooks `PipSwap.HK`): thread paths, needle walk, indigo cloth and combo orders |
 | `ps-types-ui.js` | Their art and words on screen (`window.PSTypesUI`): needle, pincushion, indigo, pin, form, thread path; goal chips, square labels, step looks, world cards |
 | `ps-art.js` | Canvas art (`window.PSArt`): buttons (colour + shape + holes), Zip, Snap, Spool, felt, lint, knot, double knot, mildew, bobbin, needle eye, thimble, the cloth |
@@ -22,14 +26,25 @@ Light mode only, like Pip Climb and Bug Path (`<html data-theme-only="light">`):
 | `items-ui.js` | The item buttons by the goals, the level card's Bag line, Use on the Out of moves panel, the mail toast (`PSItemsUI(ctx)`) |
 | `items.css` | Item buttons, Bag line, Use button |
 | `pipswap.css` | Layout for 390 x 844, 320 x 568 and 844 x 390 |
-| `tools/pipswap-sim.js` | (not shipped) the human-like bot plays every level; `--write` sets moves and star marks |
+| `tools/pipswap-sim.js` | (not shipped) the human-like bot plays every level; `--write` sets moves and star marks by tier (`--json` / `--apply` to run worlds side by side) |
+| `tools/pipswap-boss.js` | (not shipped) the boss solver: a beam search finds a winning line on the fixed board and drops (`tests/data/pipswap-boss-lines.json`); `--tune --write` sets a boss's moves for the human-like bot at about 22% |
 
 ## Worlds
 
-Each world teaches its own things: one easy level brings each one in (its `tip` is the first line you read), then the
-levels mix them. A world opens when every level of the one before is won; levels open in order inside a world.
+v1.198.0: each world is 1-10 easy (each brings one new thing; its `tip` is the first line you read), 11-15 medium (odd
+board shapes), 16-20 hard (2-3 goals, moves set kindly), and Boss 1 and Boss 2. Winning level 10 opens the next world;
+the rest of a world stays open to finish later. Levels open in play order; both bosses open when level 15 is won.
+Shown numbers follow play order (world w, place p: level 20(w-1) + p). A v1 save keeps every star by id, keeps every
+level it had open (`open`), and gets a world's bosses when its old level 15 was won.
 
-| World | Levels | Kinds | New here | First level of each |
+Bosses (`boss: 1 | 2`, `fixed: <seed>`): the same board and the same drops every try (new buttons come from their own
+stream, `S.dr`, so the k-th drop is the same whatever the moves). Each has its own trick: The Spool Wheel (the outer
+ring turns), Moth Holes (two moths walk the heart), The Windmill (a turning ring carries thimbles past a hole), The
+Knotted Lid, The Mildew Moth, The Jar Lid, The Twisted Eyes (eyes that flip left to right), The Treadle (two rows turn
+like a belt), The Turning Hoop (knots ride across the thread), Two Hoops, The Needle Maze (with a moth in the hall), The
+Merry-go-round (needles ride a ring), The Stirring Pot (two rings turn opposite ways), The Last Pot (two lids).
+
+| World | Ids | Kinds | New here | First level of each (id) |
 |---|---|---|---|---|
 | 1 The Sewing Tin | 1-20 | 5 | lines of 3, Zip, Snap, Spool, felt | 3 Zip it, 4 Felt patch, 6 Snap it, 9 Spool it |
 | 2 The Quilt Basket | 21-40 | 6 | 6 kinds, thimbles, lint, knots, combos | 21 The basket, 22 Thimble drop, 24 Lint, 25 Combo!, 26 Knots |
