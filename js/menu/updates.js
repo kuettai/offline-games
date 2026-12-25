@@ -1,4 +1,5 @@
 // Home menu, part 5 (v1.200.0): Recently updated, built from What's new. The strip shows the 7 games
+// (v1.202.0: as poster tiles, from img/posters/ via js/menu/posters.js; tools/posters.js ships them)
 // changed last (GameLog.strip), each with New or Updated and the date; a tap opens the game. A small dot
 // marks a game you played that changed since (GameLog.newSince). Opening a game from the home keeps
 // the app version for it (og.gamelog.v1). The index of every game's last change is kept a version
@@ -78,6 +79,64 @@
     return d;
   }
 
+  // v1.202.0 one poster tile: the game's scene (img/posters/, js/menu/posters.js) or, with none, its big icon.
+  // On top: New or Updated and the date, the dot, the name and the hook (h, a few words from What's new).
+  function tile(doc, x) {
+    var g = byId(x.id), li = el(doc, 'li'), a = el(doc, 'a', 'upd-tile');
+    var P = root.Posters, file = P && P.files && P.files[g.id], dot1 = dotFor(g.id);
+    a.href = g.url;
+    a.setAttribute('data-game', g.id);
+    a.setAttribute('aria-label', g.name + ', ' + (x.nw ? 'New' : 'Updated') + ' ' + GL().short(x.d) + (x.h ? ': ' + x.h : '') + (dot1 ? ', updated since you played' : ''));
+    if (file) {
+      var im = el(doc, 'img', 'upd-art');
+      im.src = 'img/posters/' + file; im.alt = ''; im.width = 160; im.height = 180; im.decoding = 'async';
+      im.setAttribute('aria-hidden', 'true');
+      a.appendChild(im);
+      a.classList.add('art');
+    } else {
+      var ic = el(doc, 'span', 'upd-ic');
+      ic.insertAdjacentHTML('beforeend', g.icon);
+      a.appendChild(ic);
+    }
+    var t = el(doc, 'time', null, GL().short(x.d));
+    t.dateTime = x.d;
+    var rib = el(doc, 'span', 'upd-tag' + (x.nw ? ' nw' : ''), x.nw ? 'New' : 'Updated');
+    rib.appendChild(doc.createTextNode(' '));
+    rib.appendChild(t);
+    rib.setAttribute('aria-hidden', 'true');
+    a.appendChild(rib);
+    if (dot1) a.appendChild(dot(doc));
+    var tx = el(doc, 'span', 'upd-txt');
+    tx.setAttribute('aria-hidden', 'true');
+    tx.appendChild(el(doc, 'span', 'upd-name', g.name));
+    if (x.h) tx.appendChild(el(doc, 'span', 'upd-hook', x.h));
+    a.appendChild(tx);
+    li.appendChild(a);
+    return li;
+  }
+  // A gentle drift: each poster slides up to 6 px against the strip's scroll. None with reduced motion or Effects off.
+  function still() {
+    try { if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) return true; } catch (e) { return true; }
+    var fx = get('og.fx.v1');
+    return !!(fx && fx.on === false);
+  }
+  function drift(host) {
+    if (host._drift) { host._drift(); return; }
+    var busy = false;
+    function run() {
+      busy = false;
+      var calm = still(), w = host.clientWidth, h0 = host.getBoundingClientRect().left;
+      Array.prototype.forEach.call(host.querySelectorAll('.upd-art'), function (im) {
+        if (calm) { im.style.removeProperty('--px'); return; }
+        var r = im.parentNode.getBoundingClientRect(), c = r.left - h0 + r.width / 2 - w / 2;
+        im.style.setProperty('--px', Math.max(-6, Math.min(6, -c * 0.025)).toFixed(1) + 'px');
+      });
+    }
+    host._drift = run;
+    host.addEventListener('scroll', function () { if (!busy) { busy = true; root.requestAnimationFrame(run); } }, { passive: true });
+    run();
+  }
+
   // Recently updated (#upd), then the dots on My games cards.
   function drawUpdates(doc) {
     var wrap = doc.getElementById('upd'), host = doc.getElementById('upd-list');
@@ -87,25 +146,8 @@
         var list = idx ? G.strip(idx, GAMES.map(function (g) { return g.id; })) : [];
         host.textContent = '';
         wrap.hidden = !list.length;
-        list.forEach(function (x) {
-          var g = byId(x.id), li = el(doc, 'li'), a = el(doc, 'a', 'upd-tile');
-          a.href = g.url;
-          a.setAttribute('data-game', g.id);
-          var ic = el(doc, 'span', 'upd-ic');
-          ic.insertAdjacentHTML('beforeend', g.icon);
-          a.appendChild(ic);
-          a.appendChild(el(doc, 'span', 'upd-name', g.name));
-          var meta = el(doc, 'span', 'upd-meta');
-          meta.appendChild(el(doc, 'span', 'upd-tag' + (x.nw ? ' nw' : ''), x.nw ? 'New' : 'Updated'));
-          var t = el(doc, 'time', 'upd-date', G.short(x.d));
-          t.dateTime = x.d;
-          meta.appendChild(doc.createTextNode(' '));
-          meta.appendChild(t);
-          if (dotFor(g.id)) meta.appendChild(dot(doc));
-          a.appendChild(meta);
-          li.appendChild(a);
-          host.appendChild(li);
-        });
+        list.forEach(function (x) { host.appendChild(tile(doc, x)); });
+        drift(host);
       }
       Array.prototype.forEach.call(doc.querySelectorAll('#mine-list a.game-card[data-game]'), function (a) {
         var h = a.querySelector('h3'), on = dotFor(a.getAttribute('data-game')), had = h && h.querySelector('.g-dot');

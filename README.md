@@ -188,7 +188,16 @@ ids or test counts). Since v1.200.0 each item is `{ g: ['<game id>', ...], t: '<
 is about, or `'app'` for the app and home page. Write plain strings if you like, then run
 `node tools/changelog-tag.js`: it tags every plain item by the game names in it and prints the ones it
 could only tag `'app'`, for you to check. `tests/logic-gamelog.test.js` fails on an untagged item, an
-unknown id, or a line that names a game it is not tagged with. Since v1.132.1 `js/changelog.js` keeps only the latest 10:
+unknown id, or a line that names a game it is not tagged with.
+Since v1.202.0 a game's line can carry `h: '<3-6 words>'`, the hook on its Recently updated poster
+(`{ g: ['pipswap'], h: 'New: 14 boss puzzles', t: '...' }`; the strip's 7 must have one), and `np: 1` on a line
+that changed no play ("loads in smaller parts", "checks only"): such a line stays on What's new but does not
+put the game on the strip. **Then run `node tools/posters.js <poster library>`** (the library is
+`offline-apps-design/posters/`, outside this repo: one webp per game, `<id>-<version>.webp` for a feature
+poster, `recipes.js` and `make.js` to make them). It copies only the strip's 7 posters into `img/posters/`,
+deletes the rest, writes `js/menu/posters.js` and the poster lines of `sw.js` (under 100 KB in all).
+`tests/logic-posters.test.js` fails until it has run. The app's name is in `js/title.js`; after a rename run
+`node tools/app-title.js` (`tests/logic-title.test.js`). Since v1.132.1 `js/changelog.js` keeps only the latest 10:
 move the 11th (oldest) entry to the top of `js/changelog-old.js`, which the
 What's new page loads when the player taps "Show older versions".
 `tests/logic-changelog.test.js` fails when `CACHE_VERSION` has no entry there,

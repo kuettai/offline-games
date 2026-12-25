@@ -16,8 +16,8 @@
     try { for (var i = 0; i < localStorage.length; i++) if (/^og\.(?!mygames\.)/.test(localStorage.key(i))) { played = true; break; } } catch (e) { /* ignore */ }
     if (!played) { remember(); return; }
   } else if (C.cmp(seen, C.current) >= 0) return;
-  var v = C.list[0], intro = document.querySelector('main .intro');
-  if (!intro) return;
+  var v = C.list[0], home = document.getElementById('view-mine');   // v1.202.0 at the top of My games
+  if (!home) return;
   var card = document.createElement('section');
   card.className = 'wn-card';
   card.id = 'wn-card';
@@ -28,7 +28,7 @@
   var ul = card.querySelector('ul');
   // v1.200.0: items are { g, t }; the card shows the first 2 (Recently updated has the games), See all has the rest.
   v.items.slice(0, 2).forEach(function (it) { var li = document.createElement('li'); li.textContent = typeof it === 'string' ? it : it.t; ul.appendChild(li); });
-  intro.parentNode.insertBefore(card, intro.nextSibling);
+  home.insertBefore(card, document.getElementById('continue-wrap') || home.firstChild);   // under the search box
   card.querySelector('a').addEventListener('click', remember);
   card.querySelector('.wn-close').addEventListener('click', function () {
     remember();

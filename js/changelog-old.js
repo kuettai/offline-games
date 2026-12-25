@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.195.0', date: '2026-12-25', items: [
+      { g: ['pipparade'], t: 'Pip Parade: the Laundry Chute opens after 3.5 The Tub. Climb 10 floors a day. Each day some heroes sit out, so every hero gets its turn to shine. New floors give dust.' },
+      { g: ['pipparade'], t: 'Pip Parade: Keepsakes. A shelf of 12 little trophies for odd things you do, and one secret. Just for fun: no stats.' },
+      { g: ['pipparade'], t: 'Pip Parade: if the page closes between two Gauntlet bosses, your run waits on Home. Go on, or take the dust so far.' }
+    ] },
     { version: 'v1.194.0', date: '2026-12-24', items: [
       { g: ['pipparade'], t: 'Pip Parade: Hard stages. Beat a world\'s boss to open its Hard side: stronger foes, sooner big hits, and a Mousetrap in every wave that bites back at a 3-chain.' },
       { g: ['pipparade'], t: 'Pip Parade: the Gauntlet opens after the Dust King. Four Hard bosses in a row; your party keeps its HP. After each one, go on or take the dust so far. Lose, and that run\'s dust is gone.' },
@@ -25,7 +30,7 @@
       { g: ['pipswirl'], t: 'Pip Swirl: small messages at the bottom no longer block a tap on a button under them.' }
     ] },
     { version: 'v1.191.1', date: '2026-12-25', items: [
-      { g: ['bugpath', 'seabattle', 'kingdoms', 'shapearea', 'app'], t: 'Bug Path, Sea Battle, Kingdoms, Shape Area and the home page load in smaller parts. Nothing about play changed.' }
+      { g: ['bugpath', 'seabattle', 'kingdoms', 'shapearea', 'app'], np: 1, t: 'Bug Path, Sea Battle, Kingdoms, Shape Area and the home page load in smaller parts. Nothing about play changed.' }
     ] },
     { version: 'v1.191.0', date: '2026-12-25', items: [
       { g: ['pipswirl'], t: 'Pip Swirl: Duo moves. Two partners side by side with both skills ready (like Cinder + Coalby): tap the star between their cards. Both skills fire, plus a bonus.' },
@@ -39,14 +44,14 @@
       { g: ['pipparade'], t: 'Pip Parade: hero and Captain names no longer get cut on a small phone.' }
     ] },
     { version: 'v1.189.0', date: '2026-12-25', items: [
-      { g: ['pipfarm'], t: 'Pip Farm: farm events while you play: crows, a mole, weeds or a storm. Tap the plot (or the button) before time runs out. Nothing happens while you are away; turn them off in How to play.' },
+      { g: ['pipfarm'], h: 'Crows, moles and storms', t: 'Pip Farm: farm events while you play: crows, a mole, weeds or a storm. Tap the plot (or the button) before time runs out. Nothing happens while you are away; turn them off in How to play.' },
       { g: ['pipfarm'], t: 'Pip Farm: a storm can flatten one die a day. Rebuild it at half price. Guards (Scarecrow, Fence, Rain barrel) stop some events for you.' },
       { g: ['pipfarm'], t: 'Pip Farm: the seed bag holds 60. Extra seeds, acorns and diary stamps make Gold seeds for perks at the Seed stall. Old farms keep every seed.' },
       { g: ['pipfarm'], t: 'Pip Farm: Today has 3 small quests a day, a reroll, a chest and a diary stamp. Each day has weather, and there are 6 new goals.' },
       { g: ['pipfarm'], t: 'Pip Farm Trade: the first trade of the day costs 100M; each more that day costs 5 times the one before. So you choose which games get a gift.' }
     ] },
     { version: 'v1.188.1', date: '2026-12-24', items: [
-      { g: ['dice'], t: 'Pip Climb loads in smaller parts. Nothing about play changed.' }
+      { g: ['dice'], np: 1, t: 'Pip Climb loads in smaller parts. Nothing about play changed.' }
     ] },
     { version: 'v1.188.0', date: '2026-12-24', items: [
       { g: ['pipswirl'], t: 'Pip Swirl: Long Climb, a new place to build after Sun Peak. Once a day: 20 waves of random foes, each a bit harder. Every 5th wave heals 30%.' },
@@ -60,7 +65,7 @@
       { g: ['pipparade'], t: 'Pip Parade: the Hallway is easier for a first-time player. The Warm Bottle heals 40 and shields 20 (was 60 and 30). The Spring Lord hits a little less often. Your stars stay.' }
     ] },
     { version: 'v1.186.1', date: '2026-12-24', items: [
-      { g: ['pipfarm', 'pipparade'], t: 'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.' }
+      { g: ['pipfarm', 'pipparade'], np: 1, t: 'Checks only: the Pip Farm Trade test now uses today\u2019s Pip Parade save. Gifts to Pip Parade always worked; nothing in the games changed.' }
     ] },
     { version: 'v1.186.0', date: '2026-12-24', items: [
       { g: ['pipswap'], t: 'Pip Swap: new buttons now drop in only at the top of the board. Under a hole or lint, a button slides in from the side.' },
@@ -80,7 +85,7 @@
       { g: ['pipfarm', 'pipswap'], t: 'Pip Farm: a new Trade. 100M pips sends one +3 Moves to Pip Swap, once a day. Pip Swap shows your bag on the level card.' }
     ] },
     { version: 'v1.183.3', date: '2026-12-24', items: [
-      { g: ['bugpath'], t: 'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.' }
+      { g: ['bugpath'], h: 'Bigger buttons, easy taps', t: 'Bug Path: the Worlds back button and the marks chip on Home are a little bigger, so they are easy to tap.' }
     ] },
     { version: 'v1.183.2', date: '2026-12-24', items: [
       { g: ['pipswap'], t: 'Pip Swap: level 1.9 (Spool it) is fair now. It asks for 22 green, not 30, and gives 15 moves, not 13. Green drops as often as every other colour.' },

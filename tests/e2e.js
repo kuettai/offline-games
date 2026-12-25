@@ -65,7 +65,7 @@ function startServer() {
   check(swInfo.scope === BASE, 'SW scope is the app root: ' + swInfo.scope);
   check(swInfo.names.length === 1 && swInfo.names[0].startsWith('offline-games-'), 'one versioned cache: ' + swInfo.names.join(','));
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const precache = JSON.parse(swSrc.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
+  const precache = JSON.parse(swSrc.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1].replace(/^\s*\/\/.*$/gm, '').replace(/'/g, '"'));
   const expected = precache.map((p) => new URL(p, BASE).href);
   const missing = expected.filter((u) => !swInfo.keys.includes(u));
   check(missing.length === 0, `all ${expected.length} precache entries cached` + (missing.length ? ' missing: ' + missing : ''));
