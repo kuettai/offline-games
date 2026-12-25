@@ -335,6 +335,14 @@
     sums: [{ key: 'floors', label: 'Floors cleared' }, { key: 'kills', label: 'Foes beaten' }, { key: 'daily', label: 'Daily runs' }]
   });
 
+  // Pip Rails: a game = 4 lines scored on this phone; best per mode (a flip-only host scores nothing).
+  register({
+    id: 'piprails', name: 'Pip Rails', href: 'games/piprails/',
+    fields: ['played', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'all', label: 'Best score' }, { id: 'solo', label: 'Best solo score' }],
+    sums: [{ key: 'junctions', label: 'Junctions built' }, { key: 'goals', label: 'Goals met' }]
+  });
+
   // Pip Burrow: a win = out of the exit; best score per run; sums: deaths, foes, rooms.
   register({
     id: 'pipburrow', name: 'Pip Burrow', href: 'games/pipburrow/',

@@ -313,6 +313,7 @@ function check(ok, msg) {
     { g: 'pipdefenders', id: 'lib', open: '#b-lib', deep: '#v-lib:not([hidden])', home: '#v-home:not([hidden])' },
     { g: 'pipdefenders', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-home:not([hidden])' },
     { g: 'pipburrow', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-home:not([hidden])' },
+    { g: 'piprails', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-home:not([hidden])' },
     { g: 'pipflip', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-play:not([hidden])' },
     { g: 'pipswirl', id: 'how', open: '#b-how', deep: '#v-how:not([hidden])', home: '#v-camp:not([hidden])' },
     { g: 'pipswirl', id: 'lib', open: '#b-lib', deep: '#v-lib:not([hidden])', home: '#v-camp:not([hidden])' },

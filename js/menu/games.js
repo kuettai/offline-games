@@ -14,7 +14,7 @@
     fractions: 'maths math fractions halves quarters',
     word: 'letters guess five', hive: 'letters spelling', codewords: 'crossword cipher letters', wordhunt: 'word search letters',
     suitsort: 'solitaire patience cards', golf: 'solitaire patience cards', spider: 'solitaire patience cards', klondike: 'solitaire patience cards',
-    eights: 'cards wild', gin: 'rummy cards ' + TWO, pipdefenders: 'card game cards solo strategy heroes deck deckbuilder villain', pipflip: 'cards push your luck bots ' + TWO,
+    eights: 'cards wild', gin: 'rummy cards ' + TWO, pipdefenders: 'card game cards solo strategy heroes deck deckbuilder villain', pipflip: 'cards push your luck bots ' + TWO, piprails: 'trains rail map malaysia flip write ' + TWO,
     '2048': 'numbers slide merge', snake: 'arcade', fence: 'trap cat', tackwheel: 'arcade timing', carpark: 'sliding puzzle cars traffic', rollbrick: 'block roll puzzle', pipswap: 'match 3 swap buttons sewing levels puzzle',
     pipfarm: 'idle clicker dice farm',
     chess: 'chess ' + TWO, xiangqi: 'chess xiangqi ' + TWO, animalchess: 'chess jungle dou shou qi ' + TWO,
@@ -110,6 +110,10 @@
     { id: 'pipflip', name: 'Pip Flip', sub: 'Flip or stay: a second number is a bust. 2-4 players or bots.', group: 'cards', open: function (get) {
       var s = get('og.pipflip.v1'), g = s && s.g;
       return g && g.phase !== 'game' && g.n && (g.round > 1 || (g.discard && g.discard.length) || (g.hands || []).some(function (h) { return h.nums.length + h.mods.length + (h.spare ? 1 : 0) > 1 || h.st !== 'in'; })) ? { code: g.n + ' players', time: 'Round ' + g.round } : null;
+    } },
+    { id: 'piprails', name: 'Pip Rails', sub: 'Flip a card, draw rail lines across Malaysia. 1 or more phones.', group: 'cards', open: function (get) {
+      var s = get('og.piprails.v1'), who = { solo: 'Solo', host: 'Host', hostplay: 'Host + play', player: 'Player' };
+      return s && s.v === 1 && !s.over && who[s.role] ? { code: who[s.role], time: 'Round ' + ((s.round || 0) + 1) + '/4' } : null;
     } },
     { id: '2048', name: '2048', sub: 'Slide and merge to 2048.', group: 'quick',
       open: function (get) {

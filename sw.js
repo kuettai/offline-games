@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.196.2';
+const CACHE_VERSION = 'v1.197.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -153,6 +153,24 @@ const PRECACHE = [
   './games/kingdoms/kingdoms-ui.js',
   './games/kingdoms/kingdoms-ui-play.js',
   './games/kingdoms/kingdoms-ui-end.js',
+  './games/piprails/',
+  './games/piprails/index.html',
+  './games/piprails/css/base.css',
+  './games/piprails/css/cards.css',
+  './games/piprails/css/map.css',
+  './games/piprails/css/screens.css',
+  './games/piprails/data/map.js',
+  './games/piprails/logic/map.js',
+  './games/piprails/logic/rules.js',
+  './games/piprails/logic/score.js',
+  './games/piprails/ui/art.js',
+  './games/piprails/ui/core.js',
+  './games/piprails/ui/mapview.js',
+  './games/piprails/ui/setup.js',
+  './games/piprails/ui/host.js',
+  './games/piprails/ui/play.js',
+  './games/piprails/ui/sheet.js',
+  './games/piprails/ui/main.js',
   './games/mancala/',
   './games/mancala/index.html',
   './games/mancala/mancala.css',

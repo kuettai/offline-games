@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Rails: Malaysia · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/screens.css">
+</head>
+<body class="pr-body">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Rails</h1>
+    <button id="b-menu" class="btn end" type="button" aria-label="Menu" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+
+  <!-- Home -->
+  <main class="pr wrap" id="v-home">
+    <div class="cover" id="cover" aria-hidden="true"></div>
+    <p class="intro">Build 4 rail lines across Malaysia. One card is flipped for the table; everyone draws one stretch of track on their own map.</p>
+    <div class="stack">
+      <button class="btn wide primary" id="b-cont" type="button" hidden>Continue <span class="sub" id="cont-sub"></span></button>
+      <button class="btn wide" id="b-new" type="button">New game <span class="sub">1 or more phones · about 20 min</span></button>
+      <button class="btn wide" id="b-how" type="button">How to play</button>
+    </div>
+    <h2 class="rule-h">Best scores <small>this phone</small></h2>
+    <ul class="rows" id="bests"></ul>
+    <div class="settings"><button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Moving lines and cards (all games)">Effects</button></div>
+  </main>
+
+  <!-- Setup -->
+  <section class="pr wrap" id="v-setup" hidden aria-labelledby="setup-h">
+    <h2 id="setup-h" class="sr-only">New game</h2>
+    <div class="panel">
+      <h3>This phone is</h3>
+      <div class="seg four" id="roles" role="group" aria-label="This phone is">
+        <button class="btn" type="button" data-role="solo" aria-pressed="false">Solo</button>
+        <button class="btn" type="button" data-role="host" aria-pressed="false">Host: flip only</button>
+        <button class="btn" type="button" data-role="hostplay" aria-pressed="false">Host: flip + play</button>
+        <button class="btn" type="button" data-role="player" aria-pressed="false">Player</button>
+      </div>
+      <p class="note" id="role-note"></p>
+    </div>
+    <div class="panel" id="pen-panel">
+      <h3>Your first pencil</h3>
+      <div class="pens" id="pens" role="group" aria-label="Your first pencil"></div>
+      <p class="note" id="pen-note"></p>
+    </div>
+    <div class="panel" id="goal-panel">
+      <h3>Goals <small>+10 each</small></h3>
+      <div class="seg two" role="group" aria-label="Goals">
+        <button class="btn" type="button" data-goals="on" aria-pressed="true">On</button>
+        <button class="btn" type="button" data-goals="off" aria-pressed="false">Off</button>
+      </div>
+      <p class="note" id="goal-note"></p>
+      <div class="goalpick" id="goalpick" role="group" aria-label="The 2 goals the host shows"></div>
+    </div>
+    <div class="panel" id="board-panel">
+      <h3>Scores board</h3>
+      <div class="seg two" role="group" aria-label="Scores board">
+        <button class="btn" type="button" data-board="off" aria-pressed="true">Off</button>
+        <button class="btn" type="button" data-board="on" aria-pressed="false">On</button>
+      </div>
+      <p class="note">On: at the end, type each player's score here and see who won.</p>
+    </div>
+    <div class="panel">
+      <h3>Click</h3>
+      <div class="seg two" role="group" aria-label="Click">
+        <button class="btn" type="button" data-click="normal" aria-pressed="true">Normal Click</button>
+        <button class="btn" type="button" data-click="quick" aria-pressed="false">Quick Click</button>
+      </div>
+      <p class="note">Normal: tap a stop to see the track, then tap it again or Confirm. Quick: one tap places it.</p>
+    </div>
+    <button class="btn wide primary" id="b-start" type="button" disabled>Start</button>
+  </section>
+
+  <!-- Host: flip only -->
+  <main class="pr wrap" id="v-host" hidden>
+    <div class="status"><span class="chip" id="h-status"></span><span id="h-roofs"></span></div>
+    <div class="hostcard" id="h-card" aria-live="polite"></div>
+    <div class="deck" id="h-deck" aria-label="Cards flipped this round"></div>
+    <div class="goals" id="h-goals"></div>
+    <div class="hostround" id="h-round" hidden>
+      <h2 id="h-round-h"></h2>
+      <p class="pass"><b>Pass pencils:</b> everyone takes the next colour.</p>
+      <div class="cycle" id="h-cycle" aria-hidden="true"></div>
+      <p class="muted">Everyone: score your line, then tap <b>Next round</b> on your phone.</p>
+    </div>
+    <div class="row actions">
+      <button class="btn" id="h-back" type="button">Back one</button>
+      <button class="btn primary grow" id="h-flip" type="button">Flip next card</button>
+    </div>
+    <p class="muted center" id="h-tip"></p>
+  </main>
+
+  <!-- Play: player, Flip + play, Solo -->
+  <main class="pr wrap play" id="v-play" hidden>
+    <div class="status"><span class="chip" id="p-status"></span><span id="p-roofs"></span></div>
+    <div class="playgrid">
+      <div class="side">
+        <div class="deck" id="p-deck" role="group" aria-label="Tap the card the host flipped"></div>
+        <div class="strip" id="p-strip" hidden>
+          <button class="cardbtn" id="p-cardbtn" type="button" aria-label="Show the card big"></button>
+          <div class="info" id="p-cardinfo"></div>
+          <button class="btn primary" id="p-flip" type="button">Flip</button>
+        </div>
+      </div>
+      <div class="mapbox no-zoom" id="mapbox" tabindex="0" role="application" aria-label="Map. Arrow keys pick a ringed stop, Enter places it, Esc cancels.">
+        <svg id="map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg>
+      </div>
+      <div class="side2">
+        <p class="hint" id="p-hint"></p>
+        <div class="row actions">
+          <button class="btn" id="p-undo" type="button">Undo</button>
+          <button class="btn" id="p-skip" type="button">Skip</button>
+          <button class="btn primary" id="p-ok" type="button" hidden>Confirm</button>
+        </div>
+        <div class="sr-only" id="p-targets" role="group" aria-label="Stops you can reach"></div>
+        <div class="lines" id="p-lines"></div>
+        <p class="pgoals" id="p-goals"></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Final score -->
+  <section class="pr wrap" id="v-end" hidden aria-labelledby="end-h">
+    <h2 id="end-h">Final score</h2>
+    <p id="end-sub" class="muted"></p>
+    <table class="sc" id="end-table"></table>
+    <div class="board" id="end-board" hidden></div>
+    <div class="row"><button class="btn primary" id="end-new" type="button">New game</button><button class="btn" id="end-home" type="button">Home</button></div>
+  </section>
+
+  <!-- How to play -->
+  <section class="pr wrap how" id="v-how" hidden aria-labelledby="how-h">
+    <h2 id="how-h">How to play</h2>
+    <p>You draw 4 rail lines on your own map of Malaysia, one line a round, each in a new pencil colour. The host flips one card at a time. Everyone draws <b>one stretch of track</b> for it, or skips.</p>
+    <table class="rules">
+      <tr><th scope="row">Phones</th><td>One phone is the <b>host</b>. <b>Flip only</b> shows the card big for the table. <b>Flip + play</b> flips and plays a map too. On a <b>Player</b> phone, tap the card the host flipped, then draw. <b>Solo</b> plays alone.</td></tr>
+      <tr><th scope="row">Pencils</th><td>Pick your first pencil. It starts at the stop ringed in its colour. Each round you take the next colour: Blue, Green, Orange, Purple. Two players may pick the same one: each has a map of their own.</td></tr>
+      <tr><th scope="row">A stretch</th><td>Go from an end of this round's line along a dotted link to the next stop with the card's shape: Durian, Ketupat, Wau or Bunga Raya. The first stretch of a line leaves its start stop. Landmarks and KL Sentral take any card.</td></tr>
+      <tr><th scope="row">Not allowed</th><td>Passing a stop, a loop back onto the line, a link drawn before, or crossing any track. Only at a <b>flyover</b> may two tracks cross. KL Sentral: in once and out once a line.</td></tr>
+      <tr><th scope="row">Jalan-Jalan</th><td>Go to any stop. If it is a landmark, go one more stretch from it, to any stop.</td></tr>
+      <tr><th scope="row">Simpang</th><td>The host flips the next card at once. That stretch may start from any stop on the line, so the line gets a third end.</td></tr>
+      <tr><th scope="row">Round end</th><td>There are 6 Local cards (yellow) and 5 Express cards (red roof). The round ends after the 5th Express card.</td></tr>
+    </table>
+    <h3>Score</h3>
+    <table class="rules">
+      <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark. KL Sentral is a district and a stop.</td></tr>
+      <tr><th scope="row">Flyovers</th><td>2 when one track uses it, 6 when both do.</td></tr>
+      <tr><th scope="row">Junctions</th><td>A stop on 2 of your lines: 2. On 3: 5. On 4: 9.</td></tr>
+      <tr><th scope="row">Goals</th><td>The host shows 2. Each one you meet: +10. Solo with goals: &minus;10.</td></tr>
+      <tr><th scope="row">Ties</th><td>The best single line wins.</td></tr>
+    </table>
+    <p class="muted">Keys on the map: arrows pick a ringed stop, Enter places it, Esc cancels. Click in the menu: Normal asks you to confirm each stretch, Quick places it at once.</p>
+    <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
+  </section>
+
+  <!-- Round over (a phone with a map) -->
+  <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <div class="panel sheetbox">
+      <h2 id="sheet-h">Round over</h2>
+      <table class="sc" id="sheet-table"></table>
+      <p id="sheet-next"></p>
+      <p id="sheet-pass" class="pass" hidden><b>Tell the table: pass pencils.</b> Everyone takes the next colour.</p>
+      <div class="row"><button class="btn" id="sheet-undo" type="button">Not over yet</button><button class="btn primary" id="sheet-go" type="button">Next round</button></div>
+    </div>
+  </div>
+  <!-- The flipped card, big, for the table (Flip + play) -->
+  <div id="bigcard" class="overlay" role="dialog" aria-modal="true" aria-label="The card, big">
+    <div class="panel bigbox"><div id="bigcard-art"></div><div class="row"><button class="btn primary" id="bigcard-x" type="button">Close</button></div></div>
+  </div>
+  <!-- In-game menu -->
+  <div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-h">
+    <div class="panel">
+      <h2 id="menu-h">Menu</h2>
+      <p class="mlabel">Click</p>
+      <div class="seg two" role="group" aria-label="Click">
+        <button class="btn" type="button" data-click="normal" aria-pressed="true">Normal Click</button>
+        <button class="btn" type="button" data-click="quick" aria-pressed="false">Quick Click</button>
+      </div>
+      <div class="goals" id="m-goals"></div>
+      <div class="mstack">
+        <button class="btn" type="button" data-fx-toggle aria-pressed="true">Effects</button>
+        <button class="btn" type="button" id="m-how">How to play</button>
+        <button class="btn" type="button" id="m-new">New game</button>
+        <button class="btn primary" type="button" id="m-close">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ask-h">
+    <div class="panel">
+      <h2 id="ask-h">Leave this game?</h2>
+      <p>Your map for this game is lost.</p>
+      <div class="row"><button class="btn primary" id="ask-yes" type="button">New game</button><button class="btn" id="ask-no" type="button">Keep playing</button></div>
+    </div>
+  </div>
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+  <p id="say" class="sr-only" aria-live="assertive"></p>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="data/map.js"></script>
+  <script src="logic/map.js"></script>
+  <script src="logic/rules.js"></script>
+  <script src="logic/score.js"></script>
+  <script src="ui/art.js"></script>
+  <script src="ui/core.js"></script>
+  <script src="ui/mapview.js"></script>
+  <script src="ui/setup.js"></script>
+  <script src="ui/host.js"></script>
+  <script src="ui/play.js"></script>
+  <script src="ui/sheet.js"></script>
+  <script src="ui/main.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
