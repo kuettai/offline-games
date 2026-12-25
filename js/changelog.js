@@ -6,52 +6,52 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.200.0', date: '2026-12-25', items: [
+      { g: ['app'], t: 'Home: Recently updated shows the 7 games that changed last, with New or Updated and the date. Tap one to play.' },
+      { g: ['app'], t: 'Home: tap the (i) on a game for its own What\u2019s new, a Play button and a star that keeps it in My games.' },
+      { g: ['app'], t: 'Home: a red dot marks a game you played that changed since. A search box at the top finds any of the 50 games.' },
+      { g: ['app'], t: 'Categories has My games and Recent chips. What\u2019s new has a Show box to pick one game.' }
+    ] },
     { version: 'v1.199.0', date: '2026-12-25', items: [
-      'Pip Rails: a new map with gaps. Some points have no stop; the track runs straight through them to the next stop. Fewer ways through, so lines block each other more, like the Paris sheet.',
-      'Pip Rails: each corner (Langkawi, Kota Bharu, Melaka, Johor Bahru) is now one stop. Flyovers can sit on a gap too. The purple line starts in Pahang.',
-      'Pip Rails: tap a score row to see it on the map: a line\u2019s districts, its busiest district and its landmarks; your junctions, flyovers and goals. Tap again to clear.',
-      'Pip Rails: a Library shows every icon and card. Jalan-Jalan: go anywhere, or go to a landmark and then one more stretch from it. A game saved on the old map starts fresh.'
+      { g: ['piprails'], t: 'Pip Rails: a new map with gaps. Some points have no stop; the track runs straight through them to the next stop. Fewer ways through, so lines block each other more, like the Paris sheet.' },
+      { g: ['piprails'], t: 'Pip Rails: each corner (Langkawi, Kota Bharu, Melaka, Johor Bahru) is now one stop. Flyovers can sit on a gap too. The purple line starts in Pahang.' },
+      { g: ['piprails'], t: 'Pip Rails: tap a score row to see it on the map: a line\u2019s districts, its busiest district and its landmarks; your junctions, flyovers and goals. Tap again to clear.' },
+      { g: ['piprails'], t: 'Pip Rails: a Library shows every icon and card. Jalan-Jalan: go anywhere, or go to a landmark and then one more stretch from it. A game saved on the old map starts fresh.' }
     ] },
     { version: 'v1.198.0', date: '2026-12-25', items: [
-      'Pip Swap: every world is 10 easy levels, 5 medium and 5 hard, then 2 bosses. The easy ones show one new thing each; win level 10 and the next world opens.',
-      'Pip Swap: medium levels have odd board shapes; hard ones ask 2 or 3 goals at once, with a few more moves.',
-      'Pip Swap: 14 bosses open after level 15, each with its own trick: a turning wheel, moths that walk, glass lids. Same board every try, so you can learn it.',
-      'Pip Swap: your stars stay with their levels, and anything you had open stays open.'
+      { g: ['pipswap'], t: 'Pip Swap: every world is 10 easy levels, 5 medium and 5 hard, then 2 bosses. The easy ones show one new thing each; win level 10 and the next world opens.' },
+      { g: ['pipswap'], t: 'Pip Swap: medium levels have odd board shapes; hard ones ask 2 or 3 goals at once, with a few more moves.' },
+      { g: ['pipswap'], t: 'Pip Swap: 14 bosses open after level 15, each with its own trick: a turning wheel, moths that walk, glass lids. Same board every try, so you can learn it.' },
+      { g: ['pipswap'], t: 'Pip Swap: your stars stay with their levels, and anything you had open stays open.' }
     ] },
     { version: 'v1.197.0', date: '2026-12-25', items: [
-      'New game: Pip Rails. Flip a card, then draw one stretch of track on your own map of Malaysia. 4 lines, 4 pencils, KL Sentral in the middle, 8 landmarks like the Twin Towers and Batu Caves.',
-      'Pip Rails: play on many phones. One phone is the host: Flip only shows the card big, Flip + play flips and plays too. Players tap the flipped card on their phone. Solo has a rating.',
-      'Pip Rails: Click setting. Normal shows the track first and asks you to confirm; Quick places it in one tap. Goals are on: 2 shared goals, +10 each.'
+      { g: ['piprails'], t: 'New game: Pip Rails. Flip a card, then draw one stretch of track on your own map of Malaysia. 4 lines, 4 pencils, KL Sentral in the middle, 8 landmarks like the Twin Towers and Batu Caves.' },
+      { g: ['piprails'], t: 'Pip Rails: play on many phones. One phone is the host: Flip only shows the card big, Flip + play flips and plays too. Players tap the flipped card on their phone. Solo has a rating.' },
+      { g: ['piprails'], t: 'Pip Rails: Click setting. Normal shows the track first and asks you to confirm; Quick places it in one tap. Goals are on: 2 shared goals, +10 each.' }
     ] },
     { version: 'v1.196.2', date: '2026-12-25', items: [
-      'Pip Climb: the Grudge Mace hits harder: your die plus your Grudge \u00d71.75 (was \u00d71.25). With a full tree, level 3 and every threat on, it now wins about 1 run in 5 (was 1 in 8).'
+      { g: ['dice'], t: 'Pip Climb: the Grudge Mace hits harder: your die plus your Grudge \u00d71.75 (was \u00d71.25). With a full tree, level 3 and every threat on, it now wins about 1 run in 5 (was 1 in 8).' }
     ] },
     { version: 'v1.196.1', date: '2026-12-25', items: [
-      'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.'
+      { g: ['pipparade'], t: 'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.' }
     ] },
     { version: 'v1.196.0', date: '2026-12-25', items: [
-      'Pip Swirl: Swirl Rush, an extra you can turn on in camp. Combos past 3 fill a meter; when it is full, tap groups of 3+ orbs for a bonus on your next drag.',
-      'Pip Swirl: Swirl Rush is off unless you turn it on, and nothing changes when it is off. No clock gives 6 calm taps; with reduced motion, On is No clock.'
+      { g: ['pipswirl'], t: 'Pip Swirl: Swirl Rush, an extra you can turn on in camp. Combos past 3 fill a meter; when it is full, tap groups of 3+ orbs for a bonus on your next drag.' },
+      { g: ['pipswirl'], t: 'Pip Swirl: Swirl Rush is off unless you turn it on, and nothing changes when it is off. No clock gives 6 calm taps; with reduced motion, On is No clock.' }
     ] },
     { version: 'v1.195.0', date: '2026-12-25', items: [
-      'Pip Parade: the Laundry Chute opens after 3.5 The Tub. Climb 10 floors a day. Each day some heroes sit out, so every hero gets its turn to shine. New floors give dust.',
-      'Pip Parade: Keepsakes. A shelf of 12 little trophies for odd things you do, and one secret. Just for fun: no stats.',
-      'Pip Parade: if the page closes between two Gauntlet bosses, your run waits on Home. Go on, or take the dust so far.'
+      { g: ['pipparade'], t: 'Pip Parade: the Laundry Chute opens after 3.5 The Tub. Climb 10 floors a day. Each day some heroes sit out, so every hero gets its turn to shine. New floors give dust.' },
+      { g: ['pipparade'], t: 'Pip Parade: Keepsakes. A shelf of 12 little trophies for odd things you do, and one secret. Just for fun: no stats.' },
+      { g: ['pipparade'], t: 'Pip Parade: if the page closes between two Gauntlet bosses, your run waits on Home. Go on, or take the dust so far.' }
     ] },
     { version: 'v1.194.0', date: '2026-12-24', items: [
-      'Pip Parade: Hard stages. Beat a world\'s boss to open its Hard side: stronger foes, sooner big hits, and a Mousetrap in every wave that bites back at a 3-chain.',
-      'Pip Parade: the Gauntlet opens after the Dust King. Four Hard bosses in a row; your party keeps its HP. After each one, go on or take the dust so far. Lose, and that run\'s dust is gone.',
-      'Pip Parade: the Stairs and the Attic stages before their bosses are more even now: about 3 in 4 wins for a party at the level you usually have there.'
+      { g: ['pipparade'], t: 'Pip Parade: Hard stages. Beat a world\'s boss to open its Hard side: stronger foes, sooner big hits, and a Mousetrap in every wave that bites back at a 3-chain.' },
+      { g: ['pipparade'], t: 'Pip Parade: the Gauntlet opens after the Dust King. Four Hard bosses in a row; your party keeps its HP. After each one, go on or take the dust so far. Lose, and that run\'s dust is gone.' },
+      { g: ['pipparade'], t: 'Pip Parade: the Stairs and the Attic stages before their bosses are more even now: about 3 in 4 wins for a party at the level you usually have there.' }
     ] },
     { version: 'v1.193.1', date: '2026-12-25', items: [
-      'Pip Swap: level 3.17 (Jar mix) gives 26 moves, not 24, so it is fair again with the new way buttons drop in. Your stars stay.'
+      { g: ['pipswap'], t: 'Pip Swap: level 3.17 (Jar mix) gives 26 moves, not 24, so it is fair again with the new way buttons drop in. Your stars stay.' }
     ] },
-    { version: 'v1.193.0', date: '2026-12-25', items: [
-      'Pip Swap: 3 new worlds, 60 new levels. World 5, the Embroidery Hoop: run the gold thread from the pin to its form. Lint, knots and mildew on the path stop it.',
-      'Pip Swap: World 6, the Pincushion: swipe the needle onto a button next to it, one step a move, and walk it to the pincushion. Buttons stop on the needle.',
-      'Pip Swap: World 7, the Dye Pot: blue buttons and blasts dye the indigo cloth. Combo orders ask you to swap two specials together.',
-      'Pip Swap: each new world starts with an easy level and a tip. How to play has the new pieces.'
-    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {

@@ -67,8 +67,39 @@ function check(ok, msg) {
   check((await page.locator('#wn section').count()) === C.list.length + OLD.list.length && (await page.textContent('#wn section:last-of-type h2')).startsWith('v1.0.0') && !(await page.isVisible('#wn-older')),
     'Show older: every version down to v1.0.0 (' + (C.list.length + OLD.list.length) + '), button gone');
   check(await page.evaluate((v) => document.activeElement && document.activeElement.textContent.startsWith(v), OLD.list[0].version), 'Show older: focus moves to ' + OLD.list[0].version);
+  // v1.200.0 per game: whatsnew/?game=pipswap shows only Pip Swap's items, from both lists; the Show box changes it.
+  const GL = require('../js/menu/gamelog.js');
+  const LOG = C.list.concat(OLD.list);
+  for (const W of [390, 320]) for (const theme of ['light', 'dark']) {
+    const tag = `per game ${W}px ${theme}:`;
+    await page.setViewportSize({ width: W, height: 844 });
+    await page.evaluate((t) => localStorage.setItem('og.theme.v1', t), theme);
+    await page.goto(BASE + 'whatsnew/?game=pipswap');
+    const want = GL.forGame(LOG, 'pipswap');
+    await page.waitForFunction((n) => document.querySelectorAll('#wn section').length === n, want.length, { timeout: 5000 }).catch(() => null);
+    const pg = await page.evaluate(() => ({ sel: document.getElementById('wn-game').value, name: document.querySelector('.wn-gname').textContent,
+      play: document.querySelector('#wn-head a').getAttribute('href'), vs: [...document.querySelectorAll('#wn section h2')].map((h) => h.firstChild.textContent.trim()),
+      items: [...document.querySelectorAll('#wn li')].map((l) => l.textContent), sw: document.documentElement.scrollWidth,
+      seen: JSON.parse(localStorage.getItem('og.gamelog.v1') || '{}').pipswap, small: [...document.querySelectorAll('#wn-game, #wn-head a')].filter((e) => e.getBoundingClientRect().height < 44).length }));
+    check(pg.sel === 'pipswap' && pg.name === 'Pip Swap' && pg.play === '../games/pipswap/' && JSON.stringify(pg.vs) === JSON.stringify(want.map((v) => v.version)) &&
+      JSON.stringify(pg.items) === JSON.stringify([].concat(...want.map((v) => v.items))), `${tag} ?game=pipswap: ${want.length} versions, only its ${pg.items.length} items, Play link`);
+    check(pg.sw <= W && pg.small === 0 && pg.seen === CV, `${tag} fits (${pg.sw}), 44 px controls, counts as seen for the home dot`);
+    await page.screenshot({ path: path.join(OUT, `whatsnew-game-${theme}-${W}.png`), fullPage: false });
+    await page.selectOption('#wn-game', 'app');
+    const app = GL.forGame(LOG, 'app');
+    await page.waitForFunction((n) => document.querySelectorAll('#wn section').length === n, app.length, { timeout: 5000 }).catch(() => null);
+    check((await page.locator('#wn section').count()) === app.length && /\?game=app$/.test(page.url()) && !(await page.isVisible('#wn-head')), `${tag} Show: App and home (${app.length} versions), the address follows`);
+    await page.selectOption('#wn-game', '');
+    check((await page.locator('#wn section').count()) === 10 && await page.isVisible('#wn-older') && !/game=/.test(page.url()), `${tag} Show: All games is the latest 10 again`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => localStorage.setItem('og.theme.v1', 'auto'));
+  // v1.200.0 the home reads the older list once a version (for Recently updated), then keeps the index.
   await page.goto(BASE);
-  check(await page.evaluate(() => !window.ChangelogOld && !document.querySelector('script[src*="changelog-old"]') && window.Changelog.list.length === 10), 'home: loads only the latest 10');
+  await page.waitForSelector('#upd-list a');
+  await page.goto(BASE);
+  await page.waitForSelector('#upd-list a');
+  check(await page.evaluate(() => !window.ChangelogOld && !document.querySelector('script[src*="changelog-old"]') && window.Changelog.list.length === 10), 'home: loads only the latest 10 (the strip index is kept)');
   await page.goBack();
   await page.waitForSelector('#wn section');
   const fit = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

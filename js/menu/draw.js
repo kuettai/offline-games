@@ -1,4 +1,4 @@
-// Home menu, part 5 (the last): drawing (index.html only): My games, Categories, Recently played, views,
+// Home menu, part 7 (the last): drawing (index.html only): My games, Categories, Recently played, views,
 // Continue, the toast, Today, streaks; and the Menu object.
 (function (root) {
   'use strict';
@@ -9,7 +9,7 @@
       chipGames = priv.chipGames, dailyDone = priv.dailyDone, get = priv.get, inProgress = priv.inProgress,
       isNew = priv.isNew, markSeen = priv.markSeen, mine = priv.mine, moveGame = priv.moveGame, put = priv.put,
       recentGames = priv.recentGames, removeGame = priv.removeGame, score = priv.score, search = priv.search,
-      setHidden = priv.setHidden, streak = priv.streak;
+      setHidden = priv.setHidden, streak = priv.streak, OWN = priv.OWN, infoBtn = priv.infoBtn;
   // ---- drawing (index.html only) ----
   var ARROW = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -73,7 +73,9 @@
         st.hidden = true;
         t.appendChild(st);
         a.appendChild(t);
+        li.className = 'mc';
         li.appendChild(a);
+        li.appendChild(infoBtn(doc, g, function () { drawMine(doc); }));
       } else {
         li.className = 'm-row';
         li.insertAdjacentHTML('beforeend', g.icon);
@@ -106,6 +108,7 @@
     }
     drawToday(doc);
     drawStreaks(doc);
+    if (priv.drawUpdates) priv.drawUpdates(doc);
   }
 
   // Categories (v1.122.0): a sticky search row with the list / grid switch, group chips with counts,
@@ -142,8 +145,8 @@
     var chips = el(doc, 'div', 'cv-chips');
     chips.id = 'cv-chips';
     chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Show');
-    CHIPS.forEach(function (c) {
-      var b = btn(doc, 'cv-chip');
+    [CHIPS[0]].concat(OWN, CHIPS.slice(1)).forEach(function (c) {
+      var b = btn(doc, 'cv-chip' + (c.id === 'mine' || c.id === 'recent' ? ' own' : ''));
       b.setAttribute('data-chip', c.id);
       b.appendChild(el(doc, 'span', null, c.name));
       b.appendChild(doc.createTextNode(' '));
@@ -252,6 +255,7 @@
       b = btn(doc, 'c-add' + (have ? ' on' : ''), label, have ? '' : PLUS);
       b.appendChild(el(doc, 'span', null, have ? 'Remove' : 'Add'));
     }
+    var info = grid ? null : infoBtn(doc, g, function () { drawCats(doc); });
     b.setAttribute('data-game', g.id);
     b.setAttribute('aria-pressed', String(have));
     b.addEventListener('click', function () {
@@ -261,6 +265,7 @@
       drawCats(doc, g.id);
     });
     li.appendChild(a);
+    if (info) li.appendChild(info);
     li.appendChild(b);
     return li;
   }
@@ -325,7 +330,9 @@
     }
     if (clr) clr.hidden = !q;
     Array.prototype.forEach.call(doc.querySelectorAll('#cv-chips [data-chip]'), function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-chip') === cv.chip));
+      var id = b.getAttribute('data-chip'), nn = b.querySelector('.cv-n');
+      b.setAttribute('aria-pressed', String(id === cv.chip));
+      if ((id === 'mine' || id === 'recent') && nn) nn.textContent = String(chipGames(id).length);
     });
     drawRecent(doc, !q && cv.chip === 'all');
     host.textContent = '';
@@ -343,6 +350,16 @@
         cb.addEventListener('click', function () { clearQ(doc); var i = doc.getElementById('cv-q'); if (i) i.focus(); });
         e.appendChild(cb);
         host.appendChild(e);
+      }
+    } else if (cv.chip === 'mine' || cv.chip === 'recent') {
+      // v1.200.0 the player's own chips: one list, in its own order (My games order, or latest first).
+      var own = chipGames(cv.chip);
+      if (own.length) host.appendChild(catBlock(doc, cv.chip, cv.chip === 'mine' ? 'My games' : 'Recently played', own.length, own, list));
+      else {
+        var oe = el(doc, 'div', 'cv-empty');
+        oe.appendChild(el(doc, 'p', 'cv-e1', cv.chip === 'mine' ? 'No games in My games yet' : 'No games played yet'));
+        oe.appendChild(el(doc, 'p', 'cv-e2', cv.chip === 'mine' ? 'Tap Add, or the star in a game’s info, to keep it here.' : 'Games you open show here, latest first.'));
+        host.appendChild(oe);
       }
     } else {
       GROUPS.forEach(function (gr) {
@@ -431,9 +448,11 @@
           showView(doc);
           root.scrollTo(0, 0);
         }
+        // v1.200.0 the search box on My games opens Categories with the cursor in its search.
+        if (e.currentTarget && e.currentTarget.id === 'home-q') { var q = doc.getElementById('cv-q'); if (q) q.focus(); }
       };
     }
-    [['tab-mine', false], ['tab-cats', true], ['add-more', true]].forEach(function (t) {
+    [['tab-mine', false], ['tab-cats', true], ['add-more', true], ['home-q', true]].forEach(function (t) {
       var a = doc.getElementById(t[0]);
       if (a) a.addEventListener('click', go(t[1]));
     });
@@ -570,7 +589,7 @@
   }
 
   var Menu = { GROUPS: GROUPS, GAMES: GAMES, RECENT_KEY: RECENT_KEY, MINE_KEY: MINE_KEY, DEFAULT_MINE: DEFAULT_MINE,
-    CATS_KEY: CATS_KEY, CHIPS: CHIPS, TAGS: TAGS, search: search, score: score, chipGames: chipGames, recentGames: recentGames, ago: ago, catsPrefs: catsPrefs,
+    CATS_KEY: CATS_KEY, CHIPS: CHIPS, OWN: OWN, TAGS: TAGS, search: search, score: score, chipGames: chipGames, recentGames: recentGames, ago: ago, catsPrefs: catsPrefs,
     mine: mine, addGame: addGame, removeGame: removeGame, moveGame: moveGame, isNew: isNew, markSeen: markSeen, HIDE_KEY: HIDE_KEY, inProgress: inProgress, setHidden: setHidden };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Menu;
@@ -580,6 +599,7 @@
     if (doc && doc.getElementById('groups')) {
       wireToast(doc);
       wireViews(doc);
+      if (priv.wireSeen) priv.wireSeen(doc);
       showView(doc);
       // Back from a game restores this page from the browser cache: draw it again.
       root.addEventListener('pageshow', function (e) { if (e.persisted) showView(doc); });

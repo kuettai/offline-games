@@ -26,7 +26,8 @@
     '<button type="button" class="btn wn-close" aria-label="Close What\u2019s new"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg> Close</button></div>';
   card.querySelector('h2').textContent = 'What\u2019s new in ' + v.version;
   var ul = card.querySelector('ul');
-  v.items.slice(0, 3).forEach(function (it) { var li = document.createElement('li'); li.textContent = it; ul.appendChild(li); });
+  // v1.200.0: items are { g, t }; the card shows the first 2 (Recently updated has the games), See all has the rest.
+  v.items.slice(0, 2).forEach(function (it) { var li = document.createElement('li'); li.textContent = typeof it === 'string' ? it : it.t; ul.appendChild(li); });
   intro.parentNode.insertBefore(card, intro.nextSibling);
   card.querySelector('a').addEventListener('click', remember);
   card.querySelector('.wn-close').addEventListener('click', function () {

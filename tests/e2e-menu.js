@@ -7,6 +7,9 @@ const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const Menu = require('../js/menu.js');
 const Futoshiki = require('../games/futoshiki/futoshiki.js');
+const GameLog = require('../js/menu/gamelog.js');
+const CL = require('../js/changelog.js');
+const CLOLD = require('../js/changelog-old.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-menu');
@@ -374,7 +377,8 @@ function check(ok, msg) {
         rec: [...document.querySelectorAll('#cv-recent a.cv-rcard')].map((a) => a.dataset.game + ' ' + a.querySelector('.cv-rago').textContent),
         sticky: getComputedStyle(document.querySelector('.cv-top')).position, bg: getComputedStyle(document.body).backgroundColor
       }));
-      const wantChips = ['All ' + N].concat(Menu.CHIPS.slice(1).map((c) => c.name + ' ' + Menu.chipGames(c.id).length));
+      // v1.200.0: My games and Recent come after All (2 in My games, 5 played), then the groups.
+      const wantChips = ['All ' + N, 'My games 2', 'Recent 5'].concat(Menu.CHIPS.slice(1).map((c) => c.name + ' ' + Menu.chipGames(c.id).length));
       check(top.ph === `Search ${N} games` && top.lbl === 'Search games' && top.role === 'group' && JSON.stringify(top.chips) === JSON.stringify(wantChips) &&
         JSON.stringify(await cvPressed()) === '["all"]', `${tag} search box, chips with counts in group order, All on: ` + top.chips.join(' | '));
       check(top.list === N && top.grid === 0 && top.view === 'Show as grid', `${tag} default view is the list (${top.list} rows)`);
@@ -486,6 +490,122 @@ function check(ok, msg) {
   await shot('cats2-reduced-grid-light-390', { fullPage: false });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
+  await setMine(ALL);
+
+  // ---- Home v1.200.0: search box, Recently updated, dots, the game sheet, own chips (390 / 320 / 844, light + dark) ----
+  {
+    const LOG = CL.list.concat(CLOLD.list), IDX = GameLog.index(LOG), STRIP = GameLog.strip(IDX, ALL);
+    const fresh = async (theme, card) => {
+      await page.goto(BASE);
+      await page.evaluate(([t, cv, card]) => {
+        localStorage.clear();
+        localStorage.setItem('og.theme.v1', t);
+        localStorage.setItem('og.whatsnew.seen', card ? 'v1.12.0' : cv);
+        const now = Date.now();
+        localStorage.setItem('og.recent.v1', JSON.stringify({ dice: now - 3600e3, sudoku: now - 3 * 86400e3 }));
+        localStorage.setItem('og.gamelog.v1', JSON.stringify({ dice: 'v1.196.0' }));
+      }, [theme, CL.current, card]);
+      await setMine(['sudoku', 'dice', 'word']);
+      await page.goto(BASE);
+      await page.waitForFunction(() => document.querySelectorAll('#upd-list a').length > 0, null, { timeout: 5000 }).catch(() => null);
+    };
+    let first = true;
+    for (const theme of ['light', 'dark']) for (const W of [390, 320, 844]) {
+      const tag = `v1.200.0 ${W}px ${theme}:`;
+      await page.setViewportSize({ width: W, height: 844 });
+      await fresh(theme, true);
+      const st = await page.evaluate(() => {
+        const r = (e) => e.getBoundingClientRect();
+        const tiles = [...document.querySelectorAll('#upd-list a.upd-tile')];
+        const boxes = ['#wn-card', '.tabs', '#home-q', '#continue-wrap', '#today', '#upd', '#mine'].map((q) => document.querySelector(q))
+          .filter((e) => e && e.offsetParent !== null).map((e) => [r(e).top, r(e).bottom]);
+        let stack = true;
+        for (let i = 1; i < boxes.length; i++) if (boxes[i][0] < boxes[i - 1][1] - 0.5) stack = false;
+        let apart = true;
+        for (let i = 1; i < tiles.length; i++) if (r(tiles[i]).left < r(tiles[i - 1]).right - 0.5 || Math.abs(r(tiles[i]).top - r(tiles[0]).top) > 0.5) apart = false;
+        const cut = [...document.querySelectorAll('.upd-name, .upd-meta, #mine-list h3, #mine-list .c-sub, .tab, #home-q span, #upd .t-head')]
+          .filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 20));
+        const small = [...document.querySelectorAll('#upd-list a, #mine-list .g-info, #home-q, #upd .t-link')].filter((e) => r(e).height < 44 || r(e).width < 44).length;
+        return { ids: tiles.map((a) => a.dataset.game), tags: tiles.map((a) => a.querySelector('.upd-tag').textContent),
+          dates: tiles.map((a) => a.querySelector('time').getAttribute('datetime')), hrefs: tiles.map((a) => a.getAttribute('href')),
+          stack, apart, cut, small, sw: document.documentElement.scrollWidth,
+          dotDice: !!document.querySelector('#mine-list a[data-game="dice"] .g-dot'), dotWord: !!document.querySelector('#mine-list a[data-game="word"] .g-dot'),
+          infos: document.querySelectorAll('#mine-list .g-info').length };
+      });
+      check(JSON.stringify(st.ids) === JSON.stringify(STRIP.map((x) => x.id)) && st.ids.length === 7, `${tag} Recently updated: the 7 games changed last, from What’s new: ` + st.ids);
+      check(JSON.stringify(st.tags) === JSON.stringify(STRIP.map((x) => (x.nw ? 'New' : 'Updated'))) && JSON.stringify(st.dates) === JSON.stringify(STRIP.map((x) => x.d)) &&
+        st.hrefs.every((h, i) => h === 'games/' + st.ids[i] + '/'), `${tag} each tile: New / Updated, its date, opens its game: ` + st.tags);
+      check(st.stack && st.apart && st.cut.length === 0 && st.small === 0 && st.sw <= W, `${tag} no overlap, no cut text, 44 px taps, fits (${st.sw}): ` + JSON.stringify(st.cut));
+      check(st.dotDice && !st.dotWord && st.infos === 3, `${tag} dot on Pip Climb (changed since played), none on Word (never played); an (i) on each card`);
+      await shot(`home2-${theme}-${W}`, { fullPage: true });
+
+      // The sheet: Pip Climb's info. Play, star on, its own What's new; the dot goes.
+      await page.click('#mine-list li[data-game="dice"] .g-info');
+      await page.waitForFunction(() => document.querySelectorAll('#gs-list li').length > 0, null, { timeout: 5000 }).catch(() => null);
+      await page.waitForTimeout(320);   // the sheet slides up 24 px first
+      const sh = await page.evaluate(() => {
+        const d = document.getElementById('g-sheet'), r = d.getBoundingClientRect();
+        const cut = [...d.querySelectorAll('h2, .gs-sub, .gs-play, .gs-star, .gs-v, .gs-list li, .gs-all')].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+        return { open: d.open, name: d.querySelector('#gs-name').textContent, play: d.querySelector('#gs-play').getAttribute('href'),
+          star: d.querySelector('#gs-star').getAttribute('aria-pressed'), vs: [...d.querySelectorAll('.gs-v b')].map((b) => b.textContent),
+          all: d.querySelector('#gs-all').getAttribute('href'), left: r.left, right: r.right, bottom: r.bottom, vh: innerHeight, cut,
+          focus: document.activeElement && document.activeElement.id,
+          seen: JSON.parse(localStorage.getItem('og.gamelog.v1')).dice };
+      });
+      const want = GameLog.forGame(LOG, 'dice').slice(0, 3).map((v) => v.version);
+      check(sh.open && sh.name === 'Pip Climb' && sh.play === 'games/dice/' && sh.star === 'true' && JSON.stringify(sh.vs) === JSON.stringify(want) &&
+        sh.all === 'whatsnew/?game=dice' && sh.focus === 'gs-play', `${tag} sheet: Pip Climb, Play, star on, its last 3 versions ${sh.vs}, link to its log`);
+      check(sh.left >= -0.5 && sh.right <= W + 0.5 && sh.bottom <= sh.vh + 0.5 && sh.cut === 0 && sh.seen === CL.current, `${tag} sheet fits, nothing cut; read = seen (${sh.seen}): ` + JSON.stringify([sh.left, sh.right, sh.bottom, sh.vh, sh.cut]));
+      await page.screenshot({ path: SHOTS ? path.join(SHOTS, `home2-sheet-${theme}-${W}.png`) : path.join(OUT, 'sheet.png') });
+      await page.keyboard.press('Escape');
+      check(!(await page.evaluate(() => document.getElementById('g-sheet').open)) && await page.evaluate(() => !document.querySelector('#mine-list a[data-game="dice"] .g-dot') &&
+        document.activeElement.matches('#mine-list li[data-game="dice"] .g-info')), `${tag} Esc closes, focus back on (i), the dot is gone`);
+
+      if (!first) continue;
+      first = false;
+      // Star off from the sheet: Word leaves My games; star on again puts it back.
+      await page.click('#mine-list li[data-game="word"] .g-info');
+      await page.click('#gs-star');
+      check(JSON.stringify((await saved()).ids) === '["sudoku","dice"]' && await page.getAttribute('#gs-star', 'aria-pressed') === 'false' && !(await mineIds()).includes('word'),
+        `${tag} star off: Word leaves My games`);
+      await page.click('#gs-star');
+      check(JSON.stringify((await saved()).ids) === '["sudoku","dice","word"]', `${tag} star on: Word back, last`);
+      await page.click('#gs-close');
+      // The search box on My games opens Categories with the cursor in its search.
+      await page.click('#home-q');
+      check(await page.isVisible('#view-cats') && await page.evaluate(() => document.activeElement.id) === 'cv-q', `${tag} home search: Categories, cursor in the search`);
+      await page.keyboard.type('swap');
+      check(JSON.stringify(await cvNames()) === '["pipswap"]', `${tag} home search "swap": Pip Swap`);
+      await page.click('#cv-clear');
+      await page.click('#cv-chips [data-chip="mine"]');
+      check(JSON.stringify(await cvNames()) === '["sudoku","dice","word"]', `${tag} chip My games: the starred list in its order`);
+      await page.click('#cv-chips [data-chip="recent"]');
+      check(JSON.stringify(await cvNames()) === '["dice","sudoku"]', `${tag} chip Recent: latest first`);
+      // A row's (i) in Categories opens the sheet too.
+      await page.click('#groups .cat-row[data-k="sudoku"] .g-info');
+      check(await page.evaluate(() => document.getElementById('g-sheet').open && document.getElementById('gs-name').textContent === 'Sudoku'), `${tag} Categories row (i) opens the sheet`);
+      await page.keyboard.press('Escape');
+      // Tapping a strip tile opens the game and keeps the version for it.
+      await page.goto(BASE);
+      const t0 = STRIP[0].id;
+      await page.click(`#upd-list a[data-game="${t0}"]`);
+      await page.waitForURL('**/games/' + t0 + '/**');
+      check(JSON.parse(await page.evaluate(() => localStorage.getItem('og.gamelog.v1')))[t0] === CL.current, `${tag} a strip tile opens ${t0}; seen = ${CL.current}`);
+      await page.goto(BASE);
+      await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
+    }
+    // The index is kept a version: the next visit does not load the older list again.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const oldReq = [];
+    const onReq = (r) => { if (/changelog-old\.js/.test(r.url())) oldReq.push(r.url()); };
+    await page.goto(BASE);
+    page.on('request', onReq);
+    await page.reload();
+    await page.waitForSelector('#upd-list a');
+    page.off('request', onReq);
+    check(oldReq.length === 0 && await page.evaluate((v) => JSON.parse(localStorage.getItem('og.updates.v1')).v === v, CL.current), 'Recently updated: kept for ' + CL.current + ', the older list is not read again');
+    await page.evaluate(() => localStorage.setItem('og.theme.v1', 'light'));
+  }
   await setMine(ALL);
 
   // ---- reduced motion ----

@@ -31,7 +31,8 @@ test('changelog: newest first, unique, v1.0.0 to now, short player-facing items 
   for (const v of ALL) {
     assert.ok(/^v\d+\.\d+\.\d+$/.test(v.version) && /^\d{4}-\d\d-\d\d$/.test(v.date), v.version);
     assert.ok(v.items.length >= 1 && v.items.length <= 5, v.version + ': 1-5 items');
-    for (const it of v.items) {
+    for (const x of v.items) {
+      const it = x.t;
       assert.ok(it.length <= 200, v.version + ': short: ' + it);
       assert.ok(!/\.(js|css|html|json)\b|tests?\/|\b[0-9a-f]{7}\b|\bcommit\b/i.test(it), v.version + ': no file names, commits or tests: ' + it);
     }
