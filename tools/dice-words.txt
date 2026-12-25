@@ -14,7 +14,7 @@ weapon|rune|rule = Foe {chill} max 4 · Cold Hand, Frost Lance, Ward
 weapon|storm|rule = Jolt, Arc cost −1 {mana} · each cast: 1 {hurt} (Blood Price) · Jolt, Arc, Ward
 weapon|tower|rule = {d4-6}: {v}−4 {shield} (1 min) · {d6}: +1 {thorns} · your attack cards −1 {fist} (Heavy Plate)
 weapon|spiked|rule = {d1-3}: {v}−1 {thorns} · 1st die a turn only · later dice: 1 {shield} each · each foe hit uses 4 {thorns}
-weapon|mace|rule = {d2-6}: {v} + {grudge}×1.25 {fist} · {grudge} → 0
+weapon|mace|rule = {d2-6}: {v} + {grudge}×1.75 {fist} · {grudge} → 0
 weapon|bash|rule = {d1-3}: {v} {shield}, then {fist} = your {shield} · half the {shield} is spent
 weapon|bear|rule = Transform: each attack card +3 {fist}, each block card +4 {shield} (1 use each)
 weapon|wolf|rule = Transform: each attack card {fist} ×2 (1 use each)
@@ -78,10 +78,10 @@ path|spiked.A|+ = {v}−1 {thorns} (1st a turn) · {thorns} past max: half (roun
 path|spiked.A|++ = {v}−1 {thorns} (1st a turn) · {thorns} past max: half (round up) → {shield} + {grudge}
 path|spiked.B|+ = {v}−1 {thorns} (1st a turn) · {d1}: 2 {shield}, no {thorns}
 path|spiked.B|++ = {v}−1 {thorns} (1st a turn) · {d1-2}: 5 {shield}, no {thorns}
-path|mace.A|+ = {v} + {grudge}×1.25 {fist} · 1 {heart} per 5 {grudge} spent
-path|mace.A|++ = {v} + {grudge}×1.25 {fist} · 1 {heart} per 4 {grudge} spent
-path|mace.B|+ = {v} + {grudge}×1.25 {fist} · 1 {shield} per 3 {grudge} spent
-path|mace.B|++ = {v} + {grudge}×1.25 {fist} · 1 {shield} per 2 {grudge} spent
+path|mace.A|+ = {v} + {grudge}×1.75 {fist} · 1 {heart} per 5 {grudge} spent
+path|mace.A|++ = {v} + {grudge}×1.75 {fist} · 1 {heart} per 4 {grudge} spent
+path|mace.B|+ = {v} + {grudge}×1.75 {fist} · 1 {shield} per 3 {grudge} spent
+path|mace.B|++ = {v} + {grudge}×1.75 {fist} · 1 {shield} per 2 {grudge} spent
 path|bash.A|+ = {v} {shield}, then {fist} = your {shield} · half spent: 1 {thorns} per 3 spent
 path|bash.A|++ = {v} {shield}, then {fist} = your {shield} · half spent: 1 {thorns} per 2 spent
 path|bash.B|+ = {v} {shield}, then {fist} = your {shield} · half spent · each shove: later shoves this fight +1 (max 5)
@@ -234,7 +234,7 @@ card|echo|up = Cast your last spell again for half its {mana} −1
 card|tower|text = {v}−4 {shield} · {d6}: +1 {thorns}
 card|spiked|text = {v}−1 {thorns} (1st a turn)
 card|spiked|dn = {v}−2 {thorns} (1st a turn)
-card|mace|text = {v} + {grudge}×1.25 {fist}
+card|mace|text = {v} + {grudge}×1.75 {fist}
 card|bash|text = {v} {shield}, then {fist} = your {shield} · half spent
 card|bash|dn = {v} {shield}, then {fist} = your {shield} −1 · half spent
 card|taunt|line0 = {d1-2}: foe must attack next + 1 {thorns}

@@ -2637,11 +2637,11 @@ test('v1.28.0 weapons: Tower, Spiked, Grudge Mace, Shove Shield, their + and ++'
   assert.match(D.why(s, 0, 0), /takes a 1\u20133/);
   s.gear[0].up = true; r = D.place(s, 1, 0); assert.deepEqual([blk(r), s.fight.thorns], [[0], 2], 'Spiked+ (Thorn Store): v1.132.0 no block, Thorns 3 -1');
   s.gear[0].up = 2; s.fight.uses = {}; assert.match(D.why(s, 0, 0), /takes a 1\u20133/, 'Spiked++: still 1-3');
-  // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5; v1.132.0: x1.25, round down), Grudge to 0.
+  // Grudge Mace: the die + all your Grudge (v1.37.0: x1.5; v1.132.0: x1.25; v1.196.2: x1.75, round down), Grudge to 0.
   s = guardAt('RGM-48213', [4, 1, 6]); s.fight.grudge = 6;
-  assert.equal(D.preview(s, 0, 0), 'Deal 11 (Grudge 6)');   // v1.132.0: 4 + 6 x1.25 (was 13)
+  assert.equal(D.preview(s, 0, 0), 'Deal 14 (Grudge 6)');   // v1.196.2: 4 + 6 x1.75 (v1.132.0 x1.25: 11)
   r = D.place(s, 0, 0);
-  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [11, 0]);
+  assert.deepEqual([99 - s.fight.hp, s.fight.grudge], [14, 0]);
   s.fight.uses = {};
   assert.match(D.why(s, 1, 0), /takes a 2\+/);
   s.gear[0].up = 2; assert.match(D.why(s, 1, 0), /takes a 2\+/, 'Mace++: still 2+');
@@ -4051,7 +4051,7 @@ test('v1.37.0 Archer Weak cards (#7): Snag Shot, Prey Shot, Wear Down, Burr Arro
   s = at([1], 'rat', 1); D.place(s, 0, addCard(s, 'burr')); assert.equal(D.intent(s.fight).x, 1, 'a single hit stays');
   hp = s.hp; D.endTurn(s); assert.equal(hp - s.hp, 2);
   // Grudge Mace (v1.37.0): the die + Grudge x1.5, round down, so it stays the best Grudge weapon next to Spite Strike.
-  const g = guardAt('RGM-48213', [4]); g.gear[0].dn = false; g.fight.grudge = 5; D.place(g, 0, 0); assert.equal(99 - g.fight.hp, 4 + 6, 'v1.132.0: Grudge x1.25');
+  const g = guardAt('RGM-48213', [4]); g.gear[0].dn = false; g.fight.grudge = 5; D.place(g, 0, 0); assert.equal(99 - g.fight.hp, 4 + 8, 'v1.196.2: Grudge x1.75');
 });
 
 test("v1.37.0 Scout's Lens (Archer rare artifact) and First Snare (Archer tree B)", () => {
