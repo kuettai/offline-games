@@ -5,7 +5,7 @@
   var scr = priv.st;
   var $ = priv.$, BP = priv.BP, NOTE = priv.NOTE, PL = priv.PL, TIPS = priv.TIPS, UI = priv.UI, W = priv.W,
       avoidBoxes = priv.avoidBoxes, boxOf = priv.boxOf, closeMenu = priv.closeMenu, cv = priv.cv, esc = priv.esc,
-      ic = priv.ic, iconAll = priv.iconAll, menu = priv.menu, menuEl = priv.menuEl, placeCard = priv.placeCard,
+      ic = priv.ic, iconAll = priv.iconAll, menu = priv.menu, menuEl = priv.menuEl, setMenu = priv.setMenu, placeCard = priv.placeCard,
       saveRun = priv.saveRun, spent = priv.spent, toastEl = priv.toastEl, write = priv.write;
   function plural() { return priv.plural.apply(this, arguments); }   // in a later part
   function refresh() { return priv.refresh.apply(this, arguments); }   // in a later part
@@ -54,7 +54,7 @@
     if (spk) { var fx = pk && spk.fx ? spk.fx(pk, UI.s) : null;
       line = '<span class="sqk"><b>' + spk.name + '</b>: ' + esc(spk.tip()) + (pk && spk.fx ? '<br><span class="sqfx">' + (fx ? 'Here: ' + esc(fx) : 'Here: nothing for a ' + esc(BP.TOWERS[pk].name)) + '</span>' : '') + '</span><br>' + line; }
     h += '<p class="tm-cap" aria-live="polite">' + line + '</p></div>';
-    menuEl.innerHTML = h;
+    setMenu(h);
     iconAll(menuEl);
     menuEl.querySelectorAll('canvas[data-base]').forEach(function (c) { var g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); UI.drawBase(g, c.dataset.base, 13, 13, 24); });
     var cap = menuEl.querySelector('.tm-cap'), btns = slots.slice(0, items.length).map(function (s) { return { x: s.x - PL.BTN / 2, y: s.y - PL.BTN / 2, w: PL.BTN, h: PL.BTN }; });
@@ -88,7 +88,7 @@
   // v1.148.0 (floor tips) a tapped special road square with nothing to build: a small bubble with its one line
   function tipCard(bw, bh) {
     var p = placeAt(UI.sel.c, UI.sel.r); if (!p) { UI.sel = null; closeMenu(); return; }
-    menuEl.innerHTML = '<div class="tm-pop ptb" role="dialog" aria-label="' + esc(p.name + ': ' + p.tip()) + '"><canvas width="44" height="44" data-place="' + p.id + '" aria-hidden="true"></canvas><p><b>' + esc(p.name) + '</b>' + esc(p.tip()) + '</p><span class="tm-arrow" aria-hidden="true"></span></div>';
+    setMenu('<div class="tm-pop ptb" role="dialog" aria-label="' + esc(p.name + ': ' + p.tip()) + '"><canvas width="44" height="44" data-place="' + p.id + '" aria-hidden="true"></canvas><p><b>' + esc(p.name) + '</b>' + esc(p.tip()) + '</p><span class="tm-arrow" aria-hidden="true"></span></div>');
     var cv2 = menuEl.querySelector('canvas[data-place]'); if (window.BugPathLib && BugPathLib.icon) { cv2.width = 60; cv2.height = 60; BugPathLib.icon(cv2, 'place', p.id); }
     placeCard(menuEl.firstElementChild, boxOf(UI.sel), bw, bh);
     tell(p.name + ': ' + p.tip());
@@ -155,8 +155,8 @@
       return '<button class="btn quarter' + (lane ? ' lane' : t ? ' has' : '') + '" type="button" data-f="q' + q + '" data-q="' + q + '"' + (lane ? ' disabled' : '') +
         ' aria-label="Quarter ' + (q + 1) + ': ' + UI.quarterSay(sel.c, sel.r, q) + '">' + (lane ? 'path<small>no build</small>' : t ? BP.TOWERS[t.k].name : 'free') + '</button>';
     }).join('');
-    menuEl.innerHTML = '<div class="tm-pop tm-q" role="dialog" aria-label="Split square: 4 quarters"><div class="quarters" role="group" aria-label="The 4 quarters of this square">' + qs + '</div>' +
-      '<p class="say"><b>Split square:</b> tap a free quarter, then a small tower (' + UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }).map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '). Big towers need a whole square.</p><span class="tm-arrow" aria-hidden="true"></span></div>';
+    setMenu('<div class="tm-pop tm-q" role="dialog" aria-label="Split square: 4 quarters"><div class="quarters" role="group" aria-label="The 4 quarters of this square">' + qs + '</div>' +
+      '<p class="say"><b>Split square:</b> tap a free quarter, then a small tower (' + UI.s.kit.filter(function (k) { return BP.TOWERS[k].small; }).map(function (k) { return BP.TOWERS[k].name; }).join(', ') + '). Big towers need a whole square.</p><span class="tm-arrow" aria-hidden="true"></span></div>');
     placeCard(menuEl.firstElementChild, boxOf(sel), bw, bh);
     menuEl.querySelectorAll('.quarter').forEach(function (b) { b.onclick = function () { UI.pickQuarter(sel.c, sel.r, +b.dataset.q); }; });
   }

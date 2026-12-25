@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.205.3', date: '2026-12-26', items: [
+      { g: ['bugpath'], h: 'Tower limit and taps fixed', t: 'Bug Path Challenge: the tower limit counts only the towers you built. Candy Press cubes and bases do not count, so selling one tower frees a slot at once.' },
+      { g: ['bugpath'], t: 'Bug Path: Build and Upgrade work on the first tap, even on a busy wave. Before, the menu could redraw under your finger, and the tap was lost.' }
+    ] },
     { version: 'v1.205.2', date: '2026-12-25', items: [
       { g: ['pipswap'], h: 'Felt easier to see', t: 'Pip Swap: felt is easier to see under every button. A button on felt is a little smaller, so a ring of felt shows round it, and felt has a dark stitched edge. 2 layers of felt show a second stitch.' }
     ] },
@@ -51,12 +55,6 @@
       { g: ['app'], t: 'Home: tap the (i) on a game for its own What\u2019s new, a Play button and a star that keeps it in My games.' },
       { g: ['app'], t: 'Home: a red dot marks a game you played that changed since. A search box at the top finds any of the 50 games.' },
       { g: ['app'], t: 'Categories has My games and Recent chips. What\u2019s new has a Show box to pick one game.' }
-    ] },
-    { version: 'v1.199.0', date: '2026-12-25', items: [
-      { g: ['piprails'], t: 'Pip Rails: a new map with gaps. Some points have no stop; the track runs straight through them to the next stop. Fewer ways through, so lines block each other more, like the Paris sheet.' },
-      { g: ['piprails'], t: 'Pip Rails: each corner (Langkawi, Kota Bharu, Melaka, Johor Bahru) is now one stop. Flyovers can sit on a gap too. The purple line starts in Pahang.' },
-      { g: ['piprails'], t: 'Pip Rails: tap a score row to see it on the map: a line\u2019s districts, its busiest district and its landmarks; your junctions, flyovers and goals. Tap again to clear.' },
-      { g: ['piprails'], t: 'Pip Rails: a Library shows every icon and card. Jalan-Jalan: go anywhere, or go to a landmark and then one more stretch from it. A game saved on the old map starts fresh.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

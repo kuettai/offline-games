@@ -13,7 +13,7 @@
       treeSideOk = priv.treeSideOk, upAt = priv.upAt, worldOf = priv.worldOf, worldOpen = priv.worldOpen;
   function facUp() { return priv.facUp.apply(this, arguments); }   // in a later part
   function queueOf() { return priv.queueOf.apply(this, arguments); }   // in a later part
-  priv.aimOk = aimOk; priv.atCap = atCap; priv.baseAt = baseAt; priv.baseCost = baseCost;
+  priv.aimOk = aimOk; priv.atCap = atCap; priv.towerCount = towerCount; priv.baseAt = baseAt; priv.baseCost = baseCost;
   priv.baseSellValue = baseSellValue; priv.build = build; priv.buildCost = buildCost; priv.canBase = canBase;
   priv.canBuild = canBuild; priv.canMove = canMove; priv.costOf = costOf; priv.cubeUp = cubeUp;
   priv.fillGaps = fillGaps; priv.inKit = inKit; priv.keeperAt = keeperAt; priv.kitAid = kitAid; priv.lensAt = lensAt;
@@ -169,7 +169,10 @@
   function buildCost(s, k, c, r, q) { return costOf(s, k) + (q == null && sqOf(s, c, r) === 'shelf' ? ENVX.shelfCost : 0); }
   // v1.144.1 a Challenge's tower limit (s.cap): at most that many towers on the board at once (bases do not count;
   // a sold tower or an eaten Sugar Cube frees its slot). 0 or none: no limit.
-  function atCap(s) { return !!s.cap && s.towers.length >= s.cap; }
+  // v1.205.3 the towers that count: placed ones only. A Candy Press mini cube (t.mini) sits in s.towers mid-wave and
+  // does not count; bases live in s.bases, never in s.towers.
+  function towerCount(s) { var n = 0; for (var i = 0; i < s.towers.length; i++) if (!s.towers[i].mini) n++; return n; }
+  function atCap(s) { return !!s.cap && towerCount(s) >= s.cap; }
   function build(s, k, c, r, q) {
     if (!TOWERS[k] || !inKit(s, k)) return null;
     var cost = buildCost(s, k, c, r, q);

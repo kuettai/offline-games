@@ -35,7 +35,7 @@ function act(s, plan, rnd) {
       if (!t) { plan.shift(); continue; }
       if (!BP.upgrade(s, t, t.lvl === 1 ? (SIM.BOT_FORKS[BP.worldOf(s.map).id][k] || BP.FORK_TODAY[k]) : undefined)) return; plan.shift();
     } else {
-      if (s.cap && s.towers.length >= s.cap) { plan.shift(); continue; }
+      if (BP.atCap(s)) { plan.shift(); continue; }
       if (s.gold < BP.costOf(s, it)) return;
       const tl = SIM.bestTile(s, it, rnd); if (!tl) { plan.shift(); continue; }
       if (s.gold < BP.buildCost(s, it, tl[1], tl[2])) return;
@@ -71,7 +71,7 @@ function playPlan(m, kind, seed) {
       if (a === 'm') return !!BP.placeBase(s, st[4], c, r) || !BP.canBuild(s, c, r, null, 'pin');
       if (s.gold < BP.buildCost(s, st[4], c, r)) return false;
       const t = BP.build(s, st[4], c, r) || (c !== st[2] || r !== st[3] ? BP.build(s, st[4], st[2], st[3]) : null);
-      if (t) at[q] = t; return !!t || s.towers.length >= s.cap;   // no square or the cap: skip it
+      if (t) at[q] = t; return !!t || BP.atCap(s);   // no square or the cap: skip it
     }
     const t = at[q]; if (!t || s.towers.indexOf(t) < 0) return true;   // its tower is gone: skip
     if (a === 's') { BP.sell(s, t); delete at[q]; return true; }

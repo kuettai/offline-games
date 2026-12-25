@@ -157,3 +157,20 @@ test('Factory: kit aid counts it under Fast and Healers (not Flyers, Bosses, She
   assert.ok(!a.fly.who.includes('factory') && !a.boss.who.includes('factory') && !a.shell.who.includes('factory'));
   process.env.BAN = '1'; try { const sim = require('../tools/bugpath-sim.js'), r = sim.run('smart', 1, 10, 'full'); assert.ok(r.towers.some((t) => t.k === 'flytrap') && !r.towers.some((t) => t.k === 'ink' || t.k === 'glue'), 'Mole Hill with bans (v1.155.0 Ink Pot, Try Flytrap; Glue): the Flytrap in the bot kit, no Ink Pot or Glue'); } finally { delete process.env.BAN; }
 });
+
+// v1.205.3 bug fix (user report: "I built 6/6, sold 1, it still does not let me build"): the tower limit counts the
+// towers you placed only, never the Candy Press's mini cubes (they sit in s.towers mid-wave) or the bases.
+test('Factory: a Challenge tower limit leaves out mini cubes and bases (sell one at the cap, build again)', () => {
+  const { s, t, d0 } = game(); BP.upgrade(s, t); BP.upgrade(s, t, 'b');
+  const a = put(s, 'ant', d0 - 2.5); a.hp = a.max = 1e6; a.stunT = 1e9;
+  stepN(s, 321); assert.equal(s.towers.filter((x) => x.mini).length, 2, '2 mini cubes out');
+  const free = []; for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) if (BP.canBuild(s, c, r, null, 'pin') && BP.canBase(s, 'mag', c, r)) free.push([c, r]);
+  assert.ok(free.length >= 5);
+  assert.ok(BP.placeBase(s, 'mag', free[0][0], free[0][1])); assert.ok(BP.placeBase(s, 'mag', free[1][0], free[1][1]), '2 bases');
+  const p1 = BP.build(s, 'pin', free[0][0], free[0][1]), p2 = BP.build(s, 'pin', free[2][0], free[2][1]); assert.ok(p1 && p2, 'a Pin on a base, a Pin on its own');
+  s.cap = 3; assert.equal(BP.towerCount(s), 3, 'the Factory and 2 Pins: not the cubes, not the bases');
+  assert.ok(BP.atCap(s)); assert.equal(BP.build(s, 'pin', free[3][0], free[3][1]), null, 'at the cap: no build');
+  BP.sell(s, p2); assert.equal(BP.towerCount(s), 2); assert.ok(!BP.atCap(s), 'one sold: a slot is free');
+  assert.ok(BP.build(s, 'pin', free[3][0], free[3][1]), 'one sold: a build works, cubes still out');
+  assert.ok(BP.atCap(s)); assert.equal(s.towers.filter((x) => x.mini).length, 2);
+});
