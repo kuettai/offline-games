@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.196.2', date: '2026-12-25', items: [
+      'Pip Climb: the Grudge Mace hits harder: your die plus your Grudge \u00d71.75 (was \u00d71.25). With a full tree, level 3 and every threat on, it now wins about 1 run in 5 (was 1 in 8).'
+    ] },
     { version: 'v1.196.1', date: '2026-12-25', items: [
       'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.'
     ] },
@@ -44,12 +47,6 @@
       'Pip Swirl: Duo moves. Two partners side by side with both skills ready (like Cinder + Coalby): tap the star between their cards. Both skills fire, plus a bonus.',
       'Pip Swirl: every hero is Fur, Wing or Hardy. 3 of one kin on the team turn on a kin bond: Warm Coats, Flock or Hard Hides.',
       'Number puzzles: a speed check in the tests no longer fails when the computer is busy. The puzzles stay the same.'
-    ] },
-    { version: 'v1.190.0', date: '2026-12-24', items: [
-      'Pip Parade: 4 new charms, one from each of the first four bosses: Pillow Fort, Ice Cube, Bath Salts and the Wind-up Key. A locked charm says which boss opens it.',
-      'Pip Parade: Tricks. A hero at level 5 fills 8 silver pips from its blocks, then a silver block drops in: its skill as a 3-chain with the bonus.',
-      'Pip Parade: 9 levels now, and they come a little slower, so later worlds still ask for the right party. Your heroes keep their levels. The Top Step and the Dust Throne hit a bit harder.',
-      'Pip Parade: hero and Captain names no longer get cut on a small phone.'
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

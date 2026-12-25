@@ -91,7 +91,7 @@
     // Weapons: locked first, + after the floor 1 boss, ++ after floor 2 (tuned with tools/dice-sim.js).
     tower:    { name: 'Tower Shield', icon: 'tower', kind: 'def', types: ['def', 'atk'], need: [4, 6], text: 'Block {v}\u22124. A 6: Thorns +1', dn: { need: [5, 6] },  up: { need: [3, 6] }, up2: { add: 1, text: 'Block {v}\u22123. A 6: Thorns +1' } },
     spiked:   { name: 'Spiked Shield', icon: 'spiked', kind: 'def', types: ['def', 'atk'], need: [1, 3], text: 'Thorns {v}\u22121 (the 1st a turn)', dn: { add: -1, text: 'Thorns {v}\u22122 (the 1st a turn)' },  up: { add: 1, text: 'Thorns {v} (the 1st a turn)' }, up2: { need: [1, 4] } },
-    mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.25', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.25' } },
+    mace:     { name: 'Grudge Mace', icon: 'mace', kind: 'atk', need: [2, 6], text: 'Deal {v} + your Grudge \u00d71.75', dn: { need: [3, 6] },  up: { need: [1, 6] }, up2: { add: 2, text: 'Deal {v}+2 + your Grudge \u00d71.75' } },
     bash:     { name: 'Shove Shield', icon: 'bash', kind: 'atk', types: ['atk', 'def'], need: [1, 3], text: 'Block {v}, then deal your block. Half of it is used up', dn: { add: -1, text: 'Block {v}, then deal your block \u22121. Half of it is used up' },  up: { need: [1, 4] }, up2: { add: 2, text: 'Block {v}, then deal your block +2. Half of it is used up' } },
     // Taunt (kit): the foe's next move is an attack. A Guard, Roar, Brew or Hex turns into its first attack (no status).
     // Rests 2 turns (D.COOL): a Taunt every turn made the Guardian win 80-90% (tools/dice-sim.js).

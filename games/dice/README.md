@@ -1471,3 +1471,17 @@ thin forks (36% of rooms led to more than one room). Same 6 rows, same room kind
 - Bot: `pickRoom` unchanged.
 - **Nock** (the user, same release): half the die, round up (a 6: +3; Nock+: +4), was the die.
 
+
+## Goal check: Grudge Mace x1.75 (v1.196.2)
+
+Key results on v1.196.1 (bot, 200 codes, `--jobs 2`; notes in `offline-apps-design/pip-goal-check/`). L5 is L3 in the sim
+(`D.TOP = 3`); "L5 + max threats" = full tree, L3, every threat at top rank (`node tools/dice-sim.js 200 3 <w> full all`).
+- Empty L3 per class (first weapon): Sword 0, Short Bow 0, Oak 3, Tower 0, Bear 0, Cardician 0. With all threats: Oak 0.5, rest 0.
+- Full L3 + all threats, class means: Warrior 9.0, Archer 6.75, Mage 16.6, **Guardian 3.5** (Tower 1.5, Spiked 0, Mace 12,
+  Shove 0.5), Druid 16.9, Magician 18.75.
+- Full L3 in 70-90: 15 of 16 (Acid Bow 96 is out; cutting it drops the Archer mean under 5, see `pip-kr-v137`).
+
+Fix: `D.GTUNE.maceX` 0.25 -> 0.75 (the Grudge Mace deals the die + Grudge x1.75, round down; the Armsmaster keeps
+`D.ARMS_KEEP.maceX` 0.5). Grudge Mace full L3 83 -> 88.5 (500 codes: 89.2), with all threats 12 -> 25 (500 codes: 20.2),
+so the Guardian mean is about 5.5. Tried first: `spikedUse` 3 (Spiked 86 / 1) and 2 (95.5 / 2.5), `maceX` 0.5 (86.5 / 18.5;
+500 codes 16.2, mean 4.6). Final 500-code full L3 table: 15 of 16 in 70-90 (Acid Bow 96).
