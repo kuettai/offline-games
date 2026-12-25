@@ -1,6 +1,7 @@
 // Pip Farm events UI (v1.189.0): warnings on the plots, the bar under the field (a button does the same as a tap, for
 // keys and screen readers), guards and Rebuild in the Guards section, and the Farm events On/Off switch (How to play).
-// Logic: pf-events.js. Hooks: P.ui.on (pipfarm-ui.js).
+// Logic: pf-events.js. Hooks: P.ui.on (pipfarm-ui.js). v1.205.0: the plot gets warn / rest / weedy / flat classes, and
+// every outcome (warn, hit, guarded, stopped, miss) is emitted as 'evout' (o) for the scene and fx (ui/fx.js).
 (function () {
   'use strict';
   var P = PipFarm, E = P.events, U = P.ui;
@@ -31,17 +32,18 @@
       var d = p.querySelector('.die'); if (d) d.classList.add('warn');
       var k = E.KIND[c.kind], need = k.taps - (c.hits[i] || 0);
       if (need <= 0) { if (d) d.classList.remove('warn'); return; }
+      p.classList.add('warn');
       p.insertAdjacentHTML('afterbegin', '<span class="ev-tag" data-ev="' + k.id + '" aria-hidden="true">' + k.name + (k.taps > 1 ? ' x' + need : '') + ' <b>' + secs() + '</b></span>');
     });
     rt.rests.forEach(function (x) {
       var p = plots[x.i], d = p && p.querySelector('.die');
       if (!d) return;
-      d.classList.add(x.f ? 'weedy' : 'rest');
+      d.classList.add(x.f ? 'weedy' : 'rest'); p.classList.add(x.f ? 'weedy' : 'rest');
       p.insertAdjacentHTML('beforeend', '<span class="rest-tag" aria-hidden="true">' + (x.f ? 'weedy' : 'rests') + ' ' + Math.max(1, Math.ceil((x.until - rt.clock) / 60000)) + ' min</span>');
     });
     for (var j = 0; j < Math.min(S.flat, P.MAX_DICE - n); j++) {
       var g = plots[n + j] && plots[n + j].querySelector('.gap');
-      if (g) { g.classList.add('flat'); g.textContent = 'flat'; }
+      if (g) { g.classList.add('flat'); g.textContent = 'flat'; g.parentNode.classList.add('flat'); }
     }
     if (rt.rests.length || S.flat) field.setAttribute('aria-label', field.getAttribute('aria-label') +
       (rt.rests.length ? ' ' + rt.rests.length + ' resting.' : '') + (S.flat ? ' ' + S.flat + ' flattened: Rebuild in Guards.' : ''));
@@ -80,6 +82,7 @@
   function handle(outs) {
     var redraw = false;
     outs.forEach(function (o) {
+      U.emit('evout', o);
       if (o.type === 'warn') {
         U.say('<b>' + o.kind.name + '!</b> ' + o.kind.say, o.kind.name + ' on your field! ' + o.kind.say + ' ' + o.kind.warn + ' seconds.');
         if (window.FX && FX.vibrate) FX.vibrate(15);
@@ -102,7 +105,7 @@
     if (!rt || !rt.cur) return false;
     var o = E.tap(rt, s(), i);
     if (!o) return false;
-    if (o.type === 'hit') { U.say('Again! Once more on ' + plotName(i) + '.'); after(false); }
+    if (o.type === 'hit') { U.emit('evout', o); U.say('Again! Once more on ' + plotName(i) + '.'); after(false); }
     else handle([o]);
     return true;
   }

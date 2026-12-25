@@ -3,7 +3,7 @@
 // Farm events (a warning on the plot and the bar, a tap or the button stops it, a miss rests the plot, the storm and
 // Rebuild, the On/Off switch, one waiting after time away from Collect), guards, the seed bag on Replant (a full bag
 // makes Gold seeds), the Seed stall (packet, perk), Today (3 quests, reroll, chest + stamp), the weather chip,
-// an old save keeps every seed; every new panel at 390, 320 and 844 wide in light and dark: no overlap, no cut text,
+// an old save keeps every seed; real taps in the farm scene (v1.205.0); every panel at 390, 320 and 844 wide (light only): no overlap, no cut text, 44 px taps,
 // no side scroll; 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
@@ -138,6 +138,24 @@ function layout(sel) {
     check(await page.isVisible('#ev-bar') && (await page.textContent('#msg')).includes('Again'), 'a mole: once is not enough');
     await page.click('#ev-go');
     check(await page.isHidden('#ev-bar'), 'twice stops it');
+    // v1.205.0 the scene: a real tap on the plot (through the fx canvas over it) stops crows; the mole needs two real taps.
+    await fire(page, 'crows', 1);
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('fxc')).pointerEvents) === 'none', 'scene: the fx canvas lets taps through');
+    check(await page.locator('#field .plot.warn').count() === 1, 'scene: the plot has the warning ring');
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => PipFarm.fx.running), 'scene: crows on the field wake the frame loop');
+    const tapBox = async (i) => { const b = await page.locator('#field .plot').nth(i).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+    await tapBox(1);
+    check(await page.isHidden('#ev-bar') && await page.locator('#field .plot.warn').count() === 0, 'scene: a real tap on the crows plot stops them');
+    await fire(page, 'mole', 3);
+    await tapBox(3); await page.waitForTimeout(400); await tapBox(3);
+    check(await page.isHidden('#ev-bar'), 'scene: two real taps on the mole plot stop it');
+    await fire(page, 'weeds', 5);
+    const wp = await S(page, () => PipFarm.evUi.rt.cur.plots);
+    for (const i of wp) await tapBox(i);
+    check(await page.isHidden('#ev-bar'), 'scene: real taps on both weed plots stop them');
+    await page.waitForTimeout(1500);
+    check(await page.evaluate(() => !PipFarm.fx.running && PipFarm.fx.alive === 0), 'scene: after the event, the loop sleeps');
     // A miss: the plot rests.
     await fire(page, 'crows', 0);
     s0 = await saved(page);
@@ -149,8 +167,10 @@ function layout(sel) {
     // The storm: Cover; then a miss flattens one die and Rebuild buys it back.
     await fire(page, 'storm', 0);
     check((await page.textContent('#ev-go')) === 'Cover', 'storm: Cover');
-    await page.click('#ev-go');
-    check((await saved(page)).ev.covers === 1, 'covered');
+    const cb = await page.locator('#ev-cover').boundingBox();
+    check(await page.isVisible('#ev-cover') && cb.height >= 52 && cb.width >= 200 && /Cover the field \d+ s/.test(await page.textContent('#ev-cover')), 'storm: a big Cover the field button with the countdown on the field');
+    await page.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2);
+    check((await saved(page)).ev.covers === 1 && await page.isHidden('#ev-cover'), 'covered by the button on the field');
     await fire(page, 'storm', 0);
     await S(page, () => { PipFarm.evUi.rt.cur.left = 10; });
     await page.waitForFunction(() => PipFarm.ui.s.flat === 1, null, { timeout: 3000 });
@@ -160,6 +180,7 @@ function layout(sel) {
     check((await saved(page)).lv.dice === dice + 1 && (await saved(page)).flat === 0, 'Rebuild: the die is back');
     await page.click('button[data-guard="scare"]');
     check((await saved(page)).guard.scare === 1, 'Scarecrow bought');
+    check(await page.evaluate(() => { const g = document.getElementById('g-scare'); return !g.hasAttribute('hidden') && g.getBoundingClientRect().height >= 20 && g.querySelector('use').getAttribute('href') === '#pf-scare' && g.style.getPropertyValue('--lv') === '1'; }), 'scene: the scarecrow stands on the headland at Lv 1');
     // The switch: off, no events.
     await page.click('.howto summary');
     await page.click('#ev-on');
@@ -222,14 +243,14 @@ function layout(sel) {
     await page.screenshot({ path: path.join(OUT, 'today-light-390.png') });
     await context.close();
 
-    // ---- every new panel at 390, 320 and 844, light and dark ----
-    const PARTS = { wx: '#wx', bar: '#ev-bar', field: '#field', today: '.today', guards: '#guards-sec', replant: '.replant', stall: '.stall', trade: '.trade' };
+    // ---- every panel at 390, 320 and 844 (v1.205.0: light only, a Dark phone too), every tap target 44 px+ ----
+    const PARTS = { yard: '.yard', headland: '#headland', wx: '#wx', bar: '#ev-bar', field: '#field', today: '.today', guards: '#guards-sec', replant: '.replant', stall: '.stall', trade: '.trade' };
     for (const th of ['light', 'dark']) for (const W of [390, 320, 844]) {
       const { context: c, page: p } = await newPage(W, { colorScheme: th });
       await p.goto(GAME); await p.waitForSelector('#field .plot');
       await openWith(p, FARM + ' s.lv.dice = 11; s.lv.pair = 2; s.lv.lucky = 5; s.faces = [6, 6, 6, 6, 3, 3, 2, 1, 5, 6, 4, 4]; s.flat = 0; s.seeds = 60; s.spare = 14; s.gold = 3; s.field = 1.2e9; ' +
         's.acorns = 7; s.guard = { scare: 1, fence: 0, barrel: 2 }; s.stamps = 4; s.dq.list = ["six3", "stop", "taps"]; s.dq.done = ["six3"]; s.dq.c = { taps: 23 };');
-      check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === th, W + ' ' + th + ': theme');
+      check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'light', W + ' ' + th + ' phone: the page stays light');
       await fire(p, 'weeds', 9);
       await S(p, () => { const rt = PipFarm.evUi.rt; rt.rests = [{ i: 1, until: rt.clock + 6e5, f: 0 }]; PipFarm.events.step(rt, PipFarm.ui.s, 0, PipFarm.ui.today(), Math.random); PipFarm.ui.drawField(false); });
       for (const [name, sel] of Object.entries(PARTS)) {
@@ -240,7 +261,12 @@ function layout(sel) {
       // Tags stay inside their plot.
       const inside = await p.evaluate(() => [...document.querySelectorAll('#field .ev-tag, #field .rest-tag')].every((t) => { const a = t.getBoundingClientRect(), b = t.parentNode.getBoundingClientRect(); return a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5; }));
       check(inside, `${W} ${th}: plot tags inside their plot`);
+      const small = await p.evaluate(() => [...document.querySelectorAll('#pf button, #pf summary, #field .plot')].filter((b) => b.offsetParent && !b.closest('[hidden]'))
+        .map((b) => { const r = b.getBoundingClientRect(); return [b.id || b.className || b.textContent.trim().slice(0, 12), Math.round(r.width), Math.round(r.height)]; })
+        .filter((x) => x[1] < 44 || x[2] < 44));
+      check(!small.length, `${W} ${th}: every tap target at least 44 px` + (small.length ? ': ' + JSON.stringify(small.slice(0, 4)) : ''));
       await p.screenshot({ path: path.join(OUT, `event-${th}-${W}.png`) });
+      if (W === 390) await p.screenshot({ path: path.join(OUT, `full-${th}-${W}.png`), fullPage: true });
       await p.locator('.today').scrollIntoViewIfNeeded();
       await p.screenshot({ path: path.join(OUT, `today-${th}-${W}.png`) });
       await p.locator('.stall').scrollIntoViewIfNeeded();
@@ -253,7 +279,12 @@ function layout(sel) {
       await p.goto(GAME); await p.waitForSelector('#field .plot');
       await openWith(p, FARM);
       await fire(p, 'crows', 0);
-      check(await p.evaluate(() => getComputedStyle(document.querySelector('.die.warn')).animationName) === 'none', 'reduced motion: the warning does not pulse');
+      check(await p.evaluate(() => getComputedStyle(document.querySelector('.plot.warn')).animationName) === 'none', 'reduced motion: the warning ring does not pulse');
+      await p.waitForTimeout(200);
+      check(await p.evaluate(() => !PipFarm.fx.running && PipFarm.fx.alive === 0), 'reduced motion: crows drawn still, the loop does not run');
+      const b = await p.locator('#field .plot').nth(0).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      check(await p.isHidden('#ev-bar'), 'reduced motion: a tap still stops the event');
+      await p.screenshot({ path: path.join(OUT, 'reduced-390.png') });
       await c.close();
     }
 

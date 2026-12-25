@@ -6,6 +6,28 @@ Folder `games/pipfarm/`, menu group **Quick play**. Back to the [main README](..
 
 The dice use the Pip Climb look (paper die, ink frame, ink pips), drawn by Pip Farm's own CSS and code; no code is shared with Pip Climb.
 
+**Light only** (v1.205.0, house rule for art-led games): `<html data-theme-only="light">`; the app's Dark choice does not change this page.
+
+## The farm scene (v1.205.0, UI only)
+
+Design `offline-apps-design/pipfarm-ui/` (DESIGN.md, static and animated mocks, PR.md). No rule, number or save field changed.
+
+- **Yard**: a sky canvas (`ui/art.js` `sky`: dawn 5-8, day 8-17, dusk 17-20, night 20-5 from the clock; the day's weather) drawn
+  only when the band, the weather or the size changes. Four buildings are buttons: Board (Today, done/3), Barn (Shop, a dot
+  when a row can be bought), Stall (Seed stall, Gold count), Mail (Trade, the flag is up while a trade can be bought). Each
+  scrolls to its panel and focuses its heading.
+- **Field**: the fence frame follows the Fence level (`data-fence` 0-3); the headland shows the Scarecrow (a bare post at Lv 0,
+  once events can start) and the Rain barrel (from Lv 1, a pipe at Lv 3), sized by level. Each plot is tilled soil (Rich soil
+  Lv 0 / 1-4 / 5-9 / 10+ is `data-soil` 0-3) with a crop by face (1 sprout ... 6 pumpkin, SVG symbols in `index.html`) and
+  the die in its corner. Empty plots are grass, flat plots pressed soil, resting plots pale.
+- **Events**: a dashed ring on each plot that still needs a tap, the tag with the seconds left at its top; crows, the mole, weeds
+  and the storm cloud are drawn on the fx canvas over the plot (`pointer-events: none`, so a tap on a crow is a tap on its
+  plot). A storm adds a big **Cover the field** button on the field. Stopped: crows fly off, dirt or leaves fly, a tarp sweeps.
+- **Fx** (`ui/fx.js`): one `requestAnimationFrame` loop; fx events `{ type, x, y, t, life }` (payout pop, rings on pair and
+  Lucky dice, crows leaving, puffs, tarp; at most 40). It sleeps when nothing moves, while hidden or resting (Pause, a panel),
+  and draws every 2nd frame while only critters move. **Reduced motion**: no tumble, no crop pop, no pop or rings, no ring
+  pulse; critters are drawn still once per change and the loop never runs.
+
 ## How to play and rules
 
 Tap the field, **Roll** or **Space** to roll every die (a short 350 ms rest between taps). A roll pays
@@ -71,7 +93,7 @@ reopens resting. Exit and hiding the page only save, so time away counts. No not
 
 **Numbers**: `PipFarm.fmt`: 999, 1.2K, 34.5K, 678K, 1.2M, B, T, Qa, Qi, then `4.2e21`; cut, never rounded up.
 
-**Reduced motion**: the dice do not tumble and the auto-roller bar is not drawn (its text stays).
+**Reduced motion**: the dice do not tumble and the auto-roller bar is not drawn (its text stays); the farm scene is still (see above).
 
 Saved in `og.pipfarm.v1`:
 `{ v: 1, pips, field, life, best, rolls, faces, lv: { dice, auto, soil, weed, pair, lucky }, seeds, replants, goals, at, paused, tr: { day, done: [game ids] },
@@ -85,6 +107,9 @@ dq: { day, list, done, rr, chest, c, life0, goal, seen }, stamps }` (each part r
 games/pipfarm/        index.html, pipfarm.css, pipfarm.js (core logic), pipfarm-ui.js (field, shop, panels, timer, hooks)
                       pf-seeds.js, pf-events.js, pf-quests.js (logic parts, no DOM; Node loads them with pipfarm.js)
                       pf-seeds-ui.js, pf-events-ui.js, pf-day-ui.js (UI per panel), pf-events.css, pf-panels.css
+  ui/                 art.js (canvas drawings), plots.js (plot markup, soil band, plot boxes), scene.js (sky, buildings,
+                      guards, fence, Cover), fx.js (the one frame loop, fx events, critters)   (v1.205.0)
+  css/                scene.css (light-only palette, yard, headland, fence, Cover, sign), plots.css (soil, crops, tags)
 ```
 
 ## Tests
@@ -93,12 +118,12 @@ Run from the repo root.
 
 ```sh
 node --test tests/logic-pipfarm.test.js  # number format, pay, weeding, exact average vs real rolls, shop, time away + 8 h cap, goals, replant, pacing, save/load, menu + precache, size
-# Categories card, roll, shop, auto-roller, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, dark, offline, 0 outside requests:
+# Categories card, roll, shop, auto-roller, time away, pause + reload, replant + Stats, reduced motion, Exit, 390/320 px, light only, the scene (pop, loop asleep, buildings jump), offline, 0 outside requests:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8600-8624 node tests/e2e-pipfarm.js <outDir>
 node --test tests/logic-pipfarm-trade.test.js   # Trade: price, 1 a game a day, save field, mailbox send/take/bad boxes, precache
 # Trade rows, the cap over a reload, a gift landing in Pip Climb (never opened), Bug Path and Pip Parade (a worlds save kept; a pre-worlds save still gets its dust through the v1.175.1 stars reset), claimed once, no mail no change:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8640-8649 node tests/e2e-pipfarm-trade.js <outDir>
 node --test tests/logic-pipfarm-depth.test.js   # events (open time only, away never hurts, warn, tap, miss, 6 a day, off), guards, storm + Rebuild, bag + old saves, Gold, stall, packet, quests (date rollover, clock back, reroll, chest, stamps), weather, goals, files
-# Events, guards, Rebuild, switch, a waiting event at Collect, full bag on Replant, stall, Today, an old save; panels at 390/320/844 light + dark, no overlap or cut text:
+# Events, guards, Rebuild, switch, a waiting event at Collect, full bag on Replant, stall, Today, an old save; real taps in the scene, the Cover button; panels at 390/320/844 (light only), no overlap or cut text, 44 px taps:
 NODE_PATH=/path/to/node_modules E2E_PORTS=8660-8679 node tests/e2e-pipfarm-depth.js <outDir>
 ```

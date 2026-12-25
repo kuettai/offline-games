@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.196.2', date: '2026-12-25', items: [
+      { g: ['dice'], h: 'The Grudge Mace hits harder', t: 'Pip Climb: the Grudge Mace hits harder: your die plus your Grudge \u00d71.75 (was \u00d71.25). With a full tree, level 3 and every threat on, it now wins about 1 run in 5 (was 1 in 8).' }
+    ] },
     { version: 'v1.196.1', date: '2026-12-25', items: [
       { g: ['pipparade'], h: 'A softer Sock Pile', t: 'Pip Parade: Laundry Chute floor 2, the Sock Pile, is a little softer on days with no Brew, so the day without Brew and Nip is fair again.' }
     ] },
