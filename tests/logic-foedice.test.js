@@ -51,7 +51,8 @@ test('foe dice: none at levels 0-1; old codes play exactly as before (bot result
   // it_84c2660a Nock (the die, this turn) and Spill Shot moved R1ASN-00003 (was false:1:0:29).
   // v1.173.0 map 4 (richer forks, elites x1.2) and Nock half the die moved every pin (was 'R-00001:true:3:2600:48', 'RSN-00002:true:3:2260:39',
   // 'R1ASN-00003:false:1:360:32', 'RMO-00004:true:3:2710:51', 'R1GT-00005:false:1:336:34', 'RHB-00006:false:1:420:34', 'R1K-00007:false:2:1572:33', 'R1HO-00008:false:1:408:20').
-  const pin = ['R-00001:true:3:2740:50', 'RSN-00002:true:3:2610:38', 'R1ASN-00003:false:1:120:25', 'RMO-00004:true:3:2340:47', 'R1GT-00005:false:3:2640:143', 'RHB-00006:false:1:180:10', 'R1K-00007:false:1:576:17', 'R1HO-00008:false:1:432:18'];
+  // v1.203.0 Nock the die, up to 4 (the user) moved R1ASN-00003 (was false:1:120:25).
+  const pin = ['R-00001:true:3:2740:50', 'RSN-00002:true:3:2610:38', 'R1ASN-00003:false:1:384:23', 'RMO-00004:true:3:2340:47', 'R1GT-00005:false:3:2640:143', 'RHB-00006:false:1:180:10', 'R1K-00007:false:1:576:17', 'R1HO-00008:false:1:432:18'];
   pin.forEach((p) => { const c = p.split(':')[0], r = bot(c); assert.strictEqual([c, r.won, r.floor, r.score, r.turns].join(':'), p); });
   // The Lancet is in level 2+ draws only.
   for (let i = 0; i < 300; i++) {

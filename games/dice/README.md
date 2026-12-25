@@ -134,7 +134,7 @@ A dice roguelite for one player (v1.17.0; battles, levels and artifacts v1.19.0)
   is lost. **Duck** (6; +: 5-6 and block 1): `f.evade`, one hit of the foe's next move misses (other hits of a multi-hit land;
   `D.DODGE_KEEP` false = gone after that move). **Trap** (1-2; +: 1-3): `f.fweak` 2, the foe's hits -1 for its next 2 moves.
   Duck and Trap rest after use: ready again `D.COOL` (3) turns later (`f.cd`, `D.coolLeft`; the card says "Ready in N").
-  **Step Back** (1-3 block; +: 1-4). **Nock** (any; the next bow shot this turn deals half the die more, round up; +: +1; `f.nock`; v1.173.0 the user's number, it_84c2660a had the die).
+  **Step Back** (1-3 block; +: 1-4). **Nock** (any; the next bow shot this turn deals the die more, up to 4; +: +1; `f.nock`; v1.198.0 the user's number, 2026-12-25; v1.173.0 was half, round up).
   Bows (`D.BOWS`): Short Bow (1-4, deal it (`D.BOW_PLUS` 0 from v1.25.0; v1.23.1 had +1), twice; +: three times), Long Bow (v1.24.0, `many`: 1 to `per` (3, v1.25.0) dice a
   turn make one shot, `f.lb[c]` = { k dice, shot, raw }; the first die deals itself (+ Oiled Edge, Nock), each more die adds `D.LB_MORE`
   [1, 2] (+: 2) straight to the foe; Weak, Corrode, Mark and Nock count once a shot, on the first die; Wolf Tooth once, when the raw shot
@@ -1485,3 +1485,16 @@ Fix: `D.GTUNE.maceX` 0.25 -> 0.75 (the Grudge Mace deals the die + Grudge x1.75,
 `D.ARMS_KEEP.maceX` 0.5). Grudge Mace full L3 83 -> 88.5 (500 codes: 89.2), with all threats 12 -> 25 (500 codes: 20.2),
 so the Guardian mean is about 5.5. Tried first: `spikedUse` 3 (Spiked 86 / 1) and 2 (95.5 / 2.5), `maceX` 0.5 (86.5 / 18.5;
 500 codes 16.2, mean 4.6). Final 500-code full L3 table: 15 of 16 in 70-90 (Acid Bow 96).
+
+## True L3 key results: Nock the die, Mirror rests 2, Wyvern burn 2 (v1.203.0)
+
+it_51d395e6 (`offline-apps-design/pip-l5/README.md`). There is no level 5 since v1.89.0: L3 plays as the old L5, so the
+goal's "L5" is L3 with every threat. Bot, 200 codes, `--jobs 2` (full L3: 500).
+- **Nock** (the user, 2026-12-25): the full die, up to +4 (`D.NOCK = { div: 1, add: 0, cap: 4 }`; Nock+ +1 more), was half
+  the die, round up. Full L3 Short Bow 86 -> 89, L3 + all threats 0 -> 0.5; Acid 26.5 -> 28.
+- **Mirror** rests 2 turns (`D.MIRROR_REST` 1 -> 2): Oak Well empty L3 3 -> 1.5, empty L3 + all threats 0.5 -> 0; full L3
+  Mage wells flat (77.5 / 71 / 70 / 71). Mirror once a fight gets Oak to 0 empty, but full-tree wells to 65-73.
+- **Wyvern** burn cap 3 lower (`D.WYV_BURN_CUT` 2 -> 3: 2, Hot Scales 3, Breath++ 4): full L3 + all threats 40.5 -> 27.5,
+  full L3 94 -> 93.5. A fixed cut, never more with threats.
+- Sword, Short Bow, Tower at L3 + all threats stay under 5 (4, 0.5, 1.5): their full L3 is 85-89, and a buff pushes it
+  out of 70-90. Sidestep 30%, Barbs 50%, Five of a Kind and the burn cap rule unchanged.

@@ -64,10 +64,10 @@
   D.L3_ELITE_HIT = 2;     // level 3 (v1.89.0; was level 4+): elites hit this much more
   D.PHASE2 = { hp: 1 / 4, rage: 1 };  // level 3 (v1.89.0; was level 5): a boss gets up once more
   D.CHAIN_AT = 5;                      // v1.65.0 Chain Arc (Storm Well tree): Arc hits three times from this Shock (was 4)
-  D.MIRROR_REST = 1;                   // v1.67.0 Mirror: after it sends a hit back, it rests this many turns (L5 bosses' Raise made it a free kill)
+  D.MIRROR_REST = 2;                   // v1.198.0 2 (was 1: Oak Well empty L3 3 -> 1.5, empty L3 + all threats 0.5 -> 0; pip-l5). v1.67.0 Mirror: after it sends a hit back, it rests this many turns (L5 bosses' Raise made it a free kill)
   D.GBIG_AT = 12;                      // v1.48.0 Old Wounds (Guardian tree): a foe hit this big (before block) gives more Grudge
   D.FIRE_MAX = 5;           // the Fire Sword lifts burn to 5 at most (Torch burn can go on top)
-  D.WYV_BURN_CUT = 2;       // v1.156.0 a Wyvern run's burn cap is 2 lower (3; Hot Scales 4)
+  D.WYV_BURN_CUT = 3;       // v1.198.0 a Wyvern run's burn cap is 3 lower (2; Hot Scales 3; was 2 lower: full L3 + all threats 40.5 -> 27.5, pip-l5)
   // v1.26.0 tuning: burn the Fire Sword would add past the cap hits at once (D.place); rules 2+: after
   // burn ticks at the end of a turn it drops by D.BURN_FADE (D.endTurn); a thrown Long Sword is back
   // D.THROW_BACK turns later (thrown on turn t: usable again on turn t + 3).
@@ -228,7 +228,7 @@
   D.BEASTS = [
     { ch: 'B', id: 'bear', cls: 'druid', name: 'Bear', open: -1, rule: 'Transform: each attack card deals 3 more once; each block card blocks 4 more once.' },
     { ch: 'W', id: 'wolf', cls: 'druid', name: 'Wolf', open: 0, rule: 'Transform: each attack card hits twice, once.' },
-    { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once. Burn goes up to 3.' },
+    { ch: 'Y', id: 'wyvern', cls: 'druid', name: 'Wyvern', open: 1, rule: 'Transform: each attack card burns 2 once; each block card also makes the next foe hit deal half, once. Burn goes up to 2.' },
     { ch: 'O', id: 'owl', cls: 'druid', name: 'Owl', open: 2, rule: 'Transform: the Owl for the rest of the fight. Cards you used this turn are fresh again, and your Weak, Clumsy, Frozen and Mute are gone. Roll 1 more die, and every card takes 1 more die a turn. The Grove stays shut.' }
   ];
   // v1.70.0 Magician: one subclass, Hands (no letter: RK-12345). Its card is never shown as gear: the fight is two poker

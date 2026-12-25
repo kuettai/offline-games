@@ -109,7 +109,7 @@
     else if (id === 'trap') weakFoe(f, 2 + T(s, 'trap'), ev);
     else if (id === 'step') { var sb = addBlock(s, f, v); ev.push({ k: 'block', n: sb, total: f.pBlock }); }
     else if (id === 'nock') {
-      var nb = D.nockOf(v) + cd.add;   // v1.173.0 the user: half the die, round up (+: +1), this turn only (it_84c2660a: the die)
+      var nb = D.nockOf(v) + cd.add;   // v1.198.0 the user: the die, up to 4 (+: +1), this turn only (v1.173.0: half, round up)
       if (!f.nock || f.nock.n <= nb) f.nock = { n: nb, until: f.turn };
       ev.push({ k: 'nock', n: f.nock.n });
     }
