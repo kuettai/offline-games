@@ -115,13 +115,18 @@
     var hl = o.hl;
     if (hl) dyn += hlUnder(hl);
     if (S) S.lines.forEach(function (L, i) {
-      var col = A.LINE[S.order[i]], dim = hl && hl.lines.indexOf(i) < 0 ? ' opacity=".18"' : '';
+      // a line from an earlier round draws at 80%; a highlight shows its lines full and dims the rest
+      var col = A.LINE[S.order[i]], past = S.phase !== 'over' && i < S.round;
+      var op = hl ? (hl.lines.indexOf(i) < 0 ? '.18' : '') : past ? '.8' : '';
+      if (!L.length) return;
+      dyn += '<g class="line' + (past ? ' past' : '') + '" data-line="' + i + '"' + (op ? ' opacity="' + op + '"' : '') + '>';
       L.forEach(function (id) {
         var l = MAP.links[id], p = l.xy;
         var seg = 'x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '"';
-        if (l.flys.length) dyn += '<line ' + seg + ' stroke="#fff" stroke-width="0.3" stroke-linecap="round"' + dim + '/>';
-        dyn += '<line class="seg" data-link="' + id + '" ' + seg + ' stroke="' + col + '" stroke-width="0.17" stroke-linecap="round"' + dim + '/>';
+        if (l.flys.length) dyn += '<line ' + seg + ' stroke="#fff" stroke-width="0.3" stroke-linecap="round"/>';
+        dyn += '<line class="seg" data-link="' + id + '" ' + seg + ' stroke="' + col + '" stroke-width="0.17" stroke-linecap="round"/>';
       });
+      dyn += '</g>';
     });
     var ring = '', col = o.color || A.INK;
     var seen = {};

@@ -415,3 +415,37 @@ test('a careful bot game ends after 4 rounds with a sane score', () => {
   assert.ok(F.total > 20 && F.total < 300, 'score ' + F.total);
   S.lines.forEach((L, i) => assert.ok(L.length >= 1, 'line ' + i));
 });
+
+test('map: every start reaches a stop of each shape on its first stretch, or a landmark (any card goes there)', () => {
+  R.COLORS.forEach((col) => {
+    const S = R.newSheet(col);
+    R.SHAPES.forEach((t) => {
+      S.card = 'L' + t; S.step = 0; S.mid = -1;
+      const ms = R.moves(S).filter((m) => { const s = MAP.stops[m.to]; return s.sym === t || s.mon >= 0; });
+      assert.ok(ms.length > 0, col + ' start cannot reach a ' + t + ' stop or a landmark on the first stretch');
+    });
+  });
+  // orange (2,6) now reaches all 4 shapes itself (it had no Ketupat and no landmark before this fix)
+  const S = R.newSheet('orange');
+  const shapes = new Set();
+  R.SHAPES.forEach((t) => { S.card = 'L' + t; R.moves(S).forEach((m) => { const s = MAP.stops[m.to]; if (s.sym === t) shapes.add(t); }); });
+  assert.equal(shapes.size, 4);
+});
+
+test('host: cards left this round (flipped, still to come, Express count)', () => {
+  const H = R.newHost(rng(3));
+  let L = R.hostLeft(H);
+  assert.equal(L.cards.length, 11);
+  assert.deepEqual([L.left, L.express, L.expressEnd], [11, 0, 5]);
+  assert.deepEqual(L.cards.map((c) => c.id), R.CARDS.map((c) => c.id), 'table order, not deck order');
+  const got = [];
+  while (!R.hostRoundOver(H)) got.push(...R.hostFlip(H));
+  L = R.hostLeft(H);
+  assert.equal(L.left, 11 - got.length);
+  assert.equal(L.express, 5);
+  assert.deepEqual(L.cards.filter((c) => c.flipped).map((c) => c.id).sort(), got.slice().sort());
+  R.hostBack(H);
+  assert.ok(R.hostLeft(H).left > L.left, 'Back one puts a card back');
+  R.hostNextRound(H, rng(4));
+  assert.deepEqual([R.hostLeft(H).left, R.hostLeft(H).express], [11, 0], 'a new round: all 11 to come');
+});

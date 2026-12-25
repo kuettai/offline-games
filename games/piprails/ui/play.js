@@ -12,6 +12,18 @@
     R.moves(S).forEach(function (m) { if (!seen[m.to]) { seen[m.to] = 1; out.push(m); } });
     return out;
   }
+  // The cards-left tray (this phone flips): the 11 cards, the flipped ones faded and ticked, over the map (it never moves it).
+  U.trayOpen = false;
+  function trayHTML(lf) {
+    function row(kind) {
+      return '<div class="drow">' + lf.cards.filter(function (c) { return c.kind === kind; }).map(function (c) {
+        var n = (kind === 'express' ? 'Express ' : 'Local ') + R.cardName(c.id) + (c.flipped ? ', flipped' : ', to come');
+        return '<span class="tcard' + (c.flipped ? ' out' : '') + '" role="img" aria-label="' + n + '" data-tcard="' + c.id + '">' + A.cardSvg(R.card(c.id)) + (c.flipped ? '<i aria-hidden="true">&#10003;</i>' : '') + '</span>';
+      }).join('') + '</div>';
+    }
+    return '<p class="tcap"><b>' + lf.left + '</b> of 11 to come &middot; 5th Express ends it</p>' + row('local') + row('express');
+  }
+  U.toggleTray = function (open) { U.trayOpen = open == null ? !U.trayOpen : !!open; U.renderPlay(); };
   U.cancelPreview = function () { if (pv) { pv = null; if (U.view === 'v-play') U.renderPlay(); } };
 
   U.renderPlay = function () {
@@ -30,7 +42,14 @@
       $('p-cardbtn').disabled = !last;
       $('p-cardinfo').innerHTML = last ? '<b>' + R.cardName(last) + '</b> ' + (R.card(last).kind === 'express' ? 'Express' : 'Local') + (S.branch || (fl.length > 1 && R.card(fl[fl.length - 2]).t === 'branch') ? '<br><small>after a Simpang</small>' : '') : 'Round ' + (S.round + 1) + ': tap Flip';
       $('p-flip').disabled = !!S.card || S.phase !== 'play' || R.hostRoundOver(H);
+      var lf = R.hostLeft(H);
+      $('p-left').innerHTML = '<b>' + lf.left + '</b> left &middot; Express <b>' + lf.express + '</b> / ' + lf.expressEnd + ' <span aria-hidden="true">' + (U.trayOpen ? '&#9652;' : '&#9662;') + '</span>';
+      $('p-left').setAttribute('aria-label', lf.left + ' cards left this round. Express ' + lf.express + ' of ' + lf.expressEnd + '. ' + (U.trayOpen ? 'Hide' : 'Show') + ' the cards');
+      $('p-left').setAttribute('aria-expanded', U.trayOpen ? 'true' : 'false');
+      $('p-tray').hidden = !U.trayOpen;
+      if (U.trayOpen) $('p-tray').innerHTML = trayHTML(lf);
     }
+    if (!flips()) $('p-tray').hidden = true;
     var ms = R.moves(S);
     if (pv && !ms.some(function (m) { return m.link === pv.link; })) pv = null;
     U.drawMap($('map'), S, { moves: ms, preview: pv, color: color() });
@@ -104,6 +123,7 @@
   // map taps and keys
   U.wirePlay = function () {
     $('map').addEventListener('click', function (e) {
+      if (U.trayOpen) { U.toggleTray(false); return; }
       var S = U.G && U.G.sheet;
       if (!S || !S.card) return;
       U.tapMove(U.moveAt($('map'), e, R.moves(S)));
