@@ -56,6 +56,7 @@
     if (e.key === 'Escape' && U.trayOpen && U.view === 'v-play') { e.preventDefault(); e.stopPropagation(); U.toggleTray(false); $('p-left').focus(); }
   }, true);
   U.wirePlay();
+  U.wireSetup();
   U.wireBoard();
   U.wireScores();
   function keep() { U.save(); }

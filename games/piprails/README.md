@@ -1,14 +1,47 @@
-# Pip Rails: Malaysia
+# Pip Rails
 
-A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows; v1.201.1: cards left, faded past lines, every start reaches all 4 shapes, teal flyover badges with a hop). One card is flipped for the table; each player draws one stretch of track on
+A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows; v1.201.1: cards left, faded past lines, every start reaches all 4 shapes, teal flyover badges with a hop; v1.206.0: five maps, a big active-line chip, live bonus scores). One card is flipped for the table; each player draws one stretch of track on
 their own map. Four rounds, four lines, four pencil colours. The rules follow Next Station: Paris (Blue Orange Games);
 the name, the map of Peninsular Malaysia, the shapes and all the art are our own.
 
 Design and research: `offline-apps-design/next-station/DESIGN-malaysia.md`.
 
+## Five maps (v1.206.0)
+
+New game has 3 steps: **This phone is** (a swipe carousel of 4 banners: Player, Host + Play, Solo, Host only; arrows, dots, arrow keys; the last pick is remembered), then the **world** (a carousel with a mini map, its name and rule), then the pencil. The world list: Malaysia (the classic Paris map, unchanged) first, then 4 worlds of our own,
+each 8 x 12 (held upright) with one or two new rules. Every phone picks the same map; the host's screen shows the map
+in play, and Continue names it. Design: `offline-apps-design/next-station/map2/DESIGN.md`; build notes, sims and the
+IP check: `offline-apps-design/next-station/map2/build/README.md`.
+
+| Map | Shapes | Wild / switch | Hub | Rule |
+|---|---|---|---|---|
+| Malaysia | Durian, Ketupat, Wau, Bunga Raya | Jalan-Jalan / Simpang | KL Sentral | none (Paris) |
+| Pebble Wilds | Leaf, Flame, Drop, Spark | Lucky Map / Shortcut | Crossway City | **Arena run**: arenas numbered 1-8; the longest run of numbers in a row on a line (2+) scores +3 each |
+| Sundered Shores | Horn, Anvil, Leaf, Moon | Scout's Map / Fork Trail | Freeport | **Strait**: no track crosses the water but the 3 bridges and Freeport; **toll**: a bridge carries one line (any link is drawn once) and pays +5 |
+| Banner Realms | Shield, Crown, Tower, Horseshoe | Royal Pass / Side Road | Gullhaven | **Two gates**: only Hollow Gate and Ember Gate cross the Rimewall; each gate holds one line |
+| Hollowmere Vale | Star, Potion, Feather, Key | Secret Passage / Side Door | Starcliff School | **Moving stairs**: 3 sets cross Glasswater Lake; one set is open a round, Sun, Moon, Star, Sun (or Random stairs at setup); +4 a stair |
+
+- Data: one file a map, `data/maps/<id>.js` (tables only; `look` colours, `bands`, the rule's numbers).
+  `R.use(id)` (logic/map.js) builds a map and fills `R.MAP` and `R.DATA` in place, so every file that keeps
+  `var MAP = R.MAP` reads the map in play. The map rule's points are part of the line score (`R.mapBonus`).
+- Random stairs: the host rolls the set each round and shows it (`Stairs: Moon open`); a Player phone shows Sun /
+  Moon / Star buttons at the round start, and one tap mirrors the host (until the first stretch; Undo takes it back).
+  Solo and Flip + play take the host's roll.
+- Saves: the sheet carries `map` (an id) and `mv` (that map's version). Saves from v1.199.0-v1.203.0 (`map: 2`) load
+  as Malaysia. A sheet on an older version of its map shows the "map was updated" note.
+- Bands: each map has its own 6 bands (`D.bands`, the top of the first 5), tuned so the sim bot lands in each band
+  about as often as on Malaysia.
+- Play screen: this round's line is one big chip (colour, name, live score); the other 3 lines are small chips. Under
+  it, the bonus so far: flyovers (once x 2, both ways x 6), junctions (2 / 5 / 9) and the map's rule; tap a row to light
+  it on the map. Flyover badges are drawn over the track (lines pass under), with a small dot for each line using one.
+- A tall map grows to fit the screen (`U.fitMap`), with every control still on it.
+- Player phone: each Local tile shows how many of its kind are left this round (grey at 0), and the free cell under
+  the switch card holds '9 left · Ex 1/5', which opens the same tray of 11 cards as Solo, with a count a kind on top
+  (`R.sheetLeft`, from the cards tapped this round: right after Undo, a new round and a reload).
+
 ## Phones
 
-No link between phones, no code. Every phone has the same fixed map.
+No link between phones, no code. Every phone picks the same map at New game.
 
 | This phone is | What it does |
 |---|---|
@@ -61,11 +94,11 @@ each goal's parts.
 
 | File | Job |
 |---|---|
-| `data/map.js` | the map: districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts (tables) |
-| `logic/map.js` | builds stops, links (straight through gaps), flyovers and crossing conflicts; the cards |
-| `logic/rules.js` | a sheet: legal moves, Simpang, Jalan-Jalan, round end, undo, save; the host deck |
-| `logic/score.js` | line and game scores, the 5 goals, solo bands, the score highlight data |
-| `ui/*.js` | core (state, saves), mapview, setup, host, play, sheet (scores), library (the icon key), main (wiring) |
+| `data/maps/*.js` | one map a file (my, wilds, shores, realms, vale): districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts, extra links (bridges, ferry, stairs), names, colours, bands (tables) |
+| `logic/map.js` | the 5 maps, `R.use(id)`; builds stops, links (straight through gaps; sea, wall and strait stop them), flyovers and crossing conflicts; the cards |
+| `logic/rules.js` | a sheet: legal moves (gates, stairs), Simpang, Jalan-Jalan, round end, undo, save (map id); the host deck and stairs |
+| `logic/score.js` | line and game scores (with the map rule's bonus), the 5 goals, each map's bands, the score highlight data |
+| `ui/*.js` | core (state, saves, the stairs state), art, art-worlds and art-setup (drawings), mapview, carousel (the banner carousels), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
 | `css/*.css` | base, cards, map, screens |
 
-Tests: `tests/logic-piprails.test.js`, `tests/e2e-piprails.js`. Balance: `tools/piprails-sim.js`.
+Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`). Balance: `tools/piprails-sim.js --map <id>`.

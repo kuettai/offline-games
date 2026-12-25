@@ -1,4 +1,4 @@
-// Browser test for Pip Rails: Malaysia (v1.197.0; v1.199.0: the Library, score highlights, the old-map save). Dev-only, not shipped.
+// Browser test for Pip Rails: Malaysia (v1.197.0; v1.199.0: the Library, score highlights, the old-map save; v1.20x: the 5 maps in e2e-piprails-worlds.js). Dev-only, not shipped.
 // Host (Flip only), Player, Flip + play, Solo; Normal and Quick Click (preview, confirm, cancel, one tap, the setting
 // survives a reload); round end, final score, save and resume; at 390x844, 320x568 and 844x390; 0 outside requests.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-piprails.js [outDir]
@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const Pick = require('./e2e-piprails-pick');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-piprails');
@@ -52,7 +53,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await p.click('#b-new');
         if (await p.isVisible('#ask.show')) await p.click('#ask-yes');
         await p.waitForSelector('#v-setup:not([hidden])');
-        await p.click(`[data-role="${role}"]`);
+        await Pick.role(p, role); await Pick.world(p, 'my');
         if (pen) await p.click(`[data-pen="${pen}"]`);
         if (goals === 'off') await p.click('[data-goals="off"]');
         else if (goals) for (const g of goals) await p.click(`[data-goal="${g}"]`);
@@ -254,7 +255,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       // ---- Host: flip only ----
       await p.click('#end-new');
       await p.waitForSelector('#v-setup:not([hidden])');
-      await p.click('[data-role="host"]');
+      await Pick.role(p, 'host'); await Pick.world(p, 'my');
       check(await p.isHidden('#pen-panel') && !(await p.isDisabled('#b-start')), `${tag} host: no pencil to pick`);
       await p.click('#b-start'); await p.waitForSelector('#v-host:not([hidden])');
       await p.click('#h-flip');
@@ -274,7 +275,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
       // ---- Flip + play ----
       await p.click('#b-menu'); await p.click('#m-new'); await p.click('#ask-yes');
-      await p.click('[data-role="hostplay"]'); await p.click('[data-pen="blue"]');
+      await Pick.role(p, 'hostplay'); await Pick.world(p, 'my'); await p.click('[data-pen="blue"]');
       await p.click('#b-start'); await p.waitForSelector('#v-play:not([hidden])');
       check(await p.isVisible('#p-strip') && await p.isHidden('#p-deck'), `${tag} flip + play: Flip strip, no tiles`);
       await p.click('#p-flip');
@@ -328,7 +329,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       // ---- Solo: Normal back on; the rating ----
       await p.evaluate(() => window.RailsUI.setClick('normal'));
       await p.click('#b-menu'); await p.click('#m-new'); await p.click('#ask-yes');
-      await p.click('[data-role="solo"]'); await p.click('[data-pen="green"]'); await p.click('#b-start');
+      await Pick.role(p, 'solo'); await Pick.world(p, 'my'); await p.click('[data-pen="green"]'); await p.click('#b-start');
       await p.waitForSelector('#v-play:not([hidden])');
       await p.click('#p-flip'); await p.click('#p-left');
       check((await p.$$eval('#p-tray .tcard', (a) => a.length)) === 11, `${tag} solo: cards-left tray too`);
@@ -360,6 +361,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(await p.isHidden('#oldmap'), `${tag} old save: OK hides the note`);
       await p.reload(); await p.waitForSelector('#v-home:not([hidden])');
       check(await p.isHidden('#oldmap'), `${tag} old save: the note shows once`);
+      // the 5 maps: chooser, active line, bonus panel, flyover over the track, each world (tests/e2e-piprails-worlds.js)
+      await require('./e2e-piprails-worlds')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await cx.close();
     }
   } finally {

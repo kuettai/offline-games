@@ -1,14 +1,20 @@
-// Pip Rails rules, part 1: makes the Rails namespace and builds the fixed map (stops, links, flyovers, conflicts).
-// Pure logic (no DOM), loaded by the page and by tests/logic-piprails.test.js.
+// Pip Rails rules, part 1: makes the Rails namespace and builds a map from its table (stops, links, flyovers,
+// conflicts). Five maps (data/maps/*.js); R.use(id) switches the one in play. Pure logic (no DOM), loaded by the
+// page and by tests/logic-piprails.test.js.
 (function (root) {
   'use strict';
   var R = {};
-  var D = root.RailsMapData || (typeof require === 'function' ? require('../data/map.js') : null);
-  R.DATA = D;
-  R.COLORS = D.colors.slice();
+  R.MAP_IDS = ['my', 'wilds', 'shores', 'realms', 'vale'];
+  var MAPS = root.RailsMaps || {};
+  if (typeof require === 'function' && typeof module !== 'undefined' && module.exports) R.MAP_IDS.forEach(function (id) { MAPS[id] = require('../data/maps/' + id + '.js'); });
+  R.MAPS = MAPS;
+  // R.DATA and R.MAP are filled in place by R.use, so a file that keeps `var MAP = R.MAP` always sees the map in play.
+  R.DATA = {}; R.MAP = {};
+  R.COLORS = ['blue', 'green', 'orange', 'purple'];
   R.SHAPES = ['d', 'k', 'w', 'b'];
+  var D = R.DATA;
 
-  // The 11 cards. Local: 4 shapes + Jalan-Jalan + Simpang. Express: 4 shapes + Jalan-Jalan (the 5th Express ends a round).
+  // The 11 cards. Local: 4 shapes + the wild card + the switch. Express: 4 shapes + the wild card (the 5th Express ends a round).
   R.CARDS = [];
   ['local', 'express'].forEach(function (kind) {
     var p = kind === 'local' ? 'L' : 'E';
@@ -17,32 +23,35 @@
     if (kind === 'local') R.CARDS.push({ id: 'Ls', kind: kind, t: 'branch' });
   });
   R.card = function (id) { for (var i = 0; i < R.CARDS.length; i++) if (R.CARDS[i].id === id) return R.CARDS[i]; return null; };
-  R.cardName = function (id) { var c = R.card(id); if (!c) return ''; return c.t === 'any' ? 'Jalan-Jalan' : c.t === 'branch' ? 'Simpang' : D.shapeNames[c.t]; };
+  R.cardName = function (id) { var c = R.card(id); if (!c) return ''; return c.t === 'any' ? D.wildName : c.t === 'branch' ? D.switchName : D.shapeNames[c.t]; };
 
   // Paris guides: a link runs in a straight line (across, down or along a diagonal guide) from a stop to the next stop,
-  // straight through any gaps between. Sea stops it. KL Sentral links out from the 12 points round its block.
-  function buildMap() {
+  // straight through any gaps between. Sea ('.') and wall ('=') points stop it, and so does a barrier line (a strait).
+  // The hub links out from the 12 points round its 2 x 2 block. Extra links (bridges, a ferry, stairs) come from the table.
+  function buildMap(D) {
+    var W = D.W, H = D.H, HC = D.hub.c0, HR = D.hub.r0;
     var stops = [], at = {}, links = [], i, r, c;
     function key(c, r) { return c + ',' + r; }
-    function dist(c, r) { return c < 0 || r < 0 || c > 9 || r > 9 ? '.' : D.districts[r][c]; }
-    for (r = 0; r < 10; r++) for (c = 0; c < 10; c++) {
+    function dist(c, r) { return c < 0 || r < 0 || c > W - 1 || r > H - 1 ? '.' : D.districts[r][c]; }
+    function open(d) { return d !== '.' && d !== '=' && d !== 'K'; }
+    for (r = 0; r < H; r++) for (c = 0; c < W; c++) {
       var d = D.districts[r][c], s = D.shapes[r][c];
-      if (d === '.' || d === 'K' || s === '-') continue;
+      if (!open(d) || s === '-') continue;
       at[key(c, r)] = stops.length;
-      stops.push({ id: stops.length, c: c, r: r, x: c, y: r, d: d, sym: 'dkwb'.indexOf(s) >= 0 ? s : null, mon: -1, hub: false, start: null });
+      stops.push({ id: stops.length, c: c, r: r, x: c, y: r, d: d, sym: 'dkwb'.indexOf(s) >= 0 ? s : null, mon: -1, hub: false, start: null, excl: false });
     }
     var hub = stops.length;
-    stops.push({ id: hub, c: D.hub.c, r: D.hub.r, x: D.hub.c, y: D.hub.r, d: 'K', sym: null, mon: -1, hub: true, start: null });
-    D.landmarks.forEach(function (m, n) { stops[at[key(m.c, m.r)]].mon = n; });
-    D.colors.forEach(function (col) { var p = D.starts[col]; stops[at[key(p[0], p[1])]].start = col; });
-    // gaps: land points with no stop (KL Sentral's block is not a gap)
+    stops.push({ id: hub, c: D.hub.c, r: D.hub.r, x: D.hub.c, y: D.hub.r, d: 'K', sym: null, mon: -1, hub: true, start: null, excl: false });
+    D.landmarks.forEach(function (m, n) { var q = stops[at[key(m.c, m.r)]]; q.mon = n; q.excl = !!m.excl; });
+    R.COLORS.forEach(function (col) { var p = D.starts[col]; stops[at[key(p[0], p[1])]].start = col; });
+    // gaps: land points with no stop (the hub's block is not a gap)
     var gaps = [];
-    for (r = 0; r < 10; r++) for (c = 0; c < 10; c++) if (dist(c, r) !== '.' && dist(c, r) !== 'K' && at[key(c, r)] == null) gaps.push([c, r]);
+    for (r = 0; r < H; r++) for (c = 0; c < W; c++) if (open(dist(c, r)) && at[key(c, r)] == null) gaps.push([c, r]);
     // a diagonal guide for the step from (c,r) by (dx,dy): the cell's '\' or '/' (or both: 'x', 'O')
     function guide(c, r, dx, dy) {
       if (!dx || !dy) return true;
       var cc = Math.min(c, c + dx), rr = Math.min(r, r + dy);
-      if (cc < 0 || rr < 0 || cc > 8 || rr > 8) return false;
+      if (cc < 0 || rr < 0 || cc > W - 2 || rr > H - 2) return false;
       var g = D.diagonals[rr][cc];
       return g === 'x' || g === 'O' || g === (dx === dy ? '\\' : '/');
     }
@@ -54,15 +63,15 @@
         if (dx && dy) cells.push([Math.min(c, c + dx), Math.min(r, r + dy)]);
         free = false;
         c += dx; r += dy;
-        var d2 = dist(c, r);
-        if (d2 === '.' || d2 === 'K') return null;
+        if (D.barrier != null && (r - dy - D.barrier) * (r - D.barrier) < 0) return null;   // across the strait
+        if (!open(dist(c, r))) return null;
         var t = at[key(c, r)];
         if (t != null) return { to: t, via: via, cells: cells };
         via.push([c, r]);
       }
     }
-    function add(a, b, kind, w, xy) {
-      links.push({ id: links.length, a: a, b: b, kind: kind, via: w.via, cells: w.cells, flys: [], xy: xy });
+    function add(a, b, kind, w, xy, tag) {
+      links.push({ id: links.length, a: a, b: b, kind: kind, via: w.via, cells: w.cells, flys: [], xy: xy, tag: tag || null });
     }
     stops.forEach(function (s) {
       if (s.hub) return;
@@ -72,13 +81,18 @@
       });
     });
     D.hub.ring.forEach(function (p) {
-      var ax = Math.max(4, Math.min(5, p[0])), ay = Math.max(4, Math.min(5, p[1]));
+      var ax = Math.max(HC, Math.min(HC + 1, p[0])), ay = Math.max(HR, Math.min(HR + 1, p[1]));
       var w = walk(ax, ay, p[0] - ax, p[1] - ay, true);
       if (w) add(hub, w.to, 'h', w, [ax, ay, stops[w.to].x, stops[w.to].y]);
     });
+    // extra links: { a: [c, r], b: [c, r], tag } ('bridge', 'ferry', or a stairs set 'sa' / 'sb' / 'sc')
+    (D.extra || []).forEach(function (e) {
+      var A = at[key(e.a[0], e.a[1])], B = at[key(e.b[0], e.b[1])];
+      add(A, B, 'x', { via: [], cells: [] }, [e.a[0], e.a[1], e.b[0], e.b[1]], e.tag);
+    });
     // flyovers: 'O' cells (the two diagonals may cross at the centre) and gap points (the guides through it may cross)
     var flys = [];
-    for (r = 0; r < 9; r++) for (c = 0; c < 9; c++) if (D.diagonals[r][c] === 'O') flys.push({ c: c, r: r, x: c + 0.5, y: r + 0.5, gap: false });
+    for (r = 0; r < H - 1; r++) for (c = 0; c < W - 1; c++) if (D.diagonals[r][c] === 'O') flys.push({ c: c, r: r, x: c + 0.5, y: r + 0.5, gap: false });
     (D.flyPoints || []).forEach(function (p) { flys.push({ c: p[0], r: p[1], x: p[0], y: p[1], gap: true }); });
     links.forEach(function (l) {
       flys.forEach(function (f, n) {
@@ -111,12 +125,26 @@
     stops.forEach(function (s) { if (s.start) starts[s.start] = s.id; });
     return { stops: stops, links: links, adj: adj, hub: hub, flys: flys, gaps: gaps, starts: starts, at: at };
   }
-  R.MAP = buildMap();
+  var built = {};
+  // Switch the map in play. Unknown ids fall back to Malaysia. Returns the id in play.
+  R.use = function (id) {
+    if (!MAPS[id]) id = 'my';
+    if (R.MAP_ID === id) return id;
+    var T = MAPS[id], k;
+    for (k in D) delete D[k];
+    for (k in T) D[k] = T[k];
+    var M = built[id] || (built[id] = buildMap(T));
+    for (k in R.MAP) delete R.MAP[k];
+    for (k in M) R.MAP[k] = M[k];
+    R.MAP_ID = id;
+    return id;
+  };
+  R.use('my');
   R.stopAt = function (c, r) { var i = R.MAP.at[c + ',' + r]; return i == null ? -1 : i; };
   R.stopName = function (id) {
     var s = R.MAP.stops[id];
     if (!s) return '';
-    if (s.hub) return 'KL Sentral';
+    if (s.hub) return D.names.K;
     if (s.mon >= 0) return D.landmarks[s.mon].name;
     return D.shapeNames[s.sym] + ' stop, ' + D.names[s.d];
   };

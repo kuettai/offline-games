@@ -7,6 +7,10 @@ in the menu footer):
 - **MINOR**: a new feature or a new look. Example `v1.2.0`.
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
+
+## v1.206.0
+
+- Pip Rails: 4 worlds of our own on 8 x 12 maps, each with its own rule (arena runs, bridges with a toll, two gates, moving stairs fixed or random), own card names, art and score bands; Malaysia stays classic. New game in 3 steps: phone-role banner carousel (Player, Host + Play, Solo, Host only), world carousel, pencil. Flyover badges over the track; active line chip; live bonus panel; Player phone cards-left counts. Saves carry a map id; old saves load as Malaysia.
 ## v1.32.0
 
 - Pip Climb weapon trees: one per starting weapon (16), a subtab row under each class tab of the Hero tree. A tree opens once that weapon was used in a run; its boxes only change runs with that weapon. Two branches each: tier 1, an exclusive pick of two (owning one shuts the other, shown "Taken: X"; respec frees it), a capstone that needs either.

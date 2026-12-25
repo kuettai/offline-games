@@ -28,7 +28,7 @@
   <main class="pr wrap" id="v-home">
     <div class="oldmap" id="oldmap" role="status" hidden><p><b>The map was updated.</b> Your saved game was on the old map, so it can&rsquo;t go on. Start a new game.</p><button class="btn" id="oldmap-x" type="button">OK</button></div>
     <div class="cover" id="cover" aria-hidden="true"></div>
-    <p class="intro">Build 4 rail lines across Malaysia. One card is flipped for the table; everyone draws one stretch of track on their own map.</p>
+    <p class="intro">Build 4 rail lines across <span data-w="map">Malaysia</span>. One card is flipped for the table; everyone draws one stretch of track on their own map.</p>
     <div class="stack">
       <button class="btn wide primary" id="b-cont" type="button" hidden>Continue <span class="sub" id="cont-sub"></span></button>
       <button class="btn wide" id="b-new" type="button">New game <span class="sub">1 or more phones · about 20 min</span></button>
@@ -43,16 +43,37 @@
   <!-- Setup -->
   <section class="pr wrap" id="v-setup" hidden aria-labelledby="setup-h">
     <h2 id="setup-h" class="sr-only">New game</h2>
-    <div class="panel">
-      <h3>This phone is</h3>
-      <div class="seg four" id="roles" role="group" aria-label="This phone is">
-        <button class="btn" type="button" data-role="solo" aria-pressed="false">Solo</button>
-        <button class="btn" type="button" data-role="host" aria-pressed="false">Host: flip only</button>
-        <button class="btn" type="button" data-role="hostplay" aria-pressed="false">Host: flip + play</button>
-        <button class="btn" type="button" data-role="player" aria-pressed="false">Player</button>
+    <p class="steps" aria-hidden="true"><span data-step="1">1 Phone</span><span data-step="2">2 World</span><span data-step="3">3 Pencil</span></p>
+    <!-- Step 1: this phone is (a carousel: Player, Host + Play, Solo, Host only) -->
+    <div class="step" id="st-role">
+      <h3 class="sth" id="role-h">This phone is&hellip;</h3>
+      <div class="car" id="car-role" role="region" aria-roledescription="carousel" aria-labelledby="role-h" tabindex="0">
+        <div class="car-view"><div class="car-track" id="roles"></div></div>
+        <button class="car-prev" type="button" aria-label="Previous">&#8249;</button><button class="car-next" type="button" aria-label="Next">&#8250;</button>
       </div>
-      <p class="note" id="role-note"></p>
+      <div class="car-dots" role="group" aria-label="Phone roles"></div>
+      <button class="btn wide primary" id="b-role" type="button">Choose</button>
     </div>
+    <!-- Step 2: the world (a carousel, Malaysia first) -->
+    <div class="step" id="st-map" hidden>
+      <h3 class="sth" id="map-h">Pick the world</h3>
+      <p class="note same" id="map-same"></p>
+      <div class="car" id="car-map" role="region" aria-roledescription="carousel" aria-labelledby="map-h" tabindex="0">
+        <div class="car-view"><div class="car-track" id="maps"></div></div>
+        <button class="car-prev" type="button" aria-label="Previous">&#8249;</button><button class="car-next" type="button" aria-label="Next">&#8250;</button>
+      </div>
+      <div class="car-dots" role="group" aria-label="Worlds"></div>
+      <div class="seg two" id="stairs-pick" role="group" aria-label="Stairs" hidden>
+        <button class="btn" type="button" data-stairs="fixed" aria-pressed="true">Stairs: Sun, Moon, Star</button>
+        <button class="btn" type="button" data-stairs="random" aria-pressed="false">Random stairs</button>
+      </div>
+      <div class="row actions"><button class="btn" id="b-map-back" type="button">Back</button><button class="btn primary grow" id="b-map" type="button">Choose</button></div>
+    </div>
+    <p class="sr-only" id="car-say" aria-live="polite"></p>
+    <!-- Step 3: pencil, goals, board, click, Start -->
+    <div class="step" id="st-pen" hidden>
+    <p class="picked" id="picked"></p>
+    <p class="note" id="role-note"></p>
     <div class="panel" id="pen-panel">
       <h3>Your first pencil</h3>
       <div class="pens" id="pens" role="group" aria-label="Your first pencil"></div>
@@ -83,12 +104,14 @@
       </div>
       <p class="note">Normal: tap a stop to see the track, then tap it again or Confirm. Quick: one tap places it.</p>
     </div>
-    <button class="btn wide primary" id="b-start" type="button" disabled>Start</button>
+    <div class="row actions"><button class="btn" id="b-pen-back" type="button">Back</button><button class="btn primary grow" id="b-start" type="button" disabled>Start</button></div>
+    </div>
   </section>
 
   <!-- Host: flip only -->
   <main class="pr wrap" id="v-host" hidden>
     <div class="status"><span class="chip" id="h-status"></span><span id="h-roofs"></span></div>
+    <div class="mapstate big" id="h-map" aria-live="polite"></div>
     <div class="hostcard" id="h-card" aria-live="polite"></div>
     <div class="deck" id="h-deck" aria-label="Cards flipped this round"></div>
     <div class="goals" id="h-goals"></div>
@@ -117,6 +140,7 @@
           <button class="btn primary" id="p-flip" type="button">Flip</button>
         </div>
         <div class="tray" id="p-tray" role="group" aria-label="This round's cards" hidden></div>
+        <div class="mapstate" id="p-map" role="group" aria-label="Stairs" hidden></div>
       </div>
       <div class="mapbox no-zoom" id="mapbox" tabindex="0" role="application" aria-label="Map. Arrow keys pick a ringed stop, Enter places it, Esc cancels.">
         <svg id="map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg>
@@ -130,6 +154,8 @@
         </div>
         <div class="sr-only" id="p-targets" role="group" aria-label="Stops you can reach"></div>
         <div class="lines" id="p-lines"></div>
+        <div class="bonus" id="p-bonus" role="group" aria-label="Bonus points so far"></div>
+        <p class="hlcap pcap" id="p-cap" aria-live="polite"></p>
         <p class="pgoals" id="p-goals"></p>
       </div>
     </div>
@@ -148,19 +174,20 @@
   <!-- How to play -->
   <section class="pr wrap how" id="v-how" hidden aria-labelledby="how-h">
     <h2 id="how-h">How to play</h2>
-    <p>You draw 4 rail lines on your own map of Malaysia, one line a round, each in a new pencil colour. The host flips one card at a time. Everyone draws <b>one stretch of track</b> for it, or skips.</p>
+    <p>You draw 4 rail lines on your own map of <span data-w="map">Malaysia</span>, one line a round, each in a new pencil colour. The host flips one card at a time. Everyone draws <b>one stretch of track</b> for it, or skips.</p>
     <table class="rules">
       <tr><th scope="row">Phones</th><td>One phone is the <b>host</b>. <b>Flip only</b> shows the card big for the table. <b>Flip + play</b> flips and plays a map too. On a <b>Player</b> phone, tap the card the host flipped, then draw. <b>Solo</b> plays alone.</td></tr>
       <tr><th scope="row">Pencils</th><td>Pick your first pencil. It starts at the stop ringed in its colour. Each round you take the next colour: Blue, Green, Orange, Purple. Two players may pick the same one: each has a map of their own.</td></tr>
-      <tr><th scope="row">A stretch</th><td>Go from an end of this round's line along a dotted guide, in a straight line, to the next stop with the card's shape: Durian, Ketupat, Wau or Bunga Raya. It runs straight through any <b>gap</b> (an empty point) on the way. The first stretch of a line leaves its start stop. Landmarks and KL Sentral take any card.</td></tr>
-      <tr><th scope="row">Not allowed</th><td>Passing a stop, a loop back onto the line, a link drawn before, or crossing any track (at a gap too). Only at a <b>flyover</b> may two tracks cross. KL Sentral: in once and out once a line.</td></tr>
-      <tr><th scope="row">Jalan-Jalan</th><td>Pick one. <b>Go anywhere:</b> one stretch to any stop. <b>Landmark tour:</b> one stretch to a landmark, then one more stretch from that landmark, to any stop (or Skip it). Two stretches from one card.</td></tr>
-      <tr><th scope="row">Simpang</th><td>The host flips the next card at once. That stretch may start from any stop on the line, so the line gets a third end.</td></tr>
+      <tr><th scope="row">A stretch</th><td>Go from an end of this round's line along a dotted guide, in a straight line, to the next stop with the card's shape: <span data-w="shapes">Durian, Ketupat, Wau or Bunga Raya</span>. It runs straight through any <b>gap</b> (an empty point) on the way. The first stretch of a line leaves its start stop. Landmarks and <span data-w="hub">KL Sentral</span> take any card.</td></tr>
+      <tr><th scope="row">Not allowed</th><td>Passing a stop, a loop back onto the line, a link drawn before, or crossing any track (at a gap too). Only at a <b>flyover</b> may two tracks cross. <span data-w="hub">KL Sentral</span>: in once and out once a line.</td></tr>
+      <tr><th scope="row" data-w="wild">Jalan-Jalan</th><td>Pick one. <b>Go anywhere:</b> one stretch to any stop. <b>Landmark tour:</b> one stretch to a landmark, then one more stretch from that landmark, to any stop (or Skip it). Two stretches from one card.</td></tr>
+      <tr><th scope="row" data-w="switch">Simpang</th><td>The host flips the next card at once. That stretch may start from any stop on the line, so the line gets a third end.</td></tr>
+      <tr id="how-rule" hidden><th scope="row">This map</th><td data-w="rule"></td></tr>
       <tr><th scope="row">Round end</th><td>There are 6 Local cards (yellow) and 5 Express cards (red roof). The round ends after the 5th Express card.</td></tr>
     </table>
     <h3>Score</h3>
     <table class="rules">
-      <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark. KL Sentral is a district and a stop. Each corner district is one stop.</td></tr>
+      <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark<span data-w="bonus"></span>. <span data-w="hub">KL Sentral</span> is a district and a stop. Each corner district is one stop.</td></tr>
       <tr><th scope="row">Flyovers</th><td>The teal bridge badges. 2 when one track uses it, 6 when both do (the second line hops over the first).</td></tr>
       <tr><th scope="row">Junctions</th><td>A stop on 2 of your lines: 2. On 3: 5. On 4: 9.</td></tr>
       <tr><th scope="row">Goals</th><td>The host shows 2. Each one you meet: +10. Solo with goals: &minus;10.</td></tr>
@@ -226,13 +253,20 @@
   <p id="say" class="sr-only" aria-live="assertive"></p>
   <script src="../../js/stats.js"></script>
   <script src="../../js/fx.js"></script>
-  <script src="data/map.js"></script>
+  <script src="data/maps/my.js"></script>
+  <script src="data/maps/wilds.js"></script>
+  <script src="data/maps/shores.js"></script>
+  <script src="data/maps/realms.js"></script>
+  <script src="data/maps/vale.js"></script>
   <script src="logic/map.js"></script>
   <script src="logic/rules.js"></script>
   <script src="logic/score.js"></script>
   <script src="ui/art.js"></script>
+  <script src="ui/art-worlds.js"></script>
+  <script src="ui/art-setup.js"></script>
   <script src="ui/core.js"></script>
   <script src="ui/mapview.js"></script>
+  <script src="ui/carousel.js"></script>
   <script src="ui/setup.js"></script>
   <script src="ui/host.js"></script>
   <script src="ui/play.js"></script>

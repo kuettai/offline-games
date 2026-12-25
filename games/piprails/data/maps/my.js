@@ -1,8 +1,12 @@
-// Pip Rails: Malaysia, the map. Tables only (our own layout, not any published map).
+// Pip Rails: Malaysia, the classic map (Paris rules, no extra rule). Tables only (our own layout, not any published map).
 // A 10 x 10 grid of points (52 stops and KL Sentral, 44 gaps, 11 sea points), column c (0-9, west to east) and row r (0-9, north to south).
 (function (root) {
   'use strict';
   var M = {
+    id: 'my', ver: 2, name: 'Malaysia', W: 10, H: 10, place: 'peninsula', rule: null,
+    wildName: 'Jalan-Jalan', switchName: 'Simpang',
+    // solo bands: the top score of each of the first 5 bands (the 6th is above): Paris's bands
+    bands: [100, 120, 140, 160, 180],
     // District letter per point. '.' = sea (no stop). 'K' = the 2 x 2 block of KL Sentral (one big stop).
     districts: [
       'APPPRRTTTB',
@@ -47,7 +51,7 @@
     // Flyovers on a gap: the straight guides through this empty point may cross here.
     flyPoints: [[2, 2], [4, 2], [8, 5], [3, 7]],
     // KL Sentral links out from each point round its 2 x 2 block (through gaps to the next stop).
-    hub: { c: 4.5, r: 4.5, ring: [[3, 3], [4, 3], [5, 3], [6, 3], [3, 4], [6, 4], [3, 5], [6, 5], [3, 6], [4, 6], [5, 6], [6, 6]] },
+    hub: { c0: 4, r0: 4, c: 4.5, r: 4.5, ring: [[3, 3], [4, 3], [5, 3], [6, 3], [3, 4], [6, 4], [3, 5], [6, 5], [3, 6], [4, 6], [5, 6], [6, 6]] },
     names: {
       A: 'Langkawi', B: 'Kota Bharu', C: 'Melaka', E: 'Johor Bahru',
       P: 'Penang', R: 'Perak', T: 'Terengganu', S: 'Selangor', H: 'Pahang', N: 'Negeri Sembilan', J: 'Johor', I: 'Tioman',
@@ -71,5 +75,5 @@
     shapeNames: { d: 'Durian', k: 'Ketupat', w: 'Wau', b: 'Bunga Raya' }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
-  else root.RailsMapData = M;
+  else (root.RailsMaps = root.RailsMaps || {})[M.id] = M;
 })(typeof window !== 'undefined' ? window : globalThis);
