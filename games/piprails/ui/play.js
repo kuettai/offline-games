@@ -56,7 +56,7 @@
     // hint
     var hint;
     if (S.phase === 'roundEnd') hint = 'Round over.';
-    else if (pv) hint = 'Preview: ' + R.stopName(pv.to) + '. Tap it again or Confirm.';
+    else if (pv) hint = 'Preview: ' + R.stopName(pv.to) + (MAP.links[pv.link].flys.length ? ', over a flyover' : '') + '. Tap it again or Confirm.';
     else if (S.branch && !S.card) hint = flips() ? 'Simpang! Flip for the next card.' : 'Simpang! Now tap the next card the host flips.';
     else if (!S.card) hint = flips() ? 'Tap Flip for the next card.' : 'Tap the card the host flipped.';
     else if (S.step === 1) hint = 'Jalan-Jalan: one more stretch from ' + R.stopName(S.mid) + ', to any stop. Or Skip.';

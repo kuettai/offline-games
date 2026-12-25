@@ -9,7 +9,8 @@
     { version: 'v1.201.1', date: '2026-12-25', items: [
       { g: ['piprails'], t: 'Pip Rails: in Solo and Flip + play, tap the small count under the card to see which of the 11 cards are left this round, and how many Express cards are out.' },
       { g: ['piprails'], t: 'Pip Rails: every start stop can now reach each of the 4 shapes on its first stretch. The orange start had no Ketupat next to it.' },
-      { g: ['piprails'], t: 'Pip Rails: lines from earlier rounds are a little faded, so this round\'s line stands out. Tap a score row and its line shows full again.' }
+      { g: ['piprails'], t: 'Pip Rails: lines from earlier rounds are a little faded, so this round\'s line stands out. Tap a score row and its line shows full again.' },
+      { g: ['piprails'], t: 'Pip Rails: flyovers are easy to spot: a teal bridge badge on the map. When two lines cross there, the second one hops over the first. A preview over one says Flyover, and the Library shows a picture.' }
     ] },
     { version: 'v1.201.0', date: '2026-12-25', items: [
       { g: ['pipswap'], t: 'Pip Swap: every world has its own map: a tape measure, a zig-zag stitch, a curling string, a chalk seam, a spiral in the hoop, a thread round pins and a dye river.' },

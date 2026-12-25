@@ -69,12 +69,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const keyCheck = async (sel, what) => {
         const k = await p.evaluate((s) => {
           const root = document.querySelector(s), names = [...root.querySelectorAll('.key li b')].map((b) => b.textContent);
-          return { names, icons: root.querySelectorAll('.key .ic-k').length, cards: root.querySelectorAll('.key .k-card').length, text: root.textContent, tour: !!root.querySelector('.k-tour') };
+          return { names, icons: root.querySelectorAll('.key .ic-k').length, cards: root.querySelectorAll('.key .k-card').length, text: root.textContent, tour: !!root.querySelector('.k-tour'), fly: !!root.querySelector('.k-fly .fly-ic') };
         }, sel);
         const want = ['Durian', 'Ketupat', 'Wau', 'Bunga Raya', 'Landmark', 'The 8 landmarks', 'KL Sentral', 'Start stops', 'Dotted guide', 'Gap', 'Flyover', 'Districts', 'Local', 'Express', 'A shape card', 'Jalan-Jalan', 'Simpang'];
         check(want.every((w) => k.names.includes(w)), `${tag} ${what}: every icon named ${k.names.join('|')}`);
         check(k.icons >= 4 + 1 + 8 + 1 + 4 + 4 && k.cards === 5, `${tag} ${what}: icons ${k.icons}, cards ${k.cards}`);
         check(/landmark tour: one stretch to a landmark, then one more stretch from that landmark/.test(k.text) && k.tour, `${tag} ${what}: the Jalan-Jalan landmark tour, with its example`);
+        check(k.text.includes('Flyover two lines may cross here. 2 points for one, 6 for both ways.') && k.fly, `${tag} ${what}: flyover entry with its picture`);
         check(['Kellie', 'Crystal Mosque', 'Penang Hill', 'Batu Caves', 'Twin Towers', 'Taman Negara', 'A Famosa', 'Gunung Ledang'].every((n) => k.text.includes(n)), `${tag} ${what}: the 8 landmark names`);
       };
       await p.click('#b-lib'); await p.waitForSelector('#v-lib:not([hidden])');
@@ -296,6 +297,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(await p.isHidden('#p-tray') && (await p.getAttribute('#p-left', 'aria-expanded')) === 'false', `${tag} cards left: a tap closes the tray`);
       await p.click('#p-left'); await p.keyboard.press('Escape');
       check(await p.isHidden('#p-tray'), `${tag} cards left: Esc closes the tray`);
+      // flyovers: 8 bridge badges on the map, big enough to see; a crossing hops; a preview over one shows a tag
+      const flyIc = await p.$$eval('#map .fly-ic', (a) => a.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.top >= 0 && r.bottom <= innerHeight]; }));
+      check(flyIc.length === 8 && flyIc.every((x) => x[0] >= 14 && x[1] >= 9 && x[2]), `${tag} flyover: 8 badges visible ${JSON.stringify(flyIc[0])}`);
+      const hop = await p.evaluate(() => {
+        const U = window.RailsUI, R = window.Rails, MAP = R.MAP, svg = document.getElementById('map');
+        const n = MAP.flys.findIndex((f, i) => MAP.links.filter((l) => l.flys.includes(i)).length >= 2);
+        const two = MAP.links.filter((l) => l.flys.includes(n)).slice(0, 2);
+        const S = { order: ['blue', 'green', 'orange', 'purple'], lines: [[two[0].id], [two[1].id], [], []], round: 1, phase: 'roundEnd' };
+        U.drawMap(svg, S, { preview: { link: two[1].id, to: two[1].b } });
+        const h = svg.querySelector('.hop[data-fly="' + n + '"]'), t = svg.querySelector('.fly-tag[data-fly="' + n + '"]');
+        const out = { hop: !!h, link: h && +h.getAttribute('data-link') === two[1].id, gap: h ? h.querySelectorAll('line').length : 0, tag: t ? t.textContent : '' };
+        return out;
+      });
+      check(hop.hop && hop.link && hop.gap === 3, `${tag} flyover: a crossing hops (shadow, gap, line) ${JSON.stringify(hop)}`);
+      check(hop.tag === 'Flyover', `${tag} flyover: a preview over it shows a Flyover tag`);
+      await shot('flyover');
+      await p.evaluate(() => {
+        const U = window.RailsUI, MAP = window.Rails.MAP, n = MAP.flys.findIndex((f, i) => MAP.links.filter((l) => l.flys.includes(i)).length >= 2);
+        const two = MAP.links.filter((l) => l.flys.includes(n)).slice(0, 2);
+        U.drawMap(document.getElementById('map'), { order: ['blue', 'green', 'orange', 'purple'], lines: [[two[0].id], [two[1].id], [], []], round: 1, phase: 'roundEnd' }, {});
+      });
+      await p.$eval('#mapbox', (e) => e.scrollIntoView()); await p.locator('#mapbox').screenshot({ path: path.join(OUT, 'flyover-hop-' + tag + '.png') });
+      await p.evaluate(() => window.RailsUI.renderPlay());
       await p.click('#p-cardbtn'); check(await p.isVisible('#bigcard.show'), `${tag} flip + play: the card big for the table`); await p.click('#bigcard-x');
       await p.click('#p-undo');
       g = await G();

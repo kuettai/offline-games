@@ -55,11 +55,8 @@
     b += '<path d="' + li + '" stroke="#8d8a7e" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>';
     // gaps: a faint empty ring (no stop; the guides run through)
     MAP.gaps.forEach(function (g) { b += '<circle class="gap" cx="' + g[0] + '" cy="' + g[1] + '" r="0.16" fill="none" stroke="#c9c2ab" stroke-width="0.035"/>'; });
-    // flyovers: a little bridge, in the middle of a cell or on a gap
-    MAP.flys.forEach(function (fl) {
-      var x = fl.x, y = fl.y;
-      b += '<path d="M' + f(x - 0.22) + ' ' + f(y + 0.12) + 'q.22-.3 .44 0" fill="none" stroke="#9a6b3f" stroke-width="0.07"/><path d="M' + f(x - 0.24) + ' ' + f(y + 0.12) + 'h.48" stroke="#9a6b3f" stroke-width="0.05"/>';
-    });
+    // flyovers: a bridge badge (A.flyover), in the middle of a cell or on a gap
+    MAP.flys.forEach(function (fl, n) { b += A.flyover(fl.x, fl.y, 1).replace('class="fly-ic"', 'class="fly-ic" data-fly="' + n + '"'); });
     b += '<g class="dname" font-size="0.25" text-anchor="middle" fill="#6b6655" font-weight="700" stroke="#fffdf6" stroke-width="0.07" paint-order="stroke" stroke-linejoin="round">' + names + '</g>';
     bottom = b;
     // stops
@@ -128,6 +125,22 @@
       });
       dyn += '</g>';
     });
+    // a flyover used both ways: the later track hops over the other (a white gap and a soft shadow under it)
+    if (S) {
+      var byFly = {};
+      S.lines.forEach(function (L, i) { L.forEach(function (id) { MAP.links[id].flys.forEach(function (n) { (byFly[n] = byFly[n] || []).push({ i: i, id: id }); }); }); });
+      Object.keys(byFly).forEach(function (n) {
+        if (byFly[n].length < 2) return;
+        var top = byFly[n][byFly[n].length - 1], fl = MAP.flys[n], q = MAP.links[top.id].xy;
+        var dx = q[2] - q[0], dy = q[3] - q[1], len = Math.hypot(dx, dy), ux = dx / len * 0.34, uy = dy / len * 0.34;
+        var past = S.phase !== 'over' && top.i < S.round, op = hl ? (hl.lines.indexOf(top.i) < 0 ? '.18' : '') : past ? '.8' : '';
+        var seg = function (ox, oy) { return 'x1="' + f(fl.x - ux + ox) + '" y1="' + f(fl.y - uy + oy) + '" x2="' + f(fl.x + ux + ox) + '" y2="' + f(fl.y + uy + oy) + '"'; };
+        dyn += '<g class="hop" data-fly="' + n + '" data-link="' + top.id + '"' + (op ? ' opacity="' + op + '"' : '') + ' style="transform-box:fill-box;transform-origin:center">' +
+          '<line ' + seg(0.03, 0.07) + ' stroke="' + A.INK + '" stroke-opacity=".3" stroke-width="0.3" stroke-linecap="round"/>' +
+          '<line ' + seg(0, 0) + ' stroke="#fff" stroke-width="0.36" stroke-linecap="round"/>' +
+          '<line ' + seg(0, 0) + ' stroke="' + A.LINE[S.order[top.i]] + '" stroke-width="0.17" stroke-linecap="round"/></g>';
+      });
+    }
     var ring = '', col = o.color || A.INK;
     var seen = {};
     (o.moves || []).forEach(function (m) {
@@ -143,6 +156,12 @@
       pv = '<g class="preview"><line x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" stroke="' + col + '" stroke-width="0.13" stroke-dasharray="0.2 0.14" stroke-linecap="round"/>' +
         (z.hub ? '<rect x="3.45" y="3.45" width="2.1" height="2.1" rx="0.42" fill="' + col + '" fill-opacity=".22" stroke="' + col + '" stroke-width="0.12"/>'
           : '<circle cx="' + z.x + '" cy="' + z.y + '" r="0.47" fill="' + col + '" fill-opacity=".25" stroke="' + col + '" stroke-width="0.12"/>') + '</g>';
+      // a stretch over a flyover: a small 'Flyover' tag above it
+      l.flys.forEach(function (n) {
+        var fl = MAP.flys[n], ty = fl.y < 1 ? fl.y + 0.42 : fl.y - 0.42;
+        pv += '<g class="fly-tag" data-fly="' + n + '"><rect x="' + f(fl.x - 0.55) + '" y="' + f(ty - 0.17) + '" width="1.1" height="0.34" rx="0.17" fill="' + A.FLYC + '" stroke="#fff" stroke-width="0.04"/>' +
+          '<text x="' + f(fl.x) + '" y="' + f(ty + 0.08) + '" font-size="0.22" font-weight="700" text-anchor="middle" fill="#fff">Flyover</text></g>';
+      });
     }
     // ends of the current line: a small dot
     var ends = '';
@@ -179,5 +198,8 @@
     if (!el || !el.animate) return;
     var q = MAP.links[lid].xy, len = Math.hypot(q[0] - q[2], q[1] - q[3]);
     el.style.strokeDasharray = len; el.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 260, easing: 'ease-out' });
+    // the stretch just made a flyover crossing: a short pop of the hop, once (when it is placed)
+    var hop = svg.querySelector('.hop[data-link="' + lid + '"]');
+    if (hop && hop.animate) hop.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.7)', offset: 0.45 }, { transform: 'scale(1)' }], { duration: 420, delay: 200, easing: 'ease-out' });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

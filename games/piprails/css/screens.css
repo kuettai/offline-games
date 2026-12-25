@@ -50,4 +50,4 @@
 .k-ic .ic-k + .ic-k { width: 34px; }
 .k-card { width: 40px; height: 56px; }
 .k-t { flex: 1; min-width: 0; }
-.k-tour { display: block; width: 100%; max-width: 220px; height: auto; margin-top: 4px; }
+.k-tour, .k-fly { display: block; width: 100%; max-width: 220px; height: auto; margin-top: 4px; }

@@ -1,6 +1,6 @@
 # Pip Rails: Malaysia
 
-A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows; v1.201.1: cards left, faded past lines, every start reaches all 4 shapes). One card is flipped for the table; each player draws one stretch of track on
+A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows; v1.201.1: cards left, faded past lines, every start reaches all 4 shapes, teal flyover badges with a hop). One card is flipped for the table; each player draws one stretch of track on
 their own map. Four rounds, four lines, four pencil colours. The rules follow Next Station: Paris (Blue Orange Games);
 the name, the map of Peninsular Malaysia, the shapes and all the art are our own.
 
@@ -35,6 +35,9 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
   (optional). Simpang: the next card may leave from any stop of the line.
 - Line: districts x most stops in one district + 2 a landmark. Game: lines + flyovers (2 / 6) + junctions (2 / 5 / 9)
   + 10 a goal. Solo with goals: -10. Ties: best line.
+
+Flyovers are teal bridge badges (a pill, not a round stop). A flyover used both ways draws the later track hopping over
+the other (shadow, white gap; a short pop when placed); a Normal Click preview over one shows a 'Flyover' tag.
 
 Lines from earlier rounds draw at 80% opacity; this round's line is full. A score highlight shows its lines full and
 dims the rest.
