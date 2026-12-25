@@ -13,7 +13,7 @@ const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
 const PAGES = ['', 'stats/'].concat(fs.readdirSync(path.join(ROOT, 'games')).filter((d) =>
   fs.existsSync(path.join(ROOT, 'games', d, 'index.html'))).sort().map((d) => `games/${d}/`));
-const LIGHT_ONLY = ['games/bugpath/', 'games/dice/', 'games/pipswirl/', 'games/pipburrow/', 'games/pipswap/'];
+const LIGHT_ONLY = ['games/bugpath/', 'games/dice/', 'games/pipswirl/', 'games/pipburrow/', 'games/pipswap/', 'games/piprails/'];
 const BG = { light: 'rgb(235, 235, 232)', dark: 'rgb(18, 18, 18)' };
 const META = { light: '#ebebe8', dark: '#121212' };
 

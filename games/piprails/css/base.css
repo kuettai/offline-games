@@ -1,0 +1,47 @@
+/* Pip Rails: page, layout, home. Light only (an art-led map). */
+.pr-body {
+  --ink: #2f3350; --soft: #6b6e86; --paper: #fffdf6; --sand: #f6efdf; --line2: #e4dcc8; --sun: #ffd34d; --roof: #d9483b;
+  background: var(--bg) linear-gradient(#e6f3f8 0, #f7f1e3 40%, #f3ead6 100%) fixed;
+  color: var(--ink);
+}
+.pr-body [hidden] { display: none !important; }
+.pr-body .bar { background: transparent; }
+.pr-body .bar h1 { color: var(--ink); }
+.pr.wrap { max-width: 560px; margin: 0 auto; padding: 8px 10px 24px; }
+.pr .intro { font-family: var(--serif); font-style: italic; text-align: center; color: var(--soft); margin: 6px 4px 12px; }
+.pr .stack { display: flex; flex-direction: column; gap: 8px; }
+.pr .wide { width: 100%; justify-content: space-between; }
+.pr .wide .sub { font-size: .8rem; opacity: .8; }
+.pr .rule-h { font-family: var(--serif); font-size: 1.05rem; margin: 16px 0 6px; border-bottom: 1px solid var(--line2); padding-bottom: 3px; }
+.pr .rule-h small { font-family: var(--font); font-weight: 400; font-size: .75rem; color: var(--soft); }
+.pr .rows { list-style: none; margin: 0; padding: 0; }
+.pr .rows li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px dashed var(--line2); font-size: .92rem; }
+.pr .rows li.none { color: var(--soft); justify-content: center; }
+.pr .settings { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.pr .muted { color: var(--soft); }
+.pr .center { text-align: center; }
+.pr .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pr .row .grow { flex: 2; }
+.pr .actions .btn { flex: 1; min-width: 0; }
+.pr-body .btn { border-color: var(--line2); background: var(--paper); color: var(--ink); border-radius: 10px; }
+.pr-body .btn.primary, .pr-body .btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pr-body .btn.primary:not([disabled]) { background: #2f3350; }
+.cover { max-width: 260px; margin: 4px auto 0; }
+.cover svg { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 2px 0 rgba(47, 51, 80, .15); }
+.status { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.chip { font-size: .85rem; padding: 3px 10px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line2); white-space: nowrap; }
+.chip .lc i, .ls i { display: inline-block; width: 18px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+.roofs { display: inline-flex; gap: 3px; vertical-align: middle; }
+.roof { width: 15px; height: 12px; clip-path: polygon(0 100%, 50% 0, 100% 100%); background: #e3d9c6; }
+.roof.on { background: var(--roof); }
+.pr .how .rules, .pr.how .rules { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.pr.how .rules th { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; white-space: nowrap; }
+.pr.how .rules td { padding: 6px 0; border-bottom: 1px dashed var(--line2); }
+.pr.how h3 { font-family: var(--serif); margin: 14px 0 4px; }
+.pr-body .toast { background: var(--ink); color: #fff; }
+@media (max-height: 600px) {
+  .pr-body .bar { padding: 6px 10px 4px; }
+  .pr-body .bar h1 { font-size: 1.25rem; }
+  .pr-body .bar .btn { min-height: 38px; padding: 6px 10px; }
+  .pr.wrap { padding: 4px 8px 4px; }
+}

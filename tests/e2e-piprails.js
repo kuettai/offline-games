@@ -1,0 +1,230 @@
+// Browser test for Pip Rails: Malaysia (v1.197.0). Dev-only, not shipped.
+// Host (Flip only), Player, Flip + play, Solo; Normal and Quick Click (preview, confirm, cancel, one tap, the setting
+// survives a reload); round end, final score, save and resume; at 390x844, 320x568 and 844x390; 0 outside requests.
+// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-piprails.js [outDir]
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-piprails');
+const SUB = '/' + path.basename(ROOT) + '/';
+const PORT = require('./e2e-port').freePortSync();
+const BASE = `http://127.0.0.1:${PORT}${SUB}`;
+const GAME = BASE + 'games/piprails/';
+
+let failures = 0;
+function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
+  await sleep(800);
+  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
+  const outside = new Set(), errors = [];
+  try {
+    for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+      const tag = W + 'x' + H;
+      const cx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: true });
+      cx.on('request', (r) => { const u = r.url(); if (!u.startsWith('http://127.0.0.1:' + PORT + '/') && !/^(data|blob):/.test(u)) outside.add(u); });
+      const p = await cx.newPage();
+      p.on('pageerror', (e) => errors.push(tag + ' ' + e));
+      p.on('console', (m) => { if (m.type() === 'error') errors.push(tag + ' ' + m.text()); });
+      const G = () => p.evaluate(() => window.__rails.get());
+      const segs = async () => { const g = await G(); return g.sheet.lines.reduce((a, L) => a + L.length, 0); };
+      const shot = (n) => p.screenshot({ path: path.join(OUT, n + '-' + tag + '.png') });
+      const fits = async (what) => {
+        const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth }));
+        check(r.sw <= r.w, `${tag} ${what}: no sideways scroll ${JSON.stringify(r)}`);
+      };
+      const visibleIn = async (sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; }, sel);
+      const ringCount = () => p.$$eval('#map .ring', (a) => a.length);
+      async function tapRing(i) {
+        const rs = await p.$$('#map .ring');
+        const b = await rs[i || 0].boundingBox();
+        await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+        await sleep(60);
+      }
+      async function setup(role, pen, goals) {
+        await p.click('#b-new');
+        if (await p.isVisible('#ask.show')) await p.click('#ask-yes');
+        await p.waitForSelector('#v-setup:not([hidden])');
+        await p.click(`[data-role="${role}"]`);
+        if (pen) await p.click(`[data-pen="${pen}"]`);
+        if (goals === 'off') await p.click('[data-goals="off"]');
+        else if (goals) for (const g of goals) await p.click(`[data-goal="${g}"]`);
+      }
+
+      await p.goto(GAME);
+      await p.evaluate(() => { localStorage.clear(); localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })); });
+      await p.reload();
+      await p.waitForSelector('#v-home:not([hidden])');
+      check(await p.evaluate(() => document.documentElement.dataset.theme) === 'light', `${tag} light only`);
+      await shot('home'); await fits('home');
+
+      // ---- Player setup: role, pencil, the 2 goals the host shows ----
+      await setup('player', 'orange');
+      check(await p.isDisabled('#b-start'), `${tag} setup: Start waits for the 2 goals`);
+      await p.click('[data-goal="tour"]'); await p.click('[data-goal="fly"]');
+      check(!(await p.isDisabled('#b-start')), `${tag} setup: Start on with role, pencil and 2 goals`);
+      check(await p.getAttribute('#v-setup [data-click="normal"]', 'aria-pressed') === 'true', `${tag} setup: Normal Click is the default`);
+      check((await p.textContent('#pen-note')).includes('Same pencil as a friend'), `${tag} setup: same pencil note`);
+      await shot('setup'); await fits('setup');
+      await p.click('#b-start');
+      await p.waitForSelector('#v-play:not([hidden])');
+      check(await p.$$eval('#p-deck .tile', (a) => a.length) === 11, `${tag} player: 11 card tiles`);
+      check(await p.isHidden('#p-strip'), `${tag} player: no Flip strip`);
+      let g = await G();
+      check(g.role === 'player' && g.sheet.order.join() === 'orange,purple,blue,green' && g.goals.join() === 'tour,fly', `${tag} player: order and goals ${g.sheet.order} ${g.goals}`);
+
+      // ---- Normal Click: preview, cancel (off the map, Esc), confirm (button, second tap, Enter) ----
+      await p.click('[data-card="Ek"]');
+      check(await ringCount() > 0, `${tag} normal: rings after a card tap`);
+      await tapRing(0);
+      check(await p.$('#map .preview') !== null && await p.isVisible('#p-ok') && await segs() === 0, `${tag} normal: a tap shows a preview and Confirm, nothing placed`);
+      const say = await p.textContent('#say').catch(() => '');
+      await sleep(80);
+      const said = await p.textContent('#say');
+      check(/^Preview: .+, tap again to place$/.test(said || say), `${tag} normal: screen reader says "${said}"`);
+      check((await p.textContent('#p-hint')).startsWith('Preview:'), `${tag} normal: hint shows the preview`);
+      await shot('preview');
+      check(await visibleIn('#p-ok'), `${tag} normal: Confirm on screen`);
+      await p.click('#p-status');
+      check(await p.$('#map .preview') === null && await p.isHidden('#p-ok') && await segs() === 0, `${tag} normal: a tap elsewhere cancels, map unchanged`);
+      await tapRing(0); await p.click('#p-ok');
+      check(await segs() === 1 && await p.$('#map .preview') === null, `${tag} normal: Confirm places the stretch`);
+      await p.click('[data-card="Ld"]');
+      if (await ringCount()) {
+        await tapRing(0); await tapRing(0);
+        check(await segs() === 2, `${tag} normal: a second tap on the same stop places it`);
+      } else { await p.click('#p-skip'); check(true, `${tag} normal: no Durian stop, skipped`); }
+      const before = await segs();
+      await p.click('[data-card="Lj"]');   // Jalan-Jalan: many stops
+      await p.focus('#mapbox');
+      await p.keyboard.press('ArrowRight');
+      check(await p.$('#map .preview') !== null, `${tag} keys: an arrow previews a stop`);
+      await p.keyboard.press('Escape');
+      check(await p.$('#map .preview') === null && await segs() === before && await p.isVisible('#v-play'), `${tag} keys: Esc cancels and stays in the game`);
+      await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+      check(await segs() === before + 1, `${tag} keys: Enter places`);
+      g = await G();
+      if (g.sheet.step === 1) { await p.click('#p-skip'); }
+      // Undo
+      const u0 = await segs();
+      await p.click('#p-undo');
+      check(await segs() === u0 - 1 || (await G()).sheet.card !== null, `${tag} undo: takes back the last step`);
+      g = await G(); if (g.sheet.card) await p.click('#p-skip');
+      if ((await G()).sheet.card) await p.click('#p-skip');
+
+      // ---- Quick Click from the in-game menu; it survives a reload ----
+      await p.click('#b-menu'); await p.waitForSelector('#menu.show');
+      await p.click('#menu [data-click="quick"]');
+      check(await p.getAttribute('#menu [data-click="quick"]', 'aria-pressed') === 'true', `${tag} menu: Quick on`);
+      await shot('menu');
+      await p.click('#m-close');
+      await p.reload(); await p.waitForSelector('#v-home:not([hidden])');
+      check(await p.isVisible('#b-cont'), `${tag} resume: Continue after a reload`);
+      const savedSegs = (await p.evaluate(() => JSON.parse(localStorage.getItem('og.piprails.v1')))).sheet.lines[0].length;
+      await p.click('#b-cont'); await p.waitForSelector('#v-play:not([hidden])');
+      check((await p.evaluate(() => window.__rails.set().click)) === 'quick' && (await G()).sheet.lines[0].length === savedSegs, `${tag} resume: same map, Quick kept after a reload`);
+      const q0 = await segs();
+      await p.click('[data-card="Lw"]');
+      if (await ringCount()) { await tapRing(0); check(await segs() === q0 + 1 && await p.isHidden('#p-ok'), `${tag} quick: one tap places`); }
+      else { await p.click('#p-skip'); check(true, `${tag} quick: no Wau stop, skipped`); }
+      g = await G(); if (g.sheet.card) await p.click('#p-skip');
+
+      // ---- round end: the 5th Express card ----
+      for (const id of ['Ed', 'Ew', 'Eb', 'Ej']) {
+        await p.click(`[data-card="${id}"]`);
+        if ((await G()).sheet.card) await p.click('#p-skip');
+        if ((await G()).sheet.card) await p.click('#p-skip');
+      }
+      await p.waitForSelector('#sheet.show');
+      check((await p.textContent('#sheet-h')) === 'Round 1 over' && (await p.textContent('#sheet-next')).includes('Purple'), `${tag} round end: sheet after the 5th Express, next pencil Purple`);
+      await shot('round');
+      await p.click('#sheet-go');
+      g = await G();
+      check(g.sheet.round === 1 && g.sheet.spent.length === 0 && (await p.textContent('#p-status')).includes('Purple'), `${tag} next round: round 2, purple line, fresh tiles`);
+      // play out to the end (rules API), then the final score
+      await p.evaluate(() => {
+        const U = window.RailsUI, R = window.Rails, S = U.G.sheet;
+        while (S.phase !== 'over') {
+          ['Ld', 'Lk', 'Lw', 'Lb', 'Lj', 'Ls', 'Ed', 'Ek', 'Ew', 'Eb', 'Ej'].forEach((id) => {
+            if (S.phase !== 'play' || !R.canPick(S, id)) return;
+            R.pick(S, id);
+            while (S.card) { const m = R.moves(S); if (m.length) R.draw(S, m[0].link); else R.skip(S); }
+          });
+          if (S.phase === 'roundEnd') R.nextRound(S);
+        }
+        U.save(); U.renderPlay();
+      });
+      await p.waitForSelector('#v-end:not([hidden])');
+      const tot = await p.textContent('#end-total');
+      g = await G();
+      const F = await p.evaluate(() => window.Rails.finalScore(window.RailsUI.G.sheet, false).total);
+      check(+tot === F && /Final score: \d+/.test(await p.textContent('#end-h')), `${tag} final score shown: ${tot}`);
+      check((await p.$$eval('#end-table tr', (a) => a.length)) >= 8, `${tag} final: 4 lines, flyovers, junctions, 2 goals, total`);
+      await shot('final'); await fits('final');
+
+      // ---- Host: flip only ----
+      await p.click('#end-new');
+      await p.waitForSelector('#v-setup:not([hidden])');
+      await p.click('[data-role="host"]');
+      check(await p.isHidden('#pen-panel') && !(await p.isDisabled('#b-start')), `${tag} host: no pencil to pick`);
+      await p.click('#b-start'); await p.waitForSelector('#v-host:not([hidden])');
+      await p.click('#h-flip');
+      check(await p.$('#h-card .cardart.big') !== null && (await p.$$eval('#h-deck .tile.now', (a) => a.length)) >= 1, `${tag} host: big card and the tile marked`);
+      check((await p.$$eval('#h-goals .goal', (a) => a.length)) === 2, `${tag} host: 2 goals shown`);
+      await shot('host'); await fits('host');
+      check(await visibleIn('#h-flip'), `${tag} host: Flip on screen`);
+      const n1 = (await G()).host.n;
+      await p.click('#h-back');
+      check((await G()).host.n < n1, `${tag} host: Back one`);
+      for (let i = 0; i < 12 && !(await p.isVisible('#h-round')); i++) await p.click('#h-flip');
+      check(await p.isVisible('#h-round') && (await p.textContent('#h-round')).includes('Pass pencils') && (await p.textContent('#h-flip')) === 'Start round 2', `${tag} host: round over, pass pencils, Start round 2`);
+      await shot('hostround');
+      await p.click('#h-flip');
+      g = await G();
+      check(g.host.round === 1 && g.host.n === 0, `${tag} host: round 2, new deck`);
+
+      // ---- Flip + play ----
+      await p.click('#b-menu'); await p.click('#m-new'); await p.click('#ask-yes');
+      await p.click('[data-role="hostplay"]'); await p.click('[data-pen="blue"]');
+      await p.click('#b-start'); await p.waitForSelector('#v-play:not([hidden])');
+      check(await p.isVisible('#p-strip') && await p.isHidden('#p-deck'), `${tag} flip + play: Flip strip, no tiles`);
+      await p.click('#p-flip');
+      g = await G();
+      check(g.host.n >= 1 && g.sheet.spent.length === g.host.n, `${tag} flip + play: the flipped card is entered for you`);
+      await shot('hostplay'); await fits('hostplay');
+      await p.click('#p-cardbtn'); check(await p.isVisible('#bigcard.show'), `${tag} flip + play: the card big for the table`); await p.click('#bigcard-x');
+      await p.click('#p-undo');
+      g = await G();
+      check(g.host.n === g.sheet.spent.length, `${tag} flip + play: Undo un-flips (${g.host.n})`);
+
+      // ---- Solo: Normal back on; the rating ----
+      await p.evaluate(() => window.RailsUI.setClick('normal'));
+      await p.click('#b-menu'); await p.click('#m-new'); await p.click('#ask-yes');
+      await p.click('[data-role="solo"]'); await p.click('[data-pen="green"]'); await p.click('#b-start');
+      await p.evaluate(() => {
+        const U = window.RailsUI, R = window.Rails, S = U.G.sheet, H = U.G.host;
+        while (S.phase !== 'over') {
+          while (S.phase === 'play') { R.hostFlip(H).forEach((id) => R.pick(S, id)); while (S.card) { const m = R.moves(S); if (m.length) R.draw(S, m[m.length - 1].link); else R.skip(S); } }
+          if (S.phase === 'roundEnd') { R.nextRound(S); R.hostNextRound(H); }
+        }
+        U.save(); U.renderPlay();
+      });
+      await p.waitForSelector('#v-end:not([hidden])');
+      check(/Last stop|Back on track|Nearly there|Well run|Smooth ride|Rail master/.test(await p.textContent('#end-sub')), `${tag} solo: a band: ${await p.textContent('#end-sub')}`);
+      await cx.close();
+    }
+  } finally {
+    await browser.close();
+    server.kill();
+  }
+  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
+  check(outside.size === 0, '0 outside requests' + (outside.size ? ': ' + [...outside].slice(0, 5).join(', ') : ''));
+  console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
+  process.exit(failures ? 1 : 0);
+})();

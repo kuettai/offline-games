@@ -1,0 +1,33 @@
+/* Pip Rails: setup, the menu, the round sheet, the final score and the scores board. */
+.pr .panel { background: var(--paper); border: 1px solid var(--line2); border-radius: 14px; padding: 10px; margin-bottom: 8px; }
+.pr .panel h3 { margin: 0 0 6px; font-size: 1rem; }
+.pr .panel h3 small { font-weight: 400; color: var(--soft); font-size: .8rem; }
+.seg { display: grid; gap: 6px; }
+.seg.two { grid-template-columns: 1fr 1fr; }
+.seg.four { grid-template-columns: 1fr 1fr; }
+.seg .btn { font-size: .9rem; padding: 8px 6px; }
+.pens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pen { flex-direction: column; min-height: 60px; font-size: .85rem; padding: 6px 2px; }
+.pen[aria-pressed="true"] { background: #fff3cc !important; color: var(--ink) !important; border: 2.5px solid var(--ink) !important; font-weight: 700; }
+.note { font-size: .8rem; color: var(--soft); margin: 6px 0 0; }
+.goalpick { display: grid; grid-template-columns: 1fr; gap: 5px; margin-top: 6px; }
+.gchip { justify-content: flex-start; text-align: left; flex-direction: column; align-items: flex-start; gap: 0; font-size: .8rem; padding: 6px 10px; }
+.gchip b { font-size: .88rem; }
+.gchip[aria-pressed="true"] { background: #fff3cc !important; color: var(--ink) !important; border: 2.5px solid var(--ink) !important; }
+.overlay .panel { border-radius: 16px; border-color: var(--ink, #2f3350); }
+.mlabel { margin: 4px 0 6px !important; font-weight: 700; color: var(--ink) !important; }
+.mstack { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.sc { width: 100%; border-collapse: collapse; font-size: .95rem; margin: 6px 0 10px; text-align: left; }
+.sc td { padding: 5px 2px; border-bottom: 1px dashed var(--line2, #e4dcc8); }
+.sc td + td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc td small { color: var(--soft, #6b6e86); font-weight: 400; }
+.sc .sum td { border: 0; font-size: 1.15rem; font-weight: 700; }
+.sc i { display: inline-block; width: 18px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+.sheetbox .pass { background: #fff3cc; border-radius: 10px; padding: 6px 8px; font-size: .9rem; color: var(--ink, #2f3350) !important; }
+.bigbox { max-width: 360px !important; }
+#v-end h2 { font-family: var(--serif); margin: 8px 0 2px; }
+.board { margin: 8px 0 12px; }
+.board h3 { margin: 0 0 6px; }
+.brow { display: grid; grid-template-columns: 1fr 70px 64px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.brow input { font: inherit; padding: 8px; border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; background: #fff; color: var(--ink); min-width: 0; }
+.brow .win { color: #1d6b3c; font-size: .85rem; }
