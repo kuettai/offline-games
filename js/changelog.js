@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.208.0', date: '2026-12-26', items: [
+      { g: ['piprails'], h: 'New: Solo quests', t: 'Pip Rails: Solo quests. Each world has 8, from easy to hard. Finish a Solo game to tick the ones you meet. They stay done.' },
+      { g: ['piprails'], t: 'Pip Rails: pick a world in Solo to see Quests 5 / 8 on it. Tap Solo quests on this world for the list.' },
+      { g: ['piprails'], t: 'Pip Rails: the final score lists the world\'s quests. A new tick pops, and a note names the quest.' },
+      { g: ['piprails'], t: 'Pip Rails: each world has a quest for its own rule, like All roads to KL, Arena run of 4, Bridge builder, Through both gates and Stair climber.' }
+    ] },
     { version: 'v1.207.0', date: '2026-12-26', items: [
       { g: ['pipfarm'], h: 'A harvest every minute', t: 'Pip Farm: the dice no longer roll every few seconds. Once a minute a calm harvest comes in: it rolls your field many times and pays them all, as much as before. A ring shows when the next one comes.' },
       { g: ['pipfarm'], t: 'Pip Farm: the Auto-roller is now Harvest size. Each level adds rolls to the harvest, at the same prices. Your level and your pips stay the same.' },
@@ -46,12 +52,6 @@
       { g: ['dice'], h: 'Nock adds the full die', t: 'Pip Climb Archer: Nock now adds the full die to your next bow shot, up to 4 (a 3: +3, a 6: +4). Nock+ adds 1 more. It was half the die.' },
       { g: ['dice'], t: 'Pip Climb Mage: Mirror rests 2 turns after it sends a hit back, not 1.' },
       { g: ['dice'], t: 'Pip Climb Druid: a Wyvern run\'s burn goes up to 2, not 3 (Hot Scales: 3, not 4).' }
-    ] },
-    { version: 'v1.202.0', date: '2026-12-25', items: [
-      { g: ['app'], t: 'Home: Recently updated shows a scene from each game, with a few words on what is new. A game with no picture yet shows its icon.' },
-      { g: ['app'], t: 'Home: more room for your games. The top is one slim row: Search and a menu. The menu has My games, Categories, What\u2019s new and Settings and About.' },
-      { g: ['app'], t: 'Home: Search opens only when you tap it, or press /. All games at the end of My games opens Categories.' },
-      { g: ['app'], t: 'Recently updated skips changes that did not change play, like a game loading in smaller parts.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -74,6 +74,7 @@
     var G = U.G;
     U.show('v-end', 'v-home');
     $('end-board').hidden = true;
+    $('end-quests').hidden = true;
     if (!G.sheet) {   // the flip-only host
       $('end-h').textContent = 'Game over';
       $('end-sub').textContent = G.board ? 'Type each player\u2019s total. The best single line breaks a tie.' : 'Everyone reads their total. The best single line breaks a tie.';
@@ -98,6 +99,8 @@
     $('end-cap').textContent = 'Tap a row to see it on the map.';
     $('end-h').textContent = 'Final score: ' + F.total;
     $('end-sub').setAttribute('data-map', R.MAP_ID);
+    var qh = U.questsAtEnd ? U.questsAtEnd(G) : '';
+    $('end-quests').innerHTML = qh; $('end-quests').hidden = !qh; $('end-quests').classList.toggle('still', !(window.FX && FX.on()));
     if (G.role === 'solo') { var b = R.band(F.total); $('end-sub').innerHTML = '<b>' + b.name + '.</b> ' + b.text + ' Best line: ' + F.best + '.'; }
     else $('end-sub').textContent = 'Best line: ' + F.best + ' (it breaks a tie).';
     if (G.board) board();

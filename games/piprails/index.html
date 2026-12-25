@@ -67,6 +67,7 @@
         <button class="btn" type="button" data-stairs="fixed" aria-pressed="true">Stairs: Sun, Moon, Star</button>
         <button class="btn" type="button" data-stairs="random" aria-pressed="false">Random stairs</button>
       </div>
+      <button class="btn wide qbtn" id="b-quests" type="button" hidden>Solo quests on this world</button>
       <div class="row actions"><button class="btn" id="b-map-back" type="button">Back</button><button class="btn primary grow" id="b-map" type="button">Choose</button></div>
     </div>
     <p class="sr-only" id="car-say" aria-live="polite"></p>
@@ -167,6 +168,7 @@
     <p id="end-sub" class="muted"></p>
     <div class="endmap" id="end-mapbox"><svg id="end-map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg><p class="hlcap" id="end-cap" aria-live="polite"></p></div>
     <table class="sc hl" id="end-table"></table>
+    <div class="quests" id="end-quests" hidden></div>
     <div class="board" id="end-board" hidden></div>
     <div class="row"><button class="btn primary" id="end-new" type="button">New game</button><button class="btn" id="end-home" type="button">Home</button></div>
   </section>
@@ -192,6 +194,7 @@
       <tr><th scope="row">Junctions</th><td>A stop on 2 of your lines: 2. On 3: 5. On 4: 9.</td></tr>
       <tr><th scope="row">Goals</th><td>The host shows 2. Each one you meet: +10. Solo with goals: &minus;10.</td></tr>
       <tr><th scope="row">Ties</th><td>The best single line wins.</td></tr>
+      <tr><th scope="row">Quests</th><td>In Solo, each world has 8 quests. A game that meets one ticks it for good. See them when you pick the world.</td></tr>
     </table>
     <p class="muted">On the score pages, tap a row to see on the map what earned it. Tap it again to clear.</p>
     <div class="libkey" id="how-key"></div>
@@ -242,6 +245,14 @@
       </div>
     </div>
   </div>
+  <div id="quests" class="overlay" role="dialog" aria-modal="true" aria-labelledby="quests-h">
+    <div class="panel qbox">
+      <h2 id="quests-h">Solo quests</h2>
+      <p class="note" id="quests-count"></p>
+      <div id="quests-list"></div>
+      <div class="row"><button class="btn primary" id="quests-x" type="button">Close</button></div>
+    </div>
+  </div>
   <div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ask-h">
     <div class="panel">
       <h2 id="ask-h">Leave this game?</h2>
@@ -261,6 +272,7 @@
   <script src="logic/map.js"></script>
   <script src="logic/rules.js"></script>
   <script src="logic/score.js"></script>
+  <script src="logic/quests.js"></script>
   <script src="ui/art.js"></script>
   <script src="ui/art-worlds.js"></script>
   <script src="ui/art-setup.js"></script>
@@ -271,6 +283,7 @@
   <script src="ui/host.js"></script>
   <script src="ui/play.js"></script>
   <script src="ui/sheet.js"></script>
+  <script src="ui/quests.js"></script>
   <script src="ui/library.js"></script>
   <script src="ui/main.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>

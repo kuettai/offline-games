@@ -8,6 +8,10 @@ in the menu footer):
 - **BUG_FIX**: a small fix. Example `v1.1.1`.
 
 
+
+## v1.208.0
+
+- Pip Rails Solo quests: 8 a world (40), easy to hard, tuned with a casual sim bot; kept for good; world chooser shows Quests n / 8 and the list; the final score ticks met quests with a pop and a toast.
 ## v1.206.0
 
 - Pip Rails: 4 worlds of our own on 8 x 12 maps, each with its own rule (arena runs, bridges with a toll, two gates, moving stairs fixed or random), own card names, art and score bands; Malaysia stays classic. New game in 3 steps: phone-role banner carousel (Player, Host + Play, Solo, Host only), world carousel, pencil. Flyover badges over the track; active line chip; live bonus panel; Player phone cards-left counts. Saves carry a map id; old saves load as Malaysia.
