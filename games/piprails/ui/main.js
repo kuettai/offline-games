@@ -52,11 +52,12 @@
     if (U.view === 'v-play' && [$('mapbox'), $('p-ok'), $('p-targets')].every(function (el) { return path.indexOf(el) < 0; })) U.cancelPreview();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') ['menu', 'bigcard', 'ask'].forEach(function (id) { if (U.isOpen(id)) { e.preventDefault(); U.close(id); } });
+    if (e.key === 'Escape') ['menu', 'bigcard', 'ask', 'quests'].forEach(function (id) { if (U.isOpen(id)) { e.preventDefault(); U.close(id); } });
     if (e.key === 'Escape' && U.trayOpen && U.view === 'v-play') { e.preventDefault(); e.stopPropagation(); U.toggleTray(false); $('p-left').focus(); }
   }, true);
   U.wirePlay();
   U.wireSetup();
+  U.wireQuests();
   U.wireBoard();
   U.wireScores();
   function keep() { U.save(); }

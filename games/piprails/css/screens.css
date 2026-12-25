@@ -98,3 +98,27 @@
 .mchip.classic { background: #7d8aa8; }
 #stairs-pick { margin-top: 6px; }
 .cover.tall { max-width: 180px; }
+/* Solo quests: a count on each world banner, the list (chooser overlay and final score), a tick that pops when new. */
+.qc { display: inline-block; margin-top: 4px; font-size: .75rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: #fff3cc; border: 1px solid var(--sun); color: var(--ink); }
+.qc[hidden] { display: none; }
+.qc.all { background: #d9f2df; border-color: #4caf6a; }
+.qbtn { margin: 2px 0 6px; justify-content: center !important; }
+.overlay .qbox, .overlay .qbox .qx { max-height: calc(100dvh - 24px); overflow-y: auto; text-align: left; }
+.overlay .qbox .qx { max-height: none; overflow: visible; }
+.qbox h2 { text-align: center; }
+.qlist { list-style: none; margin: 4px 0 10px; padding: 0; }
+.qlist .q { display: flex; gap: 10px; align-items: flex-start; padding: 7px 2px; border-bottom: 1px dashed var(--line2); font-size: .88rem; }
+.qlist .qt { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line2); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
+.qlist .q.done .qt { background: #2e9b50; border-color: #2e9b50; }
+.qlist .q.new .qt { animation: pr-qpop .7s cubic-bezier(.2, 1.6, .4, 1) both .25s; box-shadow: 0 0 0 4px #ffd34d; }
+.qlist .qx { flex: 1; min-width: 0; }
+.qlist .qx span { display: block; color: var(--soft); font-size: .82rem; }
+.qlist .q.done .qx span { color: var(--ink); }
+.tier { font-size: .68rem; padding: 0 6px; border-radius: 99px; background: #eee6d2; color: var(--ink); font-weight: 700; }
+.tier.t1 { background: #dff3e2; } .tier.t3 { background: #fbd9d3; }
+.quests { background: var(--paper); border: 1px solid var(--line2); border-radius: 14px; padding: 8px 10px; margin: 6px 0 10px; }
+.quests .qh { margin: 2px 0; font-family: var(--serif); }
+.quests .qh small { color: var(--soft); font-family: var(--font); font-weight: 400; }
+@keyframes pr-qpop { 0% { transform: scale(0); } 70% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .qlist .q.new .qt { animation: none; } }
+.quests.still .q.new .qt { animation: none; }

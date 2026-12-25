@@ -32,7 +32,8 @@
       return { id: id, label: M.name + ', ' + U.MAPINFO[id][0],
         html: '<button class="banner wban" type="button" data-map="' + id + '" aria-pressed="false" aria-label="' + U.esc(M.name) + ': ' + U.esc(U.MAPINFO[id][1]) + '">' +
           '<span class="wthumb' + (M.H > M.W ? ' tall' : '') + '"><svg viewBox="' + svg.getAttribute('viewBox') + '" aria-hidden="true">' + svg.innerHTML + '</svg></span>' +
-          '<span class="bt"><b>' + U.esc(M.name) + '</b><span class="mchip' + (id === 'my' ? ' classic' : '') + '">' + U.MAPINFO[id][0] + '</span><small>' + U.MAPINFO[id][1] + '</small></span></button>' };
+          '<span class="bt"><b>' + U.esc(M.name) + '</b><span class="mchip' + (id === 'my' ? ' classic' : '') + '">' + U.MAPINFO[id][0] + '</span><small>' + U.MAPINFO[id][1] + '</small>' +
+          '<span class="qc" hidden></span></span></button>' };
     });
     R.use(was);
     return mapSlides;
@@ -86,6 +87,7 @@
       carMap = U.carousel($('car-map'), { slides: slidesOfMaps(), start: R.MAP_IDS.indexOf(pick.map), say: $('car-say'),
         onChange: function (id) { $('b-map').textContent = 'Choose: ' + R.MAPS[id].name; $('stairs-pick').hidden = id !== 'vale'; }, onPick: chooseMap });
     }
+    U.carMapId = function () { return carMap.id(); };
     carRole.go(Math.max(0, U.ROLE_ORDER.indexOf(pick.role)), false);
     U.useMap(pick.map);
     $('pens').innerHTML = R.COLORS.map(function (c) {
@@ -117,6 +119,7 @@
     var r = pick.role;
     press('#roles [data-role]', 'data-role', pick.role);
     press('#maps [data-map]', 'data-map', pick.map);
+    if (U.paintQuestChips) U.paintQuestChips(r === 'solo');
     press('[data-stairs]', 'data-stairs', pick.stairs);
     $('map-same').textContent = r === 'player' ? 'Use the same world as the host.' : r === 'host' || r === 'hostplay' ? 'Everyone picks the world you pick: tell the table.' : 'Each world has its own rule.';
     if (r) $('picked').innerHTML = '<button type="button" class="pk" data-goto="role">' + U.ROLE_INFO[r][0] + '</button> &middot; <button type="button" class="pk" data-goto="map">' + U.esc(R.MAPS[pick.map].name) + '</button>' +

@@ -21,7 +21,7 @@
   R.newSheet = function (first, goals, opt) {
     opt = opt || {};
     var S = { v: 1, map: R.MAP_ID, mv: R.DATA.ver, order: R.order(first), round: 0, lines: [[], [], [], []], spent: [], card: null, branch: false, step: 0, mid: -1,
-      phase: 'play', goals: goals || [], hist: [] };
+      phase: 'play', goals: goals || [], hist: [], wild: 0 };
     if (R.DATA.rule === 'stairs') { S.stairs = opt.stairs === 'random' ? 'random' : 'fixed'; S.open = S.stairs === 'fixed' ? R.stairsFixed(0) : opt.open || null; }
     return S;
   };
@@ -39,6 +39,7 @@
   R.undo = function (S) {
     if (!S.hist.length) return false;
     var o = JSON.parse(S.hist.pop());
+    for (var j in S) if (j !== 'hist' && !(j in o)) delete S[j];   // a field added after the snapshot (S.wild) goes too
     for (var k in o) S[k] = o[k];
     return true;
   };
@@ -112,6 +113,7 @@
     snap(S);
     S.lines[S.round].push(lid);
     var c = R.card(S.card);
+    if (c.t === 'any' && S.step === 0) S.wild = (S.wild || 0) + 1;   // stretches drawn with the wild card (a Solo quest counts them)
     // Jalan-Jalan to a landmark: one more segment from it, to any stop (Paris Guided Tour).
     if (c.t === 'any' && S.step === 0 && MAP.stops[m.to].mon >= 0) { S.step = 1; S.mid = m.to; S.branch = false; return true; }
     finishCard(S);

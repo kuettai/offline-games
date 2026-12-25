@@ -39,6 +39,14 @@ IP check: `offline-apps-design/next-station/map2/build/README.md`.
   the switch card holds '9 left · Ex 1/5', which opens the same tray of 11 cards as Solo, with a count a kind on top
   (`R.sheetLeft`, from the cards tapped this round: right after Undo, a new round and a reload).
 
+
+## Solo quests (v1.20x)
+
+8 quests a world, Solo only, kept for good (`og.piprails.quests.v1`): 1-2 easy, most "some tries", 1-2 hard ("No
+shortcuts": a score without the wild card). The world chooser shows "Quests n / 8" and the list; the final score ticks
+the met ones (a pop on new ones). Logic `logic/quests.js`, UI `ui/quests.js`; tuned with
+`tools/piprails-sim.js --casual [--nowild]`. Rates and the list: `offline-apps-design/next-station/quests/README.md`.
+
 ## Phones
 
 No link between phones, no code. Every phone picks the same map at New game.
@@ -97,6 +105,7 @@ each goal's parts.
 | `data/maps/*.js` | one map a file (my, wilds, shores, realms, vale): districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts, extra links (bridges, ferry, stairs), names, colours, bands (tables) |
 | `logic/map.js` | the 5 maps, `R.use(id)`; builds stops, links (straight through gaps; sea, wall and strait stop them), flyovers and crossing conflicts; the cards |
 | `logic/rules.js` | a sheet: legal moves (gates, stairs), Simpang, Jalan-Jalan, round end, undo, save (map id); the host deck and stairs |
+| `logic/quests.js` | the 8 Solo quests a world: the numbers they read, met, saved, counted |
 | `logic/score.js` | line and game scores (with the map rule's bonus), the 5 goals, each map's bands, the score highlight data |
 | `ui/*.js` | core (state, saves, the stairs state), art, art-worlds and art-setup (drawings), mapview, carousel (the banner carousels), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
 | `css/*.css` | base, cards, map, screens |

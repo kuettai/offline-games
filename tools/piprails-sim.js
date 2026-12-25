@@ -1,15 +1,17 @@
 // Pip Rails sim: a careful greedy solo bot plays N games (Paris rules, our map) and prints scores by first pencil,
 // shape use, and the solo bands. Dev-only, not shipped.
 // Run: node tools/piprails-sim.js [--map my|wilds|shores|realms|vale] [--stairs random] [--games 200] [--jobs 2] [--seed 1] [--goals] [--json]
+//   [--casual] a human-like bot (noise, now and then a random stretch, no look past a landmark tour); [--nowild] it never
+//   uses the wild card. Every run prints how often each Solo quest of the map is met (questRates, % of games).
 'use strict';
 const path = require('path');
 const { fork } = require('child_process');
 const G = path.join(__dirname, '..', 'games', 'piprails', 'logic');
 const R = require(path.join(G, 'map.js'));
-require(path.join(G, 'rules.js')); require(path.join(G, 'score.js'));
+require(path.join(G, 'rules.js')); require(path.join(G, 'score.js')); require(path.join(G, 'quests.js'));
 function arg0(n, d) { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }
 R.use(arg0('map', 'my'));
-const MAP = R.MAP, D = R.DATA, STAIRS = arg0('stairs', 'fixed');
+const MAP = R.MAP, D = R.DATA, STAIRS = arg0('stairs', 'fixed'), CASUAL = process.argv.includes('--casual'), NOWILD = process.argv.includes('--nowild');
 
 function arg(n, d) { const i = process.argv.indexOf('--' + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); }
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -35,6 +37,9 @@ function botTurn(S, r) {
   while (S.card && S.phase === 'play') {
     const ms = R.moves(S);
     if (!ms.length) { R.skip(S); break; }
+    if (NOWILD && S.step === 0 && R.card(S.card).t === 'any') { R.skip(S); break; }
+    // a casual player: now and then (1 in 8) just takes a stretch that looks fine, without weighing them all
+    if (CASUAL && r() < 0.125) { R.draw(S, ms[Math.floor(r() * ms.length)].link); S.hist = []; continue; }
     let best = null, bv = -1e9;
     const base = value(S);
     for (const m of ms) {
@@ -42,8 +47,8 @@ function botTurn(S, r) {
       R.draw(T, m.link);
       // Jalan-Jalan to a landmark (Guided Tour): it also gets one more stretch from there, to any stop; value the best one
       let v = value(T);
-      if (T.step === 1) for (const m2 of R.moves(T)) { const T2 = R.load(JSON.parse(JSON.stringify(T))); R.draw(T2, m2.link); v = Math.max(v, value(T2)); }
-      v += r() * 0.3;
+      if (T.step === 1 && !CASUAL) for (const m2 of R.moves(T)) { const T2 = R.load(JSON.parse(JSON.stringify(T))); R.draw(T2, m2.link); v = Math.max(v, value(T2)); }
+      v += r() * (CASUAL ? 4 : 0.3);
       if (v > bv) { bv = v; best = m; }
     }
     if (bv < base - 1) { R.skip(S); break; }   // drawing makes things worse: pass
@@ -75,7 +80,8 @@ function play(seed, first, goalsOn) {
   const bi = F.lines.reduce((a, l, i) => (l.total > F.lines[a].total ? i : a), 0);
   const rule = { bonus: F.lines.reduce((a, l) => a + l.bonus, 0), n: F.lines.reduce((a, l) => a + l.bonusN, 0),
     gates: MAP.stops.filter((x) => x.excl && S.lines.some((L) => L.some((id) => MAP.links[id].a === x.id || MAP.links[id].b === x.id))).length };
-  return { route: F.lines[bi].list.slice().sort().join(''), rule, total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
+  const qs = R.questStats(S), quest = R.quests().map((q) => (qs[q.k] >= q.n ? 1 : 0));
+  return { quest, qs, route: F.lines[bi].list.slice().sort().join(''), rule, total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
 }
 function runRange(a, b, goalsOn, seed0) {
   const out = [];
@@ -88,7 +94,7 @@ if (process.argv[2] === '--child') {
   const N = +arg('games', 200), J = Math.max(1, Math.min(2, +arg('jobs', 2))), goals = !!arg('goals', false), seed = +arg('seed', 1);
   const parts = [];
   for (let j = 0; j < J; j++) parts.push(new Promise((res) => {
-    const c = fork(__filename, ['--child', '--map', R.MAP_ID, '--stairs', STAIRS]);
+    const c = fork(__filename, ['--child', '--map', R.MAP_ID, '--stairs', STAIRS].concat(CASUAL ? ['--casual'] : [], NOWILD ? ['--nowild'] : []));
     c.on('message', res);
     c.send({ a: Math.floor(N * j / J), b: Math.floor(N * (j + 1) / J), goals, seed });
   }));
@@ -111,6 +117,10 @@ if (process.argv[2] === '--child') {
       lineByColor: Object.fromEntries(Object.entries(byCol).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       stopsVisitedPerGame: Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, +(v / all.length).toFixed(1)])),
       bands,
+      casual: CASUAL, nowild: NOWILD,
+      qsAll: process.argv.includes('--dump') ? all.map((x) => x.qs) : undefined,
+      questRates: Object.fromEntries(R.quests().map((q, k) => [q.id + ' ' + q.k + '>=' + q.n, +(100 * mean(all.map((x) => x.quest[k]))).toFixed(1)])),
+      questStatMeans: Object.fromEntries(['total', 'districts', 'landmarks', 'flyTwice', 'junc3', 'hubLines', 'corners', 'run', 'bridges', 'stairSets', 'stairs', 'gatesOnOne', 'wild'].map((k) => [k, +mean(all.map((x) => x.qs[k])).toFixed(2)])),
       map: R.MAP_ID, stairs: D.rule === 'stairs' ? STAIRS : undefined,
       pencilSpreadPct: +(100 * (Math.max(...pencil) - Math.min(...pencil)) / mean(tot)).toFixed(1),
       bestLineRoutes: Object.keys(routes).length, topRoutes: topR,
