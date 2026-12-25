@@ -76,7 +76,7 @@ function check(ok, msg) {
   check(!(await page.evaluate(() => Menu.mine().includes('tiptoe'))), 'menu: not in My games for a new player');
   await page.click('button.c-add[data-game="tiptoe"]');
   await page.goto(BASE);
-  check(await page.locator('#today-list a[href="games/tiptoe/?daily"]').count() === 1, 'menu: after Add, Today has a Minesweeper chip');
+  check(await page.locator('#mine-list a.game-card[href="games/tiptoe/"]').count() === 1, 'menu: after Add, My games has a Minesweeper card');
   await page.click('a.game-card[href="games/tiptoe/"]');
   await page.waitForSelector('#board .tc', { state: 'attached' });
   let s = await save();

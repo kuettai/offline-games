@@ -67,10 +67,10 @@ function check(ok, msg) {
   await page.goto(BASE + '#categories');   // v1.44.0: every game's card is in Categories
   check((await page.evaluate((s) => { const h = document.querySelector(s); return h ? h.firstChild.textContent.trim() : null; }, '#g-pics a.card[href="games/nonogram/"] h3')) === 'Nonogram' &&
     (await page.textContent('a.card[href="games/nonogram/"] p')).includes('Paint the hidden picture'), 'menu: Nonogram card in Picture puzzles, "Paint the hidden picture."');
-  // Today shows the dailies of My games: add Nonogram first (v1.44.0).
+  // Add Nonogram to My games (v1.44.0; Today went in v1.204.0).
   await page.click('button.c-add[data-game="nonogram"]');
   await page.goto(BASE);
-  check(await page.locator('#today-list a[href="games/nonogram/?daily"]').count() === 1, 'menu: after Add, Today has a Nonogram chip');
+  check(await page.locator('#mine-list a.game-card[href="games/nonogram/"]').count() === 1, 'menu: after Add, My games has a Nonogram card');
   await page.click('a.game-card[href="games/nonogram/"]');
   await page.waitForSelector('#board .nc');
   const first = await save();
