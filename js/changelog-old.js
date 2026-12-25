@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.197.0', date: '2026-12-25', items: [
+      { g: ['piprails'], t: 'New game: Pip Rails. Flip a card, then draw one stretch of track on your own map of Malaysia. 4 lines, 4 pencils, KL Sentral in the middle, 8 landmarks like the Twin Towers and Batu Caves.' },
+      { g: ['piprails'], t: 'Pip Rails: play on many phones. One phone is the host: Flip only shows the card big, Flip + play flips and plays too. Players tap the flipped card on their phone. Solo has a rating.' },
+      { g: ['piprails'], t: 'Pip Rails: Click setting. Normal shows the track first and asks you to confirm; Quick places it in one tap. Goals are on: 2 shared goals, +10 each.' }
+    ] },
     { version: 'v1.196.2', date: '2026-12-25', items: [
       { g: ['dice'], h: 'The Grudge Mace hits harder', t: 'Pip Climb: the Grudge Mace hits harder: your die plus your Grudge \u00d71.75 (was \u00d71.25). With a full tree, level 3 and every threat on, it now wins about 1 run in 5 (was 1 in 8).' }
     ] },

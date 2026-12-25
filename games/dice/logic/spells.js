@@ -112,7 +112,7 @@
     if (cr) { var was = f.corrode || 0; f.corrode = Math.max(was, Math.min(corCap(f), W(s, 'corTo') || 99, was + cr)); ev.push({ k: 'corrode', n: f.corrode - was, total: f.corrode }); }
     if (W(s, 'fury') && f.furyOk) { var fw = f.fury || 0; f.fury = Math.min(D.furyMax(s), fw + W(s, 'fury')); if (f.fury > fw) ev.push({ k: 'furyup', n: f.fury - fw, total: D.furyDmg(s) }); }
     if (W(s, 'thorns') && f.thorns != null && !(id === 'spiked' && f.spkLate)) thornsEv(f, W(s, 'thorns'), ev);   // v1.132.0: not on a later Spiked die
-    // it_84c2660a (the user's numbers) Sidestep: each 4 shot has duck4 % to Duck one hit of the next move. Barbs: each 1-2
+    // it_84c2660a (the user's numbers; it_98214902 Sidestep 30 -> 25%, user unlocked) Sidestep: each 4 shot has duck4 % to Duck one hit of the next move. Barbs: each 1-2
     // shot has barbs % to give the foe Corrode +1 (stacks, up to its cap). Each roll is its own, on the run's seed (wRoll).
     if (W(s, 'duck4') && v === 4 && wRoll(s, f) < W(s, 'duck4') / 100 && !f.evade) { f.evade = true; ev.push({ k: 'evade', side: true }); }
     if (W(s, 'barbs') && v <= 2 && wRoll(s, f) < W(s, 'barbs') / 100) { var bw0 = f.corrode || 0; f.corrode = Math.min(corCap(f), bw0 + 1); if (f.corrode > bw0) ev.push({ k: 'corrode', n: 1, total: f.corrode, barbs: true }); }
