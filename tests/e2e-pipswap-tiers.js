@@ -68,7 +68,7 @@ const saveWith = (ids, extra) => JSON.stringify(Object.assign({ v: 2, best: Obje
       const n = async (c) => page.locator('#worlds .node.' + c).count();
       check(await n('t-e') === 10 && await n('t-m') === 5 && await n('t-h') === 5 && await n('t-b') === 2, tag + ': 10 easy, 5 medium, 5 hard, 2 bosses on the road');
       check(await page.locator('#worlds .node.t-b[disabled]').count() === 2 && /win level 15 to open/.test(await page.getAttribute('#worlds .node.t-b', 'aria-label')), tag + ': bosses shut until 15, and say so');
-      check(await page.locator('#worlds svg.tape path[stroke="#8a4fb8"]').count() === 1, tag + ': the boss branch is drawn');
+      check(await page.locator('#worlds .gate.shut').count() === 1 && /locked: win level 15 to open/.test(await page.getAttribute('#gate', 'aria-label')) && /Win 15/.test(await page.textContent('#gate')), tag + ': the gate at the fork after 15 is shut, and says so');
       check(/1-10 easy/.test(await page.textContent('#wm-teach')), tag + ': the tier key');
       check(await noSide(page), tag + ': no side scroll on the road');
       await shot(page, 'road-new-' + tag);
@@ -84,6 +84,8 @@ const saveWith = (ids, extra) => JSON.stringify(Object.assign({ v: 2, best: Obje
       const { cx, page } = await open({ W, H, save: saveWith(W0.ids.slice(0, 15)) });
       await page.click('.wcard[data-w="0"]'); await page.waitForSelector('#wmap:not([hidden])');
       check(await page.locator('#worlds .node.t-b:not([disabled])').count() === 2, tag + ': 15 won: both bosses open');
+      await page.waitForFunction(() => !document.querySelector('#gate').classList.contains('shut'));
+      check(/open/.test(await page.getAttribute('#gate', 'aria-label')) && /Bosses/.test(await page.textContent('#gate')) && await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).map.gate[0] === 1, KEY), tag + ': 15 won: the gate opens (once, saved)');
       await page.click(`#worlds .node[data-lv="${W0.boss[0]}"]`);
       check(await page.locator('#lcard.bc').count() === 1 && /Same board every try/.test(await page.textContent('#lcard')) && /Boss 1/.test(await page.textContent('#lcard h3')), tag + ': a boss card: plum, Boss 1, the same board every try');
       await shot(page, 'boss-card-' + tag);
@@ -133,6 +135,78 @@ const saveWith = (ids, extra) => JSON.stringify(Object.assign({ v: 2, best: Obje
       await shot(page, 'boss-win-' + tag);
       await cx.close();
     }
+  }
+  // ---- map v2: every world's scene and road, Pip, the fork; no overlap, no cut words, 44 px taps ----
+  const allOpen = saveWith([].concat(...E.WORLDS.map((w) => w.ids.slice(0, 12))));
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const tag = 'map v2 ' + W + 'x' + H;
+    const { cx, page } = await open({ W, H, save: allOpen });
+    for (let wi = 0; wi < 7; wi++) {
+      await page.click('#wback').catch(() => {});
+      await page.locator(`.wcard[data-w="${wi}"]`).scrollIntoViewIfNeeded(); await page.click(`.wcard[data-w="${wi}"]`); await page.waitForSelector('#wmap:not([hidden])');
+      const r = await page.evaluate((wi) => {
+        const tr = document.querySelector('#worlds .track'), tb = tr.getBoundingClientRect(), nodes = [...tr.querySelectorAll('.node')], R = window.PipSwapMapPath.road(wi, tb.width);
+        const rects = nodes.map((n) => n.getBoundingClientRect()), bad = [];
+        const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {   // discs (round) apart, ring included
+          const a = rects[i], b = rects[j], d = Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2);
+          if (d < (a.width + b.width) / 2 + 4) bad.push(i + 1 + '/' + (j + 1));
+        }
+        nodes.forEach((n, i) => { const st = n.querySelector('.st'); if (st) rects.forEach((b, j) => { if (j !== i && hit(st.getBoundingClientRect(), b)) bad.push('stars ' + (i + 1) + ' on ' + (j + 1)); }); });
+        const g = document.querySelector('#gate'), gb = g.getBoundingClientRect(), tagEl = g.querySelector('.gtag'), tg = tagEl.getBoundingClientRect();
+        const inside = rects.concat([gb, tg]).every((b) => b.left >= tb.left - 0.5 && b.right <= tb.right + 0.5 && b.top >= tb.top - 0.5 && b.bottom <= tb.bottom + 0.5);
+        const onRoad = nodes.every((n, i) => Math.abs(parseFloat(n.style.left) - R.nodes[i][0]) < 1 && Math.abs(parseFloat(n.style.top) - R.nodes[i][1]) < 1);
+        const order = R.nodes.slice(0, 20).every((p, i, a) => !i || p[3] > a[i - 1][3]) && R.nodes[20][3] < R.nodes[21][3] && R.gate[2] < R.nodes[20][3];
+        const nodeHit = rects.concat([gb]).every((b) => b.width >= 44 && b.height >= 44);
+        const gNear = Math.hypot(R.gate[0] - R.nodes[14][0], R.gate[1] - R.nodes[14][1]);
+        const ML = window.PipSwapMapLive, pip = tr.querySelector('.pip');
+        return { n: nodes.length, bad, inside, onRoad, order, nodeHit, gNear, scene: !!tr.querySelector('canvas.scene'), amb: tr.querySelectorAll('.amb').length, here: ML.here, pip: !!pip,
+          tagCut: tagEl.scrollWidth > tagEl.clientWidth + 1, side: document.documentElement.scrollWidth > innerWidth, gap: window.PipSwapMapPath.minGap(R) };
+      }, wi);
+      const w = tag + ' world ' + (wi + 1);
+      check(r.n === 22 && r.scene && r.amb > 0 && r.pip, w + ': a scene, 22 stages, its ambient bits and Pip');
+      check(r.onRoad && r.order, w + ': the stages sit on its road in play order; the gate before Boss 1, Boss 1 before Boss 2');
+      check(r.bad.length === 0 && r.gap >= 60, w + ': no two stages touch (closest ' + Math.round(r.gap) + ' px)' + (r.bad.length ? ' ' + r.bad.join(' ') : ''));
+      check(r.inside && !r.tagCut && !r.side, w + ': every stage, the gate and its tag inside the scene, no cut words, no side scroll');
+      check(r.nodeHit, w + ': every stage and the gate are 44 px or more');
+      check(r.gNear < 130, w + ': the gate sits at the fork after 15 (' + Math.round(r.gNear) + ' px)');
+      check(r.here === 12, w + ': Pip stands on the next stage (13)');
+      if (W === 390 && (wi === 0 || wi === 4)) await shot(page, `map2-w${wi + 1}-${W}`);
+      // reduced motion: a tap lands Pip at once and opens the card
+      const id = E.WORLDS[wi].ids[3];
+      await page.click(`#worlds .node[data-lv="${id}"]`);
+      const rm = await page.evaluate(() => ({ card: !document.querySelector('#lcard').hidden, here: window.PipSwapMapLive.here, walking: window.PipSwapMapLive.walking }));
+      check(rm.card && rm.here === 3 && !rm.walking, w + ': reduced motion: Pip jumps to 4 and the card opens at once');
+      await page.click('#lc-x');
+    }
+    await page.click('#wback');
+    // the shut gate says what opens it
+    await page.click('.wcard[data-w="0"]'); await page.click('#gate');
+    check(/Win level 15 to open the gate/.test(await page.textContent('#toast').catch(() => '')), tag + ': a tap on the shut gate says how to open it');
+    await cx.close();
+  }
+  // ---- map v2 with motion: Pip walks there, then the card; a second tap skips; a boss walk turns at 15 ----
+  for (const [W, H] of [[390, 844], [320, 568], [844, 390]]) {
+    const tag = 'map v2 motion ' + W + 'x' + H;
+    const { cx, page } = await open({ W, H, motion: true, save: saveWith(W0.ids.slice(0, 15)) });
+    await page.click('.wcard[data-w="0"]'); await page.waitForSelector('#wmap:not([hidden])');
+    await page.waitForFunction(() => window.PipSwapMapLive.here === 15 && !window.PipSwapMapLive.walking);
+    check(await page.evaluate(() => window.PipSwapMapLive.animating), tag + ': the scene moves (ambient bits)');
+    await page.click(`#worlds .node[data-lv="${W0.ids[4]}"]`);
+    const mid = await page.evaluate(() => ({ walking: window.PipSwapMapLive.walking, card: !document.querySelector('#lcard').hidden }));
+    check(mid.walking && !mid.card, tag + ': a tap: Pip walks, the card waits');
+    await page.waitForFunction(() => !document.querySelector('#lcard').hidden, null, { timeout: 4000 });
+    const at = await page.evaluate(() => { const ML = window.PipSwapMapLive, t = ML.test(), n = document.querySelector('#worlds .node[data-j="4"]'); return { here: t.here, dx: Math.abs(t.pos[0] - parseFloat(n.style.left)), dy: Math.abs(t.pos[1] - parseFloat(n.style.top)) }; });
+    check(at.here === 4 && at.dx < 1 && at.dy < 1 && /Level 5/.test(await page.textContent('#lcard h3')), tag + ': Pip lands on 5, then its card opens');
+    check(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).map.at[0], KEY) === W0.ids[4], tag + ': where Pip stands is saved');
+    await page.click(`#worlds .node[data-lv="${W0.boss[1]}"]`);
+    const legs = await page.evaluate(() => window.PipSwapMapLive.test());
+    check(legs.walking && !(await page.isVisible('#lcard')), tag + ': a walk to Boss 2 starts and the old card closes');
+    await page.click(`#worlds .node[data-lv="${W0.boss[1]}"]`);
+    check(await page.evaluate(() => !window.PipSwapMapLive.walking && window.PipSwapMapLive.here === 21 && !document.querySelector('#lcard').hidden), tag + ': a second tap skips the walk: Boss 2\'s card');
+    await page.click('#lc-x');
+    await page.waitForFunction(() => !window.PipSwapMapLive.walking);
+    await cx.close();
   }
   // ---- an old v1 save: every star kept by id, the bosses of a world past old level 15 open ----
   {

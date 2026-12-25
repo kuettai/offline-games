@@ -25,7 +25,7 @@
       '.-k-b-w-b.',
       '.M-M##-dk.',
       'w-b-##kM-d',
-      '.dk-w-wb-k',
+      '.kd-w-wb-k',
       '.-w-db--w-',
       'dM-k-Mw-db',
       'b-..k-..-d'

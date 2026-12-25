@@ -292,7 +292,7 @@ function startServer() {
 
   // ---- no external network; everything requested is precached ----
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const precache = JSON.parse(swSrc.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"')).map((p) => new URL(p, BASE).href);
+  const precache = JSON.parse(swSrc.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1].replace(/^\s*\/\/.*$/gm, '').replace(/'/g, '"')).map((p) => new URL(p, BASE).href);
   const external = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`));
   check(external.length === 0, 'no external network requests' + (external.length ? ': ' + external : ''));
   const notPrecached = [...requested].filter((u) => u.startsWith(BASE) && u !== BASE + 'sw.js' && !precache.includes(u.split('?')[0]));

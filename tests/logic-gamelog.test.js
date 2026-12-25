@@ -47,16 +47,19 @@ test('gamelog: the strip is exactly the 7 games changed last, newest first, from
   assert.equal(s.length, 7);
   assert.equal(new Set(s.map((x) => x.id)).size, 7);
   // By hand: walk the items newest first and take the first 7 different games (menu order within one item).
+  // v1.202.0 lines marked np (no play change) do not count.
   const byItem = [];
   for (const v of ALL) for (const it of v.items) {
+    if (it.np) continue;
     for (const id of IDS.filter((x) => it.g.includes(x))) if (!byItem.includes(id)) byItem.push(id);
   }
   assert.deepEqual(s.map((x) => x.id), byItem.slice(0, 7));
   for (const x of s) {
-    const v = ALL.find((y) => y.items.some((it) => it.g.includes(x.id)));
+    const v = ALL.find((y) => y.items.some((it) => it.g.includes(x.id) && !it.np));
     assert.equal(x.v, v.version, x.id + ' latest version');
     assert.equal(x.d, v.date);
     assert.equal(x.nw, v.items.some((it) => it.g.includes(x.id) && G.isDebut(it.t)), x.id + ' New or Updated');
+    assert.ok(typeof x.h === 'string' && x.h.split(' ').length >= 3 && x.h.split(' ').length <= 6, x.id + ' has a 3-6 word poster hook (h) on its latest version: ' + x.h);
   }
   // Only ids given count, and n caps it.
   assert.deepEqual(G.strip(idx, ['sudoku', 'dice'], 7).map((x) => x.id).sort(), ['dice', 'sudoku']);

@@ -60,6 +60,16 @@
     return '<g transform="translate(' + f(x) + ' ' + f(y) + ') scale(' + f(s / 2) + ')" stroke-linejoin="round"><g stroke="' + INK + '" stroke-width=".08">' + g + '</g></g>';
   };
 
+  // A flyover: a wide pill (not round like a stop) with a thick ink edge, a teal ring and a raised bridge inside.
+  A.FLYC = '#0e8a8f';
+  A.flyover = function (x, y, s) {
+    return '<g class="fly-ic" transform="translate(' + f(x) + ' ' + f(y) + ') scale(' + f(s) + ')">' +
+      '<rect x="-.34" y="-.22" width=".68" height=".44" rx=".22" fill="' + A.FLYC + '" stroke="' + INK + '" stroke-width=".05"/>' +
+      '<rect x="-.26" y="-.14" width=".52" height=".28" rx=".14" fill="#fff"/>' +
+      '<path d="M-.2 .09V-.03H.2V.09M-.11 .09Q0 -.07 .11 .09" fill="none" stroke="#9a6b3f" stroke-width=".055" stroke-linejoin="round"/>' +
+      '<path d="M-.22 -.05Q0 -.2 .22 -.05" fill="none" stroke="' + INK + '" stroke-width=".04" stroke-linecap="round"/></g>';
+  };
+
   // A card face as a small SVG (the band shows the kind: Express red with a roof, Local yellow).
   var nClip = 0;
   A.cardSvg = function (card, cls) {

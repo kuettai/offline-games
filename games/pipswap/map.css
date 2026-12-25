@@ -1,0 +1,26 @@
+/* Pip Swap map v2 (offline-apps-design/match3-game/map-v2). Light only. A world's scene: a painted canvas, its ambient
+   bits, the stages, the gate at the fork after 15, Pip and an fx canvas. Layers: scene 0, ambient 1, stages 2,
+   Pip 3, fx 4, so nothing that moves covers a stage's number. */
+.track { max-width: none; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 2px var(--fg), 0 3px 10px rgba(0,0,0,.12); isolation: isolate; }
+.track canvas.scene { position: absolute; left: 0; top: 0; z-index: 0; display: block; }
+.track .ambs, .track .mapfx { position: absolute; left: 0; top: 0; pointer-events: none; }
+.track .ambs { inset: 0; z-index: 1; }
+.track .mapfx { z-index: 4; }
+.track .amb { position: absolute; left: 0; top: 0; will-change: transform; }
+.track .amb canvas { display: block; }
+.track .amb-th { position: absolute; left: 50%; top: 0; width: 1px; background: #8b939c; display: block; }
+.track .amb .amb-th + canvas { margin-top: 60px; }
+.track .node { z-index: 2; background: none; }
+.track .pip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
+.track .pip canvas { display: block; }
+/* the gate on the boss road: a 60 x 52 drawing in a 60 x 70 button with its tag under it */
+.track .gate { position: absolute; z-index: 2; width: 60px; height: 70px; margin: -40px 0 0 -30px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.track .gate canvas { display: block; }
+.track .gate .gtag { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); font: 700 11px/1.5 var(--font); background: var(--plum, #4a2f5e); color: var(--gold2, #ffe28a); border-radius: 8px; padding: 0 7px; white-space: nowrap; }
+.track .gate.shut .gtag { background: #ece6da; color: #5d5568; border: 1px solid #c9bfd2; }
+.track .gate:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.track .gate.shake { animation: ps-shake .35s; }
+.track .gate.opening canvas { animation: ps-gate .5s ease-out; transform-origin: 50% 100%; }
+@keyframes ps-gate { 0% { transform: scale(.85, 1.05); } 55% { transform: scale(1.08, .96); } 100% { transform: none; } }
+.wteach .tiers .t-b { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .track .gate.opening canvas, .track .gate.shake { animation: none; } }

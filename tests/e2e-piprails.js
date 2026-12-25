@@ -16,6 +16,7 @@ const GAME = BASE + 'games/piprails/';
 
 let failures = 0;
 function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; }
+const window_ex = (g) => g.host.deck.slice(0, g.host.n).filter((id) => id[0] === 'E').length;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -68,12 +69,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const keyCheck = async (sel, what) => {
         const k = await p.evaluate((s) => {
           const root = document.querySelector(s), names = [...root.querySelectorAll('.key li b')].map((b) => b.textContent);
-          return { names, icons: root.querySelectorAll('.key .ic-k').length, cards: root.querySelectorAll('.key .k-card').length, text: root.textContent, tour: !!root.querySelector('.k-tour') };
+          return { names, icons: root.querySelectorAll('.key .ic-k').length, cards: root.querySelectorAll('.key .k-card').length, text: root.textContent, tour: !!root.querySelector('.k-tour'), fly: !!root.querySelector('.k-fly .fly-ic') };
         }, sel);
         const want = ['Durian', 'Ketupat', 'Wau', 'Bunga Raya', 'Landmark', 'The 8 landmarks', 'KL Sentral', 'Start stops', 'Dotted guide', 'Gap', 'Flyover', 'Districts', 'Local', 'Express', 'A shape card', 'Jalan-Jalan', 'Simpang'];
         check(want.every((w) => k.names.includes(w)), `${tag} ${what}: every icon named ${k.names.join('|')}`);
         check(k.icons >= 4 + 1 + 8 + 1 + 4 + 4 && k.cards === 5, `${tag} ${what}: icons ${k.icons}, cards ${k.cards}`);
         check(/landmark tour: one stretch to a landmark, then one more stretch from that landmark/.test(k.text) && k.tour, `${tag} ${what}: the Jalan-Jalan landmark tour, with its example`);
+        check(k.text.includes('Flyover two lines may cross here. 2 points for one, 6 for both ways.') && k.fly, `${tag} ${what}: flyover entry with its picture`);
         check(['Kellie', 'Crystal Mosque', 'Penang Hill', 'Batu Caves', 'Twin Towers', 'Taman Negara', 'A Famosa', 'Gunung Ledang'].every((n) => k.text.includes(n)), `${tag} ${what}: the 8 landmark names`);
       };
       await p.click('#b-lib'); await p.waitForSelector('#v-lib:not([hidden])');
@@ -166,7 +168,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check((await p.textContent('#sheet-h')) === 'Round 1 over' && (await p.textContent('#sheet-next')).includes('Purple'), `${tag} round end: sheet after the 5th Express, next pencil Purple`);
       await shot('round');
       // every round-end row can be tapped: it lights its part on the small map; a second tap clears it
-      const hlCount = (svg) => p.evaluate((s) => ({ d: document.querySelectorAll(s + ' .hl-d').length, top: document.querySelectorAll(s + ' .hl-top').length, s: document.querySelectorAll(s + ' .hl-s').length, n: document.querySelectorAll(s + ' .hl-n').length, dim: document.querySelectorAll(s + ' .seg[opacity]').length }), svg);
+      const hlCount = (svg) => p.evaluate((s) => ({ d: document.querySelectorAll(s + ' .hl-d').length, top: document.querySelectorAll(s + ' .hl-top').length, s: document.querySelectorAll(s + ' .hl-s').length, n: document.querySelectorAll(s + ' .hl-n').length, dim: document.querySelectorAll(s + ' .line[opacity=".18"] .seg').length }), svg);
       const rrows = await p.$$('#sheet-table button[data-hl]');
       check(rrows.length === 4, `${tag} round end: 4 tappable rows`);
       for (const b of rrows) {
@@ -185,6 +187,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.click('#sheet-go');
       g = await G();
       check(g.sheet.round === 1 && g.sheet.spent.length === 0 && (await p.textContent('#p-status')).includes('Purple'), `${tag} next round: round 2, purple line, fresh tiles`);
+      // lines from earlier rounds draw at 80%; the current line is full; a highlight shows its line full again
+      const fade = await p.evaluate(() => {
+        const U = window.RailsUI, R = window.Rails, S = U.G.sheet;
+        const grp = (sel, i) => document.querySelector(sel + ' .line[data-line="' + i + '"]');
+        const past = grp('#map', 0), out = { n0: S.lines[0].length, past: past && past.getAttribute('opacity'), pastCls: !!(past && past.classList.contains('past')) };
+        R.pick(S, 'Lj'); const m = R.moves(S); if (m.length) R.draw(S, m[0].link); if (S.card) R.skip(S); U.renderPlay();
+        const cur = grp('#map', 1); out.cur = cur ? cur.getAttribute('opacity') : 'none'; out.width = cur ? cur.querySelector('.seg').getAttribute('stroke-width') : '';
+        U.drawMap(document.getElementById('sheet-map'), S, { hl: R.highlight(S, { k: 'line', i: 0, part: 'line' }) });
+        out.hl0 = grp('#sheet-map', 0) && grp('#sheet-map', 0).getAttribute('opacity'); out.hl1 = grp('#sheet-map', 1) && grp('#sheet-map', 1).getAttribute('opacity');
+        R.undo(S); R.undo(S); while (S.spent.length) R.undo(S); U.renderPlay();
+        return out;
+      });
+      check(fade.n0 === 0 || (fade.past === '.8' && fade.pastCls), `${tag} past line: round 1 line at 80% ${JSON.stringify(fade)}`);
+      check(fade.cur === null && fade.width === '0.17', `${tag} current line: full, same width`);
+      check(fade.n0 === 0 || (fade.hl0 === null && (fade.hl1 === '.18' || fade.hl1 === null)), `${tag} highlight: the lit past line is full, not faded`);
+      if (fade.n0) await shot('pastline');
       // play out to the end (rules API), then the final score
       await p.evaluate(() => {
         const U = window.RailsUI, R = window.Rails, S = U.G.sheet;
@@ -263,6 +281,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       g = await G();
       check(g.host.n >= 1 && g.sheet.spent.length === g.host.n, `${tag} flip + play: the flipped card is entered for you`);
       await shot('hostplay'); await fits('hostplay');
+      // cards left: a count under the card, a tray over the map (the map does not move)
+      const leftTxt = await p.textContent('#p-left');
+      g = await G();
+      check(new RegExp('^' + (11 - g.host.n) + ' left · Express ' + window_ex(g) + ' / 5').test(leftTxt.trim()), `${tag} cards left: "${leftTxt.trim()}"`);
+      const mapBox0 = await p.$eval('#mapbox', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.height]; });
+      await p.click('#p-left');
+      const tray = await p.evaluate(() => ({ open: !document.getElementById('p-tray').hidden, n: document.querySelectorAll('#p-tray .tcard').length, out: document.querySelectorAll('#p-tray .tcard.out').length, exp: document.getElementById('p-left').getAttribute('aria-expanded') }));
+      const mapBox1 = await p.$eval('#mapbox', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.height]; });
+      check(tray.open && tray.n === 11 && tray.out === g.host.n && tray.exp === 'true', `${tag} cards left: tray shows 11, ${tray.out} flipped`);
+      check(JSON.stringify(mapBox0) === JSON.stringify(mapBox1), `${tag} cards left: the map does not move ${mapBox0} ${mapBox1}`);
+      check(await visibleIn('#p-tray'), `${tag} cards left: tray on screen`);
+      await shot('cardsleft'); await fits('cards left');
+      await p.click('#p-tray');
+      check(await p.isHidden('#p-tray') && (await p.getAttribute('#p-left', 'aria-expanded')) === 'false', `${tag} cards left: a tap closes the tray`);
+      await p.click('#p-left'); await p.keyboard.press('Escape');
+      check(await p.isHidden('#p-tray'), `${tag} cards left: Esc closes the tray`);
+      // flyovers: 8 bridge badges on the map, big enough to see; a crossing hops; a preview over one shows a tag
+      const flyIc = await p.$$eval('#map .fly-ic', (a) => a.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.top >= 0 && r.bottom <= innerHeight]; }));
+      check(flyIc.length === 8 && flyIc.every((x) => x[0] >= 14 && x[1] >= 9 && x[2]), `${tag} flyover: 8 badges visible ${JSON.stringify(flyIc[0])}`);
+      const hop = await p.evaluate(() => {
+        const U = window.RailsUI, R = window.Rails, MAP = R.MAP, svg = document.getElementById('map');
+        const n = MAP.flys.findIndex((f, i) => MAP.links.filter((l) => l.flys.includes(i)).length >= 2);
+        const two = MAP.links.filter((l) => l.flys.includes(n)).slice(0, 2);
+        const S = { order: ['blue', 'green', 'orange', 'purple'], lines: [[two[0].id], [two[1].id], [], []], round: 1, phase: 'roundEnd' };
+        U.drawMap(svg, S, { preview: { link: two[1].id, to: two[1].b } });
+        const h = svg.querySelector('.hop[data-fly="' + n + '"]'), t = svg.querySelector('.fly-tag[data-fly="' + n + '"]');
+        const out = { hop: !!h, link: h && +h.getAttribute('data-link') === two[1].id, gap: h ? h.querySelectorAll('line').length : 0, tag: t ? t.textContent : '' };
+        return out;
+      });
+      check(hop.hop && hop.link && hop.gap === 3, `${tag} flyover: a crossing hops (shadow, gap, line) ${JSON.stringify(hop)}`);
+      check(hop.tag === 'Flyover', `${tag} flyover: a preview over it shows a Flyover tag`);
+      await shot('flyover');
+      await p.evaluate(() => {
+        const U = window.RailsUI, MAP = window.Rails.MAP, n = MAP.flys.findIndex((f, i) => MAP.links.filter((l) => l.flys.includes(i)).length >= 2);
+        const two = MAP.links.filter((l) => l.flys.includes(n)).slice(0, 2);
+        U.drawMap(document.getElementById('map'), { order: ['blue', 'green', 'orange', 'purple'], lines: [[two[0].id], [two[1].id], [], []], round: 1, phase: 'roundEnd' }, {});
+      });
+      await p.$eval('#mapbox', (e) => e.scrollIntoView()); await p.locator('#mapbox').screenshot({ path: path.join(OUT, 'flyover-hop-' + tag + '.png') });
+      await p.evaluate(() => window.RailsUI.renderPlay());
       await p.click('#p-cardbtn'); check(await p.isVisible('#bigcard.show'), `${tag} flip + play: the card big for the table`); await p.click('#bigcard-x');
       await p.click('#p-undo');
       g = await G();
@@ -272,6 +329,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.evaluate(() => window.RailsUI.setClick('normal'));
       await p.click('#b-menu'); await p.click('#m-new'); await p.click('#ask-yes');
       await p.click('[data-role="solo"]'); await p.click('[data-pen="green"]'); await p.click('#b-start');
+      await p.waitForSelector('#v-play:not([hidden])');
+      await p.click('#p-flip'); await p.click('#p-left');
+      check((await p.$$eval('#p-tray .tcard', (a) => a.length)) === 11, `${tag} solo: cards-left tray too`);
+      await p.click('#p-left');
+      if ((await G()).sheet.card) await p.click('#p-skip');
       await p.evaluate(() => {
         const U = window.RailsUI, R = window.Rails, S = U.G.sheet, H = U.G.host;
         while (S.phase !== 'over') {

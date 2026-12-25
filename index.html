@@ -17,17 +17,32 @@
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/menu.css">
   <link rel="stylesheet" href="css/updates.css">
+  <link rel="stylesheet" href="css/posters.css">
+  <link rel="stylesheet" href="css/topbar.css">
 </head>
 <body>
-  <header class="bar"><span></span><h1>Offline Games</h1><span></span></header>
-  <main>
-    <p class="intro">No ads. No tracking. Works without internet.</p>
-    <nav class="tabs" aria-label="Games">
-      <a class="tab" id="tab-mine" href="./" aria-current="page">My games</a>
-      <a class="tab" id="tab-cats" href="#categories">Categories <span class="tab-new" id="cats-new" hidden></span></a>
+  <!-- v1.202.0 one slim row: Search and the menu. The name is on About (the footer) and in the hidden h1. -->
+  <header class="bar hb">
+    <h1 class="vh" id="app-title">Offline Games</h1>
+    <button type="button" class="hb-b" id="q-open" aria-label="Search" aria-expanded="false" aria-controls="home-q"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></button>
+    <button type="button" class="hb-b" id="menu-open" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-sheet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="hb-new" id="menu-new" hidden></span></button>
+  </header>
+  <dialog class="m-sheet" id="menu-sheet" aria-label="Menu">
+    <nav aria-label="Go to">
+      <a class="m-row" id="tab-mine" href="./" aria-current="page">My games</a>
+      <a class="m-row" id="tab-cats" href="#categories">Categories <span class="tab-new" id="cats-new" hidden></span></a>
+      <a class="m-row" id="m-news" href="whatsnew/">What’s new</a>
+      <a class="m-row" id="m-about" href="#about">Settings and About</a>
     </nav>
+  </dialog>
+  <main>
     <div id="view-mine">
-    <a class="h-q" id="home-q" href="#categories"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><span>Search all games</span></a>
+    <div class="h-q" id="home-q" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
+      <input type="search" id="hq-in" aria-label="Search games" aria-controls="hq-res" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search all games">
+      <button type="button" class="hq-x" id="hq-clear" aria-label="Clear and close search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <ul class="hq-res" id="hq-res" aria-label="Search results" hidden></ul>
     <section id="continue-wrap" aria-label="Continue" hidden>
       <ul id="continue-list" class="c-list"></ul>
     </section>
@@ -45,14 +60,16 @@
       <h2 class="t-head m-head"><span id="mine-h">My games</span><button type="button" class="t-btn" id="mine-edit" aria-pressed="false" aria-controls="mine-list">Edit</button></h2>
       <ul id="mine-list" class="cards"></ul>
       <p class="m-empty" id="mine-empty" hidden>No games here yet. Add some from Categories.</p>
-      <a class="btn add-more" id="add-more" href="#categories"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add games</a>
+      <a class="btn add-more" id="add-more" href="#categories">All games<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </section>
     </div>
     <div id="view-cats" hidden>
       <h2 class="vh">Categories</h2>
       <div id="groups"></div>
     </div>
-    <footer>
+    <footer id="about" aria-labelledby="about-h" tabindex="-1">
+      <h2 class="f-h" id="about-h">About <span id="about-name">Offline Games</span></h2>
+      <p class="intro">No ads. No tracking. Works without internet.</p>
       <div class="f-row">
         <a class="btn stats-link" href="stats/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</a>
         <button type="button" class="btn" id="fx-toggle" data-fx-toggle aria-pressed="true" title="Small celebrations when you do well">Effects</button>
@@ -72,6 +89,7 @@
       <span id="update-status" role="status" aria-live="polite"></span>
     </footer>
   </main>
+  <script src="js/title.js"></script>
   <script src="js/stats.js"></script>
   <script src="js/menu/core.js"></script>
   <script src="js/menu/icons.js"></script>
@@ -79,9 +97,11 @@
   <script src="js/menu/lists.js"></script>
   <script src="js/changelog.js"></script>
   <script src="js/menu/gamelog.js"></script>
+  <script src="js/menu/posters.js"></script>
   <script src="js/menu/updates.js"></script>
   <script src="js/menu/sheet.js"></script>
   <script src="js/menu/draw.js"></script>
+  <script src="js/menu/topbar.js"></script>
   <script src="js/whatsnew-card.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/app.js" data-root="./"></script>

@@ -113,9 +113,10 @@
         <div class="deck" id="p-deck" role="group" aria-label="Tap the card the host flipped"></div>
         <div class="strip" id="p-strip" hidden>
           <button class="cardbtn" id="p-cardbtn" type="button" aria-label="Show the card big"></button>
-          <div class="info" id="p-cardinfo"></div>
+          <div class="info"><div id="p-cardinfo"></div><button class="leftbtn" id="p-left" type="button" aria-expanded="false" aria-controls="p-tray"></button></div>
           <button class="btn primary" id="p-flip" type="button">Flip</button>
         </div>
+        <div class="tray" id="p-tray" role="group" aria-label="This round's cards" hidden></div>
       </div>
       <div class="mapbox no-zoom" id="mapbox" tabindex="0" role="application" aria-label="Map. Arrow keys pick a ringed stop, Enter places it, Esc cancels.">
         <svg id="map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg>
@@ -160,7 +161,7 @@
     <h3>Score</h3>
     <table class="rules">
       <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark. KL Sentral is a district and a stop. Each corner district is one stop.</td></tr>
-      <tr><th scope="row">Flyovers</th><td>2 when one track uses it, 6 when both do.</td></tr>
+      <tr><th scope="row">Flyovers</th><td>The teal bridge badges. 2 when one track uses it, 6 when both do (the second line hops over the first).</td></tr>
       <tr><th scope="row">Junctions</th><td>A stop on 2 of your lines: 2. On 3: 5. On 4: 9.</td></tr>
       <tr><th scope="row">Goals</th><td>The host shows 2. Each one you meet: +10. Solo with goals: &minus;10.</td></tr>
       <tr><th scope="row">Ties</th><td>The best single line wins.</td></tr>

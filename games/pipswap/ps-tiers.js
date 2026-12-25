@@ -64,12 +64,13 @@
 
     // ---- save: og.pipswap.v1 ----
     // { v: 2, best: { "<id>": { st, sc, lf } }, open: { "<id>": 1 }, days: { "<yyyy-mm-dd>": { st, sc } }, cur: <game> | null,
-    //   hint: bool, tries: n, items: { "<item id>": n } (items.js PipSwapItems.readBag reads and checks them) }
+    //   hint: bool, tries: n, items: { "<item id>": n } (items.js PipSwapItems.readBag reads and checks them),
+    //   map: { at: { "<world>": <id Pip stands on> }, gate: { "<world>": 1 once its boss gate was seen open } } (v1.20x map v2) }
     // v 1 (before v1.198.0) kept 20 levels a world in id order, each world open when the one before was all won. Its
     // stars move with the ids; every level that save had open stays open (open), and a world whose level 15 was won
     // gets its bosses.
     var KEY = 'og.pipswap.v1';
-    function blankSave() { return { v: 2, best: {}, open: {}, days: {}, cur: null, hint: true, tries: 0, items: {} }; }
+    function blankSave() { return { v: 2, best: {}, open: {}, days: {}, cur: null, hint: true, tries: 0, items: {}, map: { at: {}, gate: {} } }; }
     function okGame(g) {
       return g && g.v === 1 && Array.isArray(g.p) && g.p.length === 64 && Array.isArray(g.mask) && g.mask.length === 64 &&
         Array.isArray(g.felt) && Array.isArray(g.lint) && Array.isArray(g.goals) && typeof g.moves === 'number' &&
@@ -99,6 +100,12 @@
       if (okGame(s.cur) && !s.cur.over) { b.cur = E.upgradeGame(s.cur, s.cur.id === 'daily' ? null : E.level(s.cur.id)); if (b.cur.id !== 'daily') b.open[b.cur.id] = 1; }
       b.hint = s.hint !== false;
       b.tries = s.tries | 0;
+      var m = s.map && typeof s.map === 'object' ? s.map : {};
+      for (var w = 0; w < WORLDS.length; w++) {
+        var at = m.at && typeof m.at === 'object' ? +m.at[w] : 0;
+        if (at && POS[at] && POS[at].w === w) b.map.at[w] = at;
+        if (m.gate && typeof m.gate === 'object' && m.gate[w]) b.map.gate[w] = 1;
+      }
       return b;
     }
     function totalStars(sv) { var t = 0; for (var k in sv.best) t += sv.best[k].st; return t; }

@@ -1,6 +1,6 @@
 # Pip Rails: Malaysia
 
-A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows). One card is flipped for the table; each player draws one stretch of track on
+A flip-and-draw rail game (v1.197.0; v1.199.0: the Paris gaps map, 1-stop corners, Library, tap-to-see score rows; v1.201.1: cards left, faded past lines, every start reaches all 4 shapes, teal flyover badges with a hop). One card is flipped for the table; each player draws one stretch of track on
 their own map. Four rounds, four lines, four pencil colours. The rules follow Next Station: Paris (Blue Orange Games);
 the name, the map of Peninsular Malaysia, the shapes and all the art are our own.
 
@@ -12,9 +12,9 @@ No link between phones, no code. Every phone has the same fixed map.
 
 | This phone is | What it does |
 |---|---|
-| Solo | flips its own cards and plays; the score gets a band (Paris's 6 bands) |
+| Solo | flips its own cards and plays; the score gets a band (Paris's 6 bands); "10 left · Express 1 / 5" under the card opens a tray of the 11 cards (flipped ones ticked) over the map |
 | Host: flip only | shuffles, flips and shows the card big; the 11 cards of the round; the goals; "Round 2 over · Pass pencils" |
-| Host: flip + play | flips, and plays a map too; tap the card to show it big |
+| Host: flip + play | flips, and plays a map too; tap the card to show it big; the same cards-left count and tray as Solo |
 | Player | tap the card the host flipped (11 tiles, a used one greys out), then draw |
 
 Each player picks a first pencil (Blue, Green, Orange, Purple). It sets the start stop of line 1; the next lines go
@@ -26,7 +26,8 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
   The round ends after the 5th Express card (5 to 10 cards).
 - The map (v1.199.0, map 2): 10 x 10 points, 52 stops + KL Sentral, 33 gaps and 11 sea points (44 empty, Paris's
   density on our own layout). Each corner district is one stop (Langkawi Ketupat, Kota Bharu Wau, Melaka Bunga Raya,
-  Johor Bahru Durian). 8 flyovers: 4 in a cell (its two diagonals may cross), 4 on a gap (the two guides through it).
+  Johor Bahru Durian). Every start stop reaches a stop of each of the 4 shapes (or a landmark) on its first stretch
+  (tests/logic-piprails.test.js). 8 flyovers: 4 in a cell (its two diagonals may cross), 4 on a gap (the two guides through it).
 - A stretch: from an end of this round's line along a dotted guide, in a straight line, to the next stop with the
   card's shape, straight through any gaps (sea stops a guide). Landmarks and KL Sentral take any card. No loop, no link
   twice, no crossing, at a gap too (flyovers excepted). KL Sentral: in once and out once a line.
@@ -34,6 +35,12 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
   (optional). Simpang: the next card may leave from any stop of the line.
 - Line: districts x most stops in one district + 2 a landmark. Game: lines + flyovers (2 / 6) + junctions (2 / 5 / 9)
   + 10 a goal. Solo with goals: -10. Ties: best line.
+
+Flyovers are teal bridge badges (a pill, not a round stop). A flyover used both ways draws the later track hopping over
+the other (shadow, white gap; a short pop when placed); a Normal Click preview over one shows a 'Flyover' tag.
+
+Lines from earlier rounds draw at 80% opacity; this round's line is full. A score highlight shows its lines full and
+dims the rest.
 
 ## Settings
 

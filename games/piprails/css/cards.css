@@ -27,6 +27,18 @@
 .strip .info { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.3; }
 .strip .info b { font-size: 1.05rem; }
 .strip .btn { min-width: 84px; }
+/* Cards left (Solo, Flip + play): a small count under the card; a tray that opens over the map, so the map never moves. */
+.side { position: relative; }
+.strip .info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.leftbtn { appearance: none; border: 1px solid var(--line2); background: #fffdf6; color: var(--ink); border-radius: 999px; padding: 2px 9px; min-height: 26px; font: inherit; font-size: .78rem; line-height: 1.2; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+.leftbtn[aria-expanded="true"] { background: #fff3cc; border-color: var(--sun); }
+.tray { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; background: var(--paper); border: 1px solid var(--line2); border-radius: 14px; padding: 6px; box-shadow: 0 6px 18px rgba(47, 51, 80, .18); display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.tray[hidden] { display: none; }
+.tray .tcap { margin: 0 2px 2px; font-size: .8rem; color: var(--soft); }
+.tcard { position: relative; display: flex; justify-content: center; }
+.tcard .cardart { width: auto; max-width: 100%; height: 40px; border-radius: 7px; }
+.tcard.out .cardart { opacity: .28; }
+.tcard i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-style: normal; font-weight: 700; font-size: 1rem; color: var(--ink); }
 .hostround { background: #fff3cc; border-radius: 14px; padding: 10px 12px; text-align: center; margin: 8px 0; }
 .hostround h2 { margin: 0 0 4px; font-family: var(--serif); }
 .pass { margin: 4px 0; }
@@ -42,6 +54,7 @@
   .cname { font-size: 1.1rem; margin-top: 2px; }
   .goals { margin: 4px 0; }
   .strip .cardbtn, .strip .cardbtn .cardart, .strip .nocard { width: 36px; height: 50px; min-height: 50px; }
+  .tcard .cardart { height: 32px; }
 }
 /* A Simpang shows 2 cards: on a short screen the big one shrinks so Flip stays on screen. */
 @media (max-height: 600px) {

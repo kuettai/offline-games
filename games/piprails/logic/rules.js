@@ -137,6 +137,13 @@
   R.hostFlipped = function (H) { return H.deck.slice(0, H.n); };
   R.hostExpress = function (H) { return R.hostFlipped(H).filter(function (id) { return R.card(id).kind === 'express'; }).length; };
   R.hostRoundOver = function (H) { return R.hostExpress(H) >= 5; };
+  // What is left of this round's deck: the 11 cards in table order, each flipped or still to come, and the Express count.
+  // The order of the cards still to come stays hidden.
+  R.hostLeft = function (H) {
+    var f = R.hostFlipped(H);
+    var cards = R.CARDS.map(function (c) { return { id: c.id, kind: c.kind, flipped: f.indexOf(c.id) >= 0 }; });
+    return { cards: cards, left: cards.filter(function (c) { return !c.flipped; }).length, express: R.hostExpress(H), expressEnd: 5 };
+  };
   R.hostFlip = function (H) {
     if (R.hostRoundOver(H) || H.n >= H.deck.length) return [];
     var got = [H.deck[H.n++]];

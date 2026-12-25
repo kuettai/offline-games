@@ -1,0 +1,81 @@
+/* Home v1.202.0: the slim top bar (Search, ☰), the menu sheet, the search box on My games, About in the footer.
+   After css/menu.css and css/updates.css; follows the app theme (light and dark). */
+
+/* One row, 44 px buttons at the right; no visible title (it is the hidden h1 and About). */
+.bar.hb {
+  display: flex; justify-content: flex-end; align-items: center; gap: 4px;
+  padding: 4px 8px 0; border-bottom: 0;
+}
+.hb-b {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  appearance: none; border: 0; border-radius: var(--radius); background: none; color: var(--fg); cursor: pointer; touch-action: manipulation;
+}
+.hb-b .ic { width: 24px; height: 24px; }
+.hb-b:hover { background: var(--card); }
+.hb-b:focus-visible { outline-offset: -3px; }
+.hb-b[aria-expanded="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--fg); }
+.hb-new {
+  position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 99px; background: var(--pencil); color: var(--bg); font: 700 .68rem/18px var(--font); text-align: center;
+}
+.hb-new[hidden] { display: none; }
+/* The bar is the top now: less room above the first section. */
+.bar.hb + .m-sheet + main { padding-top: 0; }
+
+/* The menu sheet: a small panel at the top right; modal, so focus stays in it and Esc closes it. */
+.m-sheet {
+  margin: calc(52px + env(safe-area-inset-top, 0px)) max(8px, calc((100vw - 560px) / 2 + 8px)) auto auto;
+  width: min(260px, calc(100vw - 16px)); padding: 6px; box-sizing: border-box;
+  border: 1px solid var(--fg); border-radius: 8px; background: var(--bg); color: var(--fg);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}
+.m-sheet::backdrop { background: rgba(0, 0, 0, .3); }
+.m-sheet[open] { animation: ms-in .18s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ms-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .m-sheet[open] { animation: none; } }
+.m-sheet nav { display: flex; flex-direction: column; }
+.m-row {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: var(--radius);
+  color: var(--fg); text-decoration: none; font-weight: 700; font-size: 1rem;
+}
+.m-row + .m-row { border-top: 1px solid var(--line); }
+.m-row:hover { background: var(--card); }
+.m-row:focus-visible { outline-offset: -3px; }
+.m-row[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+.m-row .tab-new { margin-left: auto; }
+
+/* Search on My games: hidden until Search (or /) opens it. */
+.h-q {
+  display: flex; align-items: center; gap: 6px; min-height: 48px; margin: 4px 0 12px; padding: 0 0 0 12px;
+  border: 1px solid var(--fg); border-radius: var(--radius); background: var(--card); color: var(--muted);
+}
+.h-q[hidden], .hq-res[hidden] { display: none; }
+.h-q .ic { width: 20px; height: 20px; flex: none; }
+.h-q input {
+  flex: 1; min-width: 0; height: 46px; border: 0; background: none; color: var(--fg); font: inherit; font-size: 1rem; outline: none;
+}
+.h-q input::-webkit-search-cancel-button { display: none; }
+.h-q:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.hq-x {
+  flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  appearance: none; border: 0; background: none; color: var(--fg); cursor: pointer; border-radius: var(--radius);
+}
+.hq-res { list-style: none; margin: -6px 0 16px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.hq-res li + li { border-top: 1px solid var(--line); }
+.hq-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; color: var(--fg); text-decoration: none; }
+.hq-row > svg { width: 36px; height: 36px; flex: none; }
+.hq-t { display: flex; flex-direction: column; min-width: 0; }
+.hq-t b { font-family: var(--serif); font-size: 1.05rem; }
+.hq-sub { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq-none { padding: 14px 12px; color: var(--muted); }
+.hq-more { display: flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--fg); font-weight: 700; text-underline-offset: 3px; }
+.hq-row:focus-visible, .hq-more:focus-visible { outline-offset: -3px; }
+
+/* All games at the end of My games. */
+a.add-more .ic { width: 20px; height: 20px; }
+
+/* About: the name and the line that were at the top, then the settings. */
+footer .f-h { flex-basis: 100%; margin: 0; font-family: var(--serif); font-size: 1.15rem; color: var(--fg); }
+footer .intro { flex-basis: 100%; margin: 0 0 4px; }
+footer:focus { outline: none; }
+footer:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }

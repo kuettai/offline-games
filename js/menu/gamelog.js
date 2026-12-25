@@ -30,18 +30,26 @@
     return out;
   };
 
-  // For every tagged game: its newest version, date, place in the list (0 = newest item) and kind.
+  // np: 1 marks a line that changed no play (code split into smaller files, checks only, v1.202.0).
+  // It stays on What's new and the game sheet, but does not move a game up the strip or light its dot.
+  G.played = function (it) { return !(it && typeof it === 'object' && it.np); };
+
+  // For every tagged game: its newest version with a play change, date, place in the list (0 = newest item) and kind.
   // nw: that version brings the game in (a "New game" line for it), so the strip says New, not Updated.
+  // h: the poster hook, a 3-6 word line ('New: 14 boss puzzles') from the first item of that version that has one.
   G.index = function (list) {
     var idx = {}, n = 0;
     (list || []).forEach(function (v) {
       v.items.forEach(function (it) {
         var at = n++;
+        if (!G.played(it)) return;
         G.tags(it).forEach(function (id) {
           if (id === G.APP) return;
           var x = idx[id];
           if (!x) x = idx[id] = { v: v.version, d: v.date, at: at, nw: false };
-          if (x.v === v.version && G.isDebut(G.text(it))) x.nw = true;
+          if (x.v !== v.version) return;
+          if (G.isDebut(G.text(it))) x.nw = true;
+          if (!x.h && typeof it.h === 'string' && it.h) x.h = it.h;
         });
       });
     });
@@ -54,7 +62,7 @@
       .map(function (id) { var x = idx[id]; return { id: id, v: x.v, d: x.d, nw: x.nw, at: x.at }; })
       .sort(function (a, b) { return a.at - b.at; })
       .slice(0, n || G.STRIP)
-      .map(function (x) { return { id: x.id, v: x.v, d: x.d, nw: x.nw }; });
+      .map(function (x) { var o = { id: x.id, v: x.v, d: x.d, nw: x.nw }; if (idx[x.id].h) o.h = idx[x.id].h; return o; });
   };
 
   // True when the game changed after the player last opened it. seen: the app version then (or none);

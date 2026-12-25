@@ -10,6 +10,8 @@ const Futoshiki = require('../games/futoshiki/futoshiki.js');
 const GameLog = require('../js/menu/gamelog.js');
 const CL = require('../js/changelog.js');
 const CLOLD = require('../js/changelog-old.js');
+const TITLE = require('../js/title.js');
+const Posters = require('../js/menu/posters.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-menu');
@@ -45,6 +47,8 @@ function check(ok, msg) {
   const mineIds = () => page.$$eval('#mine-list a.game-card', (as) => as.map((a) => a.dataset.game));
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.mygames.v1')));
   const setMine = (ids, seen) => page.evaluate(([i, s]) => localStorage.setItem('og.mygames.v1', JSON.stringify({ ids: i, seen: s })), [ids, seen || ALL]);
+  // v1.202.0 Categories is in the menu sheet (☰).
+  const goCats = async () => { await page.click('#menu-open'); await page.click('#tab-cats'); };
   const shot = async (name, opts) => { if (SHOTS) await page.screenshot(Object.assign({ path: path.join(SHOTS, name + '.png'), fullPage: true }, opts || {})); };
 
   for (let i = 0; i < 20; i++) {
@@ -76,7 +80,7 @@ function check(ok, msg) {
   await page.setViewportSize({ width: 390, height: 844 });
 
   // ---- Categories: every game, by group, in order ----
-  await page.click('#tab-cats');
+  await goCats();
   check(page.url().endsWith('#categories') && await page.isVisible('#view-cats') && !(await page.isVisible('#view-mine')) &&
     await page.getAttribute('#tab-cats', 'aria-current') === 'page', 'Categories tab: #categories, the list shows, My games hides');
   const groups = await page.$$eval('#groups .group', (gs) => gs.map((g) => ({
@@ -90,7 +94,7 @@ function check(ok, msg) {
   const btns = await page.$$eval('#groups button.c-add', (bs) => bs.map((b) => [b.dataset.game, b.textContent, b.getAttribute('aria-pressed'), b.getAttribute('aria-label')]));
   check(btns.every(([id, t, p, l]) => (['sudoku', 'dice', 'word'].includes(id) ? t === 'Remove' && p === 'true' && /^Remove .* from My games$/.test(l) : t === 'Add' && p === 'false' && /^Add .* to My games$/.test(l))),
     'Remove on the 3 in My games, Add on the rest, with aria-pressed and labels');
-  check(await page.locator('#groups .new-tag').count() === 0 && !(await page.isVisible('#cats-new')), 'no New marks for a new player');
+  check(await page.locator('#groups .new-tag').count() === 0 && !(await page.isVisible('#menu-new')) && await page.getAttribute('#menu-new', 'hidden') !== null, 'no New marks for a new player (none on ☰)');
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 844 });
     await shot(`categories-light-${w}`);
@@ -190,8 +194,12 @@ function check(ok, msg) {
   await page.evaluate(() => localStorage.removeItem('og.recent.v1'));
   await page.goto(BASE);
   check(JSON.stringify(await mineIds()) === JSON.stringify(['sudoku']), 'new games are not added to My games');
-  check(await page.isVisible('#cats-new') && (await page.textContent('#cats-new')) === '2 new', 'the Categories tab says 2 new');
-  await page.click('#tab-cats');
+  check(await page.isVisible('#menu-new') && (await page.textContent('#menu-new')) === '2' && (await page.getAttribute('#menu-open', 'aria-label')) === 'Menu, 2 new games',
+    'the ☰ button shows 2 new (and says so to a screen reader)');
+  await page.click('#menu-open');
+  check(await page.isVisible('#cats-new') && (await page.textContent('#cats-new')) === '2 new', 'in the menu, the Categories row says 2 new');
+  await page.keyboard.press('Escape');
+  await goCats();
   const news = await page.$$eval('#groups .new-tag', (ts) => ts.map((t) => t.closest('a.card').dataset.game));
   check(JSON.stringify(news.sort()) === JSON.stringify(['hive', 'tile']), 'New marks on the two new games: ' + news);
   await shot('categories-new-light-390', { fullPage: false });
@@ -200,7 +208,7 @@ function check(ok, msg) {
   await page.click('a.card[data-game="tile"]');
   await page.waitForURL((u) => u.pathname.endsWith('/games/tile/'));
   await page.goto(BASE + '#categories');
-  check(await page.locator('#groups .new-tag').count() === 0 && !(await page.isVisible('#cats-new')), 'opening the other clears its mark too');
+  check(await page.locator('#groups .new-tag').count() === 0 && !(await page.isVisible('#menu-new')), 'opening the other clears its mark too (and the one on ☰)');
 
   // ---- Today with every daily game in My games ----
   await page.evaluate(() => localStorage.clear());
@@ -344,10 +352,10 @@ function check(ok, msg) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE);
-  const small = await page.$$eval('#today-list a.chip, .tab, #mine-edit, #add-more, footer .btn:not([hidden])', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44).length);
+  const small = await page.$$eval('#today-list a.chip, .hb-b, #mine-edit, #add-more, footer .btn:not([hidden])', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44).length);
   await page.goto(BASE + '#categories');
   const small2 = await page.$$eval('.c-add', (xs) => xs.filter((x) => x.getBoundingClientRect().height < 44 || x.getBoundingClientRect().width < 44).length);
-  check(small === 0 && small2 === 0, 'chips, tabs, Edit, Add games, Add / Remove and footer buttons are 44 px or more');
+  check(small === 0 && small2 === 0, 'chips, Search and ☰, Edit, All games, Add / Remove and footer buttons are 44 px or more');
   check(await page.isVisible('footer a.stats-link[href="stats/"]') && await page.isVisible('#fx-toggle') && await page.isVisible('#check-update') &&
     (await page.textContent('#app-version')).startsWith('Version v') && await page.locator('[data-theme-switch] [data-theme-set]').count() === 3,
     'footer on Categories too: Stats, Effects, theme switch, version, Check for updates');
@@ -454,7 +462,7 @@ function check(ok, msg) {
   // Keyboard: "/" to the box, Enter with one match opens it, Esc clears. Daily mark goes once done.
   await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
   await page.goto(BASE + '#categories');
-  await page.focus('#tab-cats');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.keyboard.press('/');
   check(await page.evaluate(() => document.activeElement.id) === 'cv-q', '"/" puts focus in the search box');
   await shot('cats2-focus-search-light-390', { fullPage: false });
@@ -514,28 +522,47 @@ function check(ok, msg) {
       const tag = `v1.200.0 ${W}px ${theme}:`;
       await page.setViewportSize({ width: W, height: 844 });
       await fresh(theme, true);
+      await page.waitForFunction(() => [...document.querySelectorAll('#upd-list img.upd-art')].every((i) => i.complete), null, { timeout: 5000 }).catch(() => null);
       const st = await page.evaluate(() => {
         const r = (e) => e.getBoundingClientRect();
         const tiles = [...document.querySelectorAll('#upd-list a.upd-tile')];
-        const boxes = ['#wn-card', '.tabs', '#home-q', '#continue-wrap', '#today', '#upd', '#mine'].map((q) => document.querySelector(q))
+        const boxes = ['#wn-card', '#home-q', '#continue-wrap', '#today', '#upd', '#mine'].map((q) => document.querySelector(q))
           .filter((e) => e && e.offsetParent !== null).map((e) => [r(e).top, r(e).bottom]);
         let stack = true;
         for (let i = 1; i < boxes.length; i++) if (boxes[i][0] < boxes[i - 1][1] - 0.5) stack = false;
         let apart = true;
         for (let i = 1; i < tiles.length; i++) if (r(tiles[i]).left < r(tiles[i - 1]).right - 0.5 || Math.abs(r(tiles[i]).top - r(tiles[0]).top) > 0.5) apart = false;
-        const cut = [...document.querySelectorAll('.upd-name, .upd-meta, #mine-list h3, #mine-list .c-sub, .tab, #home-q span, #upd .t-head')]
+        const cut = [...document.querySelectorAll('.upd-name, .upd-tag, #mine-list h3, #mine-list .c-sub, #upd .t-head')]
           .filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 20));
-        const small = [...document.querySelectorAll('#upd-list a, #mine-list .g-info, #home-q, #upd .t-link')].filter((e) => r(e).height < 44 || r(e).width < 44).length;
-        return { ids: tiles.map((a) => a.dataset.game), tags: tiles.map((a) => a.querySelector('.upd-tag').textContent),
+        // Every word on a tile stays inside it.
+        const spill = tiles.filter((a) => [...a.querySelectorAll('.upd-tag, .upd-name, .upd-hook')].some((e) => r(e).left < r(a).left - 0.5 || r(e).right > r(a).right + 0.5 || r(e).bottom > r(a).bottom + 0.5)).map((a) => a.dataset.game);
+        const small = [...document.querySelectorAll('#upd-list a, #mine-list .g-info, #upd .t-link, .hb-b')].filter((e) => r(e).height < 44 || r(e).width < 44).length;
+        const art = tiles.map((a) => { const i = a.querySelector('img.upd-art'); return i ? { src: i.getAttribute('src'), ok: i.complete && i.naturalWidth === 320, alt: i.alt, hid: i.getAttribute('aria-hidden') } : null; });
+        // Words on art: white on the scrim (the ::after gradient), which is at least 74% black under the hook.
+        const ink = tiles.filter((a) => a.classList.contains('art')).map((a) => [getComputedStyle(a.querySelector('.upd-name')).color, getComputedStyle(a, '::after').backgroundImage.slice(0, 15)]);
+        const bar = document.querySelector('header.bar'), h1 = document.getElementById('app-title');
+        return { ids: tiles.map((a) => a.dataset.game), tags: tiles.map((a) => a.querySelector('.upd-tag').firstChild.textContent.trim()),
+          hooks: tiles.map((a) => { const h = a.querySelector('.upd-hook'); return h ? h.textContent : null; }), labels: tiles.map((a) => a.getAttribute('aria-label')),
           dates: tiles.map((a) => a.querySelector('time').getAttribute('datetime')), hrefs: tiles.map((a) => a.getAttribute('href')),
-          stack, apart, cut, small, sw: document.documentElement.scrollWidth,
+          art, ink, spill, stack, apart, cut, small, sw: document.documentElement.scrollWidth,
+          barH: Math.round(r(bar).height), btns: [...bar.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')), h1: h1.textContent, h1w: r(h1).width,
+          title: document.title, tabs: !!document.querySelector('.tabs'), introTop: !!document.querySelector('main > .intro, header .intro'),
+          introFoot: !!document.querySelector('footer .intro'), qHidden: document.getElementById('home-q').hidden, stripTop: Math.round(r(document.getElementById('upd')).top),
           dotDice: !!document.querySelector('#mine-list a[data-game="dice"] .g-dot'), dotWord: !!document.querySelector('#mine-list a[data-game="word"] .g-dot'),
           infos: document.querySelectorAll('#mine-list .g-info').length };
       });
       check(JSON.stringify(st.ids) === JSON.stringify(STRIP.map((x) => x.id)) && st.ids.length === 7, `${tag} Recently updated: the 7 games changed last, from What’s new: ` + st.ids);
       check(JSON.stringify(st.tags) === JSON.stringify(STRIP.map((x) => (x.nw ? 'New' : 'Updated'))) && JSON.stringify(st.dates) === JSON.stringify(STRIP.map((x) => x.d)) &&
         st.hrefs.every((h, i) => h === 'games/' + st.ids[i] + '/'), `${tag} each tile: New / Updated, its date, opens its game: ` + st.tags);
+      check(JSON.stringify(st.hooks) === JSON.stringify(STRIP.map((x) => x.h || null)) && st.labels.every((l, i) => l.startsWith(Menu.GAMES.find((g) => g.id === st.ids[i]).name + ', ') && (!STRIP[i].h || l.includes(STRIP[i].h))),
+        `${tag} v1.202.0 each tile has its hook from What’s new, and one label for screen readers: ` + st.hooks.join(' | '));
+      check(st.art.every((a, i) => (Posters.files[st.ids[i]] ? a && a.ok && a.src === 'img/posters/' + Posters.files[st.ids[i]] && a.alt === '' && a.hid === 'true' : a === null)),
+        `${tag} v1.202.0 posters: the shipped art for ${Object.keys(Posters.files).length}, loaded; the big icon for ${Posters.none.join(', ') || 'none'}`);
+      check(st.ink.length && st.ink.every((x) => x[0] === 'rgb(255, 255, 255)' && x[1].startsWith('linear-gradient')) && st.spill.length === 0,
+        `${tag} words on art: white on the dark scrim, nothing spills out of a tile: ` + JSON.stringify(st.spill));
       check(st.stack && st.apart && st.cut.length === 0 && st.small === 0 && st.sw <= W, `${tag} no overlap, no cut text, 44 px taps, fits (${st.sw}): ` + JSON.stringify(st.cut));
+      check(JSON.stringify(st.btns) === '["Search","Menu"]' && st.barH <= 52 && st.h1 === TITLE.name && st.h1w <= 1 && st.title === TITLE.name && !st.tabs && !st.introTop && st.introFoot && st.qHidden,
+        `${tag} v1.202.0 top bar: only Search and ☰ (${st.barH} px), the name in a hidden h1 and the tab title, no tabs, the line in About, search closed`);
       check(st.dotDice && !st.dotWord && st.infos === 3, `${tag} dot on Pip Climb (changed since played), none on Word (never played); an (i) on each card`);
       await shot(`home2-${theme}-${W}`, { fullPage: true });
 
@@ -561,6 +588,58 @@ function check(ok, msg) {
       check(!(await page.evaluate(() => document.getElementById('g-sheet').open)) && await page.evaluate(() => !document.querySelector('#mine-list a[data-game="dice"] .g-dot') &&
         document.activeElement.matches('#mine-list li[data-game="dice"] .g-info')), `${tag} Esc closes, focus back on (i), the dot is gone`);
 
+      // v1.202.0 Search: closed until the button (or /) opens it, with the cursor in it; it lists the games that match.
+      const hq = () => page.evaluate(() => ({ open: !document.getElementById('home-q').hidden, exp: document.getElementById('q-open').getAttribute('aria-expanded'),
+        focus: document.activeElement && document.activeElement.id, rows: [...document.querySelectorAll('#hq-res a.hq-row')].map((a) => a.dataset.game),
+        v: document.getElementById('hq-in').value, h: Math.round(document.getElementById('home-q').getBoundingClientRect().height) }));
+      await page.click('#q-open');
+      let q1 = await hq();
+      check(q1.open && q1.exp === 'true' && q1.focus === 'hq-in' && q1.h >= 44, `${tag} Search opens the box, cursor in it: ` + JSON.stringify(q1));
+      await page.keyboard.type('swap');
+      q1 = await hq();
+      check(JSON.stringify(q1.rows) === '["pipswap"]', `${tag} search "swap": Pip Swap: ` + q1.rows);
+      await shot(`home3-search-${theme}-${W}`, { fullPage: false });
+      await page.click('#mine-h');
+      check((await hq()).open, `${tag} a tap outside keeps the box while it has words`);
+      await page.click('#hq-in');
+      await page.keyboard.press('Escape');
+      q1 = await hq();
+      check(!q1.open && q1.exp === 'false' && q1.focus === 'q-open' && q1.v === '' && q1.rows.length === 0, `${tag} Esc closes and clears it, focus back on Search`);
+      await page.keyboard.press('/');
+      check((await hq()).open && (await hq()).focus === 'hq-in', `${tag} the / key opens it`);
+      await page.click('#mine-h');
+      check(!(await hq()).open, `${tag} a tap outside an empty box closes it`);
+      await page.click('#q-open');
+      await page.keyboard.type('sud');
+      await page.click('#hq-clear');
+      q1 = await hq();
+      check(!q1.open && q1.v === '' && q1.focus === 'q-open', `${tag} the x clears and closes it`);
+      // The menu: a modal sheet; focus starts on My games and stays inside; Esc closes it.
+      await page.click('#menu-open');
+      const ms = await page.evaluate(() => ({ open: document.getElementById('menu-sheet').open, exp: document.getElementById('menu-open').getAttribute('aria-expanded'),
+        focus: document.activeElement.id, rows: [...document.querySelectorAll('#menu-sheet a.m-row')].map((a) => [a.id, a.getBoundingClientRect().height >= 44]),
+        fits: (() => { const b = document.getElementById('menu-sheet').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; })() }));
+      check(ms.open && ms.exp === 'true' && ms.focus === 'tab-mine' && JSON.stringify(ms.rows.map((x) => x[0])) === '["tab-mine","tab-cats","m-news","m-about"]' && ms.rows.every((x) => x[1]) && ms.fits,
+        `${tag} ☰: My games, Categories, What’s new, Settings and About (44 px rows); focus on My games: ` + JSON.stringify(ms));
+      await page.waitForTimeout(250);   // the sheet fades in
+      await shot(`home3-menu-${theme}-${W}`, { fullPage: false });
+      let inside = true;
+      for (let k = 0; k < 6; k++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest('#menu-sheet')))) inside = false; }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(80);   // the dialog's close event comes after the key
+      const mc = await page.evaluate(() => [document.getElementById('menu-sheet').open, document.getElementById('menu-open').getAttribute('aria-expanded'), document.activeElement.id]);
+      check(inside && JSON.stringify(mc) === '[false,"false","menu-open"]', `${tag} focus stays in the menu; Esc closes it, focus back on ☰: ` + mc);
+      // Routes: ☰ > Categories is #categories; Back is My games again; All games at the end of My games opens Categories.
+      await goCats();
+      check(page.url().endsWith('#categories') && await page.isVisible('#view-cats') && !(await page.evaluate(() => document.getElementById('menu-sheet').open)), `${tag} ☰ > Categories: #categories, the sheet closes`);
+      await page.goBack();
+      await page.waitForFunction(() => !document.getElementById('view-mine').hidden, null, { timeout: 3000 }).catch(() => null);
+      check(!page.url().includes('#') && await page.isVisible('#view-mine'), `${tag} Back from Categories: My games`);
+      check((await page.textContent('#add-more')).trim() === 'All games', `${tag} My games ends with All games`);
+      await page.click('#add-more');
+      check(page.url().endsWith('#categories') && await page.isVisible('#view-cats'), `${tag} All games opens Categories`);
+      await page.goto(BASE);
+      await page.waitForSelector('#upd-list a');
       if (!first) continue;
       first = false;
       // Star off from the sheet: Word leaves My games; star on again puts it back.
@@ -571,11 +650,12 @@ function check(ok, msg) {
       await page.click('#gs-star');
       check(JSON.stringify((await saved()).ids) === '["sudoku","dice","word"]', `${tag} star on: Word back, last`);
       await page.click('#gs-close');
-      // The search box on My games opens Categories with the cursor in its search.
-      await page.click('#home-q');
-      check(await page.isVisible('#view-cats') && await page.evaluate(() => document.activeElement.id) === 'cv-q', `${tag} home search: Categories, cursor in the search`);
+      await page.goto(BASE + '#categories');
+      // Search on Categories: the Search button puts the cursor in that page's box.
+      await page.click('#q-open');
+      check(await page.evaluate(() => document.activeElement.id) === 'cv-q', `${tag} on Categories, Search goes to its own box`);
       await page.keyboard.type('swap');
-      check(JSON.stringify(await cvNames()) === '["pipswap"]', `${tag} home search "swap": Pip Swap`);
+      check(JSON.stringify(await cvNames()) === '["pipswap"]', `${tag} Categories search "swap": Pip Swap`);
       await page.click('#cv-clear');
       await page.click('#cv-chips [data-chip="mine"]');
       check(JSON.stringify(await cvNames()) === '["sudoku","dice","word"]', `${tag} chip My games: the starred list in its order`);
@@ -594,6 +674,35 @@ function check(ok, msg) {
       await page.goto(BASE);
       await page.evaluate(() => localStorage.removeItem('og.cats.v1'));
     }
+    // v1.202.0 Settings and About: the footer, with the name and the line that used to be at the top.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE);
+    await page.click('#menu-open');
+    await page.click('#m-about');
+    await page.waitForTimeout(400);
+    const ab = await page.evaluate(() => ({ focus: document.activeElement.id, text: document.getElementById('about').textContent, top: Math.round(document.getElementById('about').getBoundingClientRect().top), h: innerHeight }));
+    check(ab.focus === 'about' && ab.text.includes('About ' + TITLE.name) && ab.text.includes('No ads. No tracking. Works without internet.') && ab.top < ab.h,
+      'Settings and About: About ' + TITLE.name + ', the line, Stats, Effects and the theme; in view with focus: ' + JSON.stringify([ab.focus, ab.top]));
+    // Drift: the posters slide a few px as the strip scrolls; the New chip shines. Neither with reduced motion.
+    const motion = async () => {
+      await page.goto(BASE);
+      await page.waitForSelector('#upd-list img.upd-art');
+      return page.evaluate(async () => {
+        const h = document.getElementById('upd-list');
+        h.scrollLeft = 220; h.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const px = [...h.querySelectorAll('.upd-art')].map((i) => i.style.getPropertyValue('--px')).filter((v) => v && v !== '0.0px').length;
+        const tr = [...h.querySelectorAll('.upd-art')].map((i) => getComputedStyle(i).transform).filter((t) => t !== 'none').length;
+        const t = h.querySelector('.upd-tag'); t.classList.add('nw');
+        return { px, tr, sh: getComputedStyle(t).animationName };
+      });
+    };
+    const mv = await motion();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const mr = await motion();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    check(mv.px > 0 && mv.tr > 0 && mv.sh === 'upd-sh' && mr.px === 0 && mr.tr === 0 && mr.sh === 'none',
+      `posters drift as the strip scrolls (${mv.px}) and New shines; reduced motion: still (${mr.px}, ${mr.sh})`);
     // The index is kept a version: the next visit does not load the older list again.
     await page.setViewportSize({ width: 390, height: 844 });
     const oldReq = [];
@@ -619,7 +728,7 @@ function check(ok, msg) {
   await context.setOffline(true);
   await page.goto(BASE);
   const offMine = await page.locator('#mine-list a.game-card').count();
-  await page.click('#tab-cats');
+  await goCats();
   check(offMine === N && await page.locator('#groups a.card').count() === N, 'offline: My games and Categories both draw');
   await context.setOffline(false);
 

@@ -371,6 +371,7 @@
     var fresh = GAMES.filter(function (g) { return isNew(g.id); }).length;
     var tag = doc.getElementById('cats-new');
     if (tag) { tag.hidden = !fresh; tag.textContent = fresh + ' new'; }
+    if (priv.topMark) priv.topMark();   // v1.202.0 the same count on the menu button
     if (focusId) { var fb = host.querySelector('button[data-game="' + focusId + '"]'); if (fb) fb.focus(); }
     if (before) play(doc, before, motion);
   }
@@ -448,11 +449,9 @@
           showView(doc);
           root.scrollTo(0, 0);
         }
-        // v1.200.0 the search box on My games opens Categories with the cursor in its search.
-        if (e.currentTarget && e.currentTarget.id === 'home-q') { var q = doc.getElementById('cv-q'); if (q) q.focus(); }
       };
     }
-    [['tab-mine', false], ['tab-cats', true], ['add-more', true], ['home-q', true]].forEach(function (t) {
+    [['tab-mine', false], ['tab-cats', true], ['add-more', true]].forEach(function (t) {
       var a = doc.getElementById(t[0]);
       if (a) a.addEventListener('click', go(t[1]));
     });

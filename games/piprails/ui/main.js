@@ -29,6 +29,8 @@
   on('p-undo', U.undoBtn);
   on('p-skip', U.skipBtn);
   on('p-ok', U.confirm);
+  on('p-left', function () { U.toggleTray(); });
+  on('p-tray', function () { U.toggleTray(false); });
   on('p-cardbtn', function () {
     var H = U.G && U.G.host, fl = H ? U.R.hostFlipped(H) : [], last = fl[fl.length - 1];
     if (!last) return;
@@ -51,6 +53,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') ['menu', 'bigcard', 'ask'].forEach(function (id) { if (U.isOpen(id)) { e.preventDefault(); U.close(id); } });
+    if (e.key === 'Escape' && U.trayOpen && U.view === 'v-play') { e.preventDefault(); e.stopPropagation(); U.toggleTray(false); $('p-left').focus(); }
   }, true);
   U.wirePlay();
   U.wireBoard();

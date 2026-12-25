@@ -1,0 +1,60 @@
+/* Home v1.202.0: Recently updated as poster tiles. The game's scene (img/posters/) fills the tile; a dark scrim at
+   the bottom keeps the white words readable on any art. The games are light only, so in the dark home the art is
+   dimmed a little. A game with no poster shows its big icon on paper stripes. After css/updates.css. */
+.upd-list { gap: 10px; }
+.upd-tile {
+  position: relative; display: block; width: 156px; height: 188px; overflow: hidden; box-sizing: border-box; isolation: isolate;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); text-decoration: none;
+}
+.upd-tile:hover { border-color: var(--fg); }
+.upd-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.upd-art {
+  position: absolute; top: -2px; left: -8px; z-index: -2; width: calc(100% + 16px); height: calc(100% + 4px);
+  object-fit: cover; display: block; transform: translateX(var(--px, 0px));
+}
+:root[data-theme="dark"] .upd-art { filter: brightness(.86) saturate(.95); }
+:root[data-theme="dark"] .upd-tile { border-color: #4a4a46; }
+.upd-tile.art { color: #fff; background: #ddd9cf; }
+.upd-tile::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.upd-tile.art::after {
+  background: linear-gradient(to top, rgba(12, 12, 10, .9) 0%, rgba(12, 12, 10, .74) 30%, rgba(12, 12, 10, .2) 58%, rgba(12, 12, 10, 0) 72%);
+}
+.upd-tile:not(.art)::after { background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(0, 0, 0, .035) 9px 18px); }
+:root[data-theme="dark"] .upd-tile:not(.art)::after { background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(255, 255, 255, .04) 9px 18px); }
+.upd-ic { position: absolute; top: 38px; left: 50%; width: 72px; height: 72px; margin-left: -36px; }
+.upd-ic > svg { width: 100%; height: 100%; display: block; }
+
+/* Top left: New or Updated and the date, on one chip. */
+.upd-tag {
+  position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px 2px 6px;
+  border-radius: 99px; background-color: rgba(255, 255, 255, .94); color: #111; font-size: .7rem; font-weight: 700; letter-spacing: .02em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+}
+.upd-tag time { font-weight: 400; color: #4a4a47; font-variant-numeric: tabular-nums; }
+.upd-tile:not(.art) .upd-tag { box-shadow: inset 0 0 0 1px var(--line); }
+.upd-tag.nw { background-color: #b3201e; color: #fff; }
+.upd-tag.nw time { color: #ffe3df; }
+/* The New chip shines twice after load. None with reduced motion. */
+.upd-tag.nw {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .38) 50%, transparent 70%);
+  background-size: 250% 100%; background-repeat: no-repeat; background-position: 150% 0; animation: upd-sh 2.8s 1.2s ease-in-out 2;
+}
+@keyframes upd-sh { from { background-position: 150% 0; } to { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .upd-tag.nw { animation: none; } .upd-art { transform: none; } }
+
+/* Bottom: the name and the hook. */
+.upd-txt { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; flex-direction: column; gap: 3px; }
+.upd-tile.art .upd-txt { text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.upd-name { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; line-height: 1.15; overflow-wrap: break-word; }
+.upd-hook { font-size: .8rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.upd-tile.art .upd-hook { color: #f1efe8; }
+.upd-tile:not(.art) .upd-hook { color: var(--muted); }
+/* Changed since you played: the dot, top right. */
+.upd-tile > .g-dot { position: absolute; top: 10px; right: 10px; width: 12px; height: 12px; background: #b3201e; box-shadow: 0 0 0 2px #fff; }
+
+@media (max-width: 359px) {
+  .upd-tile { width: 136px; height: 172px; }
+  .upd-name { font-size: .98rem; }
+  .upd-hook { font-size: .76rem; }
+  .upd-ic { top: 34px; width: 64px; height: 64px; margin-left: -32px; }
+}
