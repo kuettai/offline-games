@@ -1,6 +1,7 @@
 // Browser test for Pip Farm. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8600-8624] node tests/e2e-pipfarm.js [outDir]
-// Categories card, tap + Space roll, shop, auto-roller while open, time away (Welcome back, 8 h cap),
+// Categories card, chores (v1.206.0: a plot tap rolls its die, Tended, the can, the farmer; at 390, 320 and 844 wide),
+// tap + Space, shop, the harvest while open (one a minute, the ring), time away (Welcome back, 8 h cap),
 // pause (nothing grows, survives a reload), goals, replant + Stats, reduced motion, Exit, 390 and 320 px,
 // light only, the farm scene (crops, buildings that jump to their panel, the fx loop asleep when idle), offline, and no outside requests.
 const path = require('path');
@@ -69,7 +70,8 @@ async function pickPort() {
     await page.reload();
     await page.waitForSelector('#field .plot');
   }
-  const tapField = (page) => page.locator('#field').click({ force: true });   // scrolls it into view; force: a panel may cover it
+  // v1.206.0: a tap goes to one plot (a chore). Scrolls it into view; force: a panel may cover it.
+  const tapField = (page, i) => page.locator('#field .plot').nth(i || 0).click({ force: true });
 
   try {
     const { context, page } = await newPage(390);
@@ -95,7 +97,7 @@ async function pickPort() {
     // ---- first look: one die, 11 empty plots, no panel ----
     check(await page.locator('#field .die').count() === 1 && await page.locator('#field .gap').count() === 11, 'a new field: one die, 11 empty plots');
     check(await page.isHidden('#panel') && (await page.textContent('#pips')) === '0', 'no panel, 0 pips');
-    check((await page.textContent('#msg')).includes('Tap the field'), 'says to tap the field');
+    check((await page.textContent('#msg')).includes('Tap a plot'), 'says to tap a plot');
     check(await page.locator('#shop .up').count() === 6, 'shop: 6 upgrades');
     check(await page.isDisabled('button[data-buy="dice"]'), 'cannot buy a die with 0 pips');
     await page.screenshot({ path: path.join(OUT, 'start-390.png') });
@@ -104,15 +106,54 @@ async function pickPort() {
     await tapField(page);
     let s = await saved(page);
     const v0 = s.faces[0];
-    check(s.rolls === 1 && s.pips === v0 && (await page.textContent('#pips')) === String(v0), 'a tap rolls: pips = the face ' + v0);
+    check(s.rolls === 1 && s.chores === 1 && s.pips === v0 && (await page.textContent('#pips')) === String(v0), 'a plot tap is a chore: rolls its die, pips = the face ' + v0);
     check((await page.textContent('#msg')).includes('+' + v0), 'the roll is shown: +' + v0);
     await page.waitForTimeout(400);
     await page.keyboard.press(' ');
     s = await saved(page);
-    check(s.rolls === 2, 'Space rolls');
+    check(s.rolls === 2, 'Space tends the next plot (no harvest yet: no rest)');
     await page.waitForTimeout(400);
-    await page.evaluate(() => { const f = document.getElementById('field'); for (let i = 0; i < 2; i++) f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); });
+    await page.evaluate(() => { const f = document.querySelector('#field .plot .die'); for (let i = 0; i < 2; i++) f.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); });
     check((await saved(page)).rolls === 3, 'two quick taps: the second waits for the dice to settle');
+
+    // ---- chores at 390, 320 and 844 wide: the farmer, the pay, Tended into the harvest, the can rest, event taps ----
+    for (const W of [390, 320, 844]) {
+      const { context: cc, page: pc } = await newPage(W, { viewport: { width: W, height: W > 800 ? 390 : W === 320 ? 568 : 844 } });
+      await pc.goto(GAME); await pc.waitForSelector('#field .plot');
+      await openWith(pc, 's.lv.dice = 3; s.lv.auto = 4; s.faces = [1, 2, 3, 4]; s.life = 10; s.pips = 0; s.at = Date.now(); s.goals = P.GOALS.map((g) => g.id);');
+      await pc.evaluate(() => { window.__r = []; PipFarm.ui.on('roll', (r) => window.__r.push(r)); });
+      await tapField(pc, 1);
+      let c = await ui(pc);
+      const ch = await pc.evaluate(() => window.__r[0]);
+      check(c.chores === 1 && ch.chore === 1 && c.pips === ch.pay && c.faces[1] === ch.faces[1], W + ' px: a chore on plot 2 pays its roll right away (+' + ch.pay + ')');
+      check(await pc.evaluate(() => PipFarm.fx.running && PipFarm.fx.alive >= 1), W + ' px: the farmer runs over (fx awake)');
+      check(await pc.locator('#field .plot').nth(1).locator('.tend').count() === 1 && await pc.locator('#field .plot').nth(1).locator('.can').count() === 1, W + ' px: plot 2 is Tended, its can fills');
+      await pc.screenshot({ path: path.join(OUT, 'chore-' + W + '.png') });
+      await pc.waitForTimeout(400);
+      await tapField(pc, 1);
+      check((await ui(pc)).chores === 1 && (await pc.textContent('#msg')).includes('can is filling'), W + ' px: the rest blocks a second tap on plot 2');
+      await pc.waitForTimeout(400);
+      await pc.click('#roll');
+      check((await ui(pc)).chores === 2 && await pc.locator('#field .tend').count() === 2, W + ' px: Tend works on the next ready plot');
+      // the next harvest carries the Tended plots, then the marks clear
+      await pc.evaluate(() => { PipFarm.ui.s.at -= 60000; });
+      await pc.waitForFunction(() => window.__r.some((r) => r.harvest), null, { timeout: 3000 }).catch(() => {});
+      const hv = await pc.evaluate(() => window.__r.find((r) => r.harvest));
+      check(hv && hv.tended === 2 && hv.n === Math.floor(await pc.evaluate(() => PipFarm.harvestRolls(PipFarm.ui.s))) && (await pc.textContent('#msg')).includes('2 tended'), W + ' px: the harvest pays the 2 Tended plots (+20% of their share) ' + JSON.stringify(hv && { n: hv.n, tended: hv.tended }) + ' ' + (await pc.textContent('#msg')));
+      check(await pc.locator('#field .tend').count() === 0, W + ' px: Tended marks clear after the harvest');
+      // event taps keep working and never rest: crows on plot 3
+      await pc.evaluate(() => { const s = PipFarm.ui.s; s.ev.on = true; s.lv.dice = 3; const rt = PipFarm.evUi.rt; rt.cur = { kind: 'crows', plots: [2], hits: {}, left: 20000, warn: 20000 }; PipFarm.ui.drawAll(); });
+      const e0 = await ui(pc);
+      await tapField(pc, 2);
+      const e1 = await ui(pc);
+      check(e1.chores === e0.chores && e1.acorns === e0.acorns + (await pc.evaluate(() => PipFarm.ui.s.wx === 'wind' ? 2 : 1)), W + ' px: a tap on the crows shoos them (no chore)');
+      await pc.waitForTimeout(400);
+      await tapField(pc, 2);
+      check((await ui(pc)).chores === e0.chores + 1, W + ' px: then the plot takes a chore at once (event taps do not rest it)');
+      const tb = await pc.evaluate(() => Math.min(...[...document.querySelectorAll('#field .plot')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); })));
+      check(tb >= 44, W + ' px: plots at least 44 px (' + tb.toFixed(0) + ')');
+      await cc.close();
+    }
 
     // ---- shop ----
     await openWith(page, 's.pips = 2000; s.life = 2000; s.field = 2000; s.at = Date.now();');
@@ -126,15 +167,20 @@ async function pickPort() {
     check(s.lv.pair === 1 && s.pips === 1590, 'Twin rows bought for 400');
     check((await page.textContent('#goals-sum')).startsWith(s.goals.length + ' of 19'), 'goals count shown');
 
-    // ---- the auto-roller while open ----
-    await openWith(page, 's.lv.dice = 2; s.lv.auto = 8; s.faces = [1, 2, 3]; s.life = 10; s.at = Date.now();');
-    check(await page.isVisible('#auto') && (await page.textContent('#auto-text')).includes('every 2 s'), 'auto-roller row: every 2 s');
+    // ---- the harvest while open: one a minute, every roll for real, the ring counts down ----
+    await openWith(page, 's.lv.dice = 2; s.lv.auto = 8; s.faces = [1, 2, 3]; s.life = 10; s.at = Date.now() - 59000;');
+    const hn = await page.evaluate(() => PipFarm.harvestRolls(PipFarm.ui.s));
+    check(await page.isVisible('#auto') && (await page.textContent('#auto-text')).includes('Harvest: ' + hn + ' rolls each minute'), 'harvest row: ' + hn + ' rolls each minute');
+    check((await page.textContent('.up[data-id="auto"] .what')).includes('Harvest size'), 'the shop row is Harvest size');
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('auto-fill')).animationName === 'pf-count' && !document.querySelector('.auto-ring').hidden), 'the countdown ring runs');
     const r0 = (await saved(page)).rolls;
-    await page.waitForTimeout(4600);
+    await page.waitForTimeout(1600);
     const r1 = (await saved(page)).rolls;
-    check(r1 - r0 >= 2 && r1 - r0 <= 3, 'the auto-roller rolls while open: ' + (r1 - r0) + ' rolls in 4.6 s');
-    check(/auto|Goal done/.test(await page.textContent('#msg')), 'an auto roll is marked auto (or shows a goal)');
-    check(await page.evaluate(() => parseFloat(document.getElementById('auto-fill').style.width) > 0), 'the auto bar fills');
+    check(r1 - r0 === Math.floor(hn), 'one harvest after a minute: ' + (r1 - r0) + ' rolls');
+    check(/Harvest: \+|Goal done/.test(await page.textContent('#msg')), 'the harvest is shown as one number (or a goal)');
+    check(await page.evaluate(() => document.getElementById('field').classList.contains('wave')), 'the harvest wave plays');
+    await page.waitForTimeout(1500);
+    check((await saved(page)).rolls === r1, 'then quiet: no more rolls in the minute');
 
     // ---- pause: nothing grows, kept over a reload ----
     await page.click('#pause');
@@ -162,19 +208,19 @@ async function pickPort() {
     // ---- time away: paid from the saved time, Welcome back ----
     await openWith(page, 's.lv.dice = 3; s.lv.auto = 4; s.life = 500; s.pips = 100; s.at = Date.now() - 3 * 3600 * 1000;');
     s = await saved(page);
-    // Today's weather counts (Rain: the auto-roller 10% faster), so the rolls come from the page's own autoMs.
-    const [want, wantRolls] = await page.evaluate(() => { const t = PipFarm.fresh(); t.lv.dice = 3; t.lv.auto = 4; t.wx = PipFarm.ui.s.wx; const n = Math.floor(3 * 3600e3 / PipFarm.autoMs(t)); return [Math.floor(n * PipFarm.expected(t)), n]; });
+    // Today's weather counts (Rain: harvests 10% bigger), so the rolls come from the page's own harvestRolls.
+    const [want, wantRolls] = await page.evaluate(() => { const t = PipFarm.fresh(); t.lv.dice = 3; t.lv.auto = 4; t.wx = PipFarm.ui.s.wx; const n = Math.floor(180 * PipFarm.harvestRolls(t) + 1e-9); return [Math.floor(n * PipFarm.expected(t)), n]; });
     check(await page.isVisible('#panel') && (await page.textContent('#pn-title')) === 'Welcome back', 'Welcome back panel after 3 h');
     const txt = await page.textContent('#pn-text');
-    check(txt.includes('3 h') && txt.includes(wantRolls.toLocaleString('en-US') + ' times'), 'says the time away and the rolls: ' + txt);
-    check(Math.abs(s.pips - 100 - want) <= 1, 'time away pays rolls x the average: ' + (s.pips - 100) + ' vs ' + want);
+    check(txt.includes('3 h') && txt.includes('180 harvests') && txt.includes(wantRolls.toLocaleString('en-US') + ' rolls'), 'says the time away, the harvests and the rolls: ' + txt);
+    check(Math.abs(s.pips - 100 - want) <= 1, 'time away pays harvest rolls x the average: ' + (s.pips - 100) + ' vs ' + want);
     await page.screenshot({ path: path.join(OUT, 'away-390.png') });
     await page.click('#go');
     check(await page.isHidden('#panel'), 'Collect closes the panel');
     await openWith(page, 's.lv.auto = 1; s.life = 5; s.at = Date.now() - 30 * 3600 * 1000;');
     check((await page.textContent('#pn-text')).includes('8 h at most') && (await saved(page)).rolls === 0, 'away 30 h: paid for 8 h at most');
-    const rolls8 = await page.evaluate(() => Math.floor(8 * 3600e3 / PipFarm.autoMs(PipFarm.ui.s)).toLocaleString('en-US'));
-    check((await page.textContent('#pn-text')).includes(rolls8 + ' times'), '8 h at 10 s (11% faster in Rain): ' + rolls8 + ' rolls');
+    const rolls8 = await page.evaluate(() => Math.floor(480 * PipFarm.harvestRolls(PipFarm.ui.s) + 1e-9).toLocaleString('en-US'));
+    check((await page.textContent('#pn-text')).includes(rolls8 + ' rolls'), '8 h of harvests at 6 rolls (10% more in Rain): ' + rolls8 + ' rolls');
     await page.click('#go');
     await openWith(page, 's.life = 5; s.at = Date.now() + 3600 * 1000;');
     check(await page.isHidden('#panel') && (await saved(page)).pips === 0, 'clock set back: nothing paid, no panel');
@@ -209,16 +255,20 @@ async function pickPort() {
     check((await page.textContent('body')).includes('Pip Farm'), 'menu shows Pip Farm in Continue');
     await context.close();
 
-    // ---- reduced motion: no tumble, no moving bar ----
+    // ---- reduced motion: no tumble, no wave, no ring, no farmer: only the numbers ----
     {
       const { context: c2, page: p2 } = await newPage(390, { reducedMotion: 'reduce' });
       await p2.goto(GAME);
       await p2.waitForSelector('#field .plot');
-      await openWith(p2, 's.lv.auto = 8; s.life = 5; s.at = Date.now();');
+      await openWith(p2, 's.lv.auto = 8; s.life = 5; s.at = Date.now(); s.goals = P.GOALS.map((g) => g.id);');
       await tapField(p2);
       check(await p2.evaluate(() => !document.getElementById('field').classList.contains('rolled') &&
-        getComputedStyle(document.querySelector('#field .die')).animationName === 'none'), 'reduced motion: dice do not tumble');
-      check(await p2.evaluate(() => document.querySelector('.auto-bar').hidden) && await p2.isVisible('#auto-text'), 'reduced motion: no bar, the text stays');
+        [...document.querySelectorAll('#field .die')].every((d) => getComputedStyle(d).animationName === 'none')), 'reduced motion: a chore does not tumble the die');
+      check(await p2.evaluate(() => document.querySelector('.auto-ring').hidden) && await p2.isVisible('#auto-text'), 'reduced motion: no ring, the text stays');
+      check((await p2.textContent('#msg')).includes('Tended: +'), 'reduced motion: the chore shows its number');
+      await p2.evaluate(() => { PipFarm.ui.s.at -= 60000; });
+      await p2.waitForTimeout(600);
+      check(await p2.evaluate(() => !document.getElementById('field').classList.contains('wave')) && (await p2.textContent('#msg')).includes('Harvest: +'), 'reduced motion: no harvest wave, only the number: ' + (await p2.textContent('#msg')));
       // v1.205.0: no payout pop and the frame loop never runs; crops do not pop.
       await p2.waitForTimeout(120);
       check(await p2.evaluate(() => PipFarm.fx.alive === 0 && !PipFarm.fx.running &&
@@ -226,14 +276,14 @@ async function pickPort() {
       await c2.close();
     }
 
-    // ---- the scene (v1.205.0): a roll pops, the loop sleeps when idle; buildings jump to their panel; sky drawn ----
+    // ---- the scene (v1.205.0): a chore sends the farmer, the loop sleeps when idle; buildings jump to their panel; sky drawn ----
     {
       const { context: c5, page: p5 } = await newPage(390);
       await p5.goto(GAME);
       await p5.waitForSelector('#field .plot');
       await openWith(p5, 's.lv.dice = 6; s.life = 5; s.pips = 50; s.at = Date.now();');
       await tapField(p5);
-      check(await p5.evaluate(() => PipFarm.fx.alive >= 1 && PipFarm.fx.running), 'scene: a roll makes a payout pop and wakes the loop');
+      check(await p5.evaluate(() => PipFarm.fx.alive >= 1 && PipFarm.fx.running), 'scene: a chore sends the farmer and a pop, the loop wakes');
       await p5.waitForTimeout(1300);
       check(await p5.evaluate(() => PipFarm.fx.alive === 0 && !PipFarm.fx.running), 'scene: idle, the loop sleeps');
       check(await p5.evaluate(() => { const c = document.getElementById('sky'); return c.width > 0 && !!c.dataset.band; }), 'scene: the sky is drawn');
@@ -298,7 +348,7 @@ async function pickPort() {
       check(await p4.evaluate(() => typeof PipFarm === 'object' && !!PipFarm.ui), 'offline: the game loads from the cache');
       await tapField(p4);
       const off = await p4.evaluate((k) => [localStorage.getItem(k), document.getElementById('panel').hidden, document.getElementById('msg').textContent], KEY);
-      check(off[0] && JSON.parse(off[0]).rolls === 1, 'offline: a roll works ' + JSON.stringify(off));
+      check(off[0] && JSON.parse(off[0]).rolls === 1, 'offline: a chore works ' + JSON.stringify(off));
       await c4.close();
     }
 

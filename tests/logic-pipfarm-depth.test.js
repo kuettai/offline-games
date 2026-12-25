@@ -218,7 +218,7 @@ test('the exact average still matches real rolls with every perk and the weather
   for (let i = 0; i < N; i++) { const f = []; for (let k = 0; k < 12; k++) f.push(P.rollDie(s, rng)); sum += P.score(s, f).base * P.mult(s); }
   assert.ok(Math.abs(sum / N / P.expected(s) - 1) < 0.01, (sum / N) + ' vs ' + P.expected(s));
   s.wx = 'rain';
-  assert.equal(P.autoMs(s), 2000 / 1.1);
+  assert.ok(Math.abs(P.harvestRolls(s) - 33) < 1e-9, "Rain: a harvest is 10% bigger (30 -> 33 rolls, the old 2 s / 1.1)");
 });
 
 test('quests: 3 a day from the local date, rollover, a clock set back keeps the set', () => {

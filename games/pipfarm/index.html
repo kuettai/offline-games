@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="pf-panels.css">
   <link rel="stylesheet" href="css/scene.css">
   <link rel="stylesheet" href="css/plots.css">
+  <link rel="stylesheet" href="css/harvest.css">
 </head>
 <body>
   <svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
@@ -63,7 +64,7 @@
           <svg class="g-scare" id="g-scare" viewBox="0 0 40 48" aria-hidden="true" focusable="false" hidden><use href="#pf-post"/></svg><span class="path"></span>
           <svg class="g-barrel" id="g-barrel" viewBox="0 0 40 48" aria-hidden="true" focusable="false" hidden><use href="#pf-barrel"/></svg>
         </div>
-        <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap to roll every die."></div>
+        <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap a plot for a chore."></div>
       </div>
       <canvas class="fxc" id="fxc" aria-hidden="true"></canvas>
       <button class="btn cover" id="ev-cover" type="button" hidden>Cover the field <b></b></button>
@@ -77,9 +78,9 @@
       </div>
     </div>
     <div class="ev-bar" id="ev-bar" role="status" hidden><p id="ev-text"></p><button id="ev-go" class="btn" type="button"></button></div>
-    <button id="roll" class="btn primary roll no-zoom" type="button">Roll</button>
-    <div class="auto" id="auto" hidden><span class="auto-bar"><span id="auto-fill"></span></span><span id="auto-text"></span></div>
-    <p class="msg" id="msg">Tap the field to roll.</p>
+    <button id="roll" class="btn primary roll no-zoom" type="button">Tend</button>
+    <div class="auto" id="auto" hidden><svg class="auto-ring" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><circle class="bg" cx="11" cy="11" r="8.5"/><circle id="auto-fill" cx="11" cy="11" r="8.5" pathLength="100"/></svg><span id="auto-text"></span></div>
+    <p class="msg" id="msg">Tap a plot to roll its die.</p>
 
     <section class="today" id="today-sec" aria-labelledby="dq-title">
       <h2 class="sec" id="dq-title"><svg class="sec-ic" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><use href="#pf-board"/></svg>Today <span class="muted" id="dq-sum"></span></h2>
@@ -124,10 +125,10 @@
     <details class="howto">
       <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
       <div class="howto-body">
-        <p>Tap the field (or Roll) to roll every die. Each pip you see is a pip you earn.</p>
+        <p>Tap a plot (or Tend) for a chore: your farmer rolls that die and you earn its pips. Each pip you see is a pip you earn. Once you have a harvest, a tended plot pays 20% more in the next harvest, and rests 12 s while its watering can fills.</p>
         <p>Each die grows a crop: a 1 is a sprout, a 6 a ripe pumpkin. Tap the Board, Barn, Stall or Mail in the yard to jump to Today, the Shop, the Seed stall or Trade.</p>
-        <p>Spend pips in the Shop: more dice, rich soil (each die pays more), weeding (1s roll again), twin rows (pairs pay double), a lucky 6 and an auto-roller.</p>
-        <p>The auto-roller rolls for you, even while the app is closed: up to 8 hours of rolls wait for you when you come back. Pause rests the farm: nothing grows then.</p>
+        <p>Spend pips in the Shop: more dice, rich soil (each die pays more), weeding (1s roll again), twin rows (pairs pay double), a lucky 6 and Harvest size.</p>
+        <p>The harvest comes once a minute: it rolls your field many times and pays them all. Harvest size adds more rolls. It also works while the app is closed: up to 8 hours of harvests wait for you when you come back. Pause rests the farm: nothing grows then.</p>
         <p>Goals add +5% to every roll, for good. All sixes needs exactly 3 dice, so try it early, or after a replant. Once a field has earned 1M pips you can replant: start again with one die, and get seeds. Each seed adds +10%, for good.</p>
         <p id="ht-trade">Trade: pips buy a small gift in another game. Each game takes 1 trade a day; the gift waits until you open that game.</p>
         <p>Farm events: while you play, crows, a mole, weeds or a storm may come. A warning shows first: tap the plot (or the button under the field) to stop it, for pips and an acorn. A miss costs a few minutes of pips and rests the plot for 10 minutes; a storm can flatten one die a day, and Rebuild buys it back at half price. Guards stop some for you. Nothing happens while you are away.</p>
@@ -136,7 +137,7 @@
         <p class="muted">No rush and no reminders. Come back when you like.</p>
       </div>
     </details>
-    <p class="hint">Keys: Space rolls, P pauses, Esc resumes.</p>
+    <p class="hint">Keys: Space tends the next plot, P pauses, Esc resumes.</p>
   </main>
   <p id="live" class="sr-only" aria-live="polite"></p>
   <script src="../../js/stats.js"></script>

@@ -56,7 +56,6 @@
 
 .roll.btn.primary { background: #3d6b2c; border-color: #22401a; color: #fff; box-shadow: 0 3px 0 #22401a; }
 .roll.btn.primary[disabled] { box-shadow: none; }
-#auto-fill { background: #3d6b2c; }
 
 @media (max-width: 360px) {
   .yard { height: 104px; }

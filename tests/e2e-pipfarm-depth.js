@@ -234,8 +234,8 @@ function layout(sel) {
     let d = (await saved(page)).dq;
     check(d.list[0] !== before && d.rr === 1 && await page.isDisabled('button[data-rr="1"]'), 'reroll: a new quest, none left');
     await S(page, () => { const s = PipFarm.ui.s; s.dq.list = ['taps', 'buy', 'earn']; s.dq.c.taps = 39; PipFarm.ui.drawAll(); });
-    await page.waitForTimeout(400);   // a tap right after another waits for the dice (350 ms)
-    await page.locator('#field').dispatchEvent('pointerdown', { button: 0 });
+    await page.waitForTimeout(400);   // a chore right after another waits for the dice (350 ms)
+    await page.locator('#field .plot .die').first().dispatchEvent('pointerdown', { button: 0 });   // v1.206.0: a chore on plot 1 is the 40th tap
     await page.click('button[data-buy="soil"]');
     d = (await saved(page)).dq;
     check(d.chest === true && (await saved(page)).stamps === 1 && await page.locator('#stamps i.on').count() === 1, 'all 3: the chest and a stamp');

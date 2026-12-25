@@ -1,6 +1,6 @@
 // Pip Farm fx (v1.205.0): the one frame loop and the fx canvas over the scene. Motion only: it never reads a rule it could
 // change. Two kinds of drawing:
-//  - fx events { type, x, y, t, life, ... } pushed by the UI (payout pop, rings, crows leaving, dirt, leaves, tarp), drawn
+//  - fx events { type, x, y, t, life, ... } pushed by the UI (payout pop, rings, crows leaving, dirt, leaves, tarp, v1.207.0 the one chore farmer), drawn
 //    by p = 1 - t / life and dropped at t = 0 (canvas-game-fx pattern; at most MAX_FX alive);
 //  - the critters of the current farm event (crows, mole, weeds, storm), drawn from the event's own state.
 // The loop sleeps when nothing is alive, while the tab is hidden or the farm rests (Pause, a panel), and always under reduced motion (critters are then drawn
@@ -42,6 +42,13 @@
       else if (f.type === 'ring') A.ring(g, f.x, f.y, f.r, p, f.color || '#e0a020');
       else if (f.type === 'puff') A.puff(g, f.x, f.y, p, f.color || '#7a4e2c', f.n || 8, f.seed || 1);
       else if (f.type === 'tarp') A.tarp(g, f.x, f.y, f.w, f.h, p);
+      else if (f.type === 'farmer') {   // runs from (x0, y0) to the plot in the first 40%, does the chore, then fades
+        var q = A.clamp(p / 0.4);
+        f.cx = f.x0 + (f.x - f.x0) * A.eo(q); f.cy = f.y0 + (f.y - f.y0) * A.eo(q);
+        g.globalAlpha = 1 - A.clamp((p - 0.85) / 0.15);
+        A.farmer(g, f.cx, f.cy, f.s, f.x >= f.x0 ? 1 : -1, q < 1, T, f.act, A.clamp((p - 0.4) / 0.45));
+        g.globalAlpha = 1;
+      }
       else if (f.type === 'leave') {   // crows fly up and away
         for (var i = 0; i < (f.n || 2); i++) {
           var dx = (i % 2 ? 1 : -1) * (30 + i * 14) * A.eo(p), dy = -70 * A.eo(p) - i * 6;
@@ -118,9 +125,11 @@
     }
     function kick() { if (!raf) raf = root.requestAnimationFrame(step); }
     function clear() { fx.length = 0; kick(); }
+    // Takes out the live fx events of one type and returns them (the farmer: only one at a time).
+    function drop(type) { var out = fx.filter(function (f) { return f.type === type; }); fx = fx.filter(function (f) { return f.type !== type; }); return out; }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
     if (mq.addEventListener) mq.addEventListener('change', kick);
-    return { push: push, setCritters: setCritters, kick: kick, clear: clear, boxes: boxes, fieldBox: fieldBox,
+    return { push: push, drop: drop, setCritters: setCritters, kick: kick, clear: clear, boxes: boxes, fieldBox: fieldBox,
       get alive() { return fx.length; }, get running() { return !!raf; } };
   }
   root.PipFarmFx = { make: make };
@@ -141,10 +150,26 @@
     F.setCritters({ ref: ref, kind: c.kind, plots: c.plots, hits: c.hits, done: done });
   }
   function popAt(text, x, y, size) { F.push('pop', x, y, 0.9, { text: text, size: size || 16 }); }
+  // v1.207.0: a chore sends the one farmer to its plot (a new chore takes the farmer from where it is); a harvest is
+  // one pop over the field and one ring set on the best roll's pairs and Lucky 6s.
+  var ACTS = ['hoe', 'hoe', 'water', 'water', 'pick', 'pick'];
+  function sendFarmer(i, v) {
+    var c = center(i), fb = F.fieldBox(), from = null;
+    if (!c) return;
+    F.drop('farmer').forEach(function (f) { if (f.cx != null) from = { x: f.cx, y: f.cy }; });
+    if (!from) from = { x: fb.x + 12, y: fb.y + 6 };   // from the headland path, top left
+    F.push('farmer', c.x - c.w * 0.32, c.y + c.h * 0.42, 0.95, { x0: from.x, y0: from.y, s: Math.max(22, c.h * 0.62), act: ACTS[(v || 1) - 1] });
+  }
   U.on('roll', function (r) {
     if (U.reduced) return;
     var fb = F.fieldBox();
-    popAt('+' + P.fmt(r.pay), fb.x + fb.w / 2, fb.y + 14, r.auto ? 15 : 19);
+    if (r.chore != null) {
+      sendFarmer(r.chore, r.faces[r.chore]);
+      var c = center(r.chore);
+      if (c) popAt('+' + P.fmt(r.pay), c.x, c.y - c.h * 0.3, 14);
+      return;
+    }
+    popAt('+' + P.fmt(r.pay), fb.x + fb.w / 2, fb.y + 14, 19);
     r.twins.concat(r.lucky).slice(0, 4).forEach(function (i) {
       var c = center(i); if (c) F.push('ring', c.x + c.w * 0.22, c.y + c.h * 0.22, 1.2 * 0.5, { r: c.w * 0.3, color: r.lucky.indexOf(i) >= 0 ? '#b3201e' : '#24548a' });
     });

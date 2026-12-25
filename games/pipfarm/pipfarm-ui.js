@@ -1,10 +1,13 @@
-// Pip Farm UI: the field of dice, the shop, goals, replant, pause and the away panel.
-// Saves in og.pipfarm.v1 (PipFarm.readSave). While open, one light timer checks the
-// auto-roller; while hidden or closed nothing runs: the time away is paid from the saved
+// Pip Farm UI: the field of dice, chores, the harvest, the shop, goals, replant, pause and the away panel.
+// Saves in og.pipfarm.v1 (PipFarm.readSave). While open, one light timer checks the harvest
+// (one a minute); while hidden or closed nothing runs: the time away is paid from the saved
 // time when the page comes back (PipFarm.away, at most 8 hours).
-// Reduced motion: the dice do not tumble and the auto-roller bar is not drawn.
+// v1.207.0 (offline-apps-design/pipfarm-harvest): a tap on a plot is a chore (PipFarm.chore): it rolls that die, pays
+// it, marks the plot Tended for the next harvest and rests it (a watering can fills). Tend, Space and Enter work on the
+// next ready plot. The harvest comes in as one calm wave a minute, with a countdown ring.
+// Reduced motion: no tumble, no wave, no ring (the text stays); only the numbers change.
 // v1.189.0: the depth parts (pf-events-ui.js, pf-seeds-ui.js, pf-day-ui.js) hook in through P.ui.on(name, fn):
-// draw, field, roll (r), tick (dt), away (r, open) -> extra Welcome back text, collect, buy (id), trade (t),
+// draw, field, roll (r: a chore, r.chore = plot, or a harvest, r.harvest), tick (dt), away (r, open) -> extra Welcome back text, collect, buy (id), trade (t),
 // replant (r), hide. P.ui.plotTap = fn(i) takes a plot tap first (an event); true means it was used.
 (function () {
   'use strict';
@@ -36,22 +39,26 @@
 
   // ---- drawing ----
   // v1.205.0: each plot is tilled soil with a crop that grows with the face (ui/plots.js); Rich soil darkens the soil.
-  function drawField(animate) {
-    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [], L = P.plots;
+  // how: 'wave' (a harvest), 'chore' (with plot: one plot's die drops in), or nothing (no motion).
+  function drawField(how, plot) {
+    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [], L = P.plots, now = Date.now(), nt = 0;
     var count = [0, 0, 0, 0, 0, 0, 0];
     s.faces.forEach(function (v) { count[v]++; });
     for (var i = 0; i < P.MAX_DICE; i++) {
       if (i < s.faces.length) {
-        var v = s.faces[i], t = tw.indexOf(i) >= 0, l = lk.indexOf(i) >= 0;
+        var v = s.faces[i], t = tw.indexOf(i) >= 0, l = lk.indexOf(i) >= 0, td = !!s.tend[i], cd = s.cd[i] > now ? s.cd[i] - now : 0;
+        if (td) nt++;
         h += L.dug(v, (t ? ' twin' : '') + (l ? ' lucky' : ''),
-          (t ? ' data-t="' + (s.lv.pair >= 2 && count[v] >= 3 ? 3 : 2) + '"' : '') + (l ? ' data-x="' + (1 + s.lv.lucky) + '"' : ''));
+          (t ? ' data-t="' + (s.lv.pair >= 2 && count[v] >= 3 ? 3 : 2) + '"' : '') + (l ? ' data-x="' + (1 + s.lv.lucky) + '"' : ''),
+          i, (td ? ' tended' : '') + (how === 'chore' && plot === i ? ' tend-now' : ''), cd ? P.CHORE_REST - cd : -1);
       } else h += L.empty();
     }
     field.innerHTML = h;
     field.dataset.soil = String(L.soilBand(s.lv.soil));
-    field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + '. Tap to roll every die.');
-    field.classList.remove('rolled');
-    if (animate && !mq.matches) { void field.offsetWidth; field.classList.add('rolled'); }
+    field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + (nt ? '. ' + nt + ' tended' : '') + '. Tap a plot for a chore.');
+    field.classList.remove('rolled', 'wave');
+    if (how === 'wave' && !mq.matches) { void field.offsetWidth; field.classList.add('wave'); }
+    else if (how === 'tap' && !mq.matches) { void field.offsetWidth; field.classList.add('rolled'); }
     emit('field');
   }
   function drawTop() {
@@ -136,27 +143,35 @@
     }).join('');
     goalsSum.textContent = s.goals.length + ' of ' + P.GOALS.length + ' \u00b7 +' + P.GOAL_PCT + '% each';
   }
+  // The countdown ring to the next harvest: one CSS animation a minute (started at the right point), no timer of its own.
   function drawAuto() {
     autoEl.hidden = !s.lv.auto;
     if (!s.lv.auto) return;
-    var step = P.autoMs(s);
-    autoText.textContent = 'Auto-roller: every ' + P.AUTO_SECS[s.lv.auto] + ' s';
-    var bar = autoFill.parentNode;
-    bar.hidden = mq.matches;
-    if (mq.matches || s.paused) { autoFill.style.transition = 'none'; autoFill.style.width = s.paused ? '0' : '100%'; return; }
-    var done = Math.min(1, Math.max(0, (Date.now() - s.at) / step));
-    autoFill.style.transition = 'none';
-    autoFill.style.width = (done * 100) + '%';
-    void autoFill.offsetWidth;
-    autoFill.style.transition = 'width ' + Math.max(0, step * (1 - done)) + 'ms linear';
-    autoFill.style.width = '100%';
+    var n = P.harvestRolls(s);
+    autoText.textContent = 'Harvest: ' + (Math.round(n * 10) / 10) + ' rolls each minute';
+    var ring = autoFill.parentNode;
+    ring.hidden = mq.matches;
+    if (mq.matches) return;
+    var done = Math.min(P.HARVEST_MS, Math.max(0, Date.now() - s.at));
+    autoFill.style.animation = 'none';
+    void autoFill.getBoundingClientRect();
+    autoFill.style.animation = '';
+    autoFill.style.animationDelay = (-done) + 'ms';
+    autoFill.style.animationPlayState = s.paused ? 'paused' : 'running';
+    ring.dataset.left = String(Math.ceil((P.HARVEST_MS - done) / 1000));
   }
-  function drawAll() { drawTop(); drawField(false); drawShop(); drawReplant(); drawTrade(); drawGoals(); drawAuto(); setPause(); emit('draw'); }
+  function drawAll() { drawTop(); drawField(); drawShop(); drawReplant(); drawTrade(); drawGoals(); drawAuto(); setPause(); drawTend(); emit('draw'); }
   function setPause() {
     pauseBtn.setAttribute('aria-pressed', s.paused ? 'true' : 'false');
     pauseBtn.setAttribute('aria-label', s.paused ? 'Resume' : 'Pause');
     pauseBtn.innerHTML = s.paused ? PLAY_ICON : PAUSE_ICON;
     rollBtn.disabled = s.paused || panelKind != null;
+  }
+  // The Tend button: which plot it works on next (or that all are resting).
+  function drawTend() {
+    var i = P.nextChore(s, Date.now());
+    rollBtn.textContent = i < 0 ? 'Cans filling' : 'Tend';
+    rollBtn.setAttribute('aria-label', i < 0 ? 'Every can is filling' : 'Tend plot ' + (i + 1));
   }
 
   // ---- the panel: paused, welcome back, replant ask ----
@@ -182,9 +197,16 @@
   // ---- play ----
   function say(r) {
     var bits = [];
-    if (r.twins.length) bits.push(s.lv.pair >= 2 && r.top >= 3 ? 'three of a kind' : 'pair');
-    if (r.lucky.length) bits.push('lucky 6');
-    msgEl.innerHTML = '+<b>' + P.fmt(r.pay) + '</b> pips' + (bits.length ? ' \u00b7 ' + bits.join(', ') : '') + (r.auto ? ' \u00b7 auto' : '');
+    if (r.harvest) {
+      if (r.twins.length) bits.push(s.lv.pair >= 2 && r.top >= 3 ? 'best: three of a kind' : 'best: a pair');
+      if (r.lucky.length) bits.push('lucky 6');
+      msgEl.innerHTML = 'Harvest: +<b>' + P.fmt(r.pay) + '</b> pips \u00b7 ' + r.n + ' rolls' + (r.tended ? ' \u00b7 ' + r.tended + ' tended' : '') +
+        (bits.length ? ' \u00b7 ' + bits.join(', ') : '');
+      return;
+    }
+    if (r.lucky.indexOf(r.chore) >= 0) bits.push('lucky 6');
+    if (r.twins.indexOf(r.chore) >= 0) bits.push('pair');
+    msgEl.innerHTML = (s.lv.auto ? 'Tended: ' : 'Rolled: ') + '+<b>' + P.fmt(r.pay) + '</b> pips' + (bits.length ? ' \u00b7 ' + bits.join(', ') : '');
   }
   function goalsGot(got) {
     if (!got || !got.length) return;
@@ -194,24 +216,28 @@
     msgEl.innerHTML = 'Goal done: <b>' + t + '</b> \u00b7 +' + P.GOAL_PCT + '%';
     if (window.FX && FX.vibrate) FX.vibrate(20);
   }
-  function rollNow(auto) {
-    var r = P.roll(s);
-    r.auto = auto;
+  // After a chore or a harvest: tell the parts, draw, save.
+  function after(r, how, plot) {
     last = r;
     emit('roll', r);
-    drawField(true); drawTop(); refreshShop(); refreshTrade(); drawReplant();
+    drawField(how, plot); drawTop(); refreshShop(); refreshTrade(); drawReplant(); drawTend();
     say(r);
     goalsGot(r.got);
     field.dataset.rolls = String(s.rolls);
     save();
     return r;
   }
-  function tap() {
+  function harvestNow() { var h = P.harvest(s); after(h, 'wave'); drawAuto(); return h; }
+  // A chore on plot i (i < 0: the next ready plot). A resting plot says how long it still rests.
+  function chore(i) {
     if (s.paused || panelKind) return;
     var t = Date.now();
     if (t - lastTap < ROLL_REST) return;
+    if (i < 0) i = P.nextChore(s, t);
+    if (i < 0 || i >= P.nDice(s)) { if (i < 0) msgEl.textContent = 'Every can is filling. Wait a few seconds.'; return; }
+    if (!P.choreReady(s, i, t)) { msgEl.textContent = 'Wait ' + Math.ceil((s.cd[i] - t) / 1000) + ' s: the can is filling.'; return; }
     lastTap = t;
-    rollNow(false);
+    after(P.chore(s, i, t), 'chore', i);
   }
   function buy(id) {
     if (s.paused || panelKind) return;
@@ -227,14 +253,15 @@
     if (b && !b.disabled) b.focus({ preventScroll: true });
   }
 
-  // The auto-roller while the page is open: a few rolls are rolled for real; a long gap is paid as time away.
+  // The harvest while the page is open: one a minute, rolled for real; a gap of 2 minutes or more is paid as time away.
+  var tendAt = 0;
   function tick() {
-    if (s.paused || !s.lv.auto || document.visibilityState === 'hidden') return;
-    var step = P.autoMs(s), now = Date.now();
-    if (now - s.at >= step * 4) { catchUp(false); return; }
-    var n = 0;
-    while (now - s.at >= step && n < 3) { s.at += step; n++; rollNow(true); }
-    if (n) drawAuto();
+    if (s.paused || document.visibilityState === 'hidden') return;
+    var now = Date.now();
+    if (now - tendAt >= 1000) { tendAt = now; drawTend(); }
+    if (!s.lv.auto) return;
+    if (now - s.at >= P.HARVEST_MS * 2) { catchUp(false); return; }
+    if (now - s.at >= P.HARVEST_MS) { s.at += P.HARVEST_MS; harvestNow(); }
   }
   // One light timer: the auto-roller, then the parts (events count only open, visible, unpaused time; at most 1 s a beat).
   function beat() {
@@ -261,14 +288,14 @@
     save();
     if (r.ms >= SHOW_AWAY && s.life > 0 && !panelKind) {
       showPanel('away', 'Welcome back', 'You were away ' + P.dur(r.ms) + (r.capped ? ' (' + P.dur(r.cap) + ' at most)' : '') + '. ' +
-        (s.lv.auto ? 'The auto-roller rolled ' + r.rolls.toLocaleString() + ' times: +' + P.fmt(r.gain) + ' pips.' : 'Buy the auto-roller to earn while you are away.') +
+        (s.lv.auto ? r.harvests.toLocaleString() + ' harvests came in (' + r.rolls.toLocaleString() + ' rolls): +' + P.fmt(r.gain) + ' pips.' : 'Buy Harvest size to earn while you are away.') +
         (extra.length ? ' ' + extra.join(' ') : ''), 'Collect');
     } else {
       if (r.gain > 0) msgEl.innerHTML = 'While you were away: +<b>' + P.fmt(r.gain) + '</b> pips';
       emit('collect');
     }
     if (got.length) goalsGot(got);
-    if (open && !r.ms && !s.life) msgEl.textContent = 'Tap the field to roll.';
+    if (open && !r.ms && !s.life) msgEl.textContent = 'Tap a plot to roll its die.';
   }
 
   function pause() {
@@ -315,18 +342,19 @@
   field.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
     e.preventDefault();
-    if (P.ui.plotTap && !s.paused && !panelKind && P.ui.plotTap(plotOf(e.target))) return;
-    tap();
+    var i = plotOf(e.target);
+    if (P.ui.plotTap && !s.paused && !panelKind && P.ui.plotTap(i)) return;
+    if (i >= 0) chore(i);
   });
-  field.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tap(); } });
-  rollBtn.addEventListener('click', tap);
+  field.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chore(-1); } });
+  rollBtn.addEventListener('click', function () { chore(-1); });
   pauseBtn.addEventListener('click', function () { if (s.paused) resume(); else pause(); });
   shopEl.addEventListener('click', function (e) { var b = e.target.closest('button[data-buy]'); if (b) buy(b.dataset.buy); });
   rpBtn.addEventListener('click', askReplant);
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var tag = (e.target && e.target.tagName) || '';
-    if (e.key === ' ' && !/^(BUTTON|SUMMARY|A|INPUT)$/.test(tag)) { e.preventDefault(); tap(); }
+    if (e.key === ' ' && !/^(BUTTON|SUMMARY|A|INPUT)$/.test(tag)) { e.preventDefault(); chore(-1); }
     else if (e.key === 'p' || e.key === 'P') { if (s.paused) resume(); else pause(); }
     else if (e.key === 'Escape') { if (s.paused) resume(); else if (panelKind) hidePanel(); }
   });
@@ -339,7 +367,7 @@
 
   function say2(html, words) { msgEl.innerHTML = html; live.textContent = words || msgEl.textContent; }
   P.ui = { get s() { return s; }, get panel() { return panelKind; }, tick: tick, beat: beat, save: save, on: on, emit: emit, today: today,
-    drawAll: drawAll, drawTop: drawTop, drawField: drawField, drawShop: drawShop, refreshShop: refreshShop, drawReplant: drawReplant, drawTrade: drawTrade,
+    drawAll: drawAll, chore: chore, harvestNow: harvestNow, drawTop: drawTop, drawField: drawField, drawShop: drawShop, refreshShop: refreshShop, drawReplant: drawReplant, drawTrade: drawTrade,
     drawGoals: drawGoals, goalsGot: goalsGot, say: say2, plotTap: null, get reduced() { return mq.matches; } };
 
   // Start once every part has hooked in (the part scripts come after this one; DOMContentLoaded waits for them).

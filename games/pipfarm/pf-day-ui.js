@@ -58,7 +58,12 @@
   });
   var n = 0;
   U.on('draw', function () { drawWx(); drawList(); });
-  U.on('roll', function (r) { var o = Q.noteRoll(st(), r); if (o.length) show(o); else if (++n % 3 === 0) drawList(); });
+  // A harvest: every roll in it counts (as each old auto-roll did); a chore counts once (a tap, and its field).
+  U.on('roll', function (r) {
+    var o = [];
+    (r.list || [r]).forEach(function (x) { o = o.concat(Q.noteRoll(st(), x)); });
+    if (o.length) show(o); else if (r.harvest || ++n % 3 === 0) drawList();
+  });
   U.on('stop', function () { show(Q.note(st(), 'stops')); drawList(); });
   U.on('buy', function () { show(Q.note(st(), 'buys')); });
   U.on('trade', function () { show(Q.note(st(), 'trades')); });

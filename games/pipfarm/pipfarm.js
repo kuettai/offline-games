@@ -1,6 +1,7 @@
-// Pip Farm logic: a calm idle dice game. Tap to roll your dice, every pip shown is
-// a pip earned. Spend pips on more dice and upgrades; an auto-roller rolls for you,
-// also while the app is closed (from the saved time, at most 8 hours, no timers).
+// Pip Farm logic: a calm idle dice game. Every pip shown is a pip earned. Tap a plot for a chore (it rolls that die);
+// spend pips on more dice and upgrades. From v1.207.0 (offline-apps-design/pipfarm-harvest) the old auto-roller is one
+// harvest a minute: it rolls the field as many times as the old roller did in that minute and pays the sum. It also
+// pays while the app is closed (from the saved time, at most 8 hours, no timers).
 // Replant starts a new field for seeds, a small bonus that is kept for good.
 // No DOM here: the UI is pipfarm-ui.js. Node tests: tests/logic-pipfarm.test.js.
 (function (root) {
@@ -29,11 +30,16 @@
 
   // ---- upgrades ----
   // cost(l): the price of level l + 1 when you have level l. max: the top level.
-  var AUTO_SECS = [0, 10, 8, 6, 5, 4, 3, 2.5, 2];   // auto-roller level -> seconds a roll (0: none)
+  // Harvest size level -> rolls in one harvest (0: none). Each is 60 / the old auto-roller's seconds a roll
+  // (10, 8, 6, 5, 4, 3, 2.5, 2 s), so an hour pays the same as before. The save field stays lv.auto: old saves map 1:1.
+  var HARVEST = [0, 6, 7.5, 10, 12, 15, 20, 24, 30];
+  var HARVEST_MS = 60000;              // one harvest a minute
+  var TEND_X = 1.2;                    // a Tended plot: +20% on its share of the next harvest (tuned: pipfarm-harvest/tap-hour.js)
+  var CHORE_REST = 12000;              // a plot rests this long after a chore (none before the first Harvest size level)
   var UPGRADES = [
     { id: 'dice', name: 'More dice', max: MAX_DICE - 1,
       cost: function (l) { return Math.round(10 * Math.pow(3.6, l)); } },
-    { id: 'auto', name: 'Auto-roller', max: AUTO_SECS.length - 1,
+    { id: 'auto', name: 'Harvest size', max: HARVEST.length - 1,
       cost: function (l) { return Math.round(40 * Math.pow(5, l)); } },
     { id: 'soil', name: 'Rich soil', max: 15,
       cost: function (l) { return Math.round(25 * Math.pow(2.3, l)); } },
@@ -55,7 +61,7 @@
   // What a level does, in plain words (for the shop).
   function says(id, l) {
     if (id === 'dice') return (l + 1) + (l ? ' dice' : ' die');
-    if (id === 'auto') return l ? 'Rolls every ' + AUTO_SECS[l] + ' s' : 'Rolls for you';
+    if (id === 'auto') return l ? HARVEST[l] + ' rolls a minute' : 'A harvest each minute';
     if (id === 'soil') return 'Each die +' + l;
     if (id === 'weed') return ['1s roll again', '1s roll again', '1s and 2s roll again'][l];
     if (id === 'pair') return ['Pairs pay x2', 'Pairs pay x2', 'Pairs x2, three or more x3'][l];
@@ -68,7 +74,7 @@
     { id: 'pips100', name: 'Earn 100 pips', test: function (s) { return s.life >= 100; } },
     { id: 'pair', name: 'Roll a pair', test: function (s, r) { return !!r && r.top >= 2; } },
     { id: 'dice4', name: 'Own 4 dice', test: function (s) { return s.lv.dice >= 3; } },
-    { id: 'auto', name: 'Get the auto-roller', test: function (s) { return s.lv.auto >= 1; } },
+    { id: 'auto', name: 'Get the harvest', test: function (s) { return s.lv.auto >= 1; } },
     { id: 'roll100', name: 'One roll pays 100', test: function (s) { return s.best >= 100; } },
     { id: 'three', name: 'Roll three of a kind', test: function (s, r) { return !!r && r.top >= 3; } },
     { id: 'pips10k', name: 'Earn 10K pips', test: function (s) { return s.life >= 1e4; } },
@@ -114,23 +120,25 @@
 
   // ---- state ----
   function fresh() {
-    var s = { v: 1, pips: 0, field: 0, life: 0, best: 0, rolls: 0, faces: [1],
+    var s = { v: 1, pips: 0, field: 0, life: 0, best: 0, rolls: 0, faces: [1], hc: 0, chores: 0,
       lv: { dice: 0, auto: 0, soil: 0, weed: 0, pair: 0, lucky: 0 },
       seeds: 0, replants: 0, goals: [], at: 0, paused: false, tr: { day: '', done: [] }, perk: {} };
-    // Not saved: wx (today's weather, from the date) and rest (plots an event hurt: die index -> pay share).
-    s.wx = 'calm'; s.rest = null;
+    // Not saved: wx (today's weather, from the date), rest (plots an event hurt: die index -> pay share),
+    // tend (plots Tended since the last harvest: index -> 1) and cd (plot index -> time its chore rest ends).
+    s.wx = 'calm'; s.rest = null; s.tend = {}; s.cd = {};
     PARTS.forEach(function (p) { p.fresh(s); });
     return s;
   }
   function nDice(s) { return s.lv.dice + 1; }
   function bonus(s) { return s.seeds * SEED_PCT + s.goals.length * GOAL_PCT; }   // whole percent
   function mult(s) { return 1 + bonus(s) / 100; }
-  // Rain: the auto-roller rolls 10% faster (time away too, at today's weather).
-  function autoMs(s) { return AUTO_SECS[s.lv.auto] * 1000 / (s.wx === 'rain' ? 1.1 : 1); }
+  // Rolls in one harvest now: Rain makes it 10% bigger (time away too, at today's weather). Can be a fraction:
+  // the part left over carries to the next harvest (s.hc).
+  function harvestRolls(s) { return HARVEST[s.lv.auto] * (s.wx === 'rain' ? 1.1 : 1); }
   // Deep roots (Gold seed perks): time away pays up to 10, then 12 hours.
   function awayCap(s) { var p = s.perk || {}; return AWAY_CAP + (p.roots1 ? 2 : 0) * 3600e3 + (p.roots2 ? 2 : 0) * 3600e3; }
-  // A minute of pay: what the auto-roller earns in one minute now. Rewards and event costs scale with it (at least 20).
-  function payMin(s) { return Math.max(20, s.lv.auto ? 60000 / autoMs(s) * expected(s) : 0); }
+  // A minute of pay: what one harvest pays on average now. Rewards and event costs scale with it (at least 20).
+  function payMin(s) { return Math.max(20, s.lv.auto ? harvestRolls(s) * expected(s) : 0); }
 
   // One die after weeding: the faces that roll once more.
   function weedTop(s) { return s.lv.weed; }   // faces 1..weedTop roll again (0: none)
@@ -158,14 +166,17 @@
   function score(s, faces) {
     var count = [0, 0, 0, 0, 0, 0, 0];
     faces.forEach(function (v) { count[v]++; });
-    var base = 0, twins = [], lucky = [];
+    var base = 0, twins = [], lucky = [], each = [];
     faces.forEach(function (v, i) {
       var px = pairX(s, count[v]), lx = luckyX(s, v), rf = s.rest && s.rest[i] != null ? s.rest[i] : 1;
       if (px > 1) twins.push(i);
       if (lx > 1) lucky.push(i);
-      base += (v + s.lv.soil) * px * lx * rf;
+      var b = (v + s.lv.soil) * px * lx * rf;
+      each.push(b);
+      base += b;
     });
-    return { faces: faces, base: base, pay: Math.round(base * mult(s)), top: Math.max.apply(null, count), twins: twins, lucky: lucky };
+    // each: one die's share of base (a chore pays its plot's share; a Tended plot's share gets TEND_X in a harvest).
+    return { faces: faces, base: base, pay: Math.round(base * mult(s)), top: Math.max.apply(null, count), twins: twins, lucky: lucky, each: each };
   }
 
   // Roll every die and bank the pips. Checks goals (with the roll). Returns the score + new goals.
@@ -182,6 +193,55 @@
     return r;
   }
   function earn(s, n) { s.pips += n; s.field += n; s.life += n; }
+
+  // ---- the harvest: once a minute, the field rolled harvestRolls(s) times (whole rolls; the rest carries) ----
+  // Each roll is a real roll (goals, best, quests see every one, as the old auto-rolls did). A Tended plot pays
+  // TEND_X on its share of every roll in this harvest; then the marks clear. The field shows the best roll.
+  // Returns { harvest: true, auto: true, list: [rolls], n, pay, faces, twins, lucky, top (of the best roll), got, tended }.
+  function harvest(s, rng) {
+    rng = rng || Math.random;
+    var want = s.hc + harvestRolls(s), n = Math.floor(want + 1e-9), list = [], pay = 0, best = null, got = [];
+    var tended = Object.keys(s.tend || {}).map(Number).filter(function (i) { return i < nDice(s); });
+    s.hc = Math.max(0, want - n);
+    for (var k = 0; k < n; k++) {
+      var r = roll(s, rng);
+      if (tended.length) {
+        var extra = 0;
+        tended.forEach(function (i) { extra += r.each[i] * (PipFarm.TEND_X - 1); });
+        var add = Math.round(extra * mult(s));
+        r.pay += add; earn(s, add);
+        if (r.pay > s.best) s.best = r.pay;
+      }
+      r.auto = true;
+      list.push(r); pay += r.pay; got = got.concat(r.got);
+      if (!best || r.pay > best.pay) best = r;
+    }
+    s.tend = {};
+    if (best) s.faces = best.faces.slice();
+    var b = best || score(s, s.faces);
+    return { harvest: true, auto: true, list: list, n: n, pay: pay, faces: b.faces, twins: n ? b.twins : [], lucky: n ? b.lucky : [],
+      top: n ? b.top : 0, best: best ? best.pay : 0, got: got, tended: tended.length };
+  }
+
+  // ---- chores: a tap on plot i rolls that die and pays its share right away; the plot is Tended and rests ----
+  // Returns null while the plot rests (or there is no die there). The roll it returns sees the whole field (goals, quests).
+  function choreReady(s, i, now) { return i >= 0 && i < nDice(s) && !(s.cd[i] > now); }
+  function chore(s, i, now, rng) {
+    if (!choreReady(s, i, now)) return null;
+    var v = rollDie(s, rng || Math.random);
+    s.faces[i] = v;
+    var r = score(s, s.faces.slice());
+    r.pay = Math.round(r.each[i] * mult(s));
+    r.chore = i;
+    s.rolls++; s.chores++;
+    earn(s, r.pay);
+    if (r.pay > s.best) s.best = r.pay;
+    s.tend[i] = 1; if (s.lv.auto) s.cd[i] = now + PipFarm.CHORE_REST;   // read off PipFarm: the sim tries others
+    r.got = checkGoals(s, r);
+    return r;
+  }
+  // The next plot a key press (Space, Enter, Tend) works on: the first ready one, or -1.
+  function nextChore(s, now) { for (var i = 0; i < nDice(s); i++) if (choreReady(s, i, now)) return i; return -1; }
 
   function checkGoals(s, r) {
     var got = [];
@@ -212,20 +272,23 @@
     return n * e * mult(s);
   }
 
-  // Time away: the auto-roller's rolls since s.at, at most AWAY_CAP. Paid at the average roll,
-  // so nothing runs while the app is closed. A clock set back pays nothing.
-  // Returns { ms, rolls, gain } and moves s.at on (to now, or by whole rolls).
+  // Time away: the harvests since s.at (whole minutes), at most the away cap. Paid at the average roll,
+  // so nothing runs while the app is closed. A clock set back pays nothing. Tended marks do not carry over.
+  // Returns { ms, rolls, harvests, gain } and moves s.at on (to now, or by whole minutes).
   function away(s, now) {
-    var out = { ms: 0, rolls: 0, gain: 0 };
+    var out = { ms: 0, rolls: 0, harvests: 0, gain: 0 };
     if (!s.at || now < s.at || s.paused) { s.at = now; return out; }
     var cap = awayCap(s), ms = now - s.at, capped = ms > cap;
     out.ms = Math.min(ms, cap); out.cap = cap; out.capped = capped;
     if (!s.lv.auto) { s.at = now; return out; }
-    var step = autoMs(s);
-    out.rolls = Math.floor(out.ms / step);
+    out.harvests = Math.floor(out.ms / HARVEST_MS);
+    var want = s.hc + out.harvests * harvestRolls(s);
+    out.rolls = Math.floor(want + 1e-9);
+    s.hc = Math.max(0, want - out.rolls);
     out.gain = Math.floor(out.rolls * expected(s));
     earn(s, out.gain);
-    s.at = capped ? now : s.at + out.rolls * step;
+    if (out.harvests) s.tend = {};
+    s.at = capped ? now : s.at + out.harvests * HARVEST_MS;
     checkGoals(s, null);
     return out;
   }
@@ -240,7 +303,7 @@
     s.pips -= c;
     s.lv[id]++;
     if (id === 'dice') s.faces.push(1 + (s.faces.length % 6));
-    if (id === 'auto' && s.lv.auto === 1 && now) s.at = now;   // the first auto roll waits a full step
+    if (id === 'auto' && s.lv.auto === 1 && now) s.at = now;   // the first harvest waits a full minute
     return { cost: c, got: checkGoals(s, null) };
   }
 
@@ -254,7 +317,7 @@
     if (k < 1) return null;
     var n = fresh();
     n.seeds = s.seeds + k; n.replants = s.replants + 1;
-    n.life = s.life; n.best = s.best; n.rolls = s.rolls; n.goals = s.goals.slice();
+    n.life = s.life; n.best = s.best; n.rolls = s.rolls; n.chores = s.chores; n.goals = s.goals.slice();
     n.at = now || 0;
     n.tr = { day: s.tr.day, done: s.tr.done.slice() };   // a replant is not a new day for trades
     n.perk = Object.assign({}, s.perk); n.wx = s.wx;
@@ -292,10 +355,11 @@
     if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { o = null; } }
     var s = fresh();
     if (!o || typeof o !== 'object' || o.v !== 1) return s;
-    ['pips', 'field', 'life', 'best', 'rolls', 'seeds', 'replants', 'at'].forEach(function (k) {
+    ['pips', 'field', 'life', 'best', 'rolls', 'seeds', 'replants', 'at', 'chores'].forEach(function (k) {
       var x = num(o[k], 0, 1e300); if (x != null) s[k] = k === 'pips' || k === 'field' || k === 'life' || k === 'best' ? x : Math.floor(x);
     });
     if (s.field > s.life) s.life = s.field;
+    var hc = num(o.hc, 0, 0.999999); if (hc != null) s.hc = hc;   // before v1.207.0: no carry, 0
     if (o.lv && typeof o.lv === 'object') UPGRADES.forEach(function (u) {
       var x = num(o.lv[u.id], 0, u.max); if (x != null) s.lv[u.id] = Math.floor(x);
     });
@@ -315,7 +379,7 @@
   }
   function toSave(s) {
     var o = { v: 1, pips: s.pips, field: s.field, life: s.life, best: s.best, rolls: s.rolls, faces: s.faces,
-      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused, tr: s.tr, perk: s.perk };
+      lv: s.lv, seeds: s.seeds, replants: s.replants, goals: s.goals, at: s.at, paused: s.paused, tr: s.tr, perk: s.perk, hc: s.hc, chores: s.chores };
     PARTS.forEach(function (p) { p.save(o, s); });
     return JSON.stringify(o);
   }
@@ -330,8 +394,9 @@
 
   var PipFarm = {
     MAX_DICE: MAX_DICE, AWAY_CAP: AWAY_CAP, SEED_PCT: SEED_PCT, GOAL_PCT: GOAL_PCT, REPLANT_AT: REPLANT_AT,
-    AUTO_SECS: AUTO_SECS, UPGRADES: UPGRADES, GOALS: GOALS, STATS: STATS,
-    fmt: fmt, dur: dur, fresh: fresh, nDice: nDice, bonus: bonus, mult: mult, autoMs: autoMs, says: says,
+    HARVEST: HARVEST, HARVEST_MS: HARVEST_MS, TEND_X: TEND_X, CHORE_REST: CHORE_REST, UPGRADES: UPGRADES, GOALS: GOALS, STATS: STATS,
+    fmt: fmt, dur: dur, fresh: fresh, nDice: nDice, bonus: bonus, mult: mult, harvestRolls: harvestRolls, says: says,
+    harvest: harvest, chore: chore, choreReady: choreReady, nextChore: nextChore,
     rollDie: rollDie, score: score, roll: roll, earn: earn, checkGoals: checkGoals, faceOdds: faceOdds, expected: expected,
     away: away, level: level, price: price, canBuy: canBuy, buy: buy,
     seedsFor: seedsFor, canReplant: canReplant, nextSeedAt: nextSeedAt, replant: replant,

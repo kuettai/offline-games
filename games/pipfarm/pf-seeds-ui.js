@@ -22,7 +22,7 @@
   }
   function drawStall() {
     var s = st(), d = U.today(), ps = S.packetState(s, d), pp = S.packetPrice(s), h = '';
-    var psay = { auto: 'Needs the auto-roller', done: 'Bought today. Next one tomorrow.', full: 'Bag full. Get a Bigger bag first.', ok: '1 seed into the bag', poor: '1 seed into the bag' }[ps];
+    var psay = { auto: 'Needs Harvest size', done: 'Bought today. Next one tomorrow.', full: 'Bag full. Get a Bigger bag first.', ok: '1 seed into the bag', poor: '1 seed into the bag' }[ps];
     h += row('packet', 'Seed packet', '1 a day', psay, ps === 'done' ? 'Bought' : P.fmt(pp), ps === 'ok', ps === 'ok' || ps === 'poor' ? 'Buy a seed packet for ' + pp.toLocaleString() + ' pips' : 'Seed packet: ' + psay, ps === 'done' ? 'sent' : '');
     var bc = S.bagCost(s);
     h += row('bag', 'Bigger bag', SEED + bc, 'Room ' + s.bag + ' \u00b7 Next: ' + (s.bag + S.BAG_STEP), gold(bc), S.canBag(s), 'Buy a Bigger bag for ' + bc + ' Gold seeds');
@@ -56,6 +56,6 @@
   var n = 0;
   U.on('draw', function () { drawBag(); drawStall(); });
   U.on('replantcard', drawBag);
-  U.on('roll', function () { if (++n % 4 === 0) refresh(); });
+  U.on('roll', function (r) { if (++n % 4 === 0 || r.harvest) refresh(); });
   U.on('stop', function () { drawBag(); drawStall(); });
 })();

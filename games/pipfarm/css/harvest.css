@@ -1,0 +1,34 @@
+/* Pip Farm harvest and chores (v1.207.0, offline-apps-design/pipfarm-harvest). Light only.
+   The harvest wave: once a minute each crop sways up in turn (by --i), calm and slow. A chore: that plot's die drops in.
+   Tended: a small water drop on the plot. The watering can fills while the plot rests (--rest, started --d in), then
+   goes. The countdown ring to the next harvest is one 60 s CSS animation. Reduced motion: none of it moves. */
+@keyframes pf-sway { 0% { transform: none; } 40% { transform: translateY(-4px) scale(1.07); } 100% { transform: none; } }
+.field.wave .crop { animation: pf-sway .9s ease-in-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+.field.wave .die { animation: pf-sway .9s ease-in-out both; animation-delay: calc(var(--i, 0) * 70ms + 60ms); }
+.plot.tend-now .die { animation: pf-drop .36s cubic-bezier(.16, 1, .3, 1) both; }
+.plot.tend-now .crop { animation: pf-grow .34s cubic-bezier(.2, .9, .3, 1) both; }
+
+.plot .tend { position: absolute; left: 8%; top: 8%; width: 15%; aspect-ratio: 1; z-index: 2; pointer-events: none;
+  background: #3f8fd0; border: 1.5px solid #1f4f78; border-radius: 50% 0 50% 50%; transform: rotate(-45deg); }
+
+.plot .can { position: absolute; left: 6%; bottom: 7%; width: 26%; height: 22%; z-index: 2; pointer-events: none;
+  border: 2px solid #2d4f6e; border-radius: 2px 2px 5px 5px; background: rgba(255, 255, 255, .75); overflow: hidden;
+  animation: pf-canout var(--rest, 12s) step-end both; animation-delay: var(--d, 0s); }
+.plot .can i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: #4a90c8; transform-origin: 50% 100%;
+  animation: pf-fill var(--rest, 12s) linear both; animation-delay: var(--d, 0s); }
+@keyframes pf-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pf-canout { from { visibility: visible; } to { visibility: hidden; } }
+
+.auto { justify-content: center; }
+.auto-ring { width: 22px; height: 22px; flex: none; }
+.auto-ring[hidden] { display: none; }
+.auto-ring circle { fill: none; stroke-width: 3.2; }
+.auto-ring .bg { stroke: #d8e4c8; }
+#auto-fill { stroke: #3d6b2c; stroke-linecap: round; stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 50% 50%;
+  animation: pf-count 60s linear both; }
+@keyframes pf-count { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .field.wave .crop, .field.wave .die, .plot.tend-now .die, .plot.tend-now .crop, #auto-fill { animation: none; }
+  .plot .can i { animation: none; transform: scaleY(.5); }
+}

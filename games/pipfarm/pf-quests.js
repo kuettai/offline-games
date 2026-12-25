@@ -13,7 +13,7 @@
   // ---- weather: 1 in 4 each, from the date ----
   var WEATHER = [
     { id: 'sun', name: 'Sunny', says: 'a 6 pays one step more' },
-    { id: 'rain', name: 'Rain', says: 'the auto-roller is 10% faster' },
+    { id: 'rain', name: 'Rain', says: 'harvests are 10% bigger' },
     { id: 'wind', name: 'Windy', says: 'more pests, 2 acorns each' },
     { id: 'calm', name: 'Calm', says: 'a quiet day' }
   ];
@@ -27,7 +27,7 @@
   // ---- the quest pool. n: the target. fit(s): shows today. c: the count it reads. ----
   function earnGoal(s) { return Math.max(500, Math.round(EARN_MIN * P.payMin(s))); }
   var POOL = [
-    { id: 'taps', name: 'Tap to roll 40 times', n: 40, c: 'taps' },
+    { id: 'taps', name: 'Do 40 chores', n: 40, c: 'taps' },   // a chore (a plot tap) counts; harvest rolls do not
     { id: 'earn', name: 'Earn pips today', c: 'earn' },
     { id: 'stop', name: 'Stop a farm event', n: 1, c: 'stops', fit: function (s) { return P.events.on(s); } },
     { id: 'visit2', name: 'Visit twice today', n: 2, c: 'visits', hint: '2 h apart' },

@@ -1,5 +1,5 @@
 // Pip Farm art (v1.205.0): canvas drawings only, no state and no rules. The sky (time of day + weather), crows, the mole,
-// weeds, the storm cloud and rain, coins, the payout pop, rings, dirt puffs and the tarp. Light only.
+// weeds, the storm cloud and rain, coins, the payout pop, rings, dirt puffs, the tarp and (v1.207.0) the Pip farmer of a chore. Light only.
 // g is a 2D context set to CSS pixels. Used by ui/scene.js (the sky) and ui/fx.js (everything that moves).
 (function (root) {
   'use strict';
@@ -186,7 +186,48 @@
     g.globalAlpha = 1;
   }
 
+  // v1.207.0 the Pip farmer of a chore: feet at (x, y), about s tall, facing dir (1 right, -1 left). run: legs move (T);
+  // act 'water' | 'hoe' | 'pick' with w 0..1 how far into it (0: just arrived).
+  function farmer(g, x, y, s, dir, run, T, act, w) {
+    var u = s / 10, leg = run ? Math.sin(T * 22) * u * 1.4 : 0;
+    g.save(); g.translate(x, y); g.scale(dir, 1);
+    g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = Math.max(1.2, u * 0.9);
+    // legs
+    g.beginPath(); g.moveTo(-u, -u * 3); g.lineTo(-u + leg, 0); g.moveTo(u, -u * 3); g.lineTo(u - leg, 0); g.stroke();
+    // overalls
+    g.fillStyle = '#3f6fa8'; g.beginPath(); g.ellipse(0, -u * 4.4, u * 2.4, u * 2.2, 0, 0, TAU); g.fill(); g.stroke();
+    // head and straw hat
+    g.fillStyle = '#f2c79a'; g.beginPath(); g.arc(0, -u * 7.6, u * 1.7, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#e8c45a'; g.beginPath(); g.ellipse(0, -u * 8.6, u * 2.9, u * 0.7, 0, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.arc(0, -u * 8.8, u * 1.5, Math.PI, 0); g.fill(); g.stroke();
+    g.fillStyle = INK; g.beginPath(); g.arc(u * 0.8, -u * 7.6, u * 0.28, 0, TAU); g.fill();
+    // the tool, in front
+    var sw = Math.sin(w * Math.PI * 2);
+    if (act === 'water') {
+      var tilt = run ? 0 : clamp(w * 3) * 0.7;
+      g.save(); g.translate(u * 2.6, -u * 4.6); g.rotate(tilt);
+      g.fillStyle = '#7fa8c8'; g.fillRect(-u * 1.1, -u * 1.1, u * 2.2, u * 2); g.strokeRect(-u * 1.1, -u * 1.1, u * 2.2, u * 2);
+      g.beginPath(); g.moveTo(u * 1.1, -u * 0.6); g.lineTo(u * 2.6, -u * 1.6); g.stroke();
+      g.restore();
+      if (!run && w > 0.2) {
+        g.fillStyle = '#4a90c8';
+        for (var i = 0; i < 3; i++) { var d = ((w * 3 + i / 3) % 1); g.beginPath(); g.arc(u * 4.6 + i * u * 0.4, -u * 5 + d * u * 5, u * 0.35, 0, TAU); g.fill(); }
+      }
+    } else if (act === 'hoe') {
+      var a = run ? -0.3 : -0.9 + Math.abs(sw) * 1.4;
+      g.save(); g.translate(u * 1.6, -u * 5); g.rotate(a);
+      g.strokeStyle = '#7a4e2c'; g.lineWidth = u * 0.7; g.beginPath(); g.moveTo(0, 0); g.lineTo(u * 4.4, 0); g.stroke();
+      g.strokeStyle = '#5b6168'; g.lineWidth = u * 0.9; g.beginPath(); g.moveTo(u * 4.4, 0); g.lineTo(u * 4.4, u * 1.6); g.stroke();
+      g.restore();
+    } else {
+      var lift = run ? 0 : Math.abs(sw) * u * 2.2;
+      g.beginPath(); g.moveTo(u * 1.6, -u * 5); g.lineTo(u * 3.2, -u * 4.2 - lift); g.stroke();
+      if (!run) { g.fillStyle = '#e07a2a'; g.beginPath(); g.arc(u * 3.4, -u * 4.4 - lift, u * 0.9, 0, TAU); g.fill(); g.stroke(); }
+    }
+    g.restore();
+  }
+
   var A = { band: band, sky: sky, cloud: cloud, crow: crow, crowFly: crowFly, mole: mole, weeds: weeds, storm: storm, coin: coin, pop: pop,
-    ring: ring, puff: puff, tarp: tarp, rnd: rnd, clamp: clamp, eo: eo, mix: mix };
+    ring: ring, puff: puff, tarp: tarp, farmer: farmer, rnd: rnd, clamp: clamp, eo: eo, mix: mix };
   root.PipFarmArt = A;
 })(typeof window !== 'undefined' ? window : globalThis);
