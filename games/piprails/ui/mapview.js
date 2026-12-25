@@ -46,15 +46,18 @@
         var dd = Math.pow(cc + 0.5 - cx, 2) + Math.pow(rr + 0.5 - cy, 2) - inside * 0.3;
         if (dd < bd2) { bd2 = dd; best = [cc + 0.5, rr + 0.5]; }
       }
+      if (!best && pts.length === 1) best = [pts[0].x + (pts[0].x < 5 ? 0.62 : -0.62), pts[0].y + (pts[0].y < 5 ? 0.62 : -0.5)];
       if (best) names += '<text x="' + best[0] + '" y="' + f(best[1] + 0.09) + '">' + U.esc(D.names[L] === 'Negeri Sembilan' ? 'N. Sembilan' : D.names[L]) + '</text>';
     });
     // dotted links
     var li = '';
-    MAP.links.forEach(function (l) { var a = MAP.stops[l.a], z = MAP.stops[l.b]; li += 'M' + a.x + ' ' + a.y + 'L' + z.x + ' ' + z.y; });
+    MAP.links.forEach(function (l) { li += 'M' + l.xy[0] + ' ' + l.xy[1] + 'L' + l.xy[2] + ' ' + l.xy[3]; });
     b += '<path d="' + li + '" stroke="#8d8a7e" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>';
-    // flyovers: a little bridge in the middle of the cell
+    // gaps: a faint empty ring (no stop; the guides run through)
+    MAP.gaps.forEach(function (g) { b += '<circle class="gap" cx="' + g[0] + '" cy="' + g[1] + '" r="0.16" fill="none" stroke="#c9c2ab" stroke-width="0.035"/>'; });
+    // flyovers: a little bridge, in the middle of a cell or on a gap
     MAP.flys.forEach(function (fl) {
-      var x = fl.c + 0.5, y = fl.r + 0.5;
+      var x = fl.x, y = fl.y;
       b += '<path d="M' + f(x - 0.22) + ' ' + f(y + 0.12) + 'q.22-.3 .44 0" fill="none" stroke="#9a6b3f" stroke-width="0.07"/><path d="M' + f(x - 0.24) + ' ' + f(y + 0.12) + 'h.48" stroke="#9a6b3f" stroke-width="0.05"/>';
     });
     b += '<g class="dname" font-size="0.25" text-anchor="middle" fill="#6b6655" font-weight="700" stroke="#fffdf6" stroke-width="0.07" paint-order="stroke" stroke-linejoin="round">' + names + '</g>';
@@ -75,17 +78,49 @@
     top = t;
   })();
 
-  // Draw the map into svg for sheet S (may be null: the bare map). o: { moves, preview, color }.
+  // Score highlight (R.highlight): districts tinted under the lines; stops, counts and flyovers ringed over the map.
+  function cellsOf(d) { var out = []; for (var r = 0; r < 10; r++) for (var c = 0; c < 10; c++) if (dAt(c, r) === d) out.push([c, r]); return out; }
+  function hlUnder(hl) {
+    var h = '';
+    hl.districts.forEach(function (d) {
+      var top = hl.top && hl.top.d === d;
+      cellsOf(d).forEach(function (p) { h += '<rect class="hl-d" x="' + (p[0] - 0.5) + '" y="' + (p[1] - 0.5) + '" width="1.02" height="1.02" fill="' + (top ? '#ffc93c' : '#ffe48a') + '" opacity="' + (top ? '.75' : '.55') + '"/>'; });
+    });
+    return h;
+  }
+  function badge(x, y, txt) {
+    return '<g class="hl-n"><circle cx="' + f(x + 0.3) + '" cy="' + f(y - 0.3) + '" r="0.21" fill="' + A.INK + '"/><text x="' + f(x + 0.3) + '" y="' + f(y - 0.22) + '" font-size="0.25" font-weight="700" text-anchor="middle" fill="#fff">' + txt + '</text></g>';
+  }
+  function hlOver(hl) {
+    var h = '', ring = function (x, y, r) { return '<circle class="hl-s" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="' + A.INK + '" stroke-width="0.09"/>'; };
+    if (hl.top) {
+      var t = hl.top.stops.map(function (s) { return MAP.stops[s]; });
+      t.forEach(function (s) { if (!s.hub) h += '<circle class="hl-t" cx="' + s.x + '" cy="' + s.y + '" r="0.43" fill="none" stroke="#c0392b" stroke-width="0.07" stroke-dasharray="0.12 0.08"/>'; });
+      var lx = t.reduce(function (a, s) { return a + s.x; }, 0) / t.length, ly = t.reduce(function (a, s) { return a + s.y; }, 0) / t.length;
+      h += '<g class="hl-top"><rect x="' + f(lx - 0.62) + '" y="' + f(ly - 0.2) + '" width="1.24" height="0.4" rx="0.2" fill="#c0392b"/><text x="' + f(lx) + '" y="' + f(ly + 0.09) + '" font-size="0.26" font-weight="700" text-anchor="middle" fill="#fff">' + hl.top.n + ' stops</text></g>';
+    }
+    hl.stops.forEach(function (x) {
+      var s = MAP.stops[x.id];
+      h += s.hub ? '<rect class="hl-s" x="3.5" y="3.5" width="2" height="2" rx="0.4" fill="none" stroke="' + A.INK + '" stroke-width="0.09"/>' : ring(s.x, s.y, 0.46);
+      if (x.n) h += badge(s.hub ? 5.2 : s.x, s.hub ? 3.8 : s.y, x.n);
+    });
+    hl.flys.forEach(function (x) { var fl = MAP.flys[x.id]; h += ring(fl.x, fl.y, 0.36) + badge(fl.x, fl.y, x.n === 2 ? '6' : '2'); });
+    return h;
+  }
+
+  // Draw the map into svg for sheet S (may be null: the bare map). o: { moves, preview, color, hl }.
   U.drawMap = function (svg, S, o) {
     o = o || {};
     var dyn = '';
+    var hl = o.hl;
+    if (hl) dyn += hlUnder(hl);
     if (S) S.lines.forEach(function (L, i) {
-      var col = A.LINE[S.order[i]];
+      var col = A.LINE[S.order[i]], dim = hl && hl.lines.indexOf(i) < 0 ? ' opacity=".18"' : '';
       L.forEach(function (id) {
-        var l = MAP.links[id], a = MAP.stops[l.a], z = MAP.stops[l.b];
-        var seg = 'x1="' + a.x + '" y1="' + a.y + '" x2="' + z.x + '" y2="' + z.y + '"';
-        if (l.fly >= 0) dyn += '<line ' + seg + ' stroke="#fff" stroke-width="0.3" stroke-linecap="round"/>';
-        dyn += '<line class="seg" data-link="' + id + '" ' + seg + ' stroke="' + col + '" stroke-width="0.17" stroke-linecap="round"/>';
+        var l = MAP.links[id], p = l.xy;
+        var seg = 'x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '"';
+        if (l.flys.length) dyn += '<line ' + seg + ' stroke="#fff" stroke-width="0.3" stroke-linecap="round"' + dim + '/>';
+        dyn += '<line class="seg" data-link="' + id + '" ' + seg + ' stroke="' + col + '" stroke-width="0.17" stroke-linecap="round"' + dim + '/>';
       });
     });
     var ring = '', col = o.color || A.INK;
@@ -99,15 +134,15 @@
     });
     var pv = '';
     if (o.preview) {
-      var l = MAP.links[o.preview.link], a = MAP.stops[o.preview.from], z = MAP.stops[o.preview.to];
-      pv = '<g class="preview"><line x1="' + a.x + '" y1="' + a.y + '" x2="' + z.x + '" y2="' + z.y + '" stroke="' + col + '" stroke-width="0.13" stroke-dasharray="0.2 0.14" stroke-linecap="round"/>' +
+      var l = MAP.links[o.preview.link], z = MAP.stops[o.preview.to], q = l.xy;
+      pv = '<g class="preview"><line x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" stroke="' + col + '" stroke-width="0.13" stroke-dasharray="0.2 0.14" stroke-linecap="round"/>' +
         (z.hub ? '<rect x="3.45" y="3.45" width="2.1" height="2.1" rx="0.42" fill="' + col + '" fill-opacity=".22" stroke="' + col + '" stroke-width="0.12"/>'
           : '<circle cx="' + z.x + '" cy="' + z.y + '" r="0.47" fill="' + col + '" fill-opacity=".25" stroke="' + col + '" stroke-width="0.12"/>') + '</g>';
     }
     // ends of the current line: a small dot
     var ends = '';
     if (S && S.phase === 'play') R.ends(S).forEach(function (e) { var s = MAP.stops[e]; if (!s.hub) ends += '<circle cx="' + s.x + '" cy="' + f(s.y - 0.42) + '" r="0.07" fill="' + col + '"/>'; });
-    svg.innerHTML = bottom + dyn + top + ring + pv + ends;
+    svg.innerHTML = bottom + dyn + top + ring + pv + ends + (hl ? hlOver(hl) : '');
   };
 
   // A tap on the map: the move whose target stop is nearest (within 0.62 of a grid step), else null.
@@ -137,7 +172,7 @@
     if (!window.FX || !FX.on() || FX.reduced()) return;
     var el = svg.querySelector('.seg[data-link="' + lid + '"]');
     if (!el || !el.animate) return;
-    var l = MAP.links[lid], a = MAP.stops[l.a], z = MAP.stops[l.b], len = Math.hypot(a.x - z.x, a.y - z.y);
+    var q = MAP.links[lid].xy, len = Math.hypot(q[0] - q[2], q[1] - q[3]);
     el.style.strokeDasharray = len; el.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 260, easing: 'ease-out' });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-// Pip Rails UI, part 7 (last): wires the buttons and starts the page on the home screen.
+// Pip Rails UI, part 8 (last): wires the buttons and starts the page on the home screen.
 (function (root) {
   'use strict';
   var U = root.RailsUI, $ = U.$;
@@ -6,11 +6,15 @@
 
   U.askNew = function () { U.close('menu'); if (U.G && !U.G.over) U.open('ask'); else U.newSetup(); };
   var howFrom = 'v-home';
-  function how() { howFrom = U.view === 'v-how' ? howFrom : U.view; U.close('menu'); U.show('v-how', howFrom); }
+  function how() { howFrom = U.view === 'v-how' ? howFrom : U.view; U.close('menu'); U.fillHowKey(); U.show('v-how', howFrom); }
 
   on('b-cont', function () { if (!U.G) return; U.show(U.playView()); U.refresh(); });
   on('b-new', U.askNew);
   on('b-how', how);
+  on('b-lib', U.openLib);
+  on('m-lib', U.openLib);
+  on('lib-back', U.libBack);
+  on('oldmap-x', function () { U.oldMap = false; $('oldmap').hidden = true; });
   on('how-back', function () { U.show(howFrom); if (howFrom === 'v-home') U.home(); else U.refresh(); });
   on('b-start', U.startGame);
   on('b-menu', U.openMenu);
@@ -50,6 +54,7 @@
   }, true);
   U.wirePlay();
   U.wireBoard();
+  U.wireScores();
   function keep() { U.save(); }
   document.addEventListener('og:exit', keep);
   document.addEventListener('visibilitychange', function () { if (document.hidden) keep(); });

@@ -26,12 +26,14 @@
 
   <!-- Home -->
   <main class="pr wrap" id="v-home">
+    <div class="oldmap" id="oldmap" role="status" hidden><p><b>The map was updated.</b> Your saved game was on the old map, so it can&rsquo;t go on. Start a new game.</p><button class="btn" id="oldmap-x" type="button">OK</button></div>
     <div class="cover" id="cover" aria-hidden="true"></div>
     <p class="intro">Build 4 rail lines across Malaysia. One card is flipped for the table; everyone draws one stretch of track on their own map.</p>
     <div class="stack">
       <button class="btn wide primary" id="b-cont" type="button" hidden>Continue <span class="sub" id="cont-sub"></span></button>
       <button class="btn wide" id="b-new" type="button">New game <span class="sub">1 or more phones · about 20 min</span></button>
       <button class="btn wide" id="b-how" type="button">How to play</button>
+      <button class="btn wide" id="b-lib" type="button">Library <span class="sub">every icon and card</span></button>
     </div>
     <h2 class="rule-h">Best scores <small>this phone</small></h2>
     <ul class="rows" id="bests"></ul>
@@ -136,7 +138,8 @@
   <section class="pr wrap" id="v-end" hidden aria-labelledby="end-h">
     <h2 id="end-h">Final score</h2>
     <p id="end-sub" class="muted"></p>
-    <table class="sc" id="end-table"></table>
+    <div class="endmap" id="end-mapbox"><svg id="end-map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg><p class="hlcap" id="end-cap" aria-live="polite"></p></div>
+    <table class="sc hl" id="end-table"></table>
     <div class="board" id="end-board" hidden></div>
     <div class="row"><button class="btn primary" id="end-new" type="button">New game</button><button class="btn" id="end-home" type="button">Home</button></div>
   </section>
@@ -148,29 +151,41 @@
     <table class="rules">
       <tr><th scope="row">Phones</th><td>One phone is the <b>host</b>. <b>Flip only</b> shows the card big for the table. <b>Flip + play</b> flips and plays a map too. On a <b>Player</b> phone, tap the card the host flipped, then draw. <b>Solo</b> plays alone.</td></tr>
       <tr><th scope="row">Pencils</th><td>Pick your first pencil. It starts at the stop ringed in its colour. Each round you take the next colour: Blue, Green, Orange, Purple. Two players may pick the same one: each has a map of their own.</td></tr>
-      <tr><th scope="row">A stretch</th><td>Go from an end of this round's line along a dotted link to the next stop with the card's shape: Durian, Ketupat, Wau or Bunga Raya. The first stretch of a line leaves its start stop. Landmarks and KL Sentral take any card.</td></tr>
-      <tr><th scope="row">Not allowed</th><td>Passing a stop, a loop back onto the line, a link drawn before, or crossing any track. Only at a <b>flyover</b> may two tracks cross. KL Sentral: in once and out once a line.</td></tr>
-      <tr><th scope="row">Jalan-Jalan</th><td>Go to any stop. If it is a landmark, go one more stretch from it, to any stop.</td></tr>
+      <tr><th scope="row">A stretch</th><td>Go from an end of this round's line along a dotted guide, in a straight line, to the next stop with the card's shape: Durian, Ketupat, Wau or Bunga Raya. It runs straight through any <b>gap</b> (an empty point) on the way. The first stretch of a line leaves its start stop. Landmarks and KL Sentral take any card.</td></tr>
+      <tr><th scope="row">Not allowed</th><td>Passing a stop, a loop back onto the line, a link drawn before, or crossing any track (at a gap too). Only at a <b>flyover</b> may two tracks cross. KL Sentral: in once and out once a line.</td></tr>
+      <tr><th scope="row">Jalan-Jalan</th><td>Pick one. <b>Go anywhere:</b> one stretch to any stop. <b>Landmark tour:</b> one stretch to a landmark, then one more stretch from that landmark, to any stop (or Skip it). Two stretches from one card.</td></tr>
       <tr><th scope="row">Simpang</th><td>The host flips the next card at once. That stretch may start from any stop on the line, so the line gets a third end.</td></tr>
       <tr><th scope="row">Round end</th><td>There are 6 Local cards (yellow) and 5 Express cards (red roof). The round ends after the 5th Express card.</td></tr>
     </table>
     <h3>Score</h3>
     <table class="rules">
-      <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark. KL Sentral is a district and a stop.</td></tr>
+      <tr><th scope="row">A line</th><td>Districts it visits &times; the most stops it has in one district, + 2 a landmark. KL Sentral is a district and a stop. Each corner district is one stop.</td></tr>
       <tr><th scope="row">Flyovers</th><td>2 when one track uses it, 6 when both do.</td></tr>
       <tr><th scope="row">Junctions</th><td>A stop on 2 of your lines: 2. On 3: 5. On 4: 9.</td></tr>
       <tr><th scope="row">Goals</th><td>The host shows 2. Each one you meet: +10. Solo with goals: &minus;10.</td></tr>
       <tr><th scope="row">Ties</th><td>The best single line wins.</td></tr>
     </table>
+    <p class="muted">On the score pages, tap a row to see on the map what earned it. Tap it again to clear.</p>
+    <div class="libkey" id="how-key"></div>
     <p class="muted">Keys on the map: arrows pick a ringed stop, Enter places it, Esc cancels. Click in the menu: Normal asks you to confirm each stretch, Quick places it at once.</p>
     <div class="row"><button id="how-back" class="btn primary" type="button">Back</button></div>
+  </section>
+
+  <!-- Library: every icon and card -->
+  <section class="pr wrap how" id="v-lib" hidden aria-labelledby="lib-h">
+    <h2 id="lib-h">Library</h2>
+    <p>Every icon on the map and every card, and what each one does.</p>
+    <div class="libkey" id="lib-key"></div>
+    <div class="row"><button id="lib-back" class="btn primary" type="button">Back</button></div>
   </section>
 
   <!-- Round over (a phone with a map) -->
   <div id="sheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
     <div class="panel sheetbox">
       <h2 id="sheet-h">Round over</h2>
-      <table class="sc" id="sheet-table"></table>
+      <div class="sheetmap"><svg id="sheet-map" viewBox="-0.7 -0.7 10.4 10.4" aria-hidden="true"></svg></div>
+      <p class="hlcap" id="sheet-cap" aria-live="polite"></p>
+      <table class="sc hl" id="sheet-table"></table>
       <p id="sheet-next"></p>
       <p id="sheet-pass" class="pass" hidden><b>Tell the table: pass pencils.</b> Everyone takes the next colour.</p>
       <div class="row"><button class="btn" id="sheet-undo" type="button">Not over yet</button><button class="btn primary" id="sheet-go" type="button">Next round</button></div>
@@ -193,6 +208,7 @@
       <div class="mstack">
         <button class="btn" type="button" data-fx-toggle aria-pressed="true">Effects</button>
         <button class="btn" type="button" id="m-how">How to play</button>
+        <button class="btn" type="button" id="m-lib">Library</button>
         <button class="btn" type="button" id="m-new">New game</button>
         <button class="btn primary" type="button" id="m-close">Close</button>
       </div>
@@ -220,6 +236,7 @@
   <script src="ui/host.js"></script>
   <script src="ui/play.js"></script>
   <script src="ui/sheet.js"></script>
+  <script src="ui/library.js"></script>
   <script src="ui/main.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

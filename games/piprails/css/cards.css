@@ -43,3 +43,9 @@
   .goals { margin: 4px 0; }
   .strip .cardbtn, .strip .cardbtn .cardart, .strip .nocard { width: 36px; height: 50px; min-height: 50px; }
 }
+/* A Simpang shows 2 cards: on a short screen the big one shrinks so Flip stays on screen. */
+@media (max-height: 600px) {
+  .hostcard .pre ~ .cardart.big { width: 92px; }
+  .hostcard .pre { margin-bottom: 0; }
+  .hostcard .pre .cardart.sm { height: 40px; }
+}

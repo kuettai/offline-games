@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.192.0', date: '2026-12-25', items: [
+      'Pip Swirl: Bloom. A hero at Lv 3 can Bloom to Lv 4: pay 30 shards of its kind and 2 Crests, then win its Bloom fight alone.',
+      'Pip Swirl: a Bloomed hero keeps its Lv 3 numbers and adds one passive, like Brine\u2019s Hold Fast: once a fight, a knockout hit leaves 1 HP.',
+      'Pip Swirl: small messages at the bottom no longer block a tap on a button under them.'
+    ] },
     { version: 'v1.191.1', date: '2026-12-25', items: [
       'Bug Path, Sea Battle, Kingdoms, Shape Area and the home page load in smaller parts. Nothing about play changed.'
     ] },

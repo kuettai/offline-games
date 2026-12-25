@@ -31,3 +31,23 @@
 .brow { display: grid; grid-template-columns: 1fr 70px 64px; gap: 6px; align-items: center; margin-bottom: 6px; }
 .brow input { font: inherit; padding: 8px; border: 1px solid var(--line2); border-radius: 8px; min-height: 40px; background: #fff; color: var(--ink); min-width: 0; }
 .brow .win { color: #1d6b3c; font-size: .85rem; }
+/* Score highlight: a tappable row, the map above it, what it shows. */
+.sc.hl .hlb { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; padding: 3px 4px; border-radius: 6px; min-height: 30px; }
+.sc.hl .hlb:hover { background: #fff7dc; }
+.sc.hl .hlb[aria-pressed="true"] { background: #ffe48a; box-shadow: inset 0 0 0 2px var(--ink, #2f3350); }
+.sc.hl .hlb:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.endmap svg, .sheetmap svg { display: block; width: 100%; max-width: 360px; margin: 0 auto; border-radius: 10px; }
+.sheetmap svg { max-width: 210px; }
+.hlcap { font-size: .85rem; min-height: 2.4em; margin: 4px 0 2px !important; color: var(--ink, #2f3350) !important; }
+.overlay .sheetbox { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.oldmap { background: #fff3cc; border: 1px solid var(--ink, #2f3350); border-radius: 12px; padding: 8px 10px; margin: 8px 0; display: flex; gap: 8px; align-items: center; }
+.oldmap p { margin: 0; font-size: .9rem; flex: 1; }
+/* Library and the How to play key */
+.key { list-style: none; padding: 0; margin: 0 0 8px; }
+.key li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line2); font-size: .9rem; }
+.k-ic { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 2px; max-width: 76px; }
+.ic-k { width: 34px; height: 34px; }
+.k-ic .ic-k + .ic-k { width: 34px; }
+.k-card { width: 40px; height: 56px; }
+.k-t { flex: 1; min-width: 0; }
+.k-tour { display: block; width: 100%; max-width: 220px; height: auto; margin-top: 4px; }

@@ -12,8 +12,9 @@
     var i = Math.max(0, R.COLORS.indexOf(first));
     return [0, 1, 2, 3].map(function (k) { return R.COLORS[(i + k) % 4]; });
   };
+  R.MAP_V = 2;   // the map's version (2: v1.199.0, the gaps map); a sheet from another map does not load
   R.newSheet = function (first, goals) {
-    return { v: 1, order: R.order(first), round: 0, lines: [[], [], [], []], spent: [], card: null, branch: false, step: 0, mid: -1,
+    return { v: 1, map: R.MAP_V, order: R.order(first), round: 0, lines: [[], [], [], []], spent: [], card: null, branch: false, step: 0, mid: -1,
       phase: 'play', goals: goals || [], hist: [] };
   };
   function snap(S) { var c = {}; for (var k in S) if (k !== 'hist') c[k] = S[k]; S.hist.push(JSON.stringify(c)); if (S.hist.length > 40) S.hist.shift(); }
@@ -116,7 +117,7 @@
   R.load = function (txt) {
     try {
       var S = typeof txt === 'string' ? JSON.parse(txt) : txt;
-      if (!S || S.v !== 1 || !Array.isArray(S.lines) || S.lines.length !== 4 || !Array.isArray(S.order) || S.order.length !== 4) return null;
+      if (!S || S.v !== 1 || S.map !== R.MAP_V || !Array.isArray(S.lines) || S.lines.length !== 4 || !Array.isArray(S.order) || S.order.length !== 4) return null;
       var ok = S.lines.every(function (L) { return Array.isArray(L) && L.every(function (id) { return MAP.links[id]; }); });
       if (!ok || !(S.round >= 0 && S.round <= 4) || ['play', 'roundEnd', 'over'].indexOf(S.phase) < 0) return null;
       if (!Array.isArray(S.spent) || !S.spent.every(function (id) { return R.card(id); })) return null;
