@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.205.4', date: '2026-12-26', items: [
+      { g: ['nonogram', 'wordhunt', 'klondike'], np: 1, t: 'Checks only: the Nonogram, Word Hunt and Klondike speed tests count the work, so a busy machine no longer fails them. Nothing about play changed.' }
+    ] },
     { version: 'v1.205.3', date: '2026-12-26', items: [
       { g: ['bugpath'], h: 'Tower limit and taps fixed', t: 'Bug Path Challenge: the tower limit counts only the towers you built. Candy Press cubes and bases do not count, so selling one tower frees a slot at once.' },
       { g: ['bugpath'], t: 'Bug Path: Build and Upgrade work on the first tap, even on a busy wave. Before, the menu could redraw under your finger, and the tap was lost.' }
@@ -49,12 +52,6 @@
       { g: ['pipswap'], t: 'Pip Swap: each map moves a little: drifting thread, lint, rolling buttons, a swinging needle, dye bubbles.' },
       { g: ['pipswap'], t: 'Pip Swap: Pip stands on your last level and walks the path to the one you tap, then its card opens. Tap again to skip the walk. With reduced motion Pip just jumps.' },
       { g: ['pipswap'], t: 'Pip Swap: at level 15 the path forks. The hard levels go on one way; the boss path goes through a gate that opens when you win 15.' }
-    ] },
-    { version: 'v1.200.0', date: '2026-12-25', items: [
-      { g: ['app'], t: 'Home: Recently updated shows the 7 games that changed last, with New or Updated and the date. Tap one to play.' },
-      { g: ['app'], t: 'Home: tap the (i) on a game for its own What\u2019s new, a Play button and a star that keeps it in My games.' },
-      { g: ['app'], t: 'Home: a red dot marks a game you played that changed since. A search box at the top finds any of the 50 games.' },
-      { g: ['app'], t: 'Categories has My games and Recent chips. What\u2019s new has a Show box to pick one game.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

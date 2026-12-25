@@ -178,13 +178,19 @@ test('klondike: save and load: the board comes back from the code, the mode and 
   assert.ok(all.won && all.board.home.every((h) => h === 13) && all.board.score > 0, 'a win: every suit home to K, a score');
 });
 
-test('klondike: a new deal is quick to make on a phone', () => {
-  const times = [];
+// Speed: the work a deal takes (Klondike.WORK: boards the solver takes off its heap plus moves tried) is the same on
+// every run, so it is checked first and never depends on how busy the machine is. The budget is the p90 work of these
+// 60 deals at v1.205.1 plus 25%. Wall time is still checked (p90 under 600 ms) on a quiet machine; when the 1-minute
+// load average is over a quarter of the cores, the wall limit widens to 3000 ms. It read about 260-310 ms alone.
+test('klondike: a new deal is quick to make on a phone (p90 work; wall time when the machine is quiet)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 3000 : 600;
+  const times = [], work = [];
   for (let s = 0; s < 60; s++) {
-    const t0 = process.hrtime.bigint();
+    const t0 = process.hrtime.bigint(), u = K.WORK.u;
     K.fromCode(K.formatCode(5000 + s));
-    times.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    work.push(K.WORK.u - u); times.push(Number(process.hrtime.bigint() - t0) / 1e6);
   }
-  times.sort((x, y) => x - y);
-  assert.ok(times[Math.floor(times.length * 0.9)] < 600, `p90 ${times[54].toFixed(0)} ms`);
+  times.sort((x, y) => x - y); work.sort((x, y) => x - y);
+  assert.ok(work[54] <= 102160, `p90 work ${work[54]} (budget 102160)`);
+  assert.ok(times[54] < wallMax, `p90 ${times[54].toFixed(0)} ms (limit ${wallMax} ms${busy ? ', machine busy' : ''})`);
 });

@@ -284,17 +284,25 @@ test('word hunt: solver on a known grid; paths; scores', () => {
   assert.ok(WH.check(g, 'cats', []).ok);
 });
 
+// Speed: the work a grid takes (WordHunt.WORK: dictionary words looked at plus path steps tried) is the same on every
+// run, so it is checked first and never depends on how busy the machine is. WH_BUDGET is the p95 work of these 100
+// seeds at v1.205.1 plus 25%. Wall time is still checked (p95 under 40 / 80 ms) on a quiet machine; when the 1-minute
+// load average is over a quarter of the cores, the wall limit widens 5x. 5 x 5 read about 44-52 ms alone (limit 80).
+const WH_BUDGET = { 4: 315860, 5: 763310 };
 test('word hunt: generated grids hold enough words; codes; daily; fast', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4;
   for (const size of WH.SIZES) {
-    const ts = [];
+    const ts = [], ws = [];
     for (let s = 0; s < 100; s++) {
-      const [t, g] = ms(() => WH.generate(size, 3000 + s));
-      ts.push(t);
+      const u = WH.WORK.u, [t, g] = ms(() => WH.generate(size, 3000 + s));
+      ws.push(WH.WORK.u - u); ts.push(t);
       assert.equal(g.tiles.length, size * size);
       assert.ok(g.common.length >= WH.MIN_WORDS[size], size + 'x' + size + ' seed ' + s + ': ' + g.common.length);
       g.common.forEach((w) => assert.ok(Dict.isCommon(w) && WH.pathOf(g.tiles, size, w)));
     }
-    assert.ok(p95(ts) < (size === 4 ? 40 : 80), size + 'x' + size + ' p95 ' + p95(ts).toFixed(1) + ' ms');
+    const wallMax = (size === 4 ? 40 : 80) * (busy ? 5 : 1);
+    assert.ok(p95(ws) <= WH_BUDGET[size], size + 'x' + size + ' p95 work ' + p95(ws) + ' (budget ' + WH_BUDGET[size] + ')');
+    assert.ok(p95(ts) < wallMax, size + 'x' + size + ' p95 ' + p95(ts).toFixed(1) + ' ms (limit ' + wallMax + ' ms' + (busy ? ', machine busy' : '') + ')');
   }
   assert.deepEqual(WH.parseCode('g5 77'), { size: 5, seed: 77, code: 'G5-00077' });
   assert.equal(WH.parseCode('G6-1'), null);

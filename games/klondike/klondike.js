@@ -243,6 +243,9 @@
     }
     return top;
   };
+  // Work done, for the speed test (tests/logic-klondike.test.js): boards taken off the heap plus moves tried.
+  // It only counts; it never changes a result.
+  var WORK = { u: 0 };
   // A list of moves (each followed by settle) or null when it gives up after `limit` boards.
   function solve(start, limit) {
     limit = limit || LIMIT;
@@ -255,7 +258,7 @@
     while (heap.a.length && count < limit) {
       var node = heap.pop(), list = goodMoves(node.b, true);
       if (canDraw(node.b) && node.b.passes < 30) list.push(DRAW.slice());
-      count++;
+      count++; WORK.u += 1 + list.length;
       for (var i = 0; i < list.length; i++) {
         var mv = list[i], nb = clone(node.b);
         apply(nb, mv[0], mv[1], mv[2]);
@@ -366,7 +369,7 @@
     dealCols: dealCols, fresh: fresh, clone: clone, cardsAt: cardsAt, faceUp: faceUp, canDraw: canDraw, check: check, apply: apply,
     won: won, allUp: allUp, settle: settle, goodMoves: goodMoves, reachable: reachable, hint: hint, stuck: stuck, solve: solve,
     formatCode: formatCode, parseCode: parseCode, dealFor: dealFor, fromCode: fromCode, randomCode: randomCode,
-    dateKey: dateKey, dailyCode: dailyCode, replay: replay, bestMove: bestMove
+    dateKey: dateKey, dailyCode: dailyCode, replay: replay, bestMove: bestMove, WORK: WORK
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Klondike;
   else root.Klondike = Klondike;

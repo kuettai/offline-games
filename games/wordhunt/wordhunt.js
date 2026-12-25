@@ -40,12 +40,15 @@
     return nb;
   }
 
+  // Work done, for the speed test (tests/logic-words.test.js): dictionary words looked at plus path steps tried.
+  // It only counts; it never changes a result.
+  var WORK = { u: 0 };
   // A path of tile indexes that spells word, or null. tiles: letters ('q' = Qu).
   function pathOf(tiles, size, word) {
     var nb = neighbours(size), used = [], path = [];
     word = String(word || '').toLowerCase();
     function go(i, at) {
-      var t = tileText(tiles[i]);
+      var t = tileText(tiles[i]); WORK.u++;
       if (word.substr(at, t.length) !== t) return false;
       used[i] = true; path.push(i);
       var next = at + t.length;
@@ -75,7 +78,7 @@
     var cnt = new Int32Array(26);
     for (var n = 3; n <= maxLen; n++) {
       Dict.scan(kind || 'valid', n, function (s, at, len) {
-        cnt.fill(0);
+        cnt.fill(0); WORK.u++;
         for (var i = 0; i < len; i++) {
           var c = s.charCodeAt(at + i) - A;
           if (c === 16) {            // q must be "qu" on one tile
@@ -140,7 +143,7 @@
   var WordHunt = { MAX_SEED: MAX_SEED, SIZES: SIZES, MIN_WORDS: MIN_WORDS, DICE4: DICE4, DICE5: DICE5,
     parseCode: parseCode, formatCode: formatCode, fromCode: fromCode, randomCode: randomCode, dailyCode: dailyCode,
     dateKey: Dict.dateKey, solve: solve, pathOf: pathOf, spell: spell, adjacent: adjacent, tileText: tileText,
-    score: score, points: points, check: check, generate: generate };
+    score: score, points: points, check: check, generate: generate, WORK: WORK };
   if (typeof module !== 'undefined' && module.exports) module.exports = WordHunt;
   else root.WordHunt = WordHunt;
 })(typeof window !== 'undefined' ? window : globalThis);

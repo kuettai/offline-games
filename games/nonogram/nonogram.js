@@ -70,8 +70,12 @@
   // Every cell that is the same in ALL placements of the runs that agree with what is known.
   // Returns the new line, or null when no placement fits (a contradiction).
   // Two passes of "can blocks 0..j-1 fit in cells [0, i)" (L) and "blocks j.. in [i, n)" (R).
+  // Work done, for the speed tests (logic-tune, logic-nonogram): line-table cells, n x (runs + 1) per solveLine.
+  // It only counts; it never changes a result.
+  var WORK = { u: 0 };
   function solveLine(line, clue) {
     var n = line.length, k = clue.length, i, j, s, b;
+    WORK.u += n * (k + 1);
     var L = [], R = [];
     for (j = 0; j <= k; j++) { L.push(new Array(n + 1).fill(false)); R.push(new Array(n + 2).fill(false)); }
     // fits[s][b]: cells [s, s+b) hold no known-empty cell.
@@ -368,7 +372,7 @@
     lineSolvable: lineSolvable, widest: widest, blob: blob, randomGrid: randomGrid, difficulty: difficulty,
     roughBlob: roughBlob, hardGrid: hardGrid, isHard: isHard,
     formatCode: formatCode, parseCode: parseCode, fromCode: fromCode, randomCode: randomCode, hardCode: hardCode, listOf: listOf,
-    dateKey: dateKey, dailyCode: dailyCode, dailyHardCode: dailyHardCode, addPictures: addPictures
+    dateKey: dateKey, dailyCode: dailyCode, dailyHardCode: dailyHardCode, addPictures: addPictures, WORK: WORK
   };
   if (typeof module === 'object' && module.exports) module.exports = Nonogram;
   else root.Nonogram = Nonogram;
