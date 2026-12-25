@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.198.0', date: '2026-12-25', items: [
+      { g: ['pipswap'], h: 'New: 14 boss puzzles', t: 'Pip Swap: every world is 10 easy levels, 5 medium and 5 hard, then 2 bosses. The easy ones show one new thing each; win level 10 and the next world opens.' },
+      { g: ['pipswap'], t: 'Pip Swap: medium levels have odd board shapes; hard ones ask 2 or 3 goals at once, with a few more moves.' },
+      { g: ['pipswap'], t: 'Pip Swap: 14 bosses open after level 15, each with its own trick: a turning wheel, moths that walk, glass lids. Same board every try, so you can learn it.' },
+      { g: ['pipswap'], t: 'Pip Swap: your stars stay with their levels, and anything you had open stays open.' }
+    ] },
     { version: 'v1.197.0', date: '2026-12-25', items: [
       { g: ['piprails'], t: 'New game: Pip Rails. Flip a card, then draw one stretch of track on your own map of Malaysia. 4 lines, 4 pencils, KL Sentral in the middle, 8 landmarks like the Twin Towers and Batu Caves.' },
       { g: ['piprails'], t: 'Pip Rails: play on many phones. One phone is the host: Flip only shows the card big, Flip + play flips and plays too. Players tap the flipped card on their phone. Solo has a rating.' },

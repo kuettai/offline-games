@@ -220,6 +220,8 @@
     }
     g.restore();
   }
+  // a button on felt draws a little smaller so the felt shows round it (draw only: taps use whole squares)
+  function onFelt(b, i) { return i >= 0 && i < N * N && b.felt[i] ? A.feltScale(ui.cell) : 1; }
   function draw(T) {
     if (!ui.S || vPlay.hidden || !ui.clipPath) return;
     var now = performance.now() / 1000, i, r, c, x, y;
@@ -245,10 +247,10 @@
       r = Math.floor(i / N); c = i % N; x = ui.ox + c * ui.cell + ui.cell / 2; y = ui.oy + r * ui.cell + ui.cell / 2;
       if (shuffling) {
         var half = T < ui.dur / 2, pp = half ? T / (ui.dur / 2) : (T - ui.dur / 2) / (ui.dur / 2);
-        piece(half ? ui.view.p[i] : ui.cur.board.p[i], x, y, ui.cell, half ? 1 - 0.5 * pp : 0.5 + 0.5 * pp, half ? 1 - 0.7 * pp : 0.3 + 0.7 * pp);
-      } else piece(ui.view.p[i], x, y, ui.cell, 1, 1);
+        piece(half ? ui.view.p[i] : ui.cur.board.p[i], x, y, ui.cell, (half ? 1 - 0.5 * pp : 0.5 + 0.5 * pp) * onFelt(after, i), half ? 1 - 0.7 * pp : 0.3 + 0.7 * pp);
+      } else piece(ui.view.p[i], x, y, ui.cell, onFelt(after, i), 1);
     }
-    if (ui.cur) ui.spr.forEach(function (sp) { var o = pose(sp, T); piece(o.v != null ? o.v : sp.v, ui.ox + o.c * ui.cell + ui.cell / 2, ui.oy + o.r * ui.cell + ui.cell / 2, ui.cell, o.s, o.a); });
+    if (ui.cur) ui.spr.forEach(function (sp) { var o = pose(sp, T); piece(o.v != null ? o.v : sp.v, ui.ox + o.c * ui.cell + ui.cell / 2, ui.oy + o.r * ui.cell + ui.cell / 2, ui.cell, o.s * onFelt(after, Math.round(o.r) * N + Math.round(o.c)), o.a); });
     g.restore();
     var lb = ui.cur && ui.cur.board && T >= ui.swapFelt ? ui.cur.board : ui.view, lint = lb.lint, mold = lb.mold || [];
     for (i = 0; i < N * N; i++) if (ui.S.mask[i] && lint[i]) { if (mold[i]) A.mold(g, ui.ox + (i % N) * ui.cell + ui.cell / 2, ui.oy + Math.floor(i / N) * ui.cell + ui.cell / 2, ui.cell); else A.lint(g, ui.ox + (i % N) * ui.cell + ui.cell / 2, ui.oy + Math.floor(i / N) * ui.cell + ui.cell / 2, ui.cell, lint[i]); }
