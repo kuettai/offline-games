@@ -71,7 +71,7 @@
     if (ui.S.felt[i]) bits.push('on ' + (ui.S.felt[i] > 1 ? '2-layer ' : '') + 'felt');
     if (E.exits(ui.S).indexOf(i) >= 0 && ui.S.goals.some(function (q) { return q.t === 'thimble'; })) bits.push('exit below');
     ui.S.eyes.forEach(function (e, k) { if (e[0] === i) bits.push('needle eye ' + (k + 1) + ' below'); if (e[1] === i) bits.push('needle eye ' + (k + 1) + ' above'); });
-    TU.cell(ui.S, i, bits);
+    TU.cell(ui.S, i, bits); window.PSBossUI.cell(ui.S, i, bits);
     return head + bits.join(', ');
   }
   function labelAll() {
@@ -185,7 +185,7 @@
     }
     made.forEach(function (v) { var sp = E.spec(v); words.push(sp === 4 ? 'A Spool!' : sp === E.SNAP ? 'A Snap!' : 'A Zip!'); });
     if (chain > 1) words.push('Chain \u00d7' + chain + '.');
-    words = words.concat(TU.summary(steps));
+    words = words.concat(TU.summary(steps), window.PSBossUI.summary(steps));
     if (ui.S.over === 'won') words.push('Goal met with ' + ui.S.left + (ui.S.left === 1 ? ' move' : ' moves') + ' left: ' + ui.S.stars + (ui.S.stars === 1 ? ' star.' : ' stars.') + (ui.S.bought ? ' Stars count ' + E.starLeft(ui.S) + ' of them: added moves do not count.' : '') + (ui.S.finish ? ' ' + ui.S.finish + ' moves left became Zips.' : ''));
     else if (ui.S.over === 'lost') words.push(ui.S.why === 'bobbin' ? 'A bobbin ran out.' : 'Out of moves.');
     else {

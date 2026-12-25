@@ -76,12 +76,12 @@ const saveUpTo = (n) => { const best = {}; for (let k = 1; k <= n; k++) best[k] 
     // ---- the map ----
     check(await page.locator('.wcard').count() === 7, tagW + ': 7 world cards');
     check(await page.locator('.wcard.locked').count() === 2 && !(await page.locator('.wcard[data-w="4"].locked').count()), tagW + ': World 5 open after World 4; 6 and 7 locked');
-    check(/Win World 5 to open/.test(await page.textContent('.wcard[data-w="5"]')), tagW + ': World 6 says what opens it');
+    check(/Win level 90 to open/.test(await page.textContent('.wcard[data-w="5"]')), tagW + ': World 6 says what opens it');
     await page.locator('.wcard[data-w="4"]').scrollIntoViewIfNeeded();
     await shot(page, 'map-worlds-' + tagW);
     await page.click('.wcard[data-w="4"]');
     check(/Embroidery Hoop/.test(await page.textContent('#wm-h')) && /thread paths/.test(await page.textContent('#wm-teach')), tagW + ': World 5 road and what it teaches');
-    check(await page.getAttribute('#worlds .node.now', 'data-lv') === '81' && await page.locator('#worlds .node[disabled]').count() === 19, tagW + ': 81 glows, 82-100 locked');
+    check(await page.getAttribute('#worlds .node.now', 'data-lv') === '81' && await page.locator('#worlds .node[disabled]').count() === 21, tagW + ': 81 glows, the other 19 and the 2 bosses locked');
     await shot(page, 'map-road5-' + tagW);
     // ---- thread: 81 ----
     await page.click('.node[data-lv="81"]'); await page.click('#lc-go'); await page.waitForSelector('#v-play:not([hidden])');
@@ -152,7 +152,7 @@ const saveUpTo = (n) => { const best = {}; for (let k = 1; k <= n; k++) best[k] 
     const { cx, page } = await open({ W: 390, H: 844, save: saveUpTo(0) });
     await page.click('#b-how');
     const t = await page.textContent('#v-how');
-    check(/Thread/.test(t) && /Needle/.test(t) && /Indigo cloth/.test(t) && /Combo order/.test(t) && /140 levels in 7 worlds/.test(t), 'How to play has thread, needle, indigo, combo orders, 140 levels');
+    check(/Thread/.test(t) && /Needle/.test(t) && /Indigo cloth/.test(t) && /Combo order/.test(t) && /140 levels and 14 bosses in 7 worlds/.test(t) && /Glass lid/.test(t), 'How to play has thread, needle, indigo, combo orders, bosses, 140 levels');
     await shot(page, 'how-390');
     await cx.close();
   }

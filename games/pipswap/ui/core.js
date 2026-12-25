@@ -120,16 +120,18 @@
   function resume(st) { ui.def = st.id === 'daily' ? dailyDef(st.day) : E.level(st.id); begin(E.upgradeGame(st, ui.def), true); }
   function begin(st, resumed) {
     finishAnim(); ui.S = st; ui.sel = -1; ui.hintPair = null; ui.fxs = []; ov.classList.remove('show');
-    ui.view = TU.view({ p: ui.S.p.slice(), felt: ui.S.felt.slice(), lint: ui.S.lint.slice(), mold: ui.S.mold.slice() }, { dye: ui.S.dye, thr: TU.fronts(ui.S) });
+    ui.view = TU.view({ p: ui.S.p.slice(), felt: ui.S.felt.slice(), lint: ui.S.lint.slice(), mold: ui.S.mold.slice() }, { dye: ui.S.dye, thr: TU.fronts(ui.S), lid: ui.S.lid });
     ui.shownScore = ui.S.score; ui.shownGot = ui.S.goals.map(function (q) { return q.got; }); ui.starCap = capOf(ui.S.moves);
     ui.rowsTxt = { rows: [] };
     for (var r = 0; r < N; r++) { var row = ''; for (var c = 0; c < N; c++) row += ui.S.mask[r * N + c] ? '#' : '.'; ui.rowsTxt.rows.push(row); }
     show('play'); window.scrollTo(0, 0);
-    $('lvl').textContent = ui.S.id === 'daily' ? ui.S.day + ' \u00b7 ' + ui.def.goals.length + (ui.def.goals.length > 1 ? ' goals' : ' goal') : 'Level ' + ui.S.id + (innerWidth >= 360 ? ' \u00b7 ' + E.WORLDS[E.worldOf(ui.S.id)].name : '') + ' \u00b7 ' + ui.def.name;
+    var boss = ui.S.id !== 'daily' && E.isBoss(ui.S.id);
+    $('lvl').textContent = ui.S.id === 'daily' ? ui.S.day + ' \u00b7 ' + ui.def.goals.length + (ui.def.goals.length > 1 ? ' goals' : ' goal') : (boss ? '\u2605 World ' + (E.worldOf(ui.S.id) + 1) + ' ' + E.label(ui.S.id) : 'Level ' + E.label(ui.S.id) + (innerWidth >= 360 ? ' \u00b7 ' + E.WORLDS[E.worldOf(ui.S.id)].name : '')) + ' \u00b7 ' + ui.def.name;
+    vPlay.classList.toggle('bossplay', boss);   // v1.198.0: a boss has its own look (tiers.css)
     $('daily-tag').hidden = ui.S.id !== 'daily';
     IT.reset();
     buildGoals(); IT.build(); buildGrid(); layout(); hud(); starsHud(ui.S.moves);
-    var intro = resumed ? 'Welcome back. ' + ui.S.moves + ' moves left.' : (newIdea() || '') + ' ' + goalLine() + ' ' + ui.S.moves + ' moves. ' + starTxt(ui.S.ml) + '.';
+    var intro = resumed ? 'Welcome back. ' + ui.S.moves + ' moves left.' : (newIdea() || '') + (boss ? ' Same board every try.' : '') + ' ' + goalLine() + ' ' + ui.S.moves + ' moves. ' + starTxt(ui.S.ml) + '.';
     say(intro.trim());
     save(); armHint();
     ui.focusI = firstOpen(); setFocus(ui.focusI, false);
@@ -137,7 +139,7 @@
   function newIdea() {
     if (ui.S.id === 'daily') return '';
     var seen = {};
-    for (var n = 1; n < ui.S.id; n++) E.level(n).goals.forEach(function (q) { seen[q.t] = 1; });
+    for (var n = 0; n < E.LEVELS.length && E.LEVELS[n].n !== ui.S.id; n++) E.LEVELS[n].goals.forEach(function (q) { seen[q.t] = 1; });   // play order
     if (ui.def.tip) return ui.def.tip;
     var fresh = ui.def.goals.filter(function (q) { return !seen[q.t]; })[0];
     return fresh ? NEW[fresh.t] : '';

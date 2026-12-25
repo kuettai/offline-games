@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var ui = root.PipSwapUI;
-  var E = ui.E, A = ui.A, N = ui.N, TU = ui.TU, $ = ui.$, vPlay = ui.vPlay, g = ui.g;
+  var BU = window.PSBossUI, E = ui.E, A = ui.A, N = ui.N, TU = ui.TU, $ = ui.$, vPlay = ui.vPlay, g = ui.g;
   function calm() { return ui.calm.apply(this, arguments); }
   function save() { return ui.save.apply(this, arguments); }
   function hud() { return ui.hud.apply(this, arguments); }
@@ -42,6 +42,7 @@
     else if (s.type === 'tick' && s.zero.length) tag('Bobbin out!');
     else if (s.type === 'finish') tag('Sewing finish');
     else if (TU.tag(s)) tag(TU.tag(s));
+    else if (BU.tag(s)) tag(BU.tag(s));
   }
   // the board after a step
   function land(s) {
@@ -55,7 +56,7 @@
   }
   function done(words) {
     ui.busy = false; ui.cur = null;
-    ui.view = TU.view({ p: ui.S.p.slice(), felt: ui.S.felt.slice(), lint: ui.S.lint.slice(), mold: ui.S.mold.slice() }, { dye: ui.S.dye, thr: TU.fronts(ui.S) });
+    ui.view = TU.view({ p: ui.S.p.slice(), felt: ui.S.felt.slice(), lint: ui.S.lint.slice(), mold: ui.S.mold.slice() }, { dye: ui.S.dye, thr: TU.fronts(ui.S), lid: ui.S.lid });
     ui.shownScore = ui.S.score; ui.shownGot = ui.S.goals.map(function (q) { return q.got; });
     hud(); starsHud(ui.S.moves); labelAll(); draw();
     if (words) say(words);
@@ -171,7 +172,7 @@
       ui.spr.push({ v: s.v, keys: [key(0, p2[0], p2[1], { s: 0.6 }), key(0.16, p2[0], p2[1], { s: 1.28, e: 'out' }), key(0.3, p2[0], p2[1], { e: 'in' })] });
       fx('gleam', 0, s.i, { life: 0.4 });
       ui.dur = 0.3;
-    } else { ui.dur = Math.max(0, TU.build(s, fx)); ui.swapFelt = 0; }
+    } else if ((ui.dur = BU.build(s, ui, key, fx)) < 0) { ui.dur = Math.max(0, TU.build(s, fx)); ui.swapFelt = 0; }
   }
   function fx(type, t, i, o) { var f = { type: type, t: performance.now() / 1000 + t, i: i }; for (var x in o) f[x] = o[x]; ui.fxs.push(f); }
   function loop() { if (!ui.raf) ui.raf = requestAnimationFrame(frame); }
@@ -208,6 +209,7 @@
     if (v < 0 || al <= 0.01) return;
     g.save(); g.globalAlpha = al; g.translate(x, y); g.scale(sc, sc);
     if (E.isNeedle(v)) TU.art.needle(g, 0, 0, s);
+    else if (BU.piece(g, v, s)) { /* a moth (ps-boss-ui.js) */ }
     else if (E.isThimble(v)) A.thimble(g, 0, 0, s);
     else if (E.isSpool(v)) A.spool(g, 0, 0, s);
     else {
@@ -250,7 +252,7 @@
     g.restore();
     var lb = ui.cur && ui.cur.board && T >= ui.swapFelt ? ui.cur.board : ui.view, lint = lb.lint, mold = lb.mold || [];
     for (i = 0; i < N * N; i++) if (ui.S.mask[i] && lint[i]) { if (mold[i]) A.mold(g, ui.ox + (i % N) * ui.cell + ui.cell / 2, ui.oy + Math.floor(i / N) * ui.cell + ui.cell / 2, ui.cell); else A.lint(g, ui.ox + (i % N) * ui.cell + ui.cell / 2, ui.oy + Math.floor(i / N) * ui.cell + ui.cell / 2, ui.cell, lint[i]); }
-    TU.over(g, ui.S, lb, ui.ox, ui.oy, ui.cell);
+    TU.over(g, ui.S, lb, ui.ox, ui.oy, ui.cell); BU.over(g, ui.S, lb, ui.ox, ui.oy, ui.cell);
     if (ui.sel >= 0 && !ui.cur) {
       g.save(); g.strokeStyle = '#24548a'; g.lineWidth = 3; g.beginPath();
       A.roundRect(g, ui.ox + (ui.sel % N) * ui.cell + 2, ui.oy + Math.floor(ui.sel / N) * ui.cell + 2, ui.cell - 4, ui.cell - 4, ui.cell * 0.2); g.stroke(); g.restore();

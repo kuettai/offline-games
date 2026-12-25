@@ -1,0 +1,40 @@
+/* Pip Swap tiers and bosses (v1.198.0, offline-apps-design/match3-game/tiers/mock.html). Light only.
+   Road rings: easy green, medium amber, hard red; bosses plum with a gold ring. */
+:root { --t-e: #3f7a45; --t-m: #a5701a; --t-h: #a33a2f; --t-b: #8a4fb8; --plum: #4a2f5e; --plum2: #3a2449; --gold2: #ffe28a; }
+.node.t-e { box-shadow: 0 0 0 3px var(--t-e); }
+.node.t-m { box-shadow: 0 0 0 3px var(--t-m); }
+.node.t-h { box-shadow: 0 0 0 3px var(--t-h); }
+.node[disabled].t-e { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-e) 45%, transparent); }
+.node[disabled].t-m { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-m) 45%, transparent); }
+.node[disabled].t-h { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-h) 45%, transparent); }
+.node.t-b { width: 64px; height: 64px; margin: -32px 0 0 -32px; box-shadow: 0 0 0 4px #fffdf7, 0 0 0 7px var(--t-b); }
+.node.t-b canvas { width: 64px; height: 64px; }
+.node.t-b b { flex-direction: column; color: var(--gold2); font-size: 15px; line-height: 1; }
+.node.t-b b small { font-size: 11px; margin-top: 2px; }
+.node.t-b .st { top: 70px; }
+.node.t-b[disabled] canvas { filter: grayscale(.7); opacity: .55; }
+.node.t-b[disabled] { box-shadow: 0 0 0 4px #fffdf7, 0 0 0 7px #b9b0c2; }
+.wteach .tiers { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.wteach .tiers i { font-style: normal; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 9px; border: 2px solid; background: var(--card); }
+.tiers .t-e { border-color: var(--t-e); color: var(--t-e); } .tiers .t-m { border-color: var(--t-m); color: #7d530f; }
+.tiers .t-h { border-color: var(--t-h); color: var(--t-h); } .tiers .t-b { border-color: var(--t-b); color: var(--plum); }
+.lcard .tier { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.lcard.bc { background: linear-gradient(var(--plum), var(--plum2)); color: #f5ecff; border-color: #e8b830; }
+.lcard.bc h3 { color: var(--gold2); }
+.lcard.bc .lst { color: var(--gold2); }
+.lcard.bc .muted, .lcard.bc .bag { color: #d9cbe8; }
+.lcard.bc .same { display: inline-block; font-size: .76rem; font-weight: 700; color: var(--plum); background: var(--gold2); border-radius: 9px; padding: 1px 8px; }
+.lcard.bc .btn:not(.primary) { background: #fffdf7; color: #222; }
+/* in play: the moves ring and the level line turn plum */
+.bossplay .moves { background: var(--plum); color: var(--gold2); border-color: #e8b830; }
+.bossplay .moves span, .bossplay .moves b { color: var(--gold2); }
+.bossplay .lvl { color: var(--plum); font-weight: 700; }
+/* a boss win: a plum panel in a gold and violet ring */
+.overlay.ov-boss .panel { color: #f5ecff; border: 3px solid #e8b830; background: radial-gradient(circle at 50% 0, #6b4785, var(--plum2) 70%); box-shadow: 0 0 0 5px #fffdf7, 0 0 0 8px var(--t-b); }
+.overlay.ov-boss .panel p, .overlay.ov-boss .panel p b { color: #f5ecff; }
+.overlay.ov-boss .panel p.sm { color: #d9cbe8; }
+.overlay.ov-boss .panel h2 { color: var(--gold2); font-family: var(--serif); }
+.overlay.ov-boss .stars { color: var(--gold2); }
+.overlay.ov-boss .stars .off { color: rgba(255,255,255,.3); }
+.overlay.ov-boss .btn:not(.primary) { background: #fffdf7; color: #222; }
+.overlay.ov-boss .btn.primary { background: #e8b830; color: #222; border-color: #7a5a12; }

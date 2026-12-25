@@ -167,23 +167,23 @@ test('levels 81-140: paths run edge to edge over open squares; needles have a cu
   assert.ok(E.LEVELS.filter((l) => l.n > 100 && l.n <= 120).every((l) => l.cushion), 'World 6: every level walks a needle');
 });
 
-test('every square fills on all 140 levels (200 refills), and needles stay put (the bot band on every level: logic-pipswap.test.js)', () => {
+test('every square fills on all 154 levels (200 refills), and needles and moths stay put (the bot band on every level: logic-pipswap.test.js)', () => {
   for (const lv of E.LEVELS) {
     const S = E.start(lv, 700 + lv.n);
-    const ndl = S.p.map((v, i) => (E.isNeedle(v) ? i : -1)).filter((i) => i >= 0);
-    const open = []; for (let i = 0; i < 64; i++) if (S.mask[i] && !S.lint[i] && !E.isNeedle(S.p[i])) open.push(i);
+    const ndl = S.p.map((v, i) => (E.fixed(v) ? i : -1)).filter((i) => i >= 0);
+    const open = []; for (let i = 0; i < 64; i++) if (S.mask[i] && !S.lint[i] && !E.fixed(S.p[i])) open.push(i);
     for (let t = 0; t < 200; t++) {
       const k = 3 + (t % 9);
       for (let j = 0; j < k; j++) { const i = open[(t * 7 + j * 13 + lv.n) % open.length]; if (!E.isThimble(S.p[i])) S.p[i] = E.EMPTY; }
       E.fall(S);
       open.forEach((i) => assert.ok(S.p[i] >= 0, `level ${lv.n}: refill ${t}: square ${i} is empty`));
-      ndl.forEach((i) => assert.ok(E.isNeedle(S.p[i]), `level ${lv.n}: the needle at ${i} stayed`));
+      ndl.forEach((i) => assert.ok(E.fixed(S.p[i]), `level ${lv.n}: the needle or moth at ${i} stayed`));
     }
   }
 });
 
 test('old levels: no new piece or step (the hooks change nothing there)', () => {
-  for (const lv of E.LEVELS.filter((l) => l.n <= 80)) {
+  for (const lv of E.LEVELS.filter((l) => l.n <= 80)) {   // ids 1-80: Worlds 1-4 (their bosses have their own tricks)
     const S = E.start(lv, 11);
     assert.ok(!S.thr && !S.dye && !(S.cushion >= 0) && !S.p.some((v) => E.isNeedle(v)), lv.n);
     const m = E.hint(S); if (!m) continue;

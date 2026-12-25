@@ -118,7 +118,7 @@
       if (q.t === 'needle' && ev.type === 'needle') return 1;
       return 0;
     },
-    view: function (o, from) { if (from.dye) o.dye = from.dye.slice(); if (from.thr) o.thr = from.thr.slice ? from.thr.slice() : from.thr; return o; },
+    view: function (o, from) { if (from.lid) o.lid = from.lid.slice(); if (from.dye) o.dye = from.dye.slice(); if (from.thr) o.thr = from.thr.slice ? from.thr.slice() : from.thr; return o; },
     // the thread fronts of a game (the view has them as numbers, a game as objects)
     fronts: function (S) { return S.thr ? S.thr.map(function (P) { return P.done ? P.cells.length : P.front; }) : null; },
     pad: function (S) { return S.thr && S.thr.length ? 0.5 : 0; },

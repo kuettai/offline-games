@@ -46,16 +46,21 @@
   }
   function endPanel() {
     if (!ui.S || !ui.S.over || vPlay.hidden) return;
-    var won = ui.S.over === 'won', daily = ui.S.id === 'daily', last = ui.S.id === E.LEVELS.length;
-    $('ov-title').textContent = won ? (daily ? 'Daily done' : 'Level ' + ui.S.id + ' done') : 'Out of moves';
+    var won = ui.S.over === 'won', daily = ui.S.id === 'daily', boss = !daily && E.isBoss(ui.S.id), nx = daily ? 0 : E.after(sv, ui.S.id);
+    // v1.198.0: a boss win has its own panel (tiers.css .ov-boss): a plum card, a gold ring, the world's bosses beaten
+    ov.classList.toggle('ov-boss', boss && won);
+    $('ov-title').textContent = won ? (daily ? 'Daily done' : boss ? '\u2605 Boss beaten! ' + ui.def.name : 'Level ' + E.label(ui.S.id) + ' done') : 'Out of moves';
     $('ov-stars').innerHTML = won ? '\u2605\u2605\u2605'.slice(0, ui.S.stars) + '<span class="off">' + '\u2605\u2605\u2605'.slice(ui.S.stars) + '</span>' : '';
     var use = won ? null : IT.panel();
     $('ov-text').innerHTML = won ? 'Goal met with <b>' + ui.S.left + '</b> ' + (ui.S.left === 1 ? 'move' : 'moves') + ' left: ' + ui.S.stars + (ui.S.stars === 1 ? ' star' : ' stars') + '. <b>' + fmt(ui.S.score) + '</b> points.' + (ui.S.bought ? ' Stars count ' + E.starLeft(ui.S) + ': added moves do not count.' : '') :
       (ui.S.why === 'bobbin' ? 'A bobbin ran out. ' : '') + ui.S.goals.filter(function (q) { return E.goalLeft(ui.S, q); }).map(function (q) { var l = E.goalLeft(ui.S, q); return q.t === 'score' ? fmt(l) + ' points to go' : leftWords(q, l) + ' left'; }).join(', ') + (use ? '.' : '. Again is free.');
     var b = daily ? sv.days[ui.S.day] : sv.best[ui.S.id];
     $('ov-sm').textContent = won ? starTxt(ui.S.ml) + '. Best score ' + fmt(b ? b.sc : ui.S.score) + '.' : starTxt(ui.S.ml) + '.' + (!use && !daily && ui.S.why !== 'bobbin' ? ' Get +3 Moves in Pip Farm (Trade).' : '');
+    if (won && boss) { var W = E.WORLDS[E.worldOf(ui.S.id)]; $('ov-sm').textContent += ' World ' + (E.worldOf(ui.S.id) + 1) + ': ' + E.worldWon(sv, 0, W.boss) + ' of 2 bosses beaten.'; }
     if (won) IT.button.hidden = true;
-    $('ov-next').hidden = !won || daily || last;
+    $('ov-next').hidden = !won || daily || !nx;
+    $('ov-next').textContent = nx && E.isBoss(nx) ? E.label(nx) : 'Next';
+    $('ov-next').dataset.lv = nx || '';
     $('ov-again').className = won || use ? 'btn' : 'btn primary';
     ov.classList.add('show');
     if (won && FX && !calm()) { FX.confetti(); FX.vibrate(30); }
@@ -63,7 +68,7 @@
   }
   $('ov-map').addEventListener('click', function () { ov.classList.remove('show'); IT.settle(); ui.S = null; toMap(); });
   $('ov-again').addEventListener('click', function () { ov.classList.remove('show'); IT.settle(); if (ui.S.id === 'daily') { ui.def = dailyDef(ui.S.day); begin(E.start(ui.def, ui.def.seed + (sv.tries++ >>> 0) + 1)); } else { ui.def = E.level(ui.S.id); begin(E.start(ui.def, newSeed())); } });
-  $('ov-next').addEventListener('click', function () { ov.classList.remove('show'); startLevel(ui.S.id + 1); });
+  $('ov-next').addEventListener('click', function () { ov.classList.remove('show'); startLevel(+$('ov-next').dataset.lv); });
   ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov.classList.remove('show'); IT.settle(); ui.S = null; toMap(); } });
 
   // ---- open ----
