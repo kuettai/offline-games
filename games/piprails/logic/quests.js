@@ -89,7 +89,8 @@
       Q('hd', 'noWildTotal', 125, 3, 'No shortcuts', 'Score 125 or more and never use a Secret Passage.')
     ]
   };
-  R.quests = function (id) { return R.QUESTS[id || R.MAP_ID] || []; };
+  // A world's 2 maps (A day, B night) share its 8 quests and their record (v1.212.0).
+  R.quests = function (id) { return R.QUESTS[R.worldOf(id || R.MAP_ID)] || []; };
   // The quests a finished Solo sheet meets, on the map in play: [quest].
   R.questsMet = function (S) {
     var st = R.questStats(S);
@@ -97,13 +98,13 @@
   };
   // The saved record { map: { questId: 'YYYY-MM-DD' } }: add the newly met ones; returns them.
   R.questsAdd = function (rec, map, met, day) {
-    var m = rec[map] = rec[map] || {}, got = [];
+    var w = R.worldOf(map), m = rec[w] = rec[w] || {}, got = [];
     met.forEach(function (q) { if (!m[q.id]) { m[q.id] = day || 1; got.push(q); } });
     return got;
   };
   // How many quests of a map are done, of how many: [done, of].
   R.questCount = function (rec, map) {
-    var m = (rec && rec[map]) || {};
+    var m = (rec && rec[R.worldOf(map)]) || {};
     return [R.quests(map).filter(function (q) { return m[q.id]; }).length, R.quests(map).length];
   };
 

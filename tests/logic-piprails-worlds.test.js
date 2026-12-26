@@ -7,7 +7,7 @@ const path = require('path');
 const G = path.join(__dirname, '..', 'games', 'piprails', 'logic');
 const R = require(path.join(G, 'map.js'));
 require(path.join(G, 'rules.js')); require(path.join(G, 'score.js'));
-const WORLDS = ['wilds', 'shores', 'realms', 'vale'];
+const WORLDS = ['wilds', 'shores', 'realms', 'vale', 'myb', 'wildsb', 'shoresb', 'realmsb', 'valeb'];
 
 function at(c, r) { const s = R.stopAt(c, r); assert.ok(s >= 0, 'a stop at ' + c + ',' + r); return s; }
 function linkOf(a, b) { const l = R.MAP.links.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); assert.ok(l, 'a link ' + a + '-' + b); return l; }
@@ -22,7 +22,7 @@ test('maps: 5, Malaysia first; R.use switches the map in place and falls back to
 });
 
 test('every map: Paris counts (52 stops + the hub, 11 of each shape, 8 landmarks, 8 flyovers each crossable, one-stop corners)', () => {
-  for (const id of R.MAP_IDS) {
+  for (const id of R.ALL_IDS) {
     R.use(id);
     const M = R.MAP, D = R.DATA, sh = { d: 0, k: 0, w: 0, b: 0 };
     M.stops.forEach((s) => { if (s.sym) sh[s.sym]++; });
@@ -50,7 +50,7 @@ test('Pebble Wilds: an arena run counts in any visit order', () => {
 // The user's rule (v1.209.0): the 8 flyovers are spread over the map, not bunched in one place. No two closer than
 // 1.5 points, and each quarter of the map (split at its middle) holds 1 to 3 of them.
 test('every map: the 8 flyovers are spread (1.5+ points apart, 1-3 in each quarter)', () => {
-  for (const id of R.MAP_IDS) {
+  for (const id of R.ALL_IDS) {
     R.use(id);
     const f = R.MAP.flys, cx = (R.DATA.W - 1) / 2, cy = (R.DATA.H - 1) / 2, q = [0, 0, 0, 0];
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
@@ -206,7 +206,7 @@ test('every world: a careful bot game ends after 4 rounds with a score in its ba
 });
 
 test('every map: the Zoom box (R.focusBox) holds the ends and the reachable stops, keeps its shape, stays on the map', () => {
-  for (const id of R.MAP_IDS) {
+  for (const id of R.ALL_IDS) {
     R.use(id);
     const D = R.DATA, S = sheet('blue', [[], [], [], []]);
     R.pick(S, 'Lj');   // the wild: many stops in reach
@@ -225,6 +225,33 @@ test('every map: the Zoom box (R.focusBox) holds the ends and the reachable stop
         });
       }
     }
+  }
+  R.use('my');
+});
+
+test('B maps (v1.212.0): each world has a night map B with its own landmark, start, shape and flyover spots', () => {
+  require(path.join(G, 'quests.js'));
+  for (const w of R.MAP_IDS) {
+    const A = R.MAPS[w], B = R.MAPS[w + 'b'];
+    assert.equal(R.mapOf(w, 'A'), w); assert.equal(R.mapOf(w, 'B'), w + 'b'); assert.equal(R.worldOf(w + 'b'), w); assert.equal(R.worldOf(w), w);
+    assert.ok(B.night && !A.night && B.side === 'B' && A.side === 'A', w + ' B is the night map');
+    assert.equal(B.name, A.name + ' B');
+    // the same world: districts, names, hub, rule and its links
+    assert.deepEqual(B.districts, A.districts); assert.deepEqual(B.names, A.names); assert.deepEqual(B.hub, A.hub);
+    assert.equal(B.rule, A.rule); assert.deepEqual(B.extra || [], A.extra || []); assert.equal(B.barrier, A.barrier);
+    // other spots: every landmark but a gate, every start, most flyovers
+    A.landmarks.forEach((m, i) => { const n = B.landmarks[i]; assert.equal(n.id, m.id); if (m.excl) assert.deepEqual([n.c, n.r], [m.c, m.r]); else assert.notDeepEqual([n.c, n.r], [m.c, m.r], w + ' ' + m.id + ' moved'); });
+    R.COLORS.forEach((c) => assert.notDeepEqual(B.starts[c], A.starts[c], w + ' ' + c + ' start moved'));
+    R.use(w); const fa = R.MAP.flys.map((f) => f.x + ',' + f.y);
+    R.use(w + 'b'); const fb = R.MAP.flys.map((f) => f.x + ',' + f.y);
+    assert.ok(fb.filter((x) => !fa.includes(x)).length >= 4, w + ' B: 4+ flyovers moved');
+    assert.equal(R.WORLD, w); assert.equal(R.SIDE, 'B');
+    // a B sheet saves and loads on B; the world's quests and their record are shared
+    const S = R.newSheet('blue', []);
+    assert.equal(S.map, w + 'b'); assert.ok(R.sheetMapOk(S)); assert.ok(R.load(JSON.parse(JSON.stringify(S))));
+    assert.deepEqual(R.quests(w + 'b'), R.quests(w));
+    const rec = {}; R.questsAdd(rec, w + 'b', R.quests(w).slice(0, 1), '2026-12-26');
+    assert.deepEqual(R.questCount(rec, w), [1, 8]); assert.deepEqual(R.questCount(rec, w + 'b'), [1, 8]);
   }
   R.use('my');
 });

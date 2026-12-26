@@ -40,6 +40,35 @@ IP check: `offline-apps-design/next-station/map2/build/README.md`.
   (`R.sheetLeft`, from the cards tapped this round: right after Undo, a new round and a reload).
 
 
+## Day and Night maps (v1.212.0)
+
+Each world has 2 maps: **A** (day, the map above) and **B** (night, `data/maps/<id>-b.js`, id `<id>b`: `myb`,
+`wildsb`, ...). A B table holds only what differs (`base: '<id>'`); `logic/map.js` fills the rest from A, so the
+districts, names, hub, rule and its links (bridges, ferry, stairs, gates, strait) are the same. B moves every landmark
+(within its district; the Rimewall gates stay), every start, the shapes (11 of each, at most 3 of one in a district)
+and 5+ of the 8 flyovers (4+ on Malaysia and Vale). Drafts come from `tools/piprails-mapb.js`, which runs every rule
+check of `tests/logic-piprails-worlds.test.js`; the kept draft had the lowest pencil spread in the sim.
+
+- `R.MAP_IDS` stays the 5 worlds (the carousel); `R.B_IDS`, `R.ALL_IDS` (10 maps), `R.worldOf(id)`,
+  `R.mapOf(world, side)`, `R.WORLD` and `R.SIDE` (the map in play). World art and quests read the world.
+- Night look (`ui/art-night.js`, `D.night`): each day colour deepened to navy, light guides and names, a lamp
+  (soft glow and a light disc) under each stop, lit windows, stars, a light casing under each track; faded parts at
+  55% while a card is active. A map style only: the page stays light.
+- New game step 2: under the world carousel, Day and Night buttons with a small map each (`#side-pick`); Choose
+  reads 'Choose B \u00b7 Night'. The pick is kept (`og.piprails.settings.v1` `side`). A game saves its map id (`wildsb`).
+- Quests: a world's 8 quests and their record are shared by A and B (`R.quests`, `R.questsAdd`, `R.questCount`).
+- Bands: each B map has its own (sim, 600 games each: pencil spread 1.4-2.9%):
+
+| Map B | Bot mean (A) | Bands |
+|---|---|---|
+| Malaysia B | 155 (154) | 100 120 140 160 180 |
+| Pebble Wilds B | 163 (157) | 110 130 150 170 190 |
+| Sundered Shores B | 149 (148) | 95 115 135 155 175 |
+| Banner Realms B | 135 (142) | 85 105 125 145 165 |
+| Hollowmere Vale B | 139 (141) | 85 105 125 145 165 |
+
+Sims and notes: `offline-apps-design/next-station/night/`.
+
 ## Zoom and valid moves (v1.211.3)
 
 - **Zoom**: a magnifier button first in the row under the map (`#p-zoom`, `aria-pressed`). One tap zooms the board
@@ -122,12 +151,12 @@ each goal's parts.
 
 | File | Job |
 |---|---|
-| `data/maps/*.js` | one map a file (my, wilds, shores, realms, vale): districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts, extra links (bridges, ferry, stairs), names, colours, bands (tables) |
+| `data/maps/*.js` | one map a file (my, wilds, shores, realms, vale; `*-b.js` the night maps, only what differs): districts, shapes and gaps, diagonal guides, gap flyovers, landmarks, starts, extra links (bridges, ferry, stairs), names, colours, bands (tables) |
 | `logic/map.js` | the 5 maps, `R.use(id)`; builds stops, links (straight through gaps; sea, wall and strait stop them), flyovers and crossing conflicts; the cards |
 | `logic/rules.js` | a sheet: legal moves (gates, stairs), Simpang, Jalan-Jalan, round end, undo, save (map id); the host deck and stairs |
 | `logic/quests.js` | the 8 Solo quests a world: the numbers they read, met, saved, counted |
 | `logic/score.js` | line and game scores (with the map rule's bonus), the 5 goals, each map's bands, the score highlight data |
-| `ui/*.js` | core (state, saves, the stairs state), zoom (the board's Zoom, pan and pinch), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
+| `ui/*.js` | core (state, saves, the stairs state), art-night (the night look), zoom (the board's Zoom, pan and pinch), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
 | `css/*.css` | base, cards, map, screens, worldhelp |
 
-Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>`.
+Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`, `e2e-piprails-zoom.js`, `e2e-piprails-night.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>` (B: `--map wildsb`); B drafts: `tools/piprails-mapb.js`.

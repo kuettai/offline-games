@@ -80,7 +80,7 @@ module.exports = async function setup(p, t) {
   for (const id of Pick.ROLES) {
     if (!(await p.isVisible('#st-role'))) await open();
     await Pick.role(p, id);
-    if (id === 'player') check((await p.textContent('#map-same')) === 'Use the same world as the host.', `${tag} setup: Player is told to use the host's world`);
+    if (id === 'player') check((await p.textContent('#map-same')) === 'Use the same world and map (Day or Night) as the host.', `${tag} setup: Player is told to use the host's world and map`);
     await Pick.world(p, 'wilds');
     if (id !== 'host') await p.click('[data-pen="orange"]');
     await p.click('[data-goals="off"]');
