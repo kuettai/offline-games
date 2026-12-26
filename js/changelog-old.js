@@ -5,6 +5,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.204.0', date: '2026-12-25', items: [
+      { g: ['app'], h: 'Stats and Configuration in the menu', t: 'Home: the Today row is gone, so your games start higher up. Each daily game still has its own Daily button, and Categories still marks the dailies you have not done.' },
+      { g: ['app'], t: 'Home: the menu now has Stats and Configuration. Configuration holds Effects, Vibrate and Auto, Light or Dark. Your choices stay as they were.' },
+      { g: ['app'], t: 'Home: Continue shows up to 3 games. With more in progress, tap the last row to see them all.' }
+    ] },
     { version: 'v1.203.0', date: '2026-12-25', items: [
       { g: ['dice'], h: 'Nock adds the full die', t: 'Pip Climb Archer: Nock now adds the full die to your next bow shot, up to 4 (a 3: +3, a 6: +4). Nock+ adds 1 more. It was half the die.' },
       { g: ['dice'], t: 'Pip Climb Mage: Mirror rests 2 turns after it sends a hit back, not 1.' },

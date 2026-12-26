@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/cards.css">
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/worldhelp.css">
 </head>
 <body class="pr-body">
   <header class="bar">
@@ -253,6 +254,13 @@
       <div class="row"><button class="btn primary" id="quests-x" type="button">Close</button></div>
     </div>
   </div>
+  <div id="whelp" class="overlay" role="dialog" aria-modal="true" aria-labelledby="whelp-h">
+    <div class="panel hlbox">
+      <h2 id="whelp-h">How it works</h2>
+      <div id="whelp-body"></div>
+      <div class="row"><button class="btn primary" id="whelp-x" type="button">Close</button></div>
+    </div>
+  </div>
   <div id="ask" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ask-h">
     <div class="panel">
       <h2 id="ask-h">Leave this game?</h2>
@@ -276,9 +284,11 @@
   <script src="ui/art.js"></script>
   <script src="ui/art-worlds.js"></script>
   <script src="ui/art-setup.js"></script>
+  <script src="ui/art-rules.js"></script>
   <script src="ui/core.js"></script>
   <script src="ui/mapview.js"></script>
   <script src="ui/carousel.js"></script>
+  <script src="ui/worldhelp.js"></script>
   <script src="ui/setup.js"></script>
   <script src="ui/host.js"></script>
   <script src="ui/play.js"></script>

@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.209.0';
+const CACHE_VERSION = 'v1.210.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -54,8 +54,8 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
+  './img/posters/piprails-v1.210.0.webp',
   './img/posters/pipfarm-v1.209.0.webp',
-  './img/posters/piprails-v1.208.0.webp',
   './img/posters/bugpath.webp',
   './img/posters/pipswap.webp',
   './img/posters/dice.webp',
@@ -187,6 +187,7 @@ const PRECACHE = [
   './games/piprails/css/cards.css',
   './games/piprails/css/map.css',
   './games/piprails/css/screens.css',
+  './games/piprails/css/worldhelp.css',
   './games/piprails/data/maps/my.js',
   './games/piprails/data/maps/wilds.js',
   './games/piprails/data/maps/shores.js',
@@ -199,9 +200,11 @@ const PRECACHE = [
   './games/piprails/ui/art.js',
   './games/piprails/ui/art-worlds.js',
   './games/piprails/ui/art-setup.js',
+  './games/piprails/ui/art-rules.js',
   './games/piprails/ui/core.js',
   './games/piprails/ui/mapview.js',
   './games/piprails/ui/carousel.js',
+  './games/piprails/ui/worldhelp.js',
   './games/piprails/ui/setup.js',
   './games/piprails/ui/host.js',
   './games/piprails/ui/play.js',

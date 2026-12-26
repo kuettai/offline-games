@@ -37,6 +37,30 @@ test('every map: Paris counts (52 stops + the hub, 11 of each shape, 8 landmarks
   }
 });
 
+// Pebble Wilds arena runs count arenas with numbers in a row on one line, in any visit order (the texts say so).
+test('Pebble Wilds: an arena run counts in any visit order', () => {
+  R.use('wilds');
+  const D = R.DATA, arena = (n) => at(D.landmarks[n - 1].c, D.landmarks[n - 1].r);
+  const b = R.mapBonus([], [arena(5), arena(3), arena(4)]);
+  assert.equal(b.n, 3); assert.equal(b.pts, 3 * D.chainPts);
+  assert.equal(R.mapBonus([], [arena(2), arena(7), arena(3), arena(8)]).pts, 2 * D.chainPts);
+  assert.match(D.ruleText, /any order/);
+});
+
+// The user's rule (v1.209.0): the 8 flyovers are spread over the map, not bunched in one place. No two closer than
+// 1.5 points, and each quarter of the map (split at its middle) holds 1 to 3 of them.
+test('every map: the 8 flyovers are spread (1.5+ points apart, 1-3 in each quarter)', () => {
+  for (const id of R.MAP_IDS) {
+    R.use(id);
+    const f = R.MAP.flys, cx = (R.DATA.W - 1) / 2, cy = (R.DATA.H - 1) / 2, q = [0, 0, 0, 0];
+    for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
+      assert.ok(Math.hypot(f[i].x - f[j].x, f[i].y - f[j].y) >= 1.5, id + ' flyovers ' + i + ' and ' + j + ' are too close');
+    }
+    f.forEach((p) => q[(p.x < cx ? 0 : 1) + (p.y < cy ? 0 : 2)]++);
+    q.forEach((n, k) => assert.ok(n >= 1 && n <= 3, id + ' quarter ' + k + ' holds ' + n + ' flyovers'));
+  }
+});
+
 // The user's rule (fixes-2): each shape card has a first move from every start (to that shape, or a landmark,
 // which takes any card); on the worlds every start also has a landmark next to it.
 test('every world: from each start, every shape card has a first move, and a landmark is one stretch away', () => {
