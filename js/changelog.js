@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.213.0', date: '2026-12-26', items: [
+      { g: ['gomoku'], h: 'New game: Gomoku', t: 'Gomoku: a new two-player game. Put 5 stones in a row to win: across, down or on a slant. Black goes first on a 15 x 15 board.' },
+      { g: ['gomoku'], t: 'Gomoku: play a friend on one phone, or the computer. Easy misses things, Medium blocks your fours, Hard blocks your threes too.' },
+      { g: ['gomoku'], t: 'Gomoku: tap a point to see your stone, tap again to place it. One tap places at once. Numbers shows the order of the moves.' },
+      { g: ['gomoku'], t: 'Gomoku: the ! button rings the points where the other side makes five next move. Undo, pause, face-to-face and stats are there too.' }
+    ] },
     { version: 'v1.212.0', date: '2026-12-26', items: [
       { g: ['piprails'], h: 'Night maps for every world', t: 'Pip Rails: every world now has 2 maps. A is the day map you know. B is a night map with its landmarks, start stops and flyovers in new places.' },
       { g: ['piprails'], t: 'Pip Rails: the night maps glow. Each stop sits under a soft lamp, windows are lit and stars are out. Stops, lines and icons stay easy to see.' },
@@ -54,13 +60,6 @@
       { g: ['pipfarm'], h: 'A harvest every minute', t: 'Pip Farm: the dice no longer roll every few seconds. Once a minute a calm harvest comes in: it rolls your field many times and pays them all, as much as before. A ring shows when the next one comes.' },
       { g: ['pipfarm'], t: 'Pip Farm: the Auto-roller is now Harvest size. Each level adds rolls to the harvest, at the same prices. Your level and your pips stay the same.' },
       { g: ['pipfarm'], t: 'Pip Farm: tap a plot for a chore. Your farmer runs over, rolls that die and you get its pips. A tended plot pays 20% more in the next harvest, then rests 12 s while its watering can fills.' }
-    ] },
-    { version: 'v1.206.0', date: '2026-12-26', items: [
-      { g: ['piprails'], h: 'New: 4 worlds', t: 'Pip Rails: 4 new worlds, each with its own rule. Pebble Wilds: arenas in order. Sundered Shores: 3 bridges. Banner Realms: 2 gates in an ice wall. Hollowmere Vale: moving stairs.' },
-      { g: ['piprails'], t: 'Pip Rails: New game has 3 steps. Swipe to pick this phone (Player, Host + Play, Solo, Host only), then the world, then your pencil. It remembers your last pick.' },
-      { g: ['piprails'], t: 'Pip Rails: Hollowmere Vale stairs go Sun, Moon, Star, or pick Random stairs: the host shows them and players tap the same. Each world has its own Solo score bands.' },
-      { g: ['piprails'], t: 'Pip Rails: this round\'s line is a big chip with its score. Flyover and junction points show under it: tap one to see it. Flyover badges now sit over the track.' },
-      { g: ['piprails'], t: 'Pip Rails: a Player phone shows how many of each card are left this round. Tap the count to see all 11 cards.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

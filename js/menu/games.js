@@ -19,7 +19,7 @@
     pipfarm: 'idle clicker dice farm',
     chess: 'chess ' + TWO, xiangqi: 'chess xiangqi ' + TWO, animalchess: 'chess jungle dou shou qi ' + TWO,
     stacktac: 'tic tac toe noughts crosses ' + TWO, fivemoves: 'cards strategy ' + TWO, seabattle: 'ships guess ' + TWO,
-    kingdoms: 'strategy map ' + TWO, mancala: 'oware sowing ' + TWO,
+    kingdoms: 'strategy map ' + TWO, mancala: 'oware sowing ' + TWO, gomoku: 'five in a row gobang renju ' + TWO,
     dice: 'roguelite roguelike dungeon dice', pipburrow: 'maze labyrinth dungeon crawler first person map dice', tile: 'roguelike dungeon hex', bugpath: 'tower defence defense bugs', pipparade: 'rpg party heroes blocks chain match action adventure boss', pipswirl: 'orbs match puzzle rpg heroes drag combo'
   };
   var GAMES = [
@@ -196,6 +196,11 @@
       open: function (get) {
         var s = get('og.mancala.v1');
         return s && !s.result && s.moves && s.moves.length ? { code: s.mode === 'two' ? '' : s.mode === 'hard' ? 'vs Hard' : 'vs Easy', time: 'Move ' + s.moves.length } : null;
+      } },
+    { id: 'gomoku', name: 'Gomoku', sub: 'Get five in a row first.', group: 'two',
+      open: function (get) {
+        var s = get('og.gomoku.v1');
+        return s && !s.result && s.moves && s.moves.length ? { code: s.mode === 'cpu' ? 'vs computer' : '', time: 'Move ' + s.moves.length } : null;
       } },
     { id: 'dice', name: 'Pip Climb', sub: 'Roll dice, beat foes, climb 3 floors.', group: 'adventure', daily: true,
       open: function (get) {

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gomoku · Offline Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/facetoface.css">
+  <link rel="stylesheet" href="gomoku.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Gomoku</h1>
+    <span></span>
+  </header>
+  <main class="gm" id="gm">
+    <p class="turn top-turn" id="turn-top" aria-hidden="true"></p>
+    <div class="board-wrap">
+      <div class="board" id="board" role="group" aria-label="Board, 15 by 15. Tap a point, then tap it again to place your stone."></div>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div class="status">
+      <p class="turn" id="turn" role="status" aria-live="polite"></p>
+      <button id="thr-btn" class="btn thr-btn" type="button" aria-haspopup="dialog" aria-label="Threat marks" title="Threat marks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/></svg></button>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="tools">
+      <button id="undo" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="draw" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14"/></svg> Offer draw</button>
+      <button id="resign" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Resign</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+    </div>
+    <div class="view" id="view" role="group" aria-label="View">
+      <button id="nums" class="btn" type="button" aria-pressed="false" title="Show the move number on each stone">Numbers</button>
+      <button id="onetap" class="btn" type="button" aria-pressed="false" title="Place a stone with one tap, no second tap">One tap</button>
+      <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: White's turn line is drawn upside down">Face-to-face</button>
+    </div>
+    <p class="sr-only" id="say" aria-live="polite"></p>
+    <p class="game-info" id="info"></p>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Black goes first. Take turns putting one stone on an empty point. Stones never move.</p>
+        <p>Get <b>five in a row</b> to win: across, down or on a slant. Six or more in a row wins too.</p>
+        <p>Tap a point: a see-through stone shows there. Tap it again to place it. <b>One tap</b> places at once.</p>
+        <p><b>Watch out for fours.</b> Four in a row with an open end wins next move unless it is blocked. An <b>open three</b> (three with both ends open) turns into an open four, and that cannot be stopped. Block threes early.</p>
+        <p><b>Threat marks</b> (the <b>!</b> button): a thick ring and <b>!</b> show where the other side makes five next move. A dashed ring: where it makes an open four. <b>Both</b> also puts a blue ring and <b>+</b> where you make five.</p>
+        <p><b>Numbers</b> shows the move number on each stone. The last stone has a small red ring.</p>
+        <p class="muted"><b>Draws:</b> a full board, or a draw offer is accepted. Rules: freestyle. There is no ban on double threes for Black (Renju).</p>
+        <p class="muted"><b>Against the computer:</b> Easy misses things, Medium blocks your fours, Hard blocks your threes and looks ahead. Undo takes back your last move and its reply.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: arrows move, Enter picks and places, P pauses, Esc resumes.</p>
+  </main>
+  <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="panel setup">
+      <h2 id="su-title">New game</h2>
+      <p class="su-label" id="su-l1">Players</p>
+      <div class="seg" role="group" aria-labelledby="su-l1">
+        <button class="btn" type="button" data-k="mode" data-v="two">Two players</button>
+        <button class="btn" type="button" data-k="mode" data-v="cpu">vs computer</button>
+      </div>
+      <div id="su-cpu">
+        <p class="su-label" id="su-l2">Computer level</p>
+        <div class="seg" role="group" aria-labelledby="su-l2">
+          <button class="btn" type="button" data-k="level" data-v="easy">Easy</button>
+          <button class="btn" type="button" data-k="level" data-v="medium">Medium</button>
+          <button class="btn" type="button" data-k="level" data-v="hard">Hard</button>
+        </div>
+        <p class="su-label" id="su-l3">You play</p>
+        <div class="seg" role="group" aria-labelledby="su-l3">
+          <button class="btn" type="button" data-k="you" data-v="b">Black (first)</button>
+          <button class="btn" type="button" data-k="you" data-v="w">White</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="su-go" class="btn primary" type="button">Start</button>
+        <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="thr-sheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="th-title">
+    <div class="panel setup">
+      <h2 id="th-title">Threat marks</h2>
+      <p class="su-label" id="th-l1">Threats</p>
+      <div class="seg" role="group" aria-labelledby="th-l1">
+        <button class="btn" type="button" data-k="threat" data-v="off">Off</button>
+        <button class="btn" type="button" data-k="threat" data-v="mine">Mine</button>
+        <button class="btn" type="button" data-k="threat" data-v="both">Both</button>
+      </div>
+      <ul class="th-key">
+        <li><span class="sw free"></span>they make five here: block it</li>
+        <li><span class="sw guard"></span>they make an open four here</li>
+        <li><span class="sw can"></span>you make five here (Both)</li>
+      </ul>
+      <p class="th-note">Against the computer, marks show on your turn.</p>
+      <div class="row">
+        <button id="th-x" class="btn primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script src="../../js/stats.js"></script>
+  <script src="../../js/fx.js"></script>
+  <script src="../../js/facetoface.js"></script>
+  <script src="gomoku.js"></script>
+  <script src="gomoku-ai.js"></script>
+  <script src="gomoku-fx.js"></script>
+  <script src="gomoku-ui.js"></script>
+  <script src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
