@@ -4,7 +4,7 @@
 // to fill its hidden h1, the tab title and About.
 (function (root) {
   'use strict';
-  var TITLE = { name: 'Offline Games', short: 'Games' };
+  var TITLE = { name: 'Pip Games', short: 'Pip Games' };
   if (typeof module !== 'undefined' && module.exports) module.exports = TITLE;
   else root.TITLE = TITLE;
 })(typeof window !== 'undefined' ? window : globalThis);

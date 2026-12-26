@@ -83,7 +83,7 @@
   function all() {
     clear();
     head.hidden = true;
-    intro.textContent = 'The latest versions of Offline Games, newest first.';
+    intro.textContent = 'The latest versions of Pip Games, newest first.';
     more = document.createElement('div');
     more.className = 'wn-more';
     more.innerHTML = '<button type="button" class="btn" id="wn-older">Show older versions</button>';

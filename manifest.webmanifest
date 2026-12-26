@@ -1,6 +1,6 @@
 {
-  "name": "Offline Games",
-  "short_name": "Games",
+  "name": "Pip Games",
+  "short_name": "Pip Games",
   "description": "Ad-free puzzle, word and board games that work offline.",
   "start_url": "./",
   "scope": "./",

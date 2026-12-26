@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.217.0', date: '2026-12-26', items: [
+      { g: ['app'], h: 'New name: Pip Games', t: 'The app is now called Pip Games. On your home screen the icon says Pip Games, so it is easy to spot.' },
+      { g: ['app'], t: 'Your games, saves and stats stay just as they were. The web address does not change.' }
+    ] },
     { version: 'v1.216.0', date: '2026-12-26', items: [
       { g: ['pipflip'], h: 'New: Thorny mode', t: 'Pip Flip: a new Thorny mode. Pick Cards: Thorny in New game for 11 mean cards. Classic stays the default and does not change.' },
       { g: ['pipflip'], t: 'Pip Flip: in Thorny, a Stay is not safe. Pinch takes a player\'s biggest number, Knock throws it away, and Nudge makes a player flip 1 card, then stay.' },
@@ -53,13 +57,6 @@
       { g: ['app'], t: 'Home: each game\'s (i) sheet shows Your stats for that game: played, won, streaks and bests. A game with no stats shows none.' },
       { g: ['app'], t: 'Home: Stats in the menu is now a short list, one row a game with its key number. Tap a row to open that game\'s stats.' },
       { g: ['app'], t: 'Home: your stats are the same as before. Nothing was moved or reset.' }
-    ] },
-    { version: 'v1.210.0', date: '2026-12-26', items: [
-      { g: ['piprails'], h: 'Each world explains its rule', t: 'Pip Rails: each world card is taller and says how its rule works, with a small picture.' },
-      { g: ['piprails'], t: 'Pip Rails: tap the ? bar on a world card for its full help: how it works, how it scores, and one example turn. Malaysia\'s explains the classic rules.' },
-      { g: ['piprails'], t: 'Pip Rails: the 8 flyovers on each world are spread over the map, not bunched in one place. Sundered Shores had the worst bunch.' },
-      { g: ['piprails'], t: 'Pip Rails: on a small phone, the host\'s Flip button stays on screen. The goals sit under it.' },
-      { g: ['piprails'], t: 'Pip Rails: Pebble Wilds now says it plainly: arenas in a run count in any order, as they always did.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
