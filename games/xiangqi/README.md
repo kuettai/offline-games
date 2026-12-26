@@ -50,6 +50,14 @@ with `<use>`; inline styles on `--xu` team colour / `--xd` cut-out colour, since
 effects, threat marks and trays need no change. How to play lists which unit is which piece. Mocks:
 `offline-apps-design/xiangqi-modern/` (three looks; A Tokens picked).
 
+**Modern board scenery** (v1.218.0): the Modern board is a meadow camp. Lawn stripes, grass tufts and four bushes on
+cell centres (each 7.07 from the nearest point), a river right across with a plank bridge on the middle file and reeds
+at the ends, and two flags at each palace's back corners in that side's colour (swapped when the board is turned).
+Night colours in the dark theme. The river shimmers and the flags wave a few times when the board opens; none under
+reduced motion or still effects. `xiangqi-scene.js` draws it into the board SVG's `.mod` group (under the lines and
+the points, never taking a tap); `xiangqi-scene.css` colours and moves it. Traditional is unchanged. Mocks:
+`offline-apps-design/xiangqi-modern/scenery/` (A Meadow camp, B Dry plain, C Spring garden; A picked).
+
 Rules (`xiangqi.js`, no DOM, tested in `tests/logic.test.js`): general and
 advisors stay in the palace; the elephant moves two diagonally, cannot cross
 the river and is blocked by a piece on its "eye"; the horse is blocked by a

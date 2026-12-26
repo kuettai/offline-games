@@ -484,6 +484,10 @@ function check(ok, msg) {
     check(!(await mp.getAttribute('#xq', 'class')).includes('modern') && await shown(`.pt[data-i="${at(9, 4)}"] .pc i`) &&
       !(await shown(`.pt[data-i="${at(9, 4)}"] .pc .unit`)) && await mp.getAttribute('#look [data-v="trad"]', 'aria-pressed') === 'true',
     W + ' px: a save with no look is Traditional (characters, no units)');
+    // v1.218.0: the meadow scenery is Modern only; the paper board is as it was.
+    const tradBg = await mp.$eval('#board', (e) => getComputedStyle(e).backgroundColor);
+    check(!(await shown('.lines .mod')) && await mp.$eval('.lines .sc-dk', (e) => e.getBoundingClientRect().width) === 0 && !['rgb(227, 235, 207)', 'rgb(31, 42, 34)'].includes(tradBg),
+      W + ' px: Traditional shows no scenery (paper board ' + tradBg + ')');
     await mp.click('#new');
     await mp.click('#setup [data-k="look"][data-v="modern"]');
     await mp.click('#su-go');
@@ -498,6 +502,25 @@ function check(ok, msg) {
     const tr = await mp.$$eval(`.pt[data-i="${at(0, 4)}"] .unit, .pt[data-i="${at(9, 4)}"] .unit`, (es) => es.map((e) => getComputedStyle(e).transform));
     check(tr[0] !== 'none' && tr[1] === 'none', W + ' px: Black units turned to face Red, Red units face up');
     check(await mp.$eval('.lines .river', (e) => getComputedStyle(e).display !== 'none'), W + ' px: Modern board shows the river band');
+    // v1.218.0: meadow scenery (lawn, tufts, bushes, plank bridge, reeds, palace flags), day or night.
+    const scn = await mp.evaluate(() => ({
+      bg: getComputedStyle(document.getElementById('board')).backgroundColor,
+      flags: document.querySelectorAll('.lines .sc-fg').length, tufts: document.querySelector('.lines .sc-tf').getAttribute('d').split('M').length / 3 | 0,
+      bridge: getComputedStyle(document.querySelector('.lines .sc-dk')).display, anim: getComputedStyle(document.querySelector('.lines .sc-wg')).animationName
+    }));
+    check(scn.bg === (scheme === 'dark' ? 'rgb(31, 42, 34)' : 'rgb(227, 235, 207)') && scn.flags === 4 && scn.tufts >= 10 && scn.bridge !== 'none',
+      W + ' px: Modern shows the ' + (scheme === 'dark' ? 'night' : 'day') + ' meadow (' + scn.bg + ', ' + scn.tufts + ' tufts, bridge, 4 flags)');
+    check(scn.anim === 'xq-shimmer', W + ' px: the river shimmers when the board opens');
+    // The scenery never takes a tap: the top element at every point is that point's button.
+    const hits = await mp.evaluate(() => [...document.querySelectorAll('.pt')].filter((b) => {
+      const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !(e && e.closest('.pt') === b);
+    }).length);
+    check(hits === 0, W + ' px: all 90 points are on top of the scenery (' + hits + ' covered)');
+    await mp.emulateMedia({ reducedMotion: 'reduce' });
+    check(await mp.$eval('.lines .sc-wg', (e) => getComputedStyle(e).animationName) === 'none' &&
+      await mp.$eval('.lines .sc-pn', (e) => getComputedStyle(e).animationName) === 'none', W + ' px: reduced motion: river and flags are still');
+    await mp.emulateMedia({ reducedMotion: 'no-preference' });
     // Play: cannon to the centre, horse out, cannon takes the middle soldier.
     for (const [f, t] of [[at(7, 7), at(7, 4)], [at(0, 7), at(2, 6)], [at(7, 4), at(3, 4)]]) {
       await mp.click(`.pt[data-i="${f}"]`); await mp.click(`.pt[data-i="${t}"]`);

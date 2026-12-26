@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.218.0', date: '2026-12-26', items: [
+      { g: ['xiangqi'], h: 'Modern board: a meadow camp', t: 'Chinese Chess: the Modern board is now a meadow. Grass, small bushes and a plank bridge over the river. Each palace has two flags in its side\'s colour.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: in dark mode the meadow turns to night: dark grass and a dim river.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: the river shimmers and the flags wave for a moment when the board opens. All still if you turn motion down.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: the scenery stays off the points, so every tap and mark reads as before. Traditional is unchanged.' }
+    ] },
     { version: 'v1.217.0', date: '2026-12-26', items: [
       { g: ['app'], h: 'New name: Pip Games', t: 'The app is now called Pip Games. On your home screen the icon says Pip Games, so it is easy to spot.' },
       { g: ['app'], t: 'Your games, saves and stats stay just as they were. The web address does not change.' }
@@ -51,12 +57,6 @@
     { version: 'v1.211.1', date: '2026-12-26', items: [
       { g: ['animalchess'], np: 1, h: 'Steadier checks', t: 'Checks only: the Animal Chess computer tests run on a pretend clock, so a busy machine no longer fails them. Nothing about play changed.' },
       { g: ['snake'], np: 1, t: 'Checks only: the Snake speed test runs on a pretend clock too. Snake plays the same.' }
-    ] },
-    { version: 'v1.211.0', date: '2026-12-26', items: [
-      { g: ['app'], h: 'Home button, stats in each game', t: 'Home: a Home button at the left of the top bar takes you to My games from Categories, Stats, search or About. On My games it is grey.' },
-      { g: ['app'], t: 'Home: each game\'s (i) sheet shows Your stats for that game: played, won, streaks and bests. A game with no stats shows none.' },
-      { g: ['app'], t: 'Home: Stats in the menu is now a short list, one row a game with its key number. Tap a row to open that game\'s stats.' },
-      { g: ['app'], t: 'Home: your stats are the same as before. Nothing was moved or reset.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
