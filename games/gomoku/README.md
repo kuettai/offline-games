@@ -28,6 +28,14 @@ makes five next move (thick ring + round **!**) and where it makes an open four 
 **Both** also puts a blue ring + square **+** where the side to move makes five. The turn line says "! 2 to block"
 (five points) or "! open three". Against the computer: on your turn only. Shapes, not colour alone; each point's
 label says it too.
+**Hints** (v1.218.1, user ask): an On / Off switch (`role="switch"`, the word On or Off beside it) in the New game
+box and at the top of the **!** sheet. Off: no threat marks for either side, in both modes, no "to block" in the
+turn line and no threat words for screen readers; the Mine / Both buttons grey out. Default On; kept in
+`og.gomoku.settings` as `hints`. An old saved `threat: 'off'` reads as Hints Off.
+
+**Board size** (v1.218.1): the largest square that fits the width and the height left after the bar, status,
+buttons and View row (`--keep` in `gomoku.css`; Face-to-face adds its top line). A phone keeps the 300 px floor, so
+it is as before; an iPad fills the screen (796 px at 820 x 1180).
 
 **Face-to-face** (two players, on by default as in Chinese Chess; `js/facetoface.js`): White's turn line is drawn
 upside down above the board; toasts, the "Five in a row!" banner and the end box text show twice.

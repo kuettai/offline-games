@@ -466,6 +466,27 @@ function check(ok, msg) {
     await tc.close();
   }
 
+  // ---- tablets (v1.218.1): the board (10/9 as tall as wide) fills the width or the height left after
+  // the buttons, no scroll, both looks ----
+  for (const [W, H] of [[820, 1180], [1180, 820], [768, 1024], [1024, 768]]) for (const look of ['trad', 'modern']) {
+    const tc = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true });
+    const tp = await tc.newPage();
+    tp.on('pageerror', (e) => errors.push(String(e)));
+    await tp.goto(BASE + 'credits.html');
+    await tp.evaluate((l) => { localStorage.clear(); localStorage.setItem('og.xiangqi.settings', JSON.stringify({ ftf: false, mode: 'two', look: l })); }, look);
+    await tp.goto(GAME); await tp.waitForSelector('.pt .pc');
+    await tp.evaluate(() => document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')));
+    const r = await tp.evaluate(() => {
+      const b = document.getElementById('board').getBoundingClientRect();
+      const low = Math.max(...[...document.querySelectorAll('.status, .tools, .view, .xq-look, #look')].map((e) => e.getBoundingClientRect().bottom));
+      return { w: b.width, h: b.height, low, sw: document.documentElement.scrollWidth };
+    });
+    const free = H - (r.low - r.h);   // the height the board could take
+    check(r.h >= 0.9 * Math.min(W * 10 / 9, free) && r.low <= H && r.sw <= W,
+      `${W}x${H} ${look}: board ${Math.round(r.w)}x${Math.round(r.h)} >= 90% of min(width ${W} as height, free height ${Math.round(free)}), buttons and Pieces row on screen`);
+    await tc.close();
+  }
+
   // ---- every file precached, no external requests ----
   // ---- Modern pieces (v1.214.0): Pieces Traditional | Modern, remembered; units face the other side ----
   for (const [W, scheme] of [[390, 'light'], [320, 'dark']]) {

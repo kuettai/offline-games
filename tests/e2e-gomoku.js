@@ -216,6 +216,67 @@ function check(ok, msg) {
     await tc.close();
   }
 
+  // ---- Hints On/Off (v1.218.1): the switch turns every threat mark off, both modes, and is remembered ----
+  {
+    const marks = () => page.locator('.pt.th-free, .pt.th-guard, .pt.th-can').count();
+    const setGet = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.gomoku.settings')));
+    await open(page, WIN.slice(0, -1), null, { ftf: false, hints: false, threat: 'both' });
+    check(await marks() === 0 && !(await turn()).includes('to block') && await page.getAttribute('#thr-btn', 'aria-label') === 'Hints off',
+      'Hints Off (two players): no threat marks, no "to block", the ! button says Hints off');
+    await page.click('#thr-btn');
+    check(await page.getAttribute('#th-hints', 'role') === 'switch' && await page.getAttribute('#th-hints', 'aria-checked') === 'false' &&
+      (await page.textContent('#th-hints .tgl-v')) === 'Off' && await page.isDisabled('#thr-sheet .seg .btn[data-v="both"]'),
+      'Hints sheet: a real switch, Off, the Mine/Both buttons greyed');
+    await page.click('#th-hints');
+    check(await page.getAttribute('#th-hints', 'aria-checked') === 'true' && await marks() >= 1 && (await setGet()).hints === true,
+      'Hints switch On in the ! sheet: marks show again, saved');
+    await page.click('#th-hints');
+    await page.click('#th-x');
+    check(await marks() === 0 && (await setGet()).hints === false, 'Hints switch Off again: marks gone, saved');
+    await page.reload(); await page.waitForSelector('.pt');
+    if (await page.isVisible('#resume')) await page.click('#resume');
+    check(await marks() === 0, 'Hints Off is remembered after a reload');
+    // New game box: the same switch; Start keeps it.
+    await page.click('#new');
+    check(await page.getAttribute('#su-hints', 'aria-checked') === 'false', 'New game box: Hints switch shows Off');
+    await page.click('#su-hints');
+    check(await page.getAttribute('#su-hints', 'aria-checked') === 'true' && (await page.textContent('#su-hints .tgl-v')) === 'On', 'New game box: tap turns Hints On');
+    await page.click('#su-x');
+    check((await setGet()).hints === false, 'Cancel keeps the old Hints choice');
+    // vs computer, Hints Off: the computer's four is not marked on your turn. On: it is.
+    const CPU4 = line([[0, 0], [0, 14], [14, 0], [14, 14]], [[3, 10], [4, 10], [5, 10], [6, 10]]);
+    await open(page, CPU4, { mode: 'cpu', level: 'easy', you: 'b' }, { ftf: false, hints: false });
+    check((await turn()).includes('You') && await marks() === 0, 'Hints Off (vs computer): no threat marks on your turn');
+    await open(page, CPU4, { mode: 'cpu', level: 'easy', you: 'b' }, { ftf: false, hints: true });
+    check(await page.locator('.pt.th-free').count() >= 1, 'Hints On (vs computer): the computer\'s five point is marked');
+    await page.click('#new');
+    check(await page.getAttribute('#su-hints', 'aria-checked') === 'true', 'New game box: Hints switch shows On by default');
+    await page.click('#su-hints'); await page.click('#su-go');
+    check((await setGet()).hints === false && await marks() === 0, 'New game with Hints Off: saved, no marks');
+    // An old save with threat 'off' reads as Hints Off.
+    await open(page, WIN.slice(0, -1), { mode: 'two' }, { ftf: false, threat: 'off' });
+    check(await marks() === 0 && await page.getAttribute('#thr-btn', 'aria-label') === 'Hints off', 'an old threat "off" setting reads as Hints Off');
+    await page.evaluate(() => localStorage.setItem('og.gomoku.settings', JSON.stringify({ ftf: false })));
+  }
+
+  // ---- tablets (v1.218.1): the board fills the width or the height left after the buttons, no scroll ----
+  for (const [W, H] of [[820, 1180], [1180, 820], [768, 1024], [1024, 768]]) {
+    const tc = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true });
+    const tp = await tc.newPage();
+    tp.on('pageerror', (e) => errors.push(String(e)));
+    await tp.goto(GAME); await tp.waitForSelector('.pt');
+    await open(tp, [], null, { ftf: false });
+    const r = await tp.evaluate(() => {
+      const b = document.getElementById('board').getBoundingClientRect();
+      const low = Math.max(...[...document.querySelectorAll('.status, .tools, .view')].map((e) => e.getBoundingClientRect().bottom));
+      return { w: b.width, h: b.height, low, sw: document.documentElement.scrollWidth };
+    });
+    const free = H - (r.low - r.h);   // the height the board could take
+    check(r.w >= 0.9 * Math.min(W, free) && r.low <= H && r.sw <= W,
+      `${W}x${H}: board ${Math.round(r.w)} px >= 90% of min(width ${W}, free height ${Math.round(free)}), buttons on screen`);
+    await tc.close();
+  }
+
   // ---- every file precached, no external requests ----
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);

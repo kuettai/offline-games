@@ -72,7 +72,7 @@ async function pickPort() {
       await new Promise((r2) => setTimeout(r2, 250));
     }
     await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
-    check(await page.locator('#view-mine a[href="games/chess/"]').count() === 0, 'not in My games for a new player');
+    check(await page.locator('#mine-list a[href="games/chess/"]').count() === 0, 'not in My games for a new player');
     await page.goto(BASE + '#categories');
     await page.waitForSelector('#view-cats:not([hidden])');
     const card = page.locator('a.card[href="games/chess/"]');
@@ -249,6 +249,24 @@ async function pickPort() {
         await p3.screenshot({ path: path.join(OUT, 'setup-320-dark.png') });
       }
       await c3.close();
+    }
+
+    // ---- tablets (v1.218.1): the board fills the width or the height left after the buttons, no scroll ----
+    for (const [W, H] of [[820, 1180], [1180, 820], [768, 1024], [1024, 768]]) {
+      const { context: tc, page: tp } = await newPage(W, { viewport: { width: W, height: H } });
+      await tp.goto(BASE + 'credits.html');
+      await tp.evaluate(() => { localStorage.clear(); localStorage.setItem('og.chess.settings', JSON.stringify({ ftf: false, mode: 'two' })); });
+      await tp.goto(GAME); await tp.waitForSelector('#board .sq');
+      await tp.evaluate(() => document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')));
+      const r = await tp.evaluate(() => {
+        const b = document.getElementById('board').getBoundingClientRect();
+        const low = Math.max(...[...document.querySelectorAll('.status, .tools, .view')].map((e) => e.getBoundingClientRect().bottom));
+        return { w: b.width, h: b.height, low, sw: document.documentElement.scrollWidth };
+      });
+      const free = H - (r.low - r.h);   // the height the board could take
+      check(r.w >= 0.9 * Math.min(W, free) && r.low <= H && r.sw <= W,
+        `${W}x${H}: board ${Math.round(r.w)} px >= 90% of min(width ${W}, free height ${Math.round(free)}), buttons on screen`);
+      await tc.close();
     }
 
     // ---- offline: stop the server, reload, play the computer from the cache ----

@@ -69,7 +69,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Sea Battle | Two players | [games/seabattle/README.md](games/seabattle/README.md) | Hide your ships, pass the phone, take turns firing. |
 | Map Rivals | Two players | [games/kingdoms/README.md](games/kingdoms/README.md) | A small turn-based strategy game: grow cities, explore a fogged map, take the other capital. |
 | Mancala | Two players | [games/mancala/README.md](games/mancala/README.md) | Two rows of pits: sow seeds round the board, fill your store; two players on one phone, or vs the computer (Easy, Hard). |
-| Gomoku | Two players | [games/gomoku/README.md](games/gomoku/README.md) | Five in a row on a 15 × 15 board; a friend on one phone or the computer (Easy, Medium, Hard); threat marks, move numbers, undo. |
+| Gomoku | Two players | [games/gomoku/README.md](games/gomoku/README.md) | Five in a row on a 15 × 15 board; a friend on one phone or the computer (Easy, Medium, Hard); threat marks (Hints On / Off), move numbers, undo. |
 
 A **Stats** page shows played, wins, streaks and bests for every game.
 Ideas for later are in [BACKLOG.md](BACKLOG.md).
