@@ -244,7 +244,7 @@ async function pickPort() {
   await page.goto(BASE);
   await page.waitForSelector('#continue', { timeout: 5000 }).catch(() => {});
   check((await page.textContent('#continue').catch(() => '')).includes('Golf'), 'menu Continue lists Golf');
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-golf');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-golf');
   check((await page.textContent('#stats-golf [data-field="won"] dd')) === '1', 'Stats page: Golf cleared 1');
 

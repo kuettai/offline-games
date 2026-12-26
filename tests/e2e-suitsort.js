@@ -234,7 +234,7 @@ async function pickPort() {
   check((await page.textContent('#continue').catch(() => '')).includes('FreeCell'), 'menu Continue lists FreeCell');
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-suitsort');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-suitsort');
   const fv = (f) => page.textContent(`#stats-suitsort [data-field="${f}"] dd`);
   check((await fv('won')) === '1', 'Stats page: FreeCell sorted 1');

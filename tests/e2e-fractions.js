@@ -275,7 +275,7 @@ function codeOf(level, kind) {
   await page.goto(BASE);
   await page.waitForSelector('#mine');
   check((await page.textContent('#continue')).includes('Fraction Pieces'), 'menu Continue lists Fraction Pieces');
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-fractions');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-fractions');
   const fv = (f) => page.textContent(`#stats-fractions [data-field="${f}"] dd`);
     check((await fv('won')) === '5' && (await fv('sum-gaveup')) === '1' && (await page.textContent('#stats-fractions')).includes('Challenge'), 'Stats page: Fraction Pieces solved 5, answers shown 1, levels');

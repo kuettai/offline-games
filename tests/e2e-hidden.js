@@ -232,11 +232,11 @@ const widest = (mode, lv) => {
   check(await page.isVisible('#daily-tag') && (await page.locator('.box').count()) === H.boxes(H.fromCode(dm)).length, "Daily plays today's Multiplication Level 4 puzzle " + dm);
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-hidden-div');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-hidden-div');
   const fv = (id, f) => page.textContent(`#stats-${id} [data-field="${f}"] dd`);
   check((await fv('hidden-div', 'won')) === '1' && (await fv('hidden-div', 'sum-hints')) === '2' && (await fv('hidden-mul', 'won')) === '1' &&
-    (await page.getAttribute('#stats-hidden-mul a.btn', 'href')) === '../games/hidden/?mode=M', 'Stats page: Division and Multiplication apart, Play opens the right tab');
+    (await page.getAttribute('#stats-hidden-mul a.btn', 'href')) === 'games/hidden/?mode=M', 'Stats page: Division and Multiplication apart, Play opens the right tab');
   await page.click('#stats-hidden-mul a.btn');
   await page.waitForSelector('.box', { state: 'attached' });
   check((await page.getAttribute('#tab-M', 'aria-selected')) === 'true', '?mode=M opens the Multiplication tab');

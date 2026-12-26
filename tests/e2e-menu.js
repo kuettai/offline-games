@@ -1,5 +1,5 @@
 // Browser test for the home menu (v1.44.0): My games, Categories, add / remove / move, first-load
-// migration, a new game, Continue (v1.204.0: no Today; Stats and Configuration in ☰), 320 px. Dev-only, not shipped.
+// migration, a new game, Continue (v1.204.0: no Today; Stats and Configuration in ☰), 320 px. v1.211.0 Home, the Stats list, stats in the sheet. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_PORT=8590] node tests/e2e-menu.js [outDir] [shotsDir]
 const path = require('path');
 const fs = require('fs');
@@ -595,8 +595,93 @@ function check(ok, msg) {
       await page.waitForTimeout(80);   // the dialog's close event comes after the key
       const mc = await page.evaluate(() => [document.getElementById('menu-sheet').open, document.getElementById('menu-open').getAttribute('aria-expanded'), document.activeElement.id]);
       check(inside && JSON.stringify(mc) === '[false,"false","menu-open"]', `${tag} focus stays in the menu; Esc closes it, focus back on ☰: ` + mc);
-      // v1.204.0 ☰ > Stats opens the Stats page.
-      check(await page.getAttribute('#m-stats', 'href') === 'stats/', `${tag} ☰ > Stats links to stats/`);
+      // v1.211.0 Home at the left of the bar: goes to My games from any view; "you are here" on My games.
+      const hb = await page.evaluate(() => {
+        const r = (id) => document.getElementById(id).getBoundingClientRect(), h = r('home-btn'), q = r('q-open'), m = r('menu-open');
+        return { cur: document.getElementById('home-btn').getAttribute('aria-current'), label: document.getElementById('home-btn').getAttribute('aria-label'),
+          w: Math.round(h.width), h: Math.round(h.height), row: Math.abs(h.top - q.top) < 1 && Math.abs(q.top - m.top) < 1, order: h.right <= q.left && q.right <= m.left,
+          bar: Math.round(document.querySelector('.bar.hb').getBoundingClientRect().height), col: getComputedStyle(document.getElementById('home-btn')).color,
+          fg: getComputedStyle(document.getElementById('q-open')).color };
+      });
+      check(hb.cur === 'page' && hb.label === 'Home: My games' && hb.w >= 44 && hb.h >= 44 && hb.row && hb.order && hb.bar <= 52 && hb.col !== hb.fg,
+        `${tag} v1.211.0 Home, Search, ☰ in one slim row (${hb.bar} px); Home greyed as current on My games: ` + JSON.stringify(hb));
+      // v1.211.0 ☰ > Stats: the home Stats list, one row a game with stats; a row opens that game's (i) sheet at its stats.
+      check(await page.getAttribute('#m-stats', 'href') === '#stats', `${tag} ☰ > Stats links to the home Stats list (#stats)`);
+      const keptStats = await page.evaluate(() => [localStorage.getItem('og.stats.v1'), localStorage.getItem('og.recent.v1')]);
+      await page.evaluate(() => {
+        const k = Stats.dayKey();
+        localStorage.setItem('og.stats.v1', JSON.stringify({ v: 1, games: {
+          sudoku: { played: 7, won: 5, streak: 2, bestStreak: 3, lastDay: k, best: { easy: { timeMs: 999000 } }, sums: {}, dist: {} },
+          word: { played: 4, won: 4, streak: 1, bestStreak: 4, lastDay: k, best: {}, sums: {}, dist: { 3: 2, 4: 1, 5: 1 } },
+          '2048': { played: 3, won: 0, streak: 0, bestStreak: 0, lastDay: k, best: { all: { score: 5120 } }, sums: {}, dist: {} } } }));
+        localStorage.setItem('og.recent.v1', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('og.recent.v1') || '{}'), { word: Date.now() + 9e9, sudoku: Date.now() + 8e9, '2048': 1 })));
+      });
+      await page.click('#menu-open');
+      await page.click('#m-stats');
+      await page.waitForSelector('#st-list .st-row');
+      const sl = await page.evaluate(() => ({ hash: location.hash, mine: document.getElementById('view-mine').hidden, cats: document.getElementById('view-cats').hidden,
+        stats: !document.getElementById('view-stats').hidden, menu: document.getElementById('menu-sheet').open,
+        rows: [...document.querySelectorAll('#st-list .st-row')].map((b) => [b.dataset.game, b.querySelector('.st-k').textContent]),
+        small: [...document.querySelectorAll('#st-list .st-row')].filter((b) => b.getBoundingClientRect().height < 44).length,
+        cut: [...document.querySelectorAll('.st-row .st-n, .st-row .st-k')].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
+        sw: document.documentElement.scrollWidth, home: document.getElementById('home-btn').getAttribute('aria-current'), cur: document.getElementById('m-stats').getAttribute('aria-current') }));
+      check(sl.hash === '#stats' && sl.mine && sl.cats && sl.stats && !sl.menu && JSON.stringify(sl.rows) === '[["word","Played 4"],["sudoku","Solved 5"],["2048","Best score 5120"]]' &&
+        sl.small === 0 && sl.cut === 0 && sl.sw <= W && sl.home === null && sl.cur === 'page',
+        `${tag} Stats list: Word, Sudoku, 2048 (played last first) with one key number each; fits, 44 px rows: ` + JSON.stringify(sl));
+      await shot(`home5-stats-${theme}-${W}`, { fullPage: false });
+      await page.click('#st-list .st-row[data-game="sudoku"]');
+      await page.waitForSelector('#stats-sudoku');
+      await page.waitForTimeout(320);
+      const gs = await page.evaluate(() => {
+        const d = document.getElementById('g-sheet'), p = d.querySelector('#gs-stats');
+        return { open: d.open, name: d.querySelector('#gs-name').textContent, focus: document.activeElement.id, shown: !p.hidden, secs: p.querySelectorAll('section.game').length,
+          won: p.querySelector('[data-field="won"] dd').textContent, easy: p.querySelector('tr[data-level="easy"] td').textContent, log: !!d.querySelector('#gs-lh'),
+          before: !!(p.compareDocumentPosition(d.querySelector('.gs-log')) & Node.DOCUMENT_POSITION_FOLLOWING),
+          cut: [...p.querySelectorAll('dt, dd, th, td, .reset')].filter((e) => e.scrollWidth > e.clientWidth + 1).length, sw: d.scrollWidth <= d.clientWidth + 1 };
+      });
+      check(gs.open && gs.name === 'Sudoku' && gs.focus === 'gs-sh' && gs.shown && gs.secs === 1 && gs.won === '5' && gs.easy === '16:39' && gs.log && gs.before && gs.cut === 0 && gs.sw,
+        `${tag} a row opens Sudoku's sheet at "Your stats" (solved 5, Easy 16:39), What's new under it, nothing cut: ` + JSON.stringify(gs));
+      await shot(`home5-sheet-${theme}-${W}`, { fullPage: false });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(80);
+      check(await page.evaluate(() => !document.getElementById('g-sheet').open && document.activeElement.matches('.st-row[data-game="sudoku"]')), `${tag} Esc closes it, focus back on the Sudoku row`);
+      // A game with no stats: its sheet has no stats part.
+      await page.evaluate(() => MenuParts.openSheet(document, 'chess', null));
+      check(await page.evaluate(() => document.getElementById('gs-stats').hidden && !document.querySelector('#gs-stats section')), `${tag} Chess (no stats): no stats part in its sheet`);
+      await page.keyboard.press('Escape');
+      // Home from Stats, Categories and an open search goes to My games.
+      await page.click('#home-btn');
+      const back = async () => page.evaluate(() => ({ hash: location.hash, mine: !document.getElementById('view-mine').hidden, cur: document.getElementById('home-btn').getAttribute('aria-current'), q: document.getElementById('home-q').hidden }));
+      let hm = await back();
+      check(hm.hash === '' && hm.mine && hm.cur === 'page' && hm.q, `${tag} Home from Stats: My games: ` + JSON.stringify(hm));
+      await goCats();
+      check(await page.getAttribute('#home-btn', 'aria-current') === null, `${tag} on Categories Home is not current`);
+      await page.click('#home-btn');
+      hm = await back();
+      check(hm.hash === '' && hm.mine && hm.cur === 'page', `${tag} Home from Categories: My games: ` + JSON.stringify(hm));
+      await page.click('#q-open');
+      await page.keyboard.type('sud');
+      await page.click('#home-btn');
+      hm = await back();
+      check(hm.mine && hm.q && await page.inputValue('#hq-in') === '' && await page.evaluate(() => scrollY) === 0, `${tag} Home with the search open closes it, at the top`);
+      // Search from the Stats view opens the box on My games.
+      await page.click('#menu-open'); await page.click('#m-stats');
+      await page.click('#q-open');
+      hm = await back();
+      check(hm.mine && !hm.q && await page.evaluate(() => document.activeElement.id) === 'hq-in', `${tag} Search on Stats opens the box on My games`);
+      await page.click('#hq-clear');
+      // Old links: stats/#stats-word opens Word's sheet at its stats; closing it leaves the Stats list.
+      await page.goto(BASE + 'stats/#stats-word');
+      await page.waitForSelector('#stats-word');
+      const wl = await page.evaluate(() => ({ url: location.hash, name: document.getElementById('gs-name').textContent, three: document.querySelector('#stats-word li[data-n="3"] b').textContent }));
+      check(wl.url === '#stats-word' && wl.name === 'Word' && wl.three === '2', `${tag} stats/#stats-word goes to Word's sheet at its stats (guess chart): ` + JSON.stringify(wl));
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(80);
+      check(await page.evaluate(() => location.hash === '#stats' && !document.getElementById('view-stats').hidden), `${tag} closing it leaves the Stats list`);
+      await page.click('#home-btn');
+      await page.evaluate((k) => { ['og.stats.v1', 'og.recent.v1'].forEach((n, i) => (k[i] == null ? localStorage.removeItem(n) : localStorage.setItem(n, k[i]))); }, keptStats);
+      await page.reload();
+      await page.waitForSelector('#mine-list li');
       // v1.204.0 ☰ > Configuration: its own modal sheet with Effects (+ Vibrate) and Auto / Light / Dark.
       await page.click('#menu-open');
       await page.click('#m-cfg');

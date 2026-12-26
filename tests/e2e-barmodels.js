@@ -272,7 +272,7 @@ function find(level, type, test) {
   await page.goto(BASE);
   await page.waitForSelector('#mine');
   check((await page.textContent('#continue')).includes('Bar Models'), 'menu Continue lists Bar Models');
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-barmodels');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-barmodels');
   check((await page.textContent('#stats-barmodels')).includes('Challenge') && (await page.textContent('#stats-barmodels [data-field="sum-model"] dd')) === '3', 'Stats page: Bar Models, solved with the model 3');
 

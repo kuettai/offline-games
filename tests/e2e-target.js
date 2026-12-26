@@ -175,7 +175,7 @@ async function pickPort() {
   check((await page.textContent('#continue')).includes('Target Sums'), 'menu Continue lists Target Sums');
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-target');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-target');
   const fv = (f) => page.textContent(`#stats-target [data-field="${f}"] dd`);
   check((await fv('won')) === '1' && (await fv('sum-gaveup')) === '1' && (await page.textContent('#stats-target')).includes('Hard'), 'Stats page: Target Sums solved, answers shown, best per level');

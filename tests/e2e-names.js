@@ -96,10 +96,10 @@ function check(ok, msg) {
   }
 
   // ---- Stats: old counts under the new names ----
-  await page.goto(BASE + 'stats/');
-  await page.waitForSelector('#stats-dice');
   for (const g of GAMES) {
-    const h = await page.textContent(`#stats-${g.id} h2`);
+    await page.goto(BASE + '#stats-' + g.id);   // v1.211.0 each game's (i) sheet on the home page
+    await page.waitForSelector(`#stats-${g.id}`);
+    const h = await page.textContent('#gs-name');
     const played = await page.textContent(`#stats-${g.id} [data-field="played"] dd`).catch(() => null);
     check(h === g.name && played === '1', `Stats: ${g.id} is "${h}", played ${played} (the v1.19.0 record)`);
   }

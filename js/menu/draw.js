@@ -412,15 +412,18 @@
     });
   }
 
-  // Two views on one page: My games (the address with no #) and Categories (#categories).
+  // Three views on one page: My games (the address with no #), Categories (#categories) and, from v1.211.0,
+  // Stats (#stats, or #stats-<Stats id> that also opens that game's sheet at its stats; js/menu/stats.js).
   function isCats() { return (root.location && root.location.hash) === '#categories'; }
+  function isStats() { return /^#stats(-|$)/.test((root.location && root.location.hash) || ''); }
   function showView(doc) {
-    var cats = isCats(), vm = doc.getElementById('view-mine'), vc = doc.getElementById('view-cats');
+    var cats = isCats(), stats = !cats && isStats(), vm = doc.getElementById('view-mine'), vc = doc.getElementById('view-cats'), vs = doc.getElementById('view-stats');
     if (!vm || !vc) return;
-    if (cats) editing = false;
-    vm.hidden = cats;
+    if (cats || stats) editing = false;
+    vm.hidden = cats || stats;
     vc.hidden = !cats;
-    [['tab-mine', !cats], ['tab-cats', cats]].forEach(function (t) {
+    if (vs) vs.hidden = !stats;
+    [['tab-mine', !cats && !stats], ['tab-cats', cats], ['m-stats', stats], ['home-btn', !cats && !stats]].forEach(function (t) {
       var a = doc.getElementById(t[0]);
       if (!a) return;
       if (t[1]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -435,20 +438,22 @@
     if (cats && on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 16);
     drawMine(doc);
     drawContinue(doc);
+    if (stats && priv.showStats) priv.showStats();
   }
   function wireViews(doc) {
-    function go(cats) {
+    // hash: '' (My games), '#categories' or '#stats'.
+    function go(hash) {
       return function (e) {
         if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        if (cats !== isCats()) {
-          try { root.history.pushState(null, '', cats ? '#categories' : root.location.pathname + root.location.search); } catch (err) { root.location.hash = cats ? 'categories' : ''; }
+        if (hash !== (isCats() ? '#categories' : isStats() ? root.location.hash : '')) {
+          try { root.history.pushState(null, '', hash || root.location.pathname + root.location.search); } catch (err) { root.location.hash = hash.slice(1); }
           showView(doc);
           root.scrollTo(0, 0);
         }
       };
     }
-    [['tab-mine', false], ['tab-cats', true], ['add-more', true]].forEach(function (t) {
+    [['tab-mine', ''], ['tab-cats', '#categories'], ['add-more', '#categories'], ['m-stats', '#stats'], ['home-btn', '']].forEach(function (t) {
       var a = doc.getElementById(t[0]);
       if (a) a.addEventListener('click', go(t[1]));
     });

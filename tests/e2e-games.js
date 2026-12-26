@@ -44,6 +44,8 @@ function startServer() {
     const all = JSON.parse(localStorage.getItem('og.stats.v1') || 'null');
     return all && all.games[id] || null;
   }, id);
+  // v1.211.0 each game's stats are in its (i) sheet on the home page: #stats-<id> opens it there.
+  const openStats = async (id) => { await page.goto(BASE + '#stats-' + id); await page.waitForSelector('#stats-' + id); };
   const field = (id, f) => page.textContent(`#stats-${id} [data-field="${f}"] dd`);
   const bestRow = (id, lv) => page.textContent(`#stats-${id} tr[data-level="${lv}"] td`);
 
@@ -55,7 +57,7 @@ function startServer() {
     await new Promise((r) => setTimeout(r, 250));
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
-  check(await page.getAttribute('#m-stats', 'href') === 'stats/', 'menu ☰ has a Stats link');
+  check(await page.getAttribute('#m-stats', 'href') === '#stats', 'menu ☰ has a Stats link (the home Stats list, v1.211.0)');
   check(await page.locator('a.card').count() === require('../js/menu.js').GAMES.length && (await page.textContent('a.card[href="games/sudoku/"] p')).includes('Six levels'),
     'menu lists every game in js/menu.js (Categories) and the new Sudoku line');
   await page.screenshot({ path: path.join(OUT, 'menu-light.png'), fullPage: true });
@@ -66,13 +68,16 @@ function startServer() {
   });
   await page.click('#menu-open');
   await page.click('#m-stats');
-  await page.waitForSelector('#stats-sudoku');
-  const ids = await page.$$eval('section.game', (s) => s.map((x) => x.dataset.game));
-  const menuIds = await page.evaluate(() => Stats.games().map((g) => g.id));
-  check(JSON.stringify(ids) === JSON.stringify(menuIds) && ids.includes('sudoku') && ids.includes('2048'),
-    'stats page has one section per registered game: ' + ids.join(','));
-  check(await bestRow('sudoku', 'master') === '02:03' && await field('2048', 'best-all') === '3000',
+  await page.waitForSelector('#st-list .st-row');
+  const ids = await page.$$eval('#st-list .st-row', (s) => s.map((x) => x.dataset.game));
+  check(ids.length === 2 && ids.includes('sudoku') && ids.includes('2048'),
+    'Stats list: one row a game with stats (the old bests): ' + ids.join(','));
+  await openStats('sudoku');
+  const oldSudoku = await bestRow('sudoku', 'master');
+  await openStats('2048');
+  check(oldSudoku === '02:03' && await field('2048', 'best-all') === '3000',
     'old Sudoku best time and 2048 best score are migrated and shown');
+  await openStats('sudoku');
   check(await field('sudoku', 'played') === '0', 'no games played yet');
 
   // ---- Sudoku: solve E-00001 -> played 1, solved 1, best Easy time ----
@@ -273,22 +278,26 @@ function startServer() {
   await page.keyboard.press('p');
 
   // ---- stats page shows it; Reset 2048 ----
-  await page.goto(BASE + 'stats/');
-  await page.waitForSelector('#stats-sudoku');
+  await openStats('sudoku');
   check(await field('sudoku', 'played') === '1' && await field('sudoku', 'won') === '1' && await field('sudoku', 'winPct') === '100' &&
     await field('sudoku', 'streak') === '1' && /^\d\d:\d\d$/.test(await bestRow('sudoku', 'easy')),
     'stats page: Sudoku played 1, solved 1, 100%, streak 1, Easy best ' + await bestRow('sudoku', 'easy'));
+  await openStats('2048');
   check(await field('2048', 'played') === '1', 'stats page: 2048 played 1');
+  await openStats('word');
   check(await field('word', 'played') === '1' && await field('word', 'winPct') === '100' &&
     await page.textContent('#stats-word li[data-n="3"] b') === '1' && await page.textContent('#stats-word li[data-n="1"] b') === '0',
     'stats page: Word played 1, 100%, guess chart has one game at 3');
+  await openStats('snake');
   check(Number(await field('snake', 'played')) >= 2 && await bestRow('snake', 'fast') === '1' && Number(await field('snake', 'sum-apples')) >= 1,
     'stats page: Snake played, best on Fast 1, apples eaten');
+  await page.goto(BASE + '#stats'); await page.waitForSelector('#st-list .st-row');
   await page.screenshot({ path: path.join(OUT, 'stats-light.png'), fullPage: true });
+  await openStats('2048');
   await page.click('#stats-2048 .reset');
   await page.waitForFunction(() => document.querySelector('#stats-2048 [data-field="played"] dd').textContent === '0');
   check(await field('2048', 'best-all') === '–' && await page.evaluate(() => localStorage.getItem('og.2048.best')) === null &&
-    await field('sudoku', 'played') === '1' && await page.isDisabled('#stats-2048 .reset'),
+    await page.evaluate(() => Stats.summary('sudoku').played) === 1 && await page.isDisabled('#stats-2048 .reset'),
     'Reset 2048 (after confirm) clears only 2048, old best key included');
 
   // ---- no external network; everything requested is precached ----
@@ -303,7 +312,7 @@ function startServer() {
   server.kill();
   await new Promise((r) => setTimeout(r, 300));
   await context.setOffline(true);
-  for (const [url, sel] of [[BASE + 'stats/', '#stats-sudoku'], [BASE + 'stats/index.html', '#stats-2048'],
+  for (const [url, sel] of [[BASE + 'stats/', '#st-list .st-row'], [BASE + 'stats/#stats-sudoku', '#stats-sudoku'], [BASE + 'stats/index.html', '#view-stats'],
     [BASE + 'games/word/', '.tile.c'], [BASE + 'games/word/?p=W-7', '#code:text("W-7")'], [BASE + 'games/snake/', '#panel'],
     [BASE + '#categories', 'a.card[href="games/snake/"]']]) {
     let ok = false;
@@ -311,7 +320,7 @@ function startServer() {
     check(ok, 'offline load: ' + url.replace(BASE, './'));
   }
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto(BASE + 'stats/'); await page.waitForSelector('#stats-sudoku');
+  await openStats('sudoku');
   await page.screenshot({ path: path.join(OUT, 'stats-dark.png'), fullPage: true });
   await page.goto(BASE + 'games/word/'); await page.waitForSelector('.key');
   for (const w of ['crane', 'stoop']) { await page.keyboard.type(w); await page.keyboard.press('Enter'); }
