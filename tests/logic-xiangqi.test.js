@@ -32,6 +32,18 @@ function slowPerft(st, d) {
   return n;
 }
 const legal = (st, r) => X.allMoves(st.board, st.turn).some(([f, t]) => f === r.f && t === r.t);
+// A fake clock for the computer, so a busy machine never changes a result (v1.211.2, as Animal Chess in v1.211.1).
+// think() reads Date.now() once at the start, once every 1024 nodes and once at the end. Here each read moves the
+// clock TICK ms, so its time limit becomes a node limit: Hard's 700 ms is about 1.02M nodes, what it searches alone
+// on this machine (about 1400 nodes a ms). The same calls then search the same nodes on every run, quiet or busy.
+// The game itself still uses real time.
+const TICK = 0.7;
+function think(st, opts) {
+  const real = Date.now;
+  let t = real();
+  Date.now = () => (t += TICK);
+  try { return X.think(st, opts); } finally { Date.now = real; }
+}
 
 test('xiangqi: perft from the start and 7 published positions, to depth 4', () => {
   for (const [fen, want] of PERFT) want.forEach((n, i) => assert.equal(X.perft(fen, i + 1), n, fen + ' depth ' + (i + 1)));
@@ -42,24 +54,28 @@ test('xiangqi: the board rules give the same counts as the computer (depth 2)', 
   for (const [fen, want] of PERFT) assert.equal(slowPerft(X.create(fen), 2), want[1], fen);
 });
 
-test('xiangqi: the computer plays a legal move, in time, at every level, and leaves the game alone', () => {
+// In time: on the fake clock it stops within one read of its limit, so its work is at most (limit / TICK + 2) x 1024
+// nodes, the same on every run. One real-clock Hard move is timed in the last test.
+test('xiangqi: the computer plays a legal move, in time (fake clock), at every level, and leaves the game alone', () => {
   const mid = X.replay([[64, 67], [19, 22], [70, 52], [9, 18]]);
   for (const level of ['easy', 'medium', 'hard']) {
     for (const st of [X.create(), X.create(PERFT[2][0]), mid]) {
       const before = X.key(st.board, st.turn), n = st.moves.length;
-      const r = X.think(st, { level });
+      const r = think(st, { level });
       assert.ok(r && legal(st, r), level + ' legal');
-      assert.ok(r.ms < X.LEVELS[level].ms + 400, level + ' in time: ' + r.ms + ' ms');
+      const L = X.LEVELS[level];
+      assert.ok(r.ms <= L.ms + 2 * TICK, level + ' in time: ' + r.ms.toFixed(1) + ' ms on the fake clock');
+      assert.ok(r.nodes <= (L.ms / TICK + 2) * 1024, level + ' work: ' + r.nodes + ' nodes');
       assert.equal(X.key(st.board, st.turn), before, 'board unchanged');
       assert.equal(st.moves.length, n, 'moves unchanged');
     }
   }
-  assert.equal(X.think(X.replay([[64, 67]]), { level: 'hard' }).depth >= 4, true, 'hard looks at least 4 moves deep');
+  assert.equal(think(X.replay([[64, 67]]), { level: 'hard' }).depth >= 4, true, 'hard looks at least 4 moves deep');
   // Easy is weaker: over many tries it does not always pick the same move.
   const picks = new Set();
   let s = 7;
   const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 12; i++) { const r = X.think(X.create(), { level: 'easy', rand }); picks.add(r.f + '-' + r.t); }
+  for (let i = 0; i < 12; i++) { const r = think(X.create(), { level: 'easy', rand }); picks.add(r.f + '-' + r.t); }
   assert.ok(picks.size >= 3, 'easy varies: ' + [...picks]);
 });
 
@@ -67,20 +83,20 @@ test('xiangqi: the computer mates in one and takes a free chariot', () => {
   // Red chariot a9 holds row 1; the other chariot goes to the back row: checkmate.
   for (const level of ['easy', 'medium', 'hard']) {
     const st = X.create('4k4/R8/9/9/9/8R/9/9/9/3K5 w');
-    const r = X.think(st, { level });
+    const r = think(st, { level });
     X.move(st, r.f, r.t);
     assert.equal(st.result && st.result.reason, 'checkmate', level + ' mates');
   }
   // Black to move as well: the same picture upside down.
   const sb = X.create('3k5/9/9/9/8r/9/9/9/r8/4K4 b');
-  const rb = X.think(sb, { level: 'hard' });
+  const rb = think(sb, { level: 'hard' });
   X.move(sb, rb.f, rb.t);
   assert.equal(sb.result && sb.result.winner, 'b', 'black mates');
   // A Black chariot left alone in front of a Red chariot on an open file.
   // Black advisors guard the file, so there is no check trick: just take it.
   const free = X.create('3ak4/4a4/9/9/r8/9/9/9/9/R3K4 w');
   for (const level of ['medium', 'hard']) {
-    const r = X.think(free, { level });
+    const r = think(free, { level });
     assert.deepEqual([r.f, r.t], [at(9, 0), at(4, 0)], level + ' takes the chariot');
   }
 });
@@ -90,7 +106,7 @@ test('xiangqi: when ahead the computer does not go back to a position seen befor
   const fen = '9/4k4/9/9/9/R8/9/9/9/3K5 w';
   const st = X.create(fen);
   for (const [f, t] of [[at(5, 0), at(6, 0)], [at(1, 4), at(1, 5)], [at(6, 0), at(5, 0)], [at(1, 5), at(1, 4)]]) assert.ok(X.move(st, f, t));
-  const r = X.think(st, { level: 'hard', ms: 300 });
+  const r = think(st, { level: 'hard', ms: 300 });
   assert.notDeepEqual([r.f, r.t], [at(5, 0), at(6, 0)], 'not the repeat');
   assert.ok(r.score > 300, 'still sees it is winning: ' + r.score);
   // The rule itself: the third time is a draw.
@@ -98,7 +114,7 @@ test('xiangqi: when ahead the computer does not go back to a position seen befor
   const loop = [[at(5, 0), at(6, 0)], [at(1, 4), at(1, 5)], [at(6, 0), at(5, 0)], [at(1, 5), at(1, 4)]];
   for (const [f, t] of loop.concat(loop)) X.move(d, f, t);
   assert.equal(d.result && d.result.reason, 'repetition');
-  assert.equal(X.think(d, { level: 'hard' }), null, 'no move once the game is over');
+  assert.equal(think(d, { level: 'hard' }), null, 'no move once the game is over');
 });
 
 test('xiangqi: draw offers (score), save and load by move list, the menu row', () => {
@@ -110,7 +126,7 @@ test('xiangqi: draw offers (score), save and load by move list, the menu row', (
   const st = X.replay([[64, 67], [19, 22], [70, 52]]);
   const back = X.replay(JSON.parse(JSON.stringify(st.moves.map((m) => [m.f, m.t]))));
   assert.equal(X.key(back.board, back.turn), X.key(st.board, st.turn));
-  const r = X.think(back, { level: 'medium' });
+  const r = think(back, { level: 'medium' });
   assert.ok(legal(back, r));
 
   const Menu = require('../js/menu.js');
@@ -157,4 +173,12 @@ test('xiangqi threats: free vs guarded, the cannon screen, check by', () => {
   assert.deepEqual(X.checkers(S.board, 'r'), [], 'no check at the start');
   assert.equal(X.screenOf(A.board, 19, 64), 46);
   assert.equal(X.screenOf(A.board, 46, 64), -1, 'a chariot has no screen');
+});
+
+// The real clock, last so it never touches the checks above: a Hard move is under 1100 ms on a quiet machine; when
+// the 1-minute load average is over a quarter of the cores the limit widens to 4000 ms.
+test('xiangqi: a real-clock Hard move is in time (wider when the machine is busy)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 4000 : 1100;
+  const r = X.think(X.replay([[64, 67], [19, 22]]), { level: 'hard' });
+  assert.ok(r.ms < wallMax, 'a real Hard move: ' + r.ms + ' ms (limit ' + wallMax + ' ms' + (busy ? ', machine busy' : '') + ')');
 });
