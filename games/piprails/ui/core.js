@@ -17,8 +17,8 @@
   U.get = get; U.put = put;
 
   // Settings: click 'normal' (tap a stop, then confirm) or 'quick' (one tap places). Normal is the default.
-  // map: the last map picked at New game; stairs: Hollowmere Vale's stairs ('fixed' or 'random').
-  U.set = (function () { var s = get(U.SET) || {}; return { click: s.click === 'quick' ? 'quick' : 'normal', map: R.MAPS[s.map] ? s.map : 'my', stairs: s.stairs === 'random' ? 'random' : 'fixed', role: U.ROLES[s.role] ? s.role : 'player' }; })();
+  // zoom: the play map's Zoom is on (ui/zoom.js). map: the last map picked at New game; stairs: Hollowmere Vale's stairs ('fixed' or 'random').
+  U.set = (function () { var s = get(U.SET) || {}; return { click: s.click === 'quick' ? 'quick' : 'normal', map: R.MAPS[s.map] ? s.map : 'my', stairs: s.stairs === 'random' ? 'random' : 'fixed', role: U.ROLES[s.role] ? s.role : 'player', zoom: s.zoom === true }; })();
   U.saveSet = function () { put(U.SET, U.set); };
   U.setClick = function (mode) {
     U.set.click = mode === 'quick' ? 'quick' : 'normal';

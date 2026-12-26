@@ -81,3 +81,20 @@
   .playgrid .mapbox.tall { width: calc((100vh - 125px) * 0.677); max-width: none; min-width: 0; }
 }
 @media (max-height: 600px) { .play.player .mapbox:not(.tall) { max-width: calc(100vh - 338px); } }
+/* Valid moves pop (v1.211.3): while a card is active the reachable stops glow, grow and pulse; the rest fades. */
+#map .guides, #map .stops, #map .flys, #map .line.past, #map .fly-dot { transition: opacity .2s; }
+#map.act .guides, #map.act .stops, #map.act .flys, #map.act .line.past, #map.act .fly-dot { opacity: .4; }
+#map .pop { transform-box: fill-box; transform-origin: center; transform: scale(1.15); animation: pr-pop 1.6s ease-in-out infinite; }
+#map .pop.hubpop { transform: scale(1.04); animation: none; }
+#map .pop .glow { animation: pr-glow 1.6s ease-in-out infinite; }
+@keyframes pr-pop { 50% { transform: scale(1.24); } }
+@keyframes pr-glow { 50% { fill-opacity: .38; } }
+@media (prefers-reduced-motion: reduce) { #map .pop, #map .pop .glow { animation: none; } }
+/* Zoom (v1.211.3): a button first in the row under the map; zoomed, a drag pans and a pinch zooms the board, not the page. */
+.pr .actions .zoombtn { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 8px !important; }
+.zoombtn svg { display: block; width: 24px; height: 24px; margin: auto; }
+.zoombtn[aria-pressed="true"] { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
+.zoombtn[aria-pressed="true"] svg circle { fill: var(--ink); }
+.zoombtn[aria-pressed="true"] .zv { display: none; }
+.zoombtn[hidden] { display: none; }
+.mapbox.zoomed svg { touch-action: none; }

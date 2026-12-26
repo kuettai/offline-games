@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.211.3', date: '2026-12-26', items: [
+      { g: ['piprails'], h: 'Zoom in, see your moves', t: 'Pip Rails: a Zoom button under the map. One tap shows only your moves: the ends of your line and the stops this card can reach. Tap again for the whole map.' },
+      { g: ['piprails'], t: 'Pip Rails: zoomed in, the map follows your line as it grows. Drag to look around, pinch to zoom more. Taps still hit the stop you mean.' },
+      { g: ['piprails'], t: 'Pip Rails: the stops you can reach now glow and pulse a little. The other stops and tracks fade while a card is in play, on all 5 maps.' }
+    ] },
     { version: 'v1.211.2', date: '2026-12-26', items: [
       { g: ['chess'], np: 1, h: 'Steadier checks', t: 'Checks only: the Chess computer tests run on a pretend clock, so a busy machine no longer fails them. Nothing about play changed.' },
       { g: ['xiangqi'], np: 1, t: 'Checks only: the Chinese Chess computer tests run on a pretend clock too. Chinese Chess plays the same.' }
@@ -53,10 +58,6 @@
     ] },
     { version: 'v1.205.4', date: '2026-12-26', items: [
       { g: ['nonogram', 'wordhunt', 'klondike'], np: 1, t: 'Checks only: the Nonogram, Word Hunt and Klondike speed tests count the work, so a busy machine no longer fails them. Nothing about play changed.' }
-    ] },
-    { version: 'v1.205.3', date: '2026-12-26', items: [
-      { g: ['bugpath'], h: 'Tower limit and taps fixed', t: 'Bug Path Challenge: the tower limit counts only the towers you built. Candy Press cubes and bases do not count, so selling one tower frees a slot at once.' },
-      { g: ['bugpath'], t: 'Bug Path: Build and Upgrade work on the first tap, even on a busy wave. Before, the menu could redraw under your finger, and the tap was lost.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

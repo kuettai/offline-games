@@ -198,5 +198,25 @@
     else if (H.stairs) H.open = H.stairs === 'fixed' ? R.stairsFixed(H.round) : R.rollStairs(rng);
   };
 
+  // The Zoom view: a box [x, y, w, h] (grid units) round the line's open ends and the stops this card reaches, with
+  // a margin, at least min wide and tall, shaped to aspect (width / height), inside the whole map's box.
+  R.focusBox = function (S, aspect, o) {
+    o = o || {};
+    var pad = o.pad == null ? 1.2 : o.pad, min = o.min || 5, full = [-0.7, -0.7, R.DATA.W + 0.4, R.DATA.H + 0.4];
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    function at(id) {
+      var s = MAP.stops[id], r = s.hub ? 0.9 : 0;
+      x0 = Math.min(x0, s.x - r); x1 = Math.max(x1, s.x + r); y0 = Math.min(y0, s.y - r); y1 = Math.max(y1, s.y + r);
+    }
+    R.ends(S).forEach(at);
+    R.moves(S).forEach(function (m) { at(m.to); });
+    var w = Math.max(min, x1 - x0 + 2 * pad), h = Math.max(min, y1 - y0 + 2 * pad), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (w / h < aspect) w = h * aspect; else h = w / aspect;
+    if (w > full[2]) { w = full[2]; h = w / aspect; }
+    if (h > full[3]) { h = full[3]; w = h * aspect; }
+    function clamp(c, size, lo, span) { return size >= span ? lo + (span - size) / 2 : Math.min(lo + span - size, Math.max(lo, c - size / 2)); }
+    return [clamp(cx, w, full[0], full[2]), clamp(cy, h, full[1], full[3]), w, h];
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);
