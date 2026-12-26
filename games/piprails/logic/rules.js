@@ -212,8 +212,8 @@
     R.moves(S).forEach(function (m) { at(m.to); });
     var w = Math.max(min, x1 - x0 + 2 * pad), h = Math.max(min, y1 - y0 + 2 * pad), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
-    if (w > full[2]) { w = full[2]; h = w / aspect; }
-    if (h > full[3]) { h = full[3]; w = h * aspect; }
+    // no room for that shape: as wide or tall as the map (the board shows a bit more round it, never less)
+    w = Math.min(w, full[2]); h = Math.min(h, full[3]);
     function clamp(c, size, lo, span) { return size >= span ? lo + (span - size) / 2 : Math.min(lo + span - size, Math.max(lo, c - size / 2)); }
     return [clamp(cx, w, full[0], full[2]), clamp(cy, h, full[1], full[3]), w, h];
   };

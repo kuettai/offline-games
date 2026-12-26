@@ -82,7 +82,8 @@ module.exports = async function zoom(p, t) {
         await sleep(400);
         const v2 = await view();
         check(v2.inside, `${tag} ${map} zoomed: the view follows the line`);
-        // a drag pans and places nothing
+        // a drag pans and places nothing (when the action needs the whole map there is nowhere to pan)
+        const room = v2.v[2] * v2.v[3] < 0.95 * v2.full[2] * v2.full[3];
         const b = await p.$eval('#map', (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
         const n1 = await segs();
         // drag towards the side with room to pan (a drag right shows more of the left)
@@ -90,7 +91,7 @@ module.exports = async function zoom(p, t) {
         await p.mouse.move(b[0], b[1]); await p.mouse.down(); await p.mouse.move(b[0] + 30 * dx, b[1] + 25 * dy, { steps: 4 }); await p.mouse.move(b[0] + 60 * dx, b[1] + 50 * dy, { steps: 4 }); await p.mouse.up();
         await sleep(80);
         const v3 = await view();
-        check((v3.v[0] !== v2.v[0] || v3.v[1] !== v2.v[1]) && await segs() === n1 && !(await p.isVisible('#p-ok')), `${tag} ${map} zoomed: a drag pans, nothing placed`);
+        check((!room || v3.v[0] !== v2.v[0] || v3.v[1] !== v2.v[1]) && await segs() === n1 && !(await p.isVisible('#p-ok')), `${tag} ${map} zoomed: a drag pans, nothing placed`);
         // half way back, so some rings are on the board again
         await p.mouse.move(b[0] + 60 * dx, b[1] + 50 * dy); await p.mouse.down(); await p.mouse.move(b[0] + 45 * dx, b[1] + 38 * dy, { steps: 3 }); await p.mouse.move(b[0] + 30 * dx, b[1] + 25 * dy, { steps: 3 }); await p.mouse.up();
         await sleep(80);
