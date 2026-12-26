@@ -27,6 +27,23 @@ Design and sims `offline-apps-design/pipfarm-harvest/` (DESIGN.md: the numbers, 
   a countdown ring (one 60 s CSS animation, no timer of its own); a chore sends the one Pip farmer (hoe, water or pick by
   face). Reduced motion: no wave, no ring, no farmer, only the numbers. Hidden: nothing runs.
 
+## The 6 lock and the guards' headland (v1.209.0)
+
+Design, sims and mocks `offline-apps-design/pipfarm-lock/` (DESIGN.md, tap-hour.txt, sim-days.txt, mock.html, anim.html).
+
+- **6 lock** (`PipFarm.locked`, `kept`): once there is a harvest, a plot that shows a 6 is locked till the next harvest: no
+  chore rerolls it, Tend / Space skip it, a tap says how long is left. A 6 a chore rolls is also **kept** (gold lock and glow):
+  in the next harvest that die is a 6 in the first 5 rolls (`KEEP_ROLLS`), then it rolls. The 6s a harvest leaves on show
+  are paid already, so they only lock: idle pay is the same to the pip. The harvest, time away and a reload clear the kept
+  marks (`s.keep` is not saved). Before Harvest Lv 1 nothing locks (chores are the only pay then).
+- **Tuning** (`tap-hour.js`, Tended +20% and the 12 s rest unchanged): casual x1.21-1.31, heavy x1.26-1.39 an open hour.
+  A kept 6 in every roll was x1.6-2.1; lock only (no keep) was x1.13-1.20.
+- **Farm scene**: plots are 4:3 (wider than tall), so the field is smaller; the headland is 64 px (56 at 320) and holds a big
+  Scarecrow (left) and the Rain barrel with its bucket (right); the Fence is a picket strip under the field (`data-fence`:
+  0 none, 1 posts and rails, 2 pickets, 3 white pickets) with side posts. A guarded event plays on its guard: crows fly at
+  the Scarecrow and turn away (`shoo`), a mole digs up at the fence and bonks it (`bonk`), the barrel throws water over the
+  field (`water`).
+
 ## The farm scene (v1.205.0, UI only)
 
 Design `offline-apps-design/pipfarm-ui/` (DESIGN.md, static and animated mocks, PR.md). No rule, number or save field changed.
@@ -35,7 +52,7 @@ Design `offline-apps-design/pipfarm-ui/` (DESIGN.md, static and animated mocks, 
   only when the band, the weather or the size changes. Four buildings are buttons: Board (Today, done/3), Barn (Shop, a dot
   when a row can be bought), Stall (Seed stall, Gold count), Mail (Trade, the flag is up while a trade can be bought). Each
   scrolls to its panel and focuses its heading.
-- **Field**: the fence frame follows the Fence level (`data-fence` 0-3); the headland shows the Scarecrow (a bare post at Lv 0,
+- **Field**: the fence (v1.209.0: a picket strip under the field) follows the Fence level (`data-fence` 0-3); the headland shows the Scarecrow (a bare post at Lv 0,
   once events can start) and the Rain barrel (from Lv 1, a pipe at Lv 3), sized by level. Each plot is tilled soil (Rich soil
   Lv 0 / 1-4 / 5-9 / 10+ is `data-soil` 0-3) with a crop by face (1 sprout ... 6 pumpkin, SVG symbols in `index.html`) and
   the die in its corner. Empty plots are grass, flat plots pressed soil, resting plots pale.

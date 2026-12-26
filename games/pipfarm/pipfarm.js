@@ -35,6 +35,7 @@
   var HARVEST = [0, 6, 7.5, 10, 12, 15, 20, 24, 30];
   var HARVEST_MS = 60000;              // one harvest a minute
   var TEND_X = 1.2;                    // a Tended plot: +20% on its share of the next harvest (tuned: pipfarm-harvest/tap-hour.js)
+  var KEEP_ROLLS = 5;                  // a kept 6 (a chore rolled it) is a 6 in the first 5 rolls of the next harvest (pipfarm-lock/tap-hour.js)
   var CHORE_REST = 12000;              // a plot rests this long after a chore (none before the first Harvest size level)
   var UPGRADES = [
     { id: 'dice', name: 'More dice', max: MAX_DICE - 1,
@@ -124,8 +125,9 @@
       lv: { dice: 0, auto: 0, soil: 0, weed: 0, pair: 0, lucky: 0 },
       seeds: 0, replants: 0, goals: [], at: 0, paused: false, tr: { day: '', done: [] }, perk: {} };
     // Not saved: wx (today's weather, from the date), rest (plots an event hurt: die index -> pay share),
-    // tend (plots Tended since the last harvest: index -> 1) and cd (plot index -> time its chore rest ends).
-    s.wx = 'calm'; s.rest = null; s.tend = {}; s.cd = {};
+    // tend (plots Tended since the last harvest: index -> 1), cd (plot index -> time its chore rest ends) and
+    // keep (v1.209.0: plots whose 6 a chore rolled, index -> 1: that die stays a 6 in every roll of the next harvest).
+    s.wx = 'calm'; s.rest = null; s.tend = {}; s.cd = {}; s.keep = {};
     PARTS.forEach(function (p) { p.fresh(s); });
     return s;
   }
@@ -180,10 +182,10 @@
   }
 
   // Roll every die and bank the pips. Checks goals (with the roll). Returns the score + new goals.
-  function roll(s, rng) {
+  function roll(s, rng, keep) {
     rng = rng || Math.random;
     var faces = [];
-    for (var i = 0; i < nDice(s); i++) faces.push(rollDie(s, rng));
+    for (var i = 0; i < nDice(s); i++) faces.push(keep && keep[i] ? 6 : rollDie(s, rng));
     s.faces = faces;
     var r = score(s, faces);
     s.rolls++;
@@ -194,6 +196,13 @@
   }
   function earn(s, n) { s.pips += n; s.field += n; s.life += n; }
 
+  // ---- the 6 lock (v1.209.0, offline-apps-design/pipfarm-lock): once there is a harvest, a plot that shows a 6 is
+  // locked till the next harvest: no chore rerolls it (Tend skips it). A 6 a chore rolls is also kept: in the next
+  // harvest that die is a 6 in the first KEEP_ROLLS rolls (not rolled; every roll was far too strong, x1.6-2.1).
+  // The 6s a harvest leaves on show are paid already, so they only lock (idle pay does not change). The harvest, time away and a reload clear the kept marks.
+  function locked(s, i) { return !!s.lv.auto && s.faces[i] === 6; }
+  function kept(s, i) { return !!(s.keep && s.keep[i]) && locked(s, i); }
+
   // ---- the harvest: once a minute, the field rolled harvestRolls(s) times (whole rolls; the rest carries) ----
   // Each roll is a real roll (goals, best, quests see every one, as the old auto-rolls did). A Tended plot pays
   // TEND_X on its share of every roll in this harvest; then the marks clear. The field shows the best roll.
@@ -202,9 +211,11 @@
     rng = rng || Math.random;
     var want = s.hc + harvestRolls(s), n = Math.floor(want + 1e-9), list = [], pay = 0, best = null, got = [];
     var tended = Object.keys(s.tend || {}).map(Number).filter(function (i) { return i < nDice(s); });
+    var keep = {}, nk = 0;
+    for (var j = 0; j < nDice(s); j++) if (kept(s, j)) { keep[j] = 1; nk++; }
     s.hc = Math.max(0, want - n);
     for (var k = 0; k < n; k++) {
-      var r = roll(s, rng);
+      var r = roll(s, rng, nk && k < PipFarm.KEEP_ROLLS ? keep : null);
       if (tended.length) {
         var extra = 0;
         tended.forEach(function (i) { extra += r.each[i] * (PipFarm.TEND_X - 1); });
@@ -216,16 +227,16 @@
       list.push(r); pay += r.pay; got = got.concat(r.got);
       if (!best || r.pay > best.pay) best = r;
     }
-    s.tend = {};
+    s.tend = {}; s.keep = {};
     if (best) s.faces = best.faces.slice();
     var b = best || score(s, s.faces);
     return { harvest: true, auto: true, list: list, n: n, pay: pay, faces: b.faces, twins: n ? b.twins : [], lucky: n ? b.lucky : [],
-      top: n ? b.top : 0, best: best ? best.pay : 0, got: got, tended: tended.length };
+      top: n ? b.top : 0, best: best ? best.pay : 0, got: got, tended: tended.length, kept: nk };
   }
 
   // ---- chores: a tap on plot i rolls that die and pays its share right away; the plot is Tended and rests ----
   // Returns null while the plot rests (or there is no die there). The roll it returns sees the whole field (goals, quests).
-  function choreReady(s, i, now) { return i >= 0 && i < nDice(s) && !(s.cd[i] > now); }
+  function choreReady(s, i, now) { return i >= 0 && i < nDice(s) && !(s.cd[i] > now) && !locked(s, i); }
   function chore(s, i, now, rng) {
     if (!choreReady(s, i, now)) return null;
     var v = rollDie(s, rng || Math.random);
@@ -237,6 +248,7 @@
     earn(s, r.pay);
     if (r.pay > s.best) s.best = r.pay;
     s.tend[i] = 1; if (s.lv.auto) s.cd[i] = now + PipFarm.CHORE_REST;   // read off PipFarm: the sim tries others
+    if (locked(s, i)) { s.keep[i] = 1; r.kept = true; }
     r.got = checkGoals(s, r);
     return r;
   }
@@ -287,7 +299,7 @@
     s.hc = Math.max(0, want - out.rolls);
     out.gain = Math.floor(out.rolls * expected(s));
     earn(s, out.gain);
-    if (out.harvests) s.tend = {};
+    if (out.harvests) { s.tend = {}; s.keep = {}; }
     s.at = capped ? now : s.at + out.harvests * HARVEST_MS;
     checkGoals(s, null);
     return out;
@@ -394,9 +406,9 @@
 
   var PipFarm = {
     MAX_DICE: MAX_DICE, AWAY_CAP: AWAY_CAP, SEED_PCT: SEED_PCT, GOAL_PCT: GOAL_PCT, REPLANT_AT: REPLANT_AT,
-    HARVEST: HARVEST, HARVEST_MS: HARVEST_MS, TEND_X: TEND_X, CHORE_REST: CHORE_REST, UPGRADES: UPGRADES, GOALS: GOALS, STATS: STATS,
+    HARVEST: HARVEST, HARVEST_MS: HARVEST_MS, TEND_X: TEND_X, KEEP_ROLLS: KEEP_ROLLS, CHORE_REST: CHORE_REST, UPGRADES: UPGRADES, GOALS: GOALS, STATS: STATS,
     fmt: fmt, dur: dur, fresh: fresh, nDice: nDice, bonus: bonus, mult: mult, harvestRolls: harvestRolls, says: says,
-    harvest: harvest, chore: chore, choreReady: choreReady, nextChore: nextChore,
+    harvest: harvest, chore: chore, choreReady: choreReady, nextChore: nextChore, locked: locked, kept: kept,
     rollDie: rollDie, score: score, roll: roll, earn: earn, checkGoals: checkGoals, faceOdds: faceOdds, expected: expected,
     away: away, level: level, price: price, canBuy: canBuy, buy: buy,
     seedsFor: seedsFor, canReplant: canReplant, nextSeedAt: nextSeedAt, replant: replant,

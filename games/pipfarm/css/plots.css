@@ -11,8 +11,10 @@
 .field[data-soil="3"] .plot.dug { background:
   radial-gradient(circle at 20% 30%, #c9a070 0 1px, transparent 1.5px) 0 0 / 13px 11px,
   repeating-linear-gradient(180deg, var(--soil) 0 7px, var(--soil-d) 7px 9px); }
-.plot .crop { position: absolute; left: 0; top: 14%; width: 70%; height: 72%; pointer-events: none; overflow: visible; transform-origin: 50% 100%; }
-.plot .die { position: absolute; right: 5%; bottom: 5%; width: 46%; z-index: 1; border-width: 2px; box-shadow: 0 2px 0 var(--fg); }
+/* v1.209.0: plots are wider than tall (4:3), so the field takes less room and the guards have theirs. */
+.field .plot { aspect-ratio: 4 / 3; }
+.plot .crop { position: absolute; left: 2%; top: 6%; width: 60%; height: 86%; pointer-events: none; overflow: visible; transform-origin: 50% 100%; }
+.plot .die { position: absolute; right: 5%; bottom: 7%; width: 40%; z-index: 1; border-width: 2px; box-shadow: 0 2px 0 var(--fg); }
 .plot .gap { width: 72%; border: 2px dashed #5f8a42; border-radius: 8px; display: grid; place-items: center; color: #4a7a30; }
 .plot .gap:not(.flat)::after { content: "+"; font: 700 1.2rem/1 var(--font); opacity: .7; }
 .plot.flat { background: linear-gradient(170deg, var(--soil) 0 55%, var(--soil-d) 55%); box-shadow: 0 0 0 1.5px #5a3a1e; }
@@ -40,9 +42,20 @@
 
 @media (max-width: 360px) {
   .field { gap: 5px; padding: 6px; }
-  .plot .die { padding: 8%; }
+  .plot .die { padding: 8%; width: 46%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .field.rolled .crop, .field.rolled .die { animation: none; }
   .plot.warn { animation: none; }
 }
+
+/* The 6 lock (v1.209.0): a locked 6 has a small lock at its top right till the harvest; a kept 6 (a chore rolled it)
+   glows gold too. The harvest clears both (the plot is drawn again). */
+.plot .lk { position: absolute; top: -6px; right: -5px; z-index: 2; width: 18px; height: 20px; display: grid; place-items: center; pointer-events: none;
+  color: #4a2e14; background: var(--paper); border: 1.5px solid #4a2e14; border-radius: 5px; }
+.plot .lk svg { width: 11px; height: 13px; }
+.plot.kept { box-shadow: inset 0 -3px 0 rgba(40, 20, 0, .18), 0 0 0 2.5px #e8a817, 0 0 10px 3px rgba(240, 180, 40, .75); }
+.plot.kept .lk { background: #f6c93a; }
+.plot.kept.tend-now .lk { animation: pf-lock .5s cubic-bezier(.2, .9, .3, 1.4) both; }
+@keyframes pf-lock { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .plot.kept.tend-now .lk { animation: none; } }
