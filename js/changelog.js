@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.214.0', date: '2026-12-26', items: [
+      { g: ['xiangqi'], h: 'New: Modern pieces', t: 'Chinese Chess: new Modern pieces. Each piece is a small figure seen from above: the general has a crown, the chariot is a cart, the cannon has a long barrel.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: Modern also brings a clean sand board with a blue river and shaded palaces. Red and Black keep their colours, and each side faces the other.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: pick Pieces: Traditional or Modern in the New game box, or under the board. Your pick is kept. Traditional stays the default.' },
+      { g: ['xiangqi'], t: 'Chinese Chess: How to play shows which Modern figure is which piece, for both sides. Works in light and dark.' }
+    ] },
     { version: 'v1.213.0', date: '2026-12-26', items: [
       { g: ['gomoku'], h: 'New game: Gomoku', t: 'Gomoku: a new two-player game. Put 5 stones in a row to win: across, down or on a slant. Black goes first on a 15 x 15 board.' },
       { g: ['gomoku'], t: 'Gomoku: play a friend on one phone, or the computer. Easy misses things, Medium blocks your fours, Hard blocks your threes too.' },
@@ -55,11 +61,6 @@
       { g: ['piprails'], t: 'Pip Rails: pick a world in Solo to see Quests 5 / 8 on it. Tap Solo quests on this world for the list.' },
       { g: ['piprails'], t: 'Pip Rails: the final score lists the world\'s quests. A new tick pops, and a note names the quest.' },
       { g: ['piprails'], t: 'Pip Rails: each world has a quest for its own rule, like All roads to KL, Arena run of 4, Bridge builder, Through both gates and Stair climber.' }
-    ] },
-    { version: 'v1.207.0', date: '2026-12-26', items: [
-      { g: ['pipfarm'], h: 'A harvest every minute', t: 'Pip Farm: the dice no longer roll every few seconds. Once a minute a calm harvest comes in: it rolls your field many times and pays them all, as much as before. A ring shows when the next one comes.' },
-      { g: ['pipfarm'], t: 'Pip Farm: the Auto-roller is now Harvest size. Each level adds rolls to the harvest, at the same prices. Your level and your pips stay the same.' },
-      { g: ['pipfarm'], t: 'Pip Farm: tap a plot for a chore. Your farmer runs over, rolls that die and you get its pips. A tended plot pays 20% more in the next harvest, then rests 12 s while its watering can fills.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

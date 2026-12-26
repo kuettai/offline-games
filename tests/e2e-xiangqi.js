@@ -237,7 +237,7 @@ function check(ok, msg) {
   check((await page.textContent('#ov-title')) === 'Draw' && s.played === 2 && s.sums.draws === 1 && s.best.all.score === 6,
     'a draw offer accepted ends the game: draws 1, played 2');
   await page.evaluate(() => localStorage.removeItem('og.xiangqi.v1'));
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-xiangqi');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-xiangqi');
   const fv = (f) => page.textContent(`#stats-xiangqi [data-field="${f}"] dd`);
   check(await fv('played') === '2' && await fv('sum-black') === '1' && await fv('sum-red') === '0' && await fv('sum-draws') === '1' &&
@@ -467,6 +467,66 @@ function check(ok, msg) {
   }
 
   // ---- every file precached, no external requests ----
+  // ---- Modern pieces (v1.214.0): Pieces Traditional | Modern, remembered; units face the other side ----
+  for (const [W, scheme] of [[390, 'light'], [320, 'dark']]) {
+    const mc = await browser.newContext({ viewport: { width: W, height: W === 320 ? 568 : 844 }, deviceScaleFactor: 2, hasTouch: true, colorScheme: scheme });
+    const mp = await mc.newPage();
+    mp.on('pageerror', (e) => errors.push(String(e)));
+    mc.on('request', (r) => requested.add(r.url()));
+    mp.on('dialog', (d) => d.accept());
+    await mp.clock.install();   // fake clock: effects and timers run only when we say
+    await mp.goto(BASE + 'credits.html');
+    await mp.evaluate(() => { localStorage.removeItem('og.xiangqi.v1'); localStorage.setItem('og.xiangqi.settings', JSON.stringify({ ftf: false, mode: 'two' })); });
+    await mp.goto(GAME); await mp.waitForSelector('.pt .pc');
+    if (await mp.isVisible('#setup.show')) await mp.click('#su-x');
+    const look = () => mp.evaluate(() => (JSON.parse(localStorage.getItem('og.xiangqi.settings')) || {}).look);
+    const shown = (sel) => mp.$eval(sel, (e) => getComputedStyle(e).display !== 'none');
+    check(!(await mp.getAttribute('#xq', 'class')).includes('modern') && await shown(`.pt[data-i="${at(9, 4)}"] .pc i`) &&
+      !(await shown(`.pt[data-i="${at(9, 4)}"] .pc .unit`)) && await mp.getAttribute('#look [data-v="trad"]', 'aria-pressed') === 'true',
+    W + ' px: a save with no look is Traditional (characters, no units)');
+    await mp.click('#new');
+    await mp.click('#setup [data-k="look"][data-v="modern"]');
+    await mp.click('#su-go');
+    check((await mp.getAttribute('#xq', 'class')).includes('modern') && await look() === 'modern' &&
+      await mp.getAttribute('#look [data-v="modern"]', 'aria-pressed') === 'true', W + ' px: New game box Pieces Modern turns it on and saves it');
+    const unit = await mp.$eval(`.pt[data-i="${at(9, 4)}"] .pc`, (e) => {
+      const u = e.querySelector('.unit'), r = u.getBoundingClientRect();
+      return { i: getComputedStyle(e.querySelector('i')).display, w: r.width, href: u.querySelector('use').getAttribute('href'), txt: e.textContent };
+    });
+    check(unit.i === 'none' && unit.w >= 22 && unit.href === '#xqm-k' && unit.txt === '帥', W + ' px: the red general is a top-down unit (' + Math.round(unit.w) + ' px), its character kept for tests');
+    check(await mp.locator('.xqm-sprite symbol').count() === 7, W + ' px: one sprite with the 7 unit types');
+    const tr = await mp.$$eval(`.pt[data-i="${at(0, 4)}"] .unit, .pt[data-i="${at(9, 4)}"] .unit`, (es) => es.map((e) => getComputedStyle(e).transform));
+    check(tr[0] !== 'none' && tr[1] === 'none', W + ' px: Black units turned to face Red, Red units face up');
+    check(await mp.$eval('.lines .river', (e) => getComputedStyle(e).display !== 'none'), W + ' px: Modern board shows the river band');
+    // Play: cannon to the centre, horse out, cannon takes the middle soldier.
+    for (const [f, t] of [[at(7, 7), at(7, 4)], [at(0, 7), at(2, 6)], [at(7, 4), at(3, 4)]]) {
+      await mp.click(`.pt[data-i="${f}"]`); await mp.click(`.pt[data-i="${t}"]`);
+      await mp.clock.runFor(800);
+    }
+    check(Number(await mp.getAttribute('#board', 'data-moves')) === 3 && (await mp.textContent(`.pt[data-i="${at(3, 4)}"]`)) === '炮' &&
+      await mp.$eval(`.pt[data-i="${at(3, 4)}"] .unit use`, (e) => e.getAttribute('href')) === '#xqm-c', W + ' px: 3 moves in Modern; the cannon unit took the soldier');
+    // The capture copy (shake, crack, fade) is drawn as the same Modern unit.
+    const ghost = await mp.$$eval('.xq-ghost .pc .unit', (es) => es.map((e) => getComputedStyle(e).display));
+    check(await mp.locator('#tray-bot .pc .unit').count() === 1 && (ghost.length === 0 || ghost[0] === 'block'),
+      W + ' px: the taken soldier is a unit in the tray; the capture copy is a unit too');
+    const sz = await mp.$eval('#board .pc', (e) => e.getBoundingClientRect().width);
+    check(sz >= 30, W + ' px: Modern pieces stay ' + Math.round(sz) + ' px wide (>= 30)');
+    await mp.screenshot({ path: path.join(OUT, `xiangqi-modern-${W}-${scheme}.png`) });
+    // The row under the board switches back at once, and the choice stays after a reload.
+    await mp.click('#look [data-v="trad"]');
+    check(!(await mp.getAttribute('#xq', 'class')).includes('modern') && await look() === 'trad' && await shown(`.pt[data-i="${at(3, 4)}"] .pc i`), W + ' px: Pieces Traditional under the board switches back');
+    await mp.click('#look [data-v="modern"]');
+    await mp.reload(); await mp.waitForSelector('.pt .pc');
+    check((await mp.getAttribute('#xq', 'class')).includes('modern'), W + ' px: Modern is remembered after a reload');
+    await mp.click('.howto summary');
+    check(await mp.locator('#legend li').count() === 7 && await mp.locator('#legend .pc .unit').count() === 14 &&
+      (await mp.textContent('#legend')).includes('Chariot'), W + ' px: How to play shows the 7 Modern pieces for both sides with names');
+    const over = await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    check(!over, W + ' px: nothing wider than the screen');
+    if (W === 390) await mp.locator('#legend').screenshot({ path: path.join(OUT, 'xiangqi-modern-legend.png') });
+    await mc.close();
+  }
+
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);
   const external = [...requested].filter((u) => !u.startsWith(`http://127.0.0.1:${PORT}/`) && !u.startsWith('data:'));

@@ -39,6 +39,17 @@ face-to-face the strip turns to Black when Black is in check. Motion: a new ring
 pops, a free ring pulses once, arrows draw on in 0.35 s; reduced motion or Effects off: they just show. A hidden live region says captures and checks ("Red cannon takes Black soldier
 on e7. Check! ..."). Reduced motion: no shake or slide; the crack shows still and fades, the general's glow is still.
 
+**Pieces: Traditional | Modern** (v1.214.0): in the New game box and in a row under the board, kept in
+`og.xiangqi.settings` as `look` ('trad', the default and every old save, or 'modern'). Modern draws each piece as a
+small unit seen from above (general: crowned helmet and cape; advisor: round hat and scroll; elephant: ears, trunk,
+tusks; horse: long body and head; chariot: a cart with two wheels and a shaft; cannon: barrel on a carriage; soldier:
+helmet, shield and spear), facing the other side, on a cream token with a team ring, and a clean sand board with a
+blue river band and tinted palaces (light and dark). `xiangqi-art.js` holds the SVG (one hidden `<symbol>` sprite, used
+with `<use>`; inline styles on `--xu` team colour / `--xd` cut-out colour, since page CSS cannot reach into `<use>`) and
+`parseLook`; `xiangqi-modern.css` the looks. Every disc carries both the character and the unit and CSS shows one, so
+effects, threat marks and trays need no change. How to play lists which unit is which piece. Mocks:
+`offline-apps-design/xiangqi-modern/` (three looks; A Tokens picked).
+
 Rules (`xiangqi.js`, no DOM, tested in `tests/logic.test.js`): general and
 advisors stay in the palace; the elephant moves two diagonally, cannot cross
 the river and is blocked by a piece on its "eye"; the horse is blocked by a

@@ -6,12 +6,12 @@
 (function () {
   'use strict';
   var KEY = 'og.xiangqi.v1', SET_KEY = 'og.xiangqi.settings';
-  var X = Xiangqi;
+  var X = Xiangqi, ART = XiangqiArt;
   var $ = function (id) { return document.getElementById(id); };
   var main = $('xq'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var turnEl = $('turn'), turnTop = $('turn-top'), trayTop = $('tray-top'), trayBot = $('tray-bot');
   var pauseBtn = $('pause'), undoBtn = $('undo'), drawBtn = $('draw'), resignBtn = $('resign'), newBtn = $('new');
-  var rotBtn = $('rotate'), ftfBtn = $('ftf'), thrBtn = $('thr-btn'), thrSheet = $('thr-sheet'), stripEl = $('strip'), sayEl = $('say'), wrapEl = boardEl.parentNode, viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info');
+  var rotBtn = $('rotate'), ftfBtn = $('ftf'), thrBtn = $('thr-btn'), thrSheet = $('thr-sheet'), stripEl = $('strip'), sayEl = $('say'), wrapEl = boardEl.parentNode, viewRow = $('view'), ov = $('overlay'), setupEl = $('setup'), infoEl = $('info'), lookRow = $('look');
   var SIDE = { r: 'Red', b: 'Black' }, LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   var FILES = 'abcdefghi';
   var PLAY_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
@@ -22,7 +22,9 @@
   var think = { id: 0, on: false }, worker = null, workerBad = false;
   // threat: which threat marks show, 'off', 'mine' (your pieces that can be taken next move)
   // or 'both' (also the pieces you can take). marks: 'strong' (rings and tags) or 'soft' (a glow).
-  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r', threat: 'mine', marks: 'strong' };
+  // look: 'trad' (paper discs with characters, the default) or 'modern' (units seen from above,
+  // and the clean board with a blue river); xiangqi-art.js draws them.
+  var set = { rotate: false, ftf: false, mode: 'two', level: 'medium', you: 'r', threat: 'mine', marks: 'strong', look: 'trad' };
   var s0 = null;
   try {
     s0 = JSON.parse(localStorage.getItem(SET_KEY));
@@ -35,6 +37,7 @@
       if (s0.threat === false || s0.threat === 'off') set.threat = 'off';
       else if (s0.threat === 'both') set.threat = 'both';
       if (s0.marks === 'soft') set.marks = 'soft';
+      set.look = ART.parseLook(s0);
     }
   } catch (e) { s0 = null; }
   // Face-to-face is ON until the player saves another choice.
@@ -88,11 +91,24 @@
         });
       });
     });
+    // Modern board only (CSS hides it on the paper board): river band with waves, tinted palaces.
+    var w = '';
+    for (i = 0; i < 4; i++) w += 'M' + (9 + i * 20) + ',50q2.5,-1.6 5,0t5,0';
     return '<svg class="lines" viewBox="0 0 90 100" aria-hidden="true">' +
+      '<g class="mod"><rect class="river" x="5" y="45" width="80" height="10"/><rect class="palace" x="35" y="5" width="20" height="20"/>' +
+      '<rect class="palace" x="35" y="75" width="20" height="20"/><path class="wave" d="' + w + '"/></g>' +
       '<rect class="ln frame" x="5" y="5" width="80" height="90"/><path class="ln" d="' + d + '"/><path class="ln mk" d="' + mk + '"/>' +
       '<text x="25" y="51.8" text-anchor="middle">楚　河</text><text x="65" y="51.8" text-anchor="middle">漢　界</text></svg>';
   }
   boardEl.innerHTML = lines();
+  document.body.insertAdjacentHTML('afterbegin', ART.sprite());
+  // How to play: which Modern figure is which traditional piece (both sides, both looks).
+  $('legend').innerHTML = ART.TYPES.split('').map(function (t) {
+    var d = function (p, c) { return '<span class="pc ' + X.side(p) + ' ' + c + '" aria-hidden="true"><i>' + X.GLYPH[p] + '</i>' + ART.use(t) + '</span>'; };
+    var nm = X.NAME[t];
+    return '<li>' + d(t.toUpperCase(), 'lg-m') + d(t, 'lg-m') + '<span class="lg-n">' + nm.charAt(0).toUpperCase() + nm.slice(1) +
+      ' <span class="lg-g">' + X.GLYPH[t.toUpperCase()] + ' ' + X.GLYPH[t] + '</span></span></li>';
+  }).join('');
   var pts = [];
   for (var i = 0; i < 90; i++) {
     var b = document.createElement('button');
@@ -108,7 +124,8 @@
     var el = document.createElement('span');
     el.className = 'pc ' + X.side(p);
     el.dataset.p = p;
-    el.innerHTML = '<i></i>';
+    // Both looks are in every disc; CSS shows one (.xq.modern), so a switch needs no redraw.
+    el.innerHTML = '<i></i>' + ART.use(p.toLowerCase());
     el.firstChild.textContent = X.GLYPH[p];
     el.setAttribute('aria-hidden', 'true');
     return el;
@@ -185,6 +202,7 @@
     main.classList.toggle('ftf', ftf);
     FaceToFace.apply(ftf);
     main.classList.toggle('flipped', fl);
+    main.classList.toggle('modern', set.look === 'modern');
     boardEl.dataset.flipped = fl ? '1' : '0';
     pts.forEach(function (el, idx) {
       var v = view(idx), p = st.board[idx], t = tg.indexOf(idx) >= 0;
@@ -229,6 +247,7 @@
     viewRow.hidden = !two;
     rotBtn.setAttribute('aria-pressed', set.rotate ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
+    lookRow.querySelectorAll('.btn').forEach(function (bt) { bt.setAttribute('aria-pressed', bt.dataset.v === set.look ? 'true' : 'false'); });
     thrBtn.classList.toggle('off', set.threat === 'off');
     infoEl.textContent = cpu() ? 'Against the computer, ' + LEVEL[meta.level] + '. You are ' + SIDE[meta.you] + '.' : 'Two players.';
     boardEl.dataset.moves = String(st.moves.length);
@@ -451,7 +470,7 @@
   // New game box: the last choices are kept in og.xiangqi.settings.
   var pick = {};
   function openSetup() {
-    pick = { mode: set.mode, level: set.level, you: set.you };
+    pick = { mode: set.mode, level: set.level, you: set.you, look: set.look };
     drawSetup();
     setupEl.classList.add('show');
     var on = setupEl.querySelector('.btn[aria-pressed="true"]');
@@ -471,7 +490,7 @@
   });
   $('su-go').addEventListener('click', function () {
     if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
-    set.mode = pick.mode; set.level = pick.level; set.you = pick.you;
+    set.mode = pick.mode; set.level = pick.level; set.you = pick.you; set.look = pick.look;
     saveSet();
     setupEl.classList.remove('show');
     newGame({ mode: set.mode, level: set.level, you: set.you });
@@ -545,6 +564,12 @@
     saveSet(); drawSheet(); render();
   });
   $('th-x').addEventListener('click', closeSheet);
+  // Pieces: Traditional | Modern, under the board; kept in og.xiangqi.settings.
+  lookRow.addEventListener('click', function (e) {
+    var bt = e.target.closest('.btn');
+    if (!bt) return;
+    set.look = bt.dataset.v; saveSet(); render();
+  });
   ftfBtn.addEventListener('click', function () { set.ftf = !set.ftf; if (set.ftf) set.rotate = false; saveSet(); render(); });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
