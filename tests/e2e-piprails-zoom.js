@@ -38,15 +38,16 @@ module.exports = async function zoom(p, t) {
     return { v, full: window.RailsUI.viewBox(), inside, w: Math.round(r.width), h: Math.round(r.height), on: document.getElementById('p-zoom').getAttribute('aria-pressed') };
   });
   // tap the first ring whose middle is on the board (a pan may have moved some off it)
-  async function tapRing() {
+  async function tapRing(soft) {
     const b = await p.evaluate(() => {
       const m = document.getElementById('map').getBoundingClientRect();
       return [...document.querySelectorAll('#map .ring')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })
         .find((r) => r.x + r.width / 2 > m.left + 4 && r.x + r.width / 2 < m.right - 4 && r.y + r.height / 2 > m.top + 4 && r.y + r.height / 2 < m.bottom - 4);
     });
-    if (!b) { check(false, 'a ring on the board to tap'); return; }
+    if (!b) { if (!soft) check(false, 'a ring on the board to tap'); return false; }
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     await sleep(60);
+    return true;
   }
 
   async function pass(tag) {
@@ -72,7 +73,7 @@ module.exports = async function zoom(p, t) {
       await shot('zoom-' + map); await fits(map + ' zoom');
       // Normal Click: a tap previews, Confirm places; the view follows
       const n0 = await segs();
-      await tapRing(0);
+      await tapRing();
       check(await p.isVisible('#p-ok') && await segs() === n0, `${tag} ${map} zoomed: a tap previews`);
       if (map === 'shores') await shot('zoom-preview-' + map);
       await p.click('#p-ok');
@@ -96,7 +97,8 @@ module.exports = async function zoom(p, t) {
         // Quick Click: one tap places, still right when zoomed and panned
         await p.evaluate(() => window.RailsUI.setClick('quick'));
         await sleep(400);
-        await tapRing(0);
+        // panned so far that no ring is on the board: Zoom off and on again centres on the action
+        if (!(await tapRing(true))) { await p.click('#p-zoom'); await p.click('#p-zoom'); await sleep(400); await tapRing(); }
         check(await segs() === n1 + 1, `${tag} ${map} zoomed: Quick Click places in one tap`);
         await p.evaluate(() => window.RailsUI.setClick('normal'));
       }
