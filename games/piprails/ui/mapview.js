@@ -21,6 +21,19 @@
     if (!cache[k]) cache[k] = build();
     bottom = cache[k].bottom; top = cache[k].top; flys = cache[k].flys;
   }
+  // One stop's drawing (not the hub): a landmark in a white disc, a start ring, a shape.
+  function stopArt(s) {
+    if (s.mon >= 0) return '<circle cx="' + s.x + '" cy="' + s.y + '" r="0.36" fill="#fff" stroke="' + A.INK + '" stroke-width="' + (s.excl ? 0.09 : 0.05) + '"/>' + A.landmark(D.landmarks[s.mon].id, s.x, s.y, 0.56);
+    return (s.start ? '<circle cx="' + s.x + '" cy="' + s.y + '" r="0.38" fill="#fff" stroke="' + A.LINE[s.start] + '" stroke-width="0.11"/>' : '') + A.shape(s.sym, s.x, s.y, 0.5, 0.05);
+  }
+  // The hub: its box, its picture and its name.
+  function hubArt() {
+    var L0 = D.look || {}, hb = 'x="' + f(D.hub.c0 - 0.38) + '" y="' + f(D.hub.r0 - 0.38) + '" width="1.76" height="1.76"', hn = D.names.K, hfs = Math.min(0.27, 1.65 / (hn.length * 0.55));
+    return '<rect class="hub" ' + hb + ' rx="0.32" fill="' + (L0.hub ? '#fffdf6' : '#fff6d6') + '" stroke="' + A.INK + '" stroke-width="0.06"/>' +
+      (D.look ? A.worldHub(D.id, D.hub.c, D.hub.r - 0.12, 0.9)
+        : '<path d="M4.22 4.75V4.05l.1-.25l.1.25V4.75M4.58 4.75V4.05l.1-.25l.1.25V4.75" fill="#c9ced6" stroke="' + A.INK + '" stroke-width="0.03"/>') +
+      '<text x="' + D.hub.c + '" y="' + f(D.hub.r0 + 1.12) + '" font-size="' + f(hfs) + '" text-anchor="middle" font-weight="700" fill="' + A.INK + '">' + U.esc(hn) + '</text>';
+  }
   function build() {
     var L0 = D.look || {}, vb = U.viewBox(), W = D.W, H = D.H;
     var tint = function (d) { return D.look ? (d === 'K' ? L0.hub : D.corners.indexOf(d) >= 0 ? L0.corner : L0.tint[d] || L0.land) : TINT[d]; };
@@ -90,29 +103,21 @@
       if (l.tag === 'bridge') ex += '<g class="bridge"><line ' + seg + ' stroke="#8a5a32" stroke-width="0.36" stroke-linecap="round"/><line ' + seg + ' stroke="#d7a86e" stroke-width="0.24" stroke-dasharray="0.06 0.06"/></g>';
       else if (l.tag === 'ferry') ex += '<g class="ferry"><line ' + seg + ' stroke="#2c7fb8" stroke-width="0.06" stroke-dasharray="0.18 0.12"/><path transform="translate(' + f(mx + 0.25) + ' ' + f(my) + ')" d="M-.22 0h.44l-.08 .12h-.28zM0 0v-.25l.16 .2z" fill="#fff" stroke="' + A.INK + '" stroke-width="0.04"/></g>';
     });
-    b += '<path d="' + li + '" stroke="#8d8a7e" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>' + ex;
+    // guides, extra links and gaps in one group: it fades while a card is active (CSS .act)
+    b += '<g class="guides"><path d="' + li + '" stroke="#8d8a7e" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>' + ex;
     // gaps: a faint empty ring (no stop; the guides run through)
     MAP.gaps.forEach(function (g) { b += '<circle class="gap" cx="' + g[0] + '" cy="' + g[1] + '" r="0.16" fill="none" stroke="#c9c2ab" stroke-width="0.035"/>'; });
+    b += '</g>';
     b += '<g class="dname" font-size="0.25" text-anchor="middle" fill="#6b6655" font-weight="700" stroke="#fffdf6" stroke-width="0.07" paint-order="stroke" stroke-linejoin="round">' + names + '</g>';
     // flyovers: a bridge badge (A.flyover), in the middle of a cell or on a gap. Drawn over the track, so a line
     // through it never hides it (the lines pass under the badge).
-    var fl = '';
+    var fl = '<g class="flys">';
     MAP.flys.forEach(function (x, n) { fl += A.flyover(x.x, x.y, 1).replace('class="fly-ic"', 'class="fly-ic" data-fly="' + n + '"'); });
-    // stops; the hub
-    var hb = 'x="' + f(D.hub.c0 - 0.38) + '" y="' + f(D.hub.r0 - 0.38) + '" width="1.76" height="1.76"', hn = D.names.K, hfs = Math.min(0.27, 1.65 / (hn.length * 0.55));
-    var t = '<rect class="hub" ' + hb + ' rx="0.32" fill="' + (L0.hub ? '#fffdf6' : '#fff6d6') + '" stroke="' + A.INK + '" stroke-width="0.06"/>' +
-      (D.look ? A.worldHub(D.id, D.hub.c, D.hub.r - 0.12, 0.9)
-        : '<path d="M4.22 4.75V4.05l.1-.25l.1.25V4.75M4.58 4.75V4.05l.1-.25l.1.25V4.75" fill="#c9ced6" stroke="' + A.INK + '" stroke-width="0.03"/>') +
-      '<text x="' + D.hub.c + '" y="' + f(D.hub.r0 + 1.12) + '" font-size="' + f(hfs) + '" text-anchor="middle" font-weight="700" fill="' + A.INK + '">' + U.esc(hn) + '</text>';
-    MAP.stops.forEach(function (s) {
-      if (s.hub) return;
-      if (s.mon >= 0) {
-        t += '<circle cx="' + s.x + '" cy="' + s.y + '" r="0.36" fill="#fff" stroke="' + A.INK + '" stroke-width="' + (s.excl ? 0.09 : 0.05) + '"/>' + A.landmark(D.landmarks[s.mon].id, s.x, s.y, 0.56);
-        return;
-      }
-      if (s.start) t += '<circle cx="' + s.x + '" cy="' + s.y + '" r="0.38" fill="#fff" stroke="' + A.LINE[s.start] + '" stroke-width="0.11"/>';
-      t += A.shape(s.sym, s.x, s.y, 0.5, 0.05);
-    });
+    fl += '</g>';
+    // stops (one group: it fades while a card is active; the reachable ones are drawn again on top, U.popHTML)
+    var t = '<g class="stops">' + hubArt();
+    MAP.stops.forEach(function (s) { if (!s.hub) t += stopArt(s); });
+    t += '</g>';
     return { bottom: b, top: t, flys: fl };
   }
   // Vale: the stairs, drawn under the lines; the open set full with its name, the others faint.
@@ -202,15 +207,19 @@
           '<line ' + seg(0, 0) + ' stroke="' + A.LINE[S.order[top.i]] + '" stroke-width="0.17" stroke-linecap="round"/></g>';
       });
     }
-    var ring = '', col = o.color || A.INK;
-    var seen = {};
+    // the stops this card reaches: a glow ring (.ring), the stop drawn again a bit bigger (.pop, it pulses), and the
+    // guide to it tinted in the line colour; the rest of the map fades (svg.act, css/map.css)
+    var ring = '', via = '', col = o.color || A.INK, seen = {};
     (o.moves || []).forEach(function (m) {
+      var q = MAP.links[m.link].xy;
+      via += '<line class="via" x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" stroke="' + col + '" stroke-width="0.07" stroke-opacity=".6" stroke-linecap="round"/>';
       if (seen[m.to]) return; seen[m.to] = 1;
       var s = MAP.stops[m.to];
-      var r = s.hub ? 1.0 : 0.45;
-      ring += s.hub ? '<rect class="ring" ' + hubBox(0.5) + ' rx="0.4" fill="none" stroke="' + col + '" stroke-width="0.08" stroke-dasharray="0.18 0.1"/>'
-        : '<circle class="ring" data-stop="' + m.to + '" cx="' + s.x + '" cy="' + s.y + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="0.08" stroke-dasharray="0.18 0.1"/>';
+      ring += s.hub ? '<g class="pop hubpop"><rect class="ring" ' + hubBox(0.5) + ' rx="0.4" fill="' + col + '" fill-opacity=".16" stroke="' + col + '" stroke-width="0.09"/>' + hubArt() + '</g>'
+        : '<g class="pop" data-stop="' + m.to + '"><circle class="glow" cx="' + s.x + '" cy="' + s.y + '" r="0.5" fill="' + col + '" fill-opacity=".2"/>' +
+          '<circle class="ring" data-stop="' + m.to + '" cx="' + s.x + '" cy="' + s.y + '" r="0.42" fill="#fff" stroke="' + col + '" stroke-width="0.08"/>' + stopArt(s) + '</g>';
     });
+    svg.classList.toggle('act', !!ring && !hl);
     var pv = '';
     if (o.preview) {
       var l = MAP.links[o.preview.link], z = MAP.stops[o.preview.to], q = l.xy;
@@ -227,7 +236,7 @@
     // ends of the current line: a small dot
     var ends = '';
     if (S && S.phase === 'play') R.ends(S).forEach(function (e) { var s = MAP.stops[e]; if (!s.hub) ends += '<circle cx="' + s.x + '" cy="' + f(s.y - 0.42) + '" r="0.07" fill="' + col + '"/>'; });
-    svg.innerHTML = bottom + dyn + flys + flyDots + top + ring + pv + ends + (hl ? hlOver(hl) : '');
+    svg.innerHTML = bottom + dyn + via + flys + flyDots + top + ring + pv + ends + (hl ? hlOver(hl) : '');
   };
 
   // A tap on the map: the move whose target stop is nearest (within 0.62 of a grid step), else null.

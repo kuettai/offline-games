@@ -91,7 +91,7 @@
     $('p-cap').textContent = hl ? hl.say : '';
     $('p-goals').innerHTML = G.goals.length ? 'Goals: ' + G.goals.map(function (id) { var g = R.goal(id); return '<span title="' + U.esc(g.text) + '">' + g.name + '</span>'; }).join(' &middot; ') : '';
     U.save();
-    U.fitMap();
+    U.zoomApply();
     if (S.phase === 'roundEnd' && !U.isOpen('sheet')) U.openSheet();
   };
   // A tall map (8 x 12) held upright: as big as the screen allows with every control still on it.
@@ -102,7 +102,7 @@
     var v = $('v-play'), rest = v.offsetTop + v.offsetHeight - box.offsetHeight, ar = R.DATA.H + 0.4, w = (innerHeight - rest - 14) * (R.DATA.W + 0.4) / ar;
     box.style.maxWidth = Math.max(140, Math.min(box.parentNode.clientWidth, Math.floor(w))) + 'px';
   };
-  if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (U.G && U.G.sheet && U.view === 'v-play') U.fitMap(); });
+  if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (U.G && U.G.sheet && U.view === 'v-play') U.zoomApply(); });
 
   // Place a move: Quick Click places it; Normal Click previews it first (the same stop again, Confirm or Enter places it).
   U.tapMove = function (m) {
@@ -187,7 +187,7 @@
     });
     $('mapbox').addEventListener('keydown', function (e) {
       var S = U.G && U.G.sheet;
-      if (!S || !S.card) return;
+      if (!S || !S.card || e.target.closest('.zoombtn')) return;
       var ts = targets();
       if (e.key === 'Escape') { if (pv) { e.preventDefault(); U.cancelPreview(); U.say('Cancelled'); } return; }
       if (e.key === 'Enter' || e.key === ' ') {

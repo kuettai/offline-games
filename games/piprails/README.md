@@ -40,6 +40,18 @@ IP check: `offline-apps-design/next-station/map2/build/README.md`.
   (`R.sheetLeft`, from the cards tapped this round: right after Undo, a new round and a reload).
 
 
+## Zoom and valid moves (v1.211.3)
+
+- **Zoom**: a magnifier button first in the row under the map (`#p-zoom`, `aria-pressed`). One tap zooms the board
+  (not the page) on the action: this line's open ends and the stops this card reaches, 1.2 points of margin, at least
+  5 x 5 (`R.focusBox`, logic/rules.js). Only the SVG viewBox changes, so a tap still finds its stop through
+  getScreenCTM. A tall map held upright takes the whole width when zoomed, at the height the whole map had. The view
+  follows the line (eased about 260 ms; a jump with Effects off or reduced motion). Zoomed, a drag pans and a pinch
+  zooms; a drag is never a tap. The pick is kept (`og.piprails.settings.v1` `zoom`). `ui/zoom.js`.
+- **Pop**: while a card is active, each reachable stop is drawn again on top, 15% bigger, with a glow ring in the
+  line colour (`.pop`, `.ring`) and a gentle pulse (none under reduced motion); the guide to it is tinted. Guides,
+  gaps, other stops, flyover badges and past lines fade to 40% (`svg.act`, css/map.css).
+
 ## Solo quests (v1.20x)
 
 8 quests a world, Solo only, kept for good (`og.piprails.quests.v1`): 1-2 easy, most "some tries", 1-2 hard ("No
@@ -115,7 +127,7 @@ each goal's parts.
 | `logic/rules.js` | a sheet: legal moves (gates, stairs), Simpang, Jalan-Jalan, round end, undo, save (map id); the host deck and stairs |
 | `logic/quests.js` | the 8 Solo quests a world: the numbers they read, met, saved, counted |
 | `logic/score.js` | line and game scores (with the map rule's bonus), the 5 goals, each map's bands, the score highlight data |
-| `ui/*.js` | core (state, saves, the stairs state), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
+| `ui/*.js` | core (state, saves, the stairs state), zoom (the board's Zoom, pan and pinch), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
 | `css/*.css` | base, cards, map, screens, worldhelp |
 
 Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>`.

@@ -204,3 +204,27 @@ test('every world: a careful bot game ends after 4 rounds with a score in its ba
   }
   R.use('my');
 });
+
+test('every map: the Zoom box (R.focusBox) holds the ends and the reachable stops, keeps its shape, stays on the map', () => {
+  for (const id of R.MAP_IDS) {
+    R.use(id);
+    const D = R.DATA, S = sheet('blue', [[], [], [], []]);
+    R.pick(S, 'Lj');   // the wild: many stops in reach
+    for (const card of [null, 'Ld', 'wide']) {
+      if (card === 'wide') { const w = R.focusBox(S, 6); assert.ok(R.ends(S).concat(R.moves(S).map((m) => m.to)).every((s0) => { const s = R.MAP.stops[s0]; return s.x >= w[0] && s.x <= w[0] + w[2] && s.y >= w[1] && s.y <= w[1] + w[3]; }), id + ' a box too wide for the map holds the action'); continue; }
+      if (card) { S.card = null; R.pick(S, card); }
+      for (const asp of [0.68, 1, 1.4]) {
+        const b = R.focusBox(S, asp);
+        assert.ok(Math.abs(b[2] / b[3] - asp) < 1e-9 || Math.abs(b[2] - D.W - 0.4) < 1e-9 || Math.abs(b[3] - D.H - 0.4) < 1e-9, id + ' shape ' + asp);
+        if (b[2] < D.W + 0.4 - 1e-9) assert.ok(b[0] >= -0.7 - 1e-9 && b[0] + b[2] <= D.W - 0.3 + 1e-9, id + ' on the map, x');
+        if (b[3] < D.H + 0.4 - 1e-9) assert.ok(b[1] >= -0.7 - 1e-9 && b[1] + b[3] <= D.H - 0.3 + 1e-9, id + ' on the map, y');
+        assert.ok(b[2] >= 5 - 1e-9 && b[3] >= 5 - 1e-9, id + ' at least 5 x 5');
+        R.ends(S).concat(R.moves(S).map((m) => m.to)).forEach((s0) => {
+          const s = R.MAP.stops[s0];
+          assert.ok(s.x >= b[0] && s.x <= b[0] + b[2] && s.y >= b[1] && s.y <= b[1] + b[3], id + ' stop ' + s0 + ' in the box');
+        });
+      }
+    }
+  }
+  R.use('my');
+});

@@ -364,6 +364,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       // the 5 maps: chooser, active line, bonus panel, flyover over the track, each world (tests/e2e-piprails-worlds.js)
       await require('./e2e-piprails-worlds')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await require('./e2e-piprails-quests')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
+      await require('./e2e-piprails-zoom')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await cx.close();
     }
   } finally {
