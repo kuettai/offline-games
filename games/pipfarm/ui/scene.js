@@ -7,7 +7,7 @@
   var P = PipFarm, U = P.ui, A = window.PipFarmArt, E = P.events, Q = P.quests;
   var $ = function (id) { return document.getElementById(id); };
   var skyCv = $('sky'), farm = $('farm'), cover = $('ev-cover'), go = $('ev-go');
-  var scare = $('g-scare'), barrel = $('g-barrel'), head = $('headland');
+  var scare = $('g-scare'), barrel = $('g-barrel'), water = $('g-water'), head = $('headland');
   var bBoard = $('b-board-n'), bDot = $('b-barn-dot'), bStall = $('b-stall-n'), bMail = $('b-mail-u'), bMailBtn = $('b-mail');
   var skyKey = '', LV = ['not yet', 'Lv 1', 'Lv 2', 'Lv 3'];
 
@@ -60,7 +60,7 @@
     scare.toggleAttribute('hidden', !open && !g.scare);   // an SVG element has no .hidden property
     scare.style.setProperty('--lv', String(g.scare));
     setAttr(scare.querySelector('use'), 'href', g.scare ? '#pf-scare' : '#pf-post');
-    barrel.toggleAttribute('hidden', !g.barrel);
+    water.toggleAttribute('hidden', !g.barrel);
     barrel.style.setProperty('--lv', String(g.barrel));
     setAttr(barrel.querySelector('use'), 'href', g.barrel >= 3 ? '#pf-barrel3' : '#pf-barrel');
     setAttr(head, 'aria-label', 'Guards: Scarecrow ' + LV[g.scare] + ', Fence ' + LV[g.fence] + ', Rain barrel ' + LV[g.barrel] + '.');

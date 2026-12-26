@@ -1,6 +1,6 @@
 // Browser test for Pip Farm. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8600-8624] node tests/e2e-pipfarm.js [outDir]
-// Categories card, chores (v1.206.0: a plot tap rolls its die, Tended, the can, the farmer; at 390, 320 and 844 wide),
+// Categories card, the 6 lock and the guards' headland (v1.209.0), chores (v1.206.0: a plot tap rolls its die, Tended, the can, the farmer; at 390, 320 and 844 wide),
 // tap + Space, shop, the harvest while open (one a minute, the ring), time away (Welcome back, 8 h cap),
 // pause (nothing grows, survives a reload), goals, replant + Stats, reduced motion, Exit, 390 and 320 px,
 // light only, the farm scene (crops, buildings that jump to their panel, the fx loop asleep when idle), offline, and no outside requests.
@@ -131,7 +131,7 @@ async function pickPort() {
       await pc.screenshot({ path: path.join(OUT, 'chore-' + W + '.png') });
       await pc.waitForTimeout(400);
       await tapField(pc, 1);
-      check((await ui(pc)).chores === 1 && (await pc.textContent('#msg')).includes('can is filling'), W + ' px: the rest blocks a second tap on plot 2');
+      check((await ui(pc)).chores === 1 && /can is filling|Locked 6/.test(await pc.textContent('#msg')), W + ' px: the rest blocks a second tap on plot 2');
       await pc.waitForTimeout(400);
       await pc.click('#roll');
       check((await ui(pc)).chores === 2 && await pc.locator('#field .tend').count() === 2, W + ' px: Tend works on the next ready plot');
@@ -141,8 +141,30 @@ async function pickPort() {
       const hv = await pc.evaluate(() => window.__r.find((r) => r.harvest));
       check(hv && hv.tended === 2 && hv.n === Math.floor(await pc.evaluate(() => PipFarm.harvestRolls(PipFarm.ui.s))) && (await pc.textContent('#msg')).includes('2 tended'), W + ' px: the harvest pays the 2 Tended plots (+20% of their share) ' + JSON.stringify(hv && { n: hv.n, tended: hv.tended }) + ' ' + (await pc.textContent('#msg')));
       check(await pc.locator('#field .tend').count() === 0, W + ' px: Tended marks clear after the harvest');
+      // v1.209.0 the 6 lock: a 6 on show has a lock and takes no chore; a chore's 6 is kept (gold); Tend skips 6s
+      await pc.evaluate(() => { const s = PipFarm.ui.s; s.faces[3] = 6; s.faces[0] = 1; s.cd = {}; PipFarm.ui.drawAll(); });
+      check(await pc.locator('#field .plot').nth(3).locator('.lk').count() === 1, W + ' px: a 6 on show has a lock');
+      const l0 = (await ui(pc)).chores;
+      await pc.waitForTimeout(400);
+      await tapField(pc, 3);
+      check((await ui(pc)).chores === l0 && (await pc.textContent('#msg')).includes('Locked 6'), W + ' px: a locked 6 takes no chore: ' + (await pc.textContent('#msg')));
+      await pc.waitForTimeout(400);
+      await pc.evaluate(() => { const r = Math.random; Math.random = () => 0.99; PipFarm.ui.chore(0); Math.random = r; });
+      check(await pc.locator('#field .plot.kept').count() === 1 && (await pc.textContent('#msg')).includes('Kept 6'), W + ' px: a chore that rolls a 6 keeps it (gold lock)');
+      check(await pc.evaluate(() => { const s = PipFarm.ui.s, i = PipFarm.nextChore(s, Date.now()); return i < 0 || s.faces[i] !== 6; }), W + ' px: Tend skips the 6s');
+      // the guards stand on the headland, clear of the plots; the fence runs under the field (Lv 2)
+      await pc.evaluate(() => { const s = PipFarm.ui.s; s.guard = { scare: 3, fence: 2, barrel: 3 }; PipFarm.ui.drawAll(); });
+      const gb = await pc.evaluate(() => {
+        const r = (id) => document.getElementById(id).getBoundingClientRect(), f = r('field'), h = r('headland');
+        const sc = r('g-scare'), ba = r('g-barrel'), fe = r('fence'), w = document.documentElement.scrollWidth;
+        return { ok: sc.height >= 40 && ba.height >= 36 && sc.bottom <= f.top + 1 && ba.bottom <= f.top + 1 && sc.top >= h.top - 1 && fe.height >= 20 && fe.top >= f.bottom - 6 && w <= innerWidth,
+          sc: Math.round(sc.height), ba: Math.round(ba.height), fe: Math.round(fe.height), plotH: Math.round(document.querySelector('#field .plot').getBoundingClientRect().height) };
+      });
+      check(gb.ok, W + ' px: guards on the headland, fence under the field ' + JSON.stringify(gb));
+      await pc.screenshot({ path: path.join(OUT, 'lock-' + W + '.png') });
+      await pc.evaluate(() => { const s = PipFarm.ui.s; s.faces = s.faces.map((v) => (v === 6 ? 1 : v)); s.keep = {}; PipFarm.ui.drawAll(); });
       // event taps keep working and never rest: crows on plot 3
-      await pc.evaluate(() => { const s = PipFarm.ui.s; s.ev.on = true; s.lv.dice = 3; const rt = PipFarm.evUi.rt; rt.cur = { kind: 'crows', plots: [2], hits: {}, left: 20000, warn: 20000 }; PipFarm.ui.drawAll(); });
+      await pc.evaluate(() => { const s = PipFarm.ui.s; s.ev.on = true; s.lv.dice = 3; s.faces[2] = 1; const rt = PipFarm.evUi.rt; rt.cur = { kind: 'crows', plots: [2], hits: {}, left: 20000, warn: 20000 }; PipFarm.ui.drawAll(); });
       const e0 = await ui(pc);
       await tapField(pc, 2);
       const e1 = await ui(pc);
@@ -260,12 +282,12 @@ async function pickPort() {
       const { context: c2, page: p2 } = await newPage(390, { reducedMotion: 'reduce' });
       await p2.goto(GAME);
       await p2.waitForSelector('#field .plot');
-      await openWith(p2, 's.lv.auto = 8; s.life = 5; s.at = Date.now(); s.goals = P.GOALS.map((g) => g.id);');
+      await openWith(p2, 's.lv.auto = 8; s.life = 5; s.faces = [1]; s.at = Date.now(); s.goals = P.GOALS.map((g) => g.id);');
       await tapField(p2);
       check(await p2.evaluate(() => !document.getElementById('field').classList.contains('rolled') &&
         [...document.querySelectorAll('#field .die')].every((d) => getComputedStyle(d).animationName === 'none')), 'reduced motion: a chore does not tumble the die');
       check(await p2.evaluate(() => document.querySelector('.auto-ring').hidden) && await p2.isVisible('#auto-text'), 'reduced motion: no ring, the text stays');
-      check((await p2.textContent('#msg')).includes('Tended: +'), 'reduced motion: the chore shows its number');
+      check(/Tended: \+|Kept 6! \+/.test(await p2.textContent('#msg')), 'reduced motion: the chore shows its number');
       await p2.evaluate(() => { PipFarm.ui.s.at -= 60000; });
       await p2.waitForTimeout(600);
       check(await p2.evaluate(() => !document.getElementById('field').classList.contains('wave')) && (await p2.textContent('#msg')).includes('Harvest: +'), 'reduced motion: no harvest wave, only the number: ' + (await p2.textContent('#msg')));

@@ -49,6 +49,28 @@
         A.farmer(g, f.cx, f.cy, f.s, f.x >= f.x0 ? 1 : -1, q < 1, T, f.act, A.clamp((p - 0.4) / 0.45));
         g.globalAlpha = 1;
       }
+      else if (f.type === 'shoo') {   // v1.209.0: crows fly in at the Scarecrow (x, y), it waves, they turn up and away
+        for (var j = 0; j < 3; j++) {
+          var a = A.clamp(p / 0.45), b2 = A.clamp((p - 0.45) / 0.55);
+          var cx = f.x0 + (f.x + 14 + j * 10 - f.x0) * A.eo(a) + 40 * b2 * b2, cy = f.y0 + (f.y - 10 - j * 6 - f.y0) * A.eo(a) - 90 * A.eo(b2);
+          g.globalAlpha = 1 - A.clamp((p - 0.75) / 0.25);
+          A.crowFly(g, cx, cy, f.s, T * 3 + j * 0.3);
+        }
+        g.globalAlpha = 1;
+      }
+      else if (f.type === 'bonk') {   // the mole digs up at the fence, hits a picket and goes back down
+        var up = Math.sin(A.clamp(p / 0.7) * Math.PI);
+        A.mole(g, f.x, f.y, f.w, up);
+        if (p > 0.3 && p < 0.6) { g.fillStyle = '#e8a817'; g.font = '700 ' + Math.round(f.w * 0.4) + 'px sans-serif'; g.textAlign = 'center'; g.fillText('!', f.x + f.w * 0.45, f.y - f.w * 0.55); }
+      }
+      else if (f.type === 'water') {   // drops arc from the Rain barrel over the field
+        for (var d = 0; d < 7; d++) {
+          var q2 = A.clamp(p * 1.4 - d * 0.06);
+          if (q2 <= 0 || q2 >= 1) continue;
+          var tx = f.x - f.w * (0.1 + d * 0.12), dx2 = f.x0 + (tx - f.x0) * q2, dy2 = f.y0 + (f.y - f.y0) * q2 - Math.sin(q2 * Math.PI) * 36;
+          g.fillStyle = '#4a90c8'; g.beginPath(); g.ellipse(dx2, dy2, 2.6, 3.6, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
       else if (f.type === 'leave') {   // crows fly up and away
         for (var i = 0; i < (f.n || 2); i++) {
           var dx = (i % 2 ? 1 : -1) * (30 + i * 14) * A.eo(p), dy = -70 * A.eo(p) - i * 6;
@@ -166,7 +188,8 @@
     if (r.chore != null) {
       sendFarmer(r.chore, r.faces[r.chore]);
       var c = center(r.chore);
-      if (c) popAt('+' + P.fmt(r.pay), c.x, c.y - c.h * 0.3, 14);
+      if (c) popAt((r.kept ? 'Kept 6 \u00b7 +' : '+') + P.fmt(r.pay), c.x, c.y - c.h * 0.3, 14);
+      if (c && r.kept) F.push('ring', c.x, c.y, 0.7, { r: c.w * 0.55, color: '#e8a817' });
       return;
     }
     popAt('+' + P.fmt(r.pay), fb.x + fb.w / 2, fb.y + 14, 19);
@@ -174,8 +197,20 @@
       var c = center(i); if (c) F.push('ring', c.x + c.w * 0.22, c.y + c.h * 0.22, 1.2 * 0.5, { r: c.w * 0.3, color: r.lucky.indexOf(i) >= 0 ? '#b3201e' : '#24548a' });
     });
   });
+  // v1.209.0: a guard at work on its own spot (the headland, the fence), from the guard's box on the page.
+  function boxOf(el) { if (!el || !el.getBoundingClientRect) return null; var pr = wrap.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.width ? { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height } : null; }
+  function guardFx(k) {
+    var fb = F.fieldBox(), g;
+    if (k === 'crows' && (g = boxOf(document.getElementById('g-scare')))) F.push('shoo', g.x + g.w / 2, g.y + g.h * 0.3, 1.6, { x0: fb.x + fb.w * 0.8, y0: fb.y + fb.h * 0.35, s: Math.max(6, fb.w * 0.02) });
+    else if (k === 'mole' && (g = boxOf(document.getElementById('fence')))) {
+      var mx = g.x + g.w * (0.3 + 0.4 * Math.random());
+      F.push('bonk', mx, g.y + 4, 1.2, { w: Math.max(28, fb.w * 0.09) });
+      F.push('puff', mx, g.y + 4, 0.6, { n: 8, seed: 5 });
+    } else if (k === 'storm' && (g = boxOf(document.getElementById('g-barrel')))) F.push('water', fb.x + fb.w * 0.9, fb.y + fb.h * 0.25, 1.4, { x0: g.x + g.w / 2, y0: g.y + 4, w: fb.w });
+  }
   U.on('evout', function (o) {
     var c = o.cur || cur, k = o.kind && o.kind.id;
+    if (o.type === 'guarded') guardFx(k);
     if (o.type === 'hit' && k === 'mole' && c) { var m = center(c.plots[0]); if (m) F.push('puff', m.x - m.w * 0.2, m.y + m.h * 0.35, 0.5, { n: 7, seed: 3 }); }
     else if (o.type === 'stopped' && c) {
       if (k === 'storm') { var fb = F.fieldBox(); F.push('tarp', fb.x, fb.y, 0.9, { w: fb.w, h: fb.h }); }

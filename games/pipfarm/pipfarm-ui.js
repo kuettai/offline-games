@@ -41,21 +41,23 @@
   // v1.205.0: each plot is tilled soil with a crop that grows with the face (ui/plots.js); Rich soil darkens the soil.
   // how: 'wave' (a harvest), 'chore' (with plot: one plot's die drops in), or nothing (no motion).
   function drawField(how, plot) {
-    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [], L = P.plots, now = Date.now(), nt = 0;
+    var h = '', tw = last ? last.twins : [], lk = last ? last.lucky : [], L = P.plots, now = Date.now(), nt = 0, nl = 0;
     var count = [0, 0, 0, 0, 0, 0, 0];
     s.faces.forEach(function (v) { count[v]++; });
     for (var i = 0; i < P.MAX_DICE; i++) {
       if (i < s.faces.length) {
         var v = s.faces[i], t = tw.indexOf(i) >= 0, l = lk.indexOf(i) >= 0, td = !!s.tend[i], cd = s.cd[i] > now ? s.cd[i] - now : 0;
+        var lo = P.locked(s, i), kp = lo && P.kept(s, i);
         if (td) nt++;
+        if (lo) nl++;
         h += L.dug(v, (t ? ' twin' : '') + (l ? ' lucky' : ''),
           (t ? ' data-t="' + (s.lv.pair >= 2 && count[v] >= 3 ? 3 : 2) + '"' : '') + (l ? ' data-x="' + (1 + s.lv.lucky) + '"' : ''),
-          i, (td ? ' tended' : '') + (how === 'chore' && plot === i ? ' tend-now' : ''), cd ? P.CHORE_REST - cd : -1);
+          i, (td ? ' tended' : '') + (lo ? ' locked' : '') + (kp ? ' kept' : '') + (how === 'chore' && plot === i ? ' tend-now' : ''), cd ? P.CHORE_REST - cd : -1);
       } else h += L.empty();
     }
     field.innerHTML = h;
     field.dataset.soil = String(L.soilBand(s.lv.soil));
-    field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + (nt ? '. ' + nt + ' tended' : '') + '. Tap a plot for a chore.');
+    field.setAttribute('aria-label', 'Your field: ' + s.faces.join(', ') + (nt ? '. ' + nt + ' tended' : '') + (nl ? '. ' + nl + ' locked 6' + (nl > 1 ? 's' : '') + ' till the harvest' : '') + '. Tap a plot for a chore.');
     field.classList.remove('rolled', 'wave');
     if (how === 'wave' && !mq.matches) { void field.offsetWidth; field.classList.add('wave'); }
     else if (how === 'tap' && !mq.matches) { void field.offsetWidth; field.classList.add('rolled'); }
@@ -169,9 +171,15 @@
   }
   // The Tend button: which plot it works on next (or that all are resting).
   function drawTend() {
-    var i = P.nextChore(s, Date.now());
-    rollBtn.textContent = i < 0 ? 'Cans filling' : 'Tend';
-    rollBtn.setAttribute('aria-label', i < 0 ? 'Every can is filling' : 'Tend plot ' + (i + 1));
+    var i = P.nextChore(s, Date.now()), six = i < 0 && allSix();
+    rollBtn.textContent = i < 0 ? (six ? 'All 6s locked' : 'Cans filling') : 'Tend';
+    rollBtn.setAttribute('aria-label', i < 0 ? (six ? 'Every plot is a locked 6 till the harvest' : 'Every can is filling') : 'Tend plot ' + (i + 1));
+  }
+  // v1.209.0: every plot is a locked 6 (no chore can run till the harvest).
+  function allSix() { for (var i = 0; i < P.nDice(s); i++) if (!P.locked(s, i)) return false; return true; }
+  function lockSay() {
+    var ms = P.HARVEST_MS - Math.max(0, Date.now() - s.at), t = Math.max(1, Math.ceil(ms / 1000));
+    return 'Locked 6: chores skip it till the harvest (' + t + ' s).';
   }
 
   // ---- the panel: paused, welcome back, replant ask ----
@@ -201,12 +209,14 @@
       if (r.twins.length) bits.push(s.lv.pair >= 2 && r.top >= 3 ? 'best: three of a kind' : 'best: a pair');
       if (r.lucky.length) bits.push('lucky 6');
       msgEl.innerHTML = 'Harvest: +<b>' + P.fmt(r.pay) + '</b> pips \u00b7 ' + r.n + ' rolls' + (r.tended ? ' \u00b7 ' + r.tended + ' tended' : '') +
+        (r.kept ? ' \u00b7 ' + r.kept + ' kept 6' + (r.kept > 1 ? 's' : '') : '') +
         (bits.length ? ' \u00b7 ' + bits.join(', ') : '');
       return;
     }
     if (r.lucky.indexOf(r.chore) >= 0) bits.push('lucky 6');
     if (r.twins.indexOf(r.chore) >= 0) bits.push('pair');
-    msgEl.innerHTML = (s.lv.auto ? 'Tended: ' : 'Rolled: ') + '+<b>' + P.fmt(r.pay) + '</b> pips' + (bits.length ? ' \u00b7 ' + bits.join(', ') : '');
+    msgEl.innerHTML = (r.kept ? 'Kept 6! ' : s.lv.auto ? 'Tended: ' : 'Rolled: ') + '+<b>' + P.fmt(r.pay) + '</b> pips' + (bits.length ? ' \u00b7 ' + bits.join(', ') : '') +
+      (r.kept ? ' \u00b7 a 6 in the first ' + P.KEEP_ROLLS + ' harvest rolls' : '');
   }
   function goalsGot(got) {
     if (!got || !got.length) return;
@@ -234,7 +244,8 @@
     var t = Date.now();
     if (t - lastTap < ROLL_REST) return;
     if (i < 0) i = P.nextChore(s, t);
-    if (i < 0 || i >= P.nDice(s)) { if (i < 0) msgEl.textContent = 'Every can is filling. Wait a few seconds.'; return; }
+    if (i < 0 || i >= P.nDice(s)) { if (i < 0) msgEl.textContent = allSix() ? 'Every plot is a locked 6. The harvest frees them.' : 'Every can is filling. Wait a few seconds.'; return; }
+    if (P.locked(s, i)) { msgEl.textContent = lockSay(); return; }
     if (!P.choreReady(s, i, t)) { msgEl.textContent = 'Wait ' + Math.ceil((s.cd[i] - t) / 1000) + ' s: the can is filling.'; return; }
     lastTap = t;
     after(P.chore(s, i, t), 'chore', i);

@@ -112,8 +112,8 @@ test('per-roll hooks: goals, quests, best, Twin rows and Lucky 6 see every harve
 
 test('chores: pay the plot\'s share, Tended pays +20% of its share in the next harvest, then rests', () => {
   const s = farm(4), t = 1e12, m = P.mult(s);
-  const r = P.chore(s, 2, t, () => 0.99);   // rolls a 6
-  assert.equal(s.faces[2], 6); assert.equal(r.chore, 2);
+  const r = P.chore(s, 2, t, () => 0.8);   // rolls a 5 (a 6 would lock the plot: see the 6 lock test)
+  assert.equal(s.faces[2], 5); assert.equal(r.chore, 2);
   assert.equal(r.pay, Math.round(r.each[2] * m), 'pays its own share of the field (at the bonus before its goals)');
   assert.equal(s.pips, r.pay); assert.equal(s.chores, 1);
   assert.deepEqual(s.tend, { 2: 1 });
@@ -135,8 +135,14 @@ test('chores: pay the plot\'s share, Tended pays +20% of its share in the next h
 test('chores: count for the taps quest, goals see the whole field; event taps come first and never rest', () => {
   const s = farm(4); Q.newDay(s, '2026-12-24'); s.dq.list = ['taps', 'four', 'six3'];
   let t = 1e12;
-  for (let k = 0; k < 40; k++) { const i = P.nextChore(s, t); assert.ok(i >= 0); Q.noteRoll(s, P.chore(s, i, t, mulberry32(k))); t += 1500; }
-  assert.ok(Q.isDone(s, 'taps'), 'Do 40 chores: done in about a minute');
+  // a chore every 1.5 s on the next ready plot, a harvest each minute (it clears the 6 locks)
+  for (let k = 0, n = 0; n < 40; k++) {
+    if (k && k % 40 === 0) P.harvest(s, mulberry32(500 + k));
+    const i = P.nextChore(s, t); t += 1500;
+    if (i >= 0) { Q.noteRoll(s, P.chore(s, i, t - 1500, mulberry32(k))); n++; }
+    assert.ok(k < 200);
+  }
+  assert.ok(Q.isDone(s, 'taps'), 'Do 40 chores: done in a few minutes');
   const g = P.fresh(); g.lv.dice = 1; g.faces = [3, 1];
   assert.ok(P.chore(g, 1, 1, () => 0.4).got.some((x) => x.id === 'pair'), 'a chore that makes a pair: Roll a pair');
   // an event tap (crows) uses its own path: no chore, no rest, no roll
@@ -151,4 +157,34 @@ test('pay a minute (rewards, event costs, the packet) is the harvest average', (
   assert.ok(Math.abs(P.payMin(s) - 20 * P.expected(s)) < 1e-6);
   assert.equal(S.packetPrice(s), Math.max(1e6, Math.round(60 * P.payMin(s))));
   assert.equal(P.payMin(P.fresh()), 20, 'no harvest: at least 20');
+});
+
+test('6 lock: a 6 is locked till the harvest (no chore, Tend skips it); a chore\'s 6 is kept for 5 rolls', () => {
+  const s = farm(4), t = 1e12;   // faces 1 2 3 4 5 6 1 2
+  assert.equal(P.locked(s, 5), true); assert.equal(P.kept(s, 5), false, 'a 6 on show only locks');
+  assert.equal(P.choreReady(s, 5, t), false); assert.equal(P.chore(s, 5, t), null, 'a locked plot takes no chore');
+  const r = P.chore(s, 2, t, () => 0.99);   // a chore rolls a 6: locked and kept
+  assert.equal(r.kept, true); assert.equal(P.kept(s, 2), true); assert.equal(P.choreReady(s, 2, t + P.CHORE_REST), false);
+  for (let k = 0; k < 8; k++) { const i = P.nextChore(s, t + 1e5); if (i < 0) break; assert.notEqual(s.faces[i], 6, 'Tend skips 6s'); P.chore(s, i, t + 1e5, () => 0.1); }
+  // the next harvest: the kept die is a 6 in the first KEEP_ROLLS rolls, then rolls as normal; the 6 on show is not kept
+  const a = clone(s); a.keep = Object.assign({}, s.keep); a.lv.auto = 8;   // 30 rolls (clone is a reload: keep set again)
+  const h = P.harvest(a, mulberry32(3));
+  assert.equal(h.kept, 1);
+  h.list.forEach((x, k) => { if (k < P.KEEP_ROLLS) assert.equal(x.faces[2], 6); });
+  assert.ok(h.list.slice(P.KEEP_ROLLS).some((x) => x.faces[2] !== 6), 'after 5 rolls it rolls again');
+  assert.ok(h.list.some((x) => x.faces[5] !== 6), 'a 6 that was only on show rolls');
+  assert.deepEqual(a.keep, {}, 'the harvest clears the kept marks');
+  // before the first Harvest size level there is no lock (chores are the only pay then)
+  const n = P.fresh(); n.faces = [6];
+  assert.equal(P.locked(n, 0), false); assert.ok(P.chore(n, 0, t));
+  // time away and a reload clear the kept marks; a reload keeps the 6 on show (still locked)
+  const b = clone(s); b.keep = { 2: 1 }; b.at = t; P.away(b, t + 3 * 60000); assert.deepEqual(b.keep, {});
+  const c = P.readSave(P.toSave(s)); assert.deepEqual(c.keep, {}); assert.equal(P.locked(c, 2), true);
+});
+
+test('6 lock: idle pay does not change (a harvest\'s own 6s are never kept)', () => {
+  const a = farm(6), b = farm(6);
+  let pa = 0, pb = 0;
+  for (let m = 0; m < 30; m++) { pa += P.harvest(a, mulberry32(m)).pay; b.keep = {}; pb += P.harvest(b, mulberry32(m)).pay; }
+  assert.equal(pa, pb);
 });
