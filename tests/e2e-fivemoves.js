@@ -74,7 +74,7 @@ function freePort(tries) {
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   await page.goto(GAME);
   await page.waitForSelector('.sq .pc');
-  check(await page.title() === 'Five Moves · Offline Games', 'game page loads');
+  check(await page.title() === 'Five Moves · Pip Games', 'game page loads');
 
   // ---- start: a fixed deal from its code ----
   promptAnswer = 'U-31337';

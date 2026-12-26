@@ -1,6 +1,6 @@
-# Offline Games
+# Pip Games
 
-A small, ad-free game collection that installs as **one** home-screen app and
+Pip Games (repo: offline-games) is a small, ad-free game collection that installs as **one** home-screen app and
 works fully offline. Plain HTML, CSS and JavaScript: no frameworks, no build
 step, no external requests.
 

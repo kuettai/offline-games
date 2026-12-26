@@ -1,4 +1,4 @@
-// Offline Games mail: small gifts one game sends another (Pip Farm Trade). One key, og.mail.v1 =
+// Pip Games mail: small gifts one game sends another (Pip Farm Trade). One key, og.mail.v1 =
 // { v: 1, box: { dice: n, bugpath: n, pipparade: n, pipswap: n } }. Pip Farm only posts here; each game takes its own number
 // when it opens and adds it to its own save with its own code, so no game ever writes another game's save.
 // pipswap (v1.184.0): a count of +3 Moves items (PipSwap.ITEMS moves3; shortcut: one number a game, so a second
