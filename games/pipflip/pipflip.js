@@ -21,20 +21,42 @@
   var MODS = ['+2', '+3', '+4', '+5', '+6', 'x2'];
   var GUST_N = 3, SEVEN = 7, SEVEN_BONUS = 15, TARGETS = [100, 150, 200];
   var LEVELS = ['easy', 'medium', 'hard'];
+  // Thorny mode (opts.mean): 11 more cards, and a Stay is not safe from them. Gust and Nap still hit only players in.
+  // 's7' Sweep 7 (one of the 7s) and 'c12' Twin 12 (one of the 12s) are numbers; 'pinch' 'knock' 'nudge' x2 are
+  // actions; '-2' '-4' '-6' '-8' and '/2' (Half) are Thorns, given to another player.
+  var MEAN_ACTS = ['pinch', 'knock', 'nudge'];
+  var THORNS = ['-2', '-4', '-6', '-8', '/2'];
 
-  function fullDeck() {
+  function fullDeck(mean) {
     var d = [], i, k;
-    for (i = 0; i < COPIES.length; i++) for (k = 0; k < COPIES[i]; k++) d.push(i);
+    for (i = 0; i < COPIES.length; i++) for (k = 0; k < COPIES[i]; k++) d.push(mean && k === 0 && (i === 7 || i === 12) ? (i === 7 ? 's7' : 'c12') : i);
     for (i = 0; i < ACTIONS.length; i++) for (k = 0; k < 3; k++) d.push(ACTIONS[i]);
-    return d.concat(MODS);
+    d = d.concat(MODS);
+    if (mean) { for (i = 0; i < MEAN_ACTS.length; i++) d.push(MEAN_ACTS[i], MEAN_ACTS[i]); d = d.concat(THORNS); }
+    return d;
   }
-  function isNum(c) { return typeof c === 'number'; }
+  function isNum(c) { return typeof c === 'number' || c === 's7' || c === 'c12'; }
+  function val(c) { return c === 's7' ? 7 : c === 'c12' ? 12 : c; }
   function isMod(c) { return MODS.indexOf(c) >= 0; }
+  function isThorn(c) { return THORNS.indexOf(c) >= 0; }
   function cardName(c) {
-    if (isNum(c)) return String(c);
+    if (typeof c === 'number') return String(c);
+    if (c === 's7') return 'Sweep 7';
+    if (c === 'c12') return 'Twin 12';
     if (c === 'x2') return '\u00d72';
+    if (c === '/2') return 'Half';
+    if (isThorn(c)) return 'Thorn \u2212' + c.slice(1);
     if (isMod(c)) return c;
     return c.charAt(0).toUpperCase() + c.slice(1);
+  }
+  function holds(h, v) { var k = 0; for (var i = 0; i < h.nums.length; i++) if (val(h.nums[i]) === v) k++; return k; }
+  // Would number card c bust hand h? Sweep 7 never does as it lands; Twin 12 lets a row hold two 12s.
+  function wouldBust(h, c) {
+    if (c === 's7') return false;
+    var v = val(c), k = holds(h, v);
+    if (!k) return false;
+    if (v === 12 && k === 1 && (c === 'c12' || h.nums.indexOf('c12') >= 0)) return false;
+    return true;
   }
 
   // mulberry32, its state kept in the game so a reload goes on the same way.
@@ -65,12 +87,12 @@
     seats = cleanSeats(seats);
     opts = opts || {};
     var n = seats.length;
-    var st = { v: 1, n: n, seats: seats, opts: { to: TARGETS.indexOf(+opts.to) >= 0 ? +opts.to : 150, chip: opts.chip !== false },
+    var st = { v: 1, n: n, seats: seats, opts: { to: TARGETS.indexOf(+opts.to) >= 0 ? +opts.to : 150, chip: opts.chip !== false, mean: !!opts.mean },
       rs: (seed == null ? Math.floor(Math.random() * 4294967296) : seed) >>> 0, round: 0, start: -1, turn: 0,
       scores: [], deck: [], discard: [], hands: [], phase: 'auto', deal: [], gust: null, todo: [], pick: null, peek: null,
       result: null, shuffles: 0, ev: [] };
     for (var i = 0; i < n; i++) st.scores.push(0);
-    st.deck = shuffle(st, fullDeck());
+    st.deck = shuffle(st, fullDeck(st.opts.mean));
     startRound(st);
     return st;
   }
@@ -115,13 +137,31 @@
     for (var i = 0; i < st.n; i++) if (st.hands[i].st === 'in') out.push(i);
     return out;
   }
+  // Players not bust: still in or stayed. The Thorny cards can hit them; Gust and Nap cannot hit a stayed row.
+  function upPlayers(st) {
+    var out = [];
+    for (var i = 0; i < st.n; i++) if (st.hands[i].st === 'in' || st.hands[i].st === 'stay') out.push(i);
+    return out;
+  }
+  // The number a Pinch by p takes from q: q's biggest number p can hold (never Sweep 7), or null.
+  function pinchCard(st, p, q) {
+    var hq = st.hands[q], hp = st.hands[p], best = null;
+    hq.nums.forEach(function (c) { if (c !== 's7' && !wouldBust(hp, c) && (best == null || val(c) > val(best))) best = c; });
+    return best;
+  }
+  // The number a Knock takes off q: the biggest (a plain card before a special one of the same value).
+  function knockCard(h) {
+    var best = null;
+    h.nums.forEach(function (c) { if (best == null || val(c) > val(best) || (val(c) === val(best) && typeof best !== 'number')) best = c; });
+    return best;
+  }
 
   // A card lands with player p (why: 'go' | 'deal' | 'gust' | 'take').
   function land(st, p, c, why) {
     var h = st.hands[p];
     st.ev.push({ t: 'card', p: p, c: c, why: why });
     if (isNum(c)) {
-      if (h.nums.indexOf(c) >= 0) {
+      if (wouldBust(h, c)) {
         if (h.spare) {
           h.spare = false;
           st.discard.push('spare', c);
@@ -132,15 +172,11 @@
         }
         return;
       }
-      h.nums.push(c);
-      if (h.nums.length >= SEVEN) {
-        h.st = 'seven';
-        st.ev.push({ t: 'seven', p: p });
-        endRound(st, 'seven');
-      }
+      addNum(st, p, c);
       return;
     }
     if (isMod(c)) { h.mods.push(c); return; }
+    if (isThorn(c)) { st.todo.push({ p: p, k: c }); return; }
     if (c === 'spare') {
       if (!h.spare && h.st === 'in') { h.spare = true; st.ev.push({ t: 'spare', p: p }); }
       else st.todo.push({ p: p, k: 'spare' });
@@ -150,10 +186,37 @@
     st.todo.push({ p: p, k: c });
   }
 
-  // Start an action card's effect for its owner p.
-  function startAction(st, p, k) {
+  // A number that does not bust joins p's row (a Sweep 7 clears the row first); 7 numbers is a Seven row.
+  function addNum(st, p, c) {
+    var h = st.hands[p];
+    if (c === 's7') {
+      st.discard = st.discard.concat(h.nums, h.mods);
+      st.ev.push({ t: 'sweep', p: p, k: h.nums.length + h.mods.length });
+      h.nums = []; h.mods = [];
+    }
+    h.nums.push(c);
+    if (h.nums.length >= SEVEN && h.st !== 'seven') {
+      h.st = 'seven';
+      st.ev.push({ t: 'seven', p: p });
+      endRound(st, 'seven');
+    }
+  }
+  // Who an action card of owner p can hit.
+  function targets(st, p, k) {
     var opts = inPlayers(st);
     if (k === 'spare') opts = opts.filter(function (q) { return q !== p && !st.hands[q].spare; });
+    else if (k === 'nudge') opts = upPlayers(st);
+    else if (k === 'pinch') opts = st.hands[p].st === 'bust' ? [] : upPlayers(st).filter(function (q) { return q !== p && pinchCard(st, p, q) != null; });
+    else if (k === 'knock') opts = upPlayers(st).filter(function (q) { return q !== p && st.hands[q].nums.length; });
+    else if (isThorn(k)) {
+      opts = upPlayers(st).filter(function (q) { return q !== p; });
+      if (!opts.length && st.hands[p].st !== 'bust') opts = [p];
+    }
+    return opts;
+  }
+  // Start an action card's effect for its owner p.
+  function startAction(st, p, k) {
+    var opts = targets(st, p, k);
     if (k === 'peek') {
       if (st.hands[p].st !== 'in') { st.ev.push({ t: 'toss', p: p, k: k }); return; }
       if (!st.deck.length && st.discard.length) { st.deck = shuffle(st, st.discard); st.discard = []; st.shuffles++; st.ev.push({ t: 'shuffle' }); }
@@ -163,7 +226,7 @@
       return;
     }
     if (!opts.length) {
-      if (k === 'spare') st.discard.push('spare');
+      if (k === 'spare' || isThorn(k)) st.discard.push(k);
       st.ev.push({ t: 'toss', p: p, k: k });
       return;
     }
@@ -174,6 +237,19 @@
     if (k === 'gust') { st.gust = { p: q, left: GUST_N, by: by }; st.ev.push({ t: 'gust', by: by, p: q }); }
     else if (k === 'nap') { st.hands[q].st = 'stay'; st.ev.push({ t: 'nap', by: by, p: q }); }
     else if (k === 'spare') { st.hands[q].spare = true; st.ev.push({ t: 'give', by: by, p: q }); }
+    else if (k === 'nudge') { st.gust = { p: q, left: 1, by: by, one: 1 }; st.ev.push({ t: 'nudge', by: by, p: q }); }
+    else if (isThorn(k)) { st.hands[q].mods.push(k); st.ev.push({ t: 'thorn', by: by, p: q, c: k }); }
+    else if (k === 'knock') {
+      var hq = st.hands[q], c = knockCard(hq);
+      hq.nums.splice(hq.nums.indexOf(c), 1);
+      st.discard.push(c);
+      st.ev.push({ t: 'knock', by: by, p: q, c: c });
+    } else if (k === 'pinch') {
+      var pc = pinchCard(st, by, q), hs = st.hands[q];
+      hs.nums.splice(hs.nums.indexOf(pc), 1);
+      st.ev.push({ t: 'pinch', by: by, p: q, c: pc });
+      addNum(st, by, pc);
+    }
   }
 
   // Run what needs no choice until a choice, an animated step (a Gust flip, an opening card) or the round end.
@@ -183,7 +259,10 @@
       if (st.pick) { st.phase = 'pick'; return; }
       if (st.peek) { st.phase = 'peek'; return; }
       if (st.gust) {
-        if (st.gust.left > 0 && st.hands[st.gust.p].st === 'in') { st.phase = 'auto'; return; }
+        var gh = st.hands[st.gust.p];
+        if (st.gust.left > 0 && (gh.st === 'in' || (st.gust.one && gh.st === 'stay'))) { st.phase = 'auto'; return; }
+        // A Nudge ends with a stay.
+        if (st.gust.one && gh.st === 'in') { gh.st = 'stay'; st.ev.push({ t: 'stay', p: st.gust.p, nudge: 1 }); }
         st.gust = null;
       }
       if (st.todo.length) { var a = st.todo.shift(); startAction(st, a.p, a.k); continue; }
@@ -210,7 +289,7 @@
       c = draw(st);
       if (c == null) { endRound(st, 'empty'); return ''; }
       g.left--;
-      land(st, g.p, c, 'gust');
+      land(st, g.p, c, g.one ? 'nudge' : 'gust');
     } else if (st.deal.length) {
       var p = st.deal.shift();
       c = draw(st);
@@ -268,19 +347,23 @@
   }
 
   // ---- scoring ----
+  // Numbers, x2, Half (round down), + cards, Thorns, never below 0, then the Seven row +15.
   function roundPoints(h) {
     if (h.st === 'bust') return 0;
-    var s = 0, i;
-    for (i = 0; i < h.nums.length; i++) s += h.nums[i];
+    var s = 0, i, m;
+    for (i = 0; i < h.nums.length; i++) s += val(h.nums[i]);
     if (h.mods.indexOf('x2') >= 0) s *= 2;
-    for (i = 0; i < h.mods.length; i++) if (h.mods[i] !== 'x2') s += +h.mods[i].slice(1);
+    for (i = 0; i < h.mods.length; i++) if (h.mods[i] === '/2') s = Math.floor(s / 2);
+    for (i = 0; i < h.mods.length; i++) { m = h.mods[i]; if (m !== 'x2' && m !== '/2') s += m.charAt(0) === '-' ? -(+m.slice(1)) : +m.slice(1); }
+    s = Math.max(0, s);
     if (h.nums.length >= SEVEN) s += SEVEN_BONUS;
     return s;
   }
+  function held(k) { return k === 'spare' || isThorn(k); }
   function endRound(st, why) {
-    if (st.pick && st.pick.k === 'spare') st.discard.push('spare');
+    if (st.pick && held(st.pick.k)) st.discard.push(st.pick.k);
     st.deal = []; st.gust = null; st.pick = null; st.peek = null;
-    st.todo.forEach(function (a) { if (a.k === 'spare') st.discard.push('spare'); });
+    st.todo.forEach(function (a) { if (held(a.k)) st.discard.push(a.k); });
     st.todo = [];
     var add = [], seven = -1, i;
     for (i = 0; i < st.n; i++) {
@@ -310,7 +393,7 @@
     var d = pool(st), h = st.hands[p];
     if (!d.length || !h.nums.length) return 0;
     var bad = 0;
-    for (var i = 0; i < d.length; i++) if (isNum(d[i]) && h.nums.indexOf(d[i]) >= 0) bad++;
+    for (var i = 0; i < d.length; i++) if (isNum(d[i]) && wouldBust(h, d[i])) bad++;
     return bad / d.length;
   }
 
@@ -327,9 +410,10 @@
     var d = pool(st), h = st.hands[p], x2 = h.mods.indexOf('x2') >= 0, tot = 0, k = 0;
     for (var i = 0; i < d.length; i++) {
       var c = d[i];
-      if (isNum(c)) {
-        if (h.nums.indexOf(c) >= 0) continue;
-        var g = c * (x2 ? 2 : 1);
+      if (c === 's7') tot += 7 - roundPoints(h);
+      else if (isNum(c)) {
+        if (wouldBust(h, c)) continue;
+        var g = val(c) * (x2 ? 2 : 1);
         if (h.nums.length === SEVEN - 1) g += SEVEN_BONUS + 4;
         tot += g;
       } else if (c === 'x2') tot += x2 ? 0 : roundPoints(h) - modSum(h);
@@ -340,7 +424,7 @@
     }
     return k ? tot / k : 0;
   }
-  function modSum(h) { var s = 0; h.mods.forEach(function (m) { if (m !== 'x2') s += +m.slice(1); }); return s; }
+  function modSum(h) { var s = 0; h.mods.forEach(function (m) { if (m.charAt(0) === '+') s += +m.slice(1); }); return s; }
   function goChoice(st, p, rng) {
     var h = st.hands[p], cur = roundPoints(h), pb = h.spare ? 0 : bustChance(st, p), L = lvl(st, p);
     if (!h.nums.length && !h.mods.length) return 'flip';
@@ -363,8 +447,14 @@
     if (!others.length) return opts[0];
     var best = others[0], bv = -Infinity;
     others.forEach(function (q) {
-      var h = st.hands[q], v;
+      var h = st.hands[q], v, hard = L === 'hard';
       if (k === 'spare') v = -st.scores[q];
+      else if (k === 'pinch') v = val(pinchCard(st, by, q)) + (hard ? standing(st, q) / 25 : 0);
+      else if (k === 'knock') v = hard ? (h.nums.length >= 5 ? 20 : 0) + val(knockCard(h)) + standing(st, q) / 10 : standing(st, q);
+      else if (k === 'nudge') {
+        if (!hard) v = h.nums.length;
+        else { var npb = h.spare ? 0 : bustChance(st, q); v = npb * (roundPoints(h) + 5) + (h.st === 'stay' ? 3 : 0) + standing(st, q) / 50; }
+      } else if (isThorn(k)) v = hard ? roundPoints(h) + standing(st, q) / 10 : standing(st, q);
       else if (k === 'gust') {
         if (L === 'medium') v = h.nums.length;
         else { var pb = h.spare ? 0 : bustChance(st, q); v = (1 - Math.pow(1 - pb, GUST_N)) * (roundPoints(h) + 5) + standing(st, q) / 50; }
@@ -372,6 +462,8 @@
         if (L === 'medium') v = standing(st, q);
         else v = standing(st, q) / 10 - roundPoints(h);
       }
+      // Thorny only: a tie goes to a random row, so the first seat is not the one always hit.
+      if (st.opts.mean) v += rng() * 0.5;
       if (v > bv) { bv = v; best = q; }
     });
     if (L === 'hard' && k === 'nap' && opts.indexOf(by) >= 0) {
@@ -387,8 +479,9 @@
     if (st.phase === 'pick') return { t: 'pick', q: choosePick(st, st.pick.p, st.pick.k, st.pick.opts, rng) };
     if (st.phase === 'peek') {
       var p = st.peek.p, c = st.peek.c, h = st.hands[p];
-      if (isNum(c) && h.nums.indexOf(c) >= 0 && !h.spare) return { t: 'bury' };
-      if (lvl(st, p) === 'hard' && isNum(c) && c <= 1 && h.nums.length < 5) return { t: 'bury' };
+      if (isNum(c) && wouldBust(h, c) && !h.spare) return { t: 'bury' };
+      if (c === 's7' && roundPoints(h) > 12) return { t: 'bury' };
+      if (lvl(st, p) === 'hard' && isNum(c) && val(c) <= 1 && h.nums.length < 5) return { t: 'bury' };
       return { t: 'take' };
     }
     return null;
@@ -413,18 +506,19 @@
     if (st.phase === 'peek' && !st.peek) return false;
     if ((st.phase === 'round' || st.phase === 'game') && !st.result) return false;
     for (var i = 0; i < st.n; i++) { var h = st.hands[i]; if (!h || !Array.isArray(h.nums) || !Array.isArray(h.mods)) return false; }
-    return count(st) === fullDeck().length;
+    return count(st) === fullDeck(st.opts && st.opts.mean).length;
   }
   // Every card is somewhere: deck, discard, a row, or a Spare waiting to be given.
   function count(st) {
     var k = st.deck.length + st.discard.length;
     st.hands.forEach(function (h) { k += h.nums.length + h.mods.length + (h.dup != null ? 1 : 0) + (h.spare ? 1 : 0); });
-    (st.todo || []).forEach(function (a) { if (a.k === 'spare') k++; });
-    if (st.pick && st.pick.k === 'spare') k++;
+    (st.todo || []).forEach(function (a) { if (held(a.k)) k++; });
+    if (st.pick && held(st.pick.k)) k++;
     return k;
   }
 
-  var api = { COPIES: COPIES, ACTIONS: ACTIONS, MODS: MODS, GUST_N: GUST_N, SEVEN: SEVEN, SEVEN_BONUS: SEVEN_BONUS, TARGETS: TARGETS,
+  var api = { COPIES: COPIES, ACTIONS: ACTIONS, MODS: MODS, MEAN_ACTS: MEAN_ACTS, THORNS: THORNS, val: val, isThorn: isThorn,
+    wouldBust: wouldBust, upPlayers: upPlayers, pinchCard: pinchCard, knockCard: knockCard, targets: targets, GUST_N: GUST_N, SEVEN: SEVEN, SEVEN_BONUS: SEVEN_BONUS, TARGETS: TARGETS,
     LEVELS: LEVELS, DEF_NAMES: DEF_NAMES, fullDeck: fullDeck, isNum: isNum, isMod: isMod, cardName: cardName,
     create: create, nextRound: nextRound, step: step, flip: flip, stay: stay, pick: pick, take: take, bury: bury,
     roundPoints: roundPoints, actor: actor, bustChance: bustChance, inPlayers: inPlayers, botMove: botMove, doMove: doMove,

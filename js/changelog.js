@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.216.0', date: '2026-12-26', items: [
+      { g: ['pipflip'], h: 'New: Thorny mode', t: 'Pip Flip: a new Thorny mode. Pick Cards: Thorny in New game for 11 mean cards. Classic stays the default and does not change.' },
+      { g: ['pipflip'], t: 'Pip Flip: in Thorny, a Stay is not safe. Pinch takes a player\'s biggest number, Knock throws it away, and Nudge makes a player flip 1 card, then stay.' },
+      { g: ['pipflip'], t: 'Pip Flip: Thorn cards take 2 to 8 points off the player you give them to, and Half halves their numbers. A round never goes below 0.' },
+      { g: ['pipflip'], t: 'Pip Flip: Sweep 7 clears your other cards when it lands. Twin 12 lets you hold two 12s. Gust and Nap still never hit a player who stayed.' }
+    ] },
     { version: 'v1.215.0', date: '2026-12-26', items: [
       { g: ['seabattle'], h: 'New 5 × 5 Classic mode', t: 'Sea Battle: a new 5 × 5 Classic card on the New game screen. A quick, true classic game for 2 players on one phone.' },
       { g: ['seabattle'], t: 'Sea Battle: 5 × 5 Classic has 3 ships: Cruiser 3, Submarine 2, Destroyer 2. One shot a turn: hit, miss or sunk. No weapons, no defenses.' },
@@ -54,12 +60,6 @@
       { g: ['piprails'], t: 'Pip Rails: the 8 flyovers on each world are spread over the map, not bunched in one place. Sundered Shores had the worst bunch.' },
       { g: ['piprails'], t: 'Pip Rails: on a small phone, the host\'s Flip button stays on screen. The goals sit under it.' },
       { g: ['piprails'], t: 'Pip Rails: Pebble Wilds now says it plainly: arenas in a run count in any order, as they always did.' }
-    ] },
-    { version: 'v1.209.0', date: '2026-12-26', items: [
-      { g: ['pipfarm'], h: 'Lock your 6s', t: 'Pip Farm: a plot that shows a 6 is now locked till the next harvest. Chores skip it, so tend the others and chase more 6s. A small lock shows on it.' },
-      { g: ['pipfarm'], t: 'Pip Farm: a 6 your chore rolls is kept, with a gold lock. In the next harvest it stays a 6 for the first 5 rolls.' },
-      { g: ['pipfarm'], t: 'Pip Farm: the plots take less room, so the Scarecrow, the Rain barrel and its bucket stand bigger at the top of the field, and the Fence runs along the bottom.' },
-      { g: ['pipfarm'], t: 'Pip Farm: when a guard stops an event you see it: crows fly off the Scarecrow, a mole bumps the Fence, the barrel splashes the field.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

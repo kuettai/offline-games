@@ -20,6 +20,7 @@ function check(ok, msg) {
   console.log((ok ? 'PASS ' : 'FAIL ') + msg);
   if (!ok) failures++;
 }
+const E2Ecount = (g) => g.deck.length + g.discard.length + g.hands.reduce((a, h) => a + h.nums.length + h.mods.length + (h.spare ? 1 : 0) + (h.dup != null ? 1 : 0), 0) + g.todo.filter((t) => t.k === 'spare' || /^[-/]/.test(t.k)).length + (g.pick && (g.pick.k === 'spare' || /^[-/]/.test(g.pick.k)) ? 1 : 0);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -43,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       if (!sessionStorage.getItem('pf-init')) { localStorage.setItem(k, v); sessionStorage.setItem('pf-init', '1'); if (fx === false) localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })); }
       if (fast) window.__pfFast = 1;
       window.__pfTop = [10, 11, 12, 9];
-    }, [SET, JSON.stringify({ n, seats, to: o.to || 150, chip: true, view: o.view || undefined }), o.fast !== false, o.fx]);
+    }, [SET, JSON.stringify({ n, seats, to: o.to || 150, chip: true, view: o.view || undefined, mean: o.mean || undefined }), o.fast !== false, o.fx]);
     for (let i = 0; i < 20; i++) { const r = await page.goto(GAME).catch(() => null); if (r && r.ok()) break; await sleep(250); }
     return { cx, page };
   }
@@ -63,7 +64,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     next.forEach(take);
     for (let i = next.length - 1; i >= 0; i--) g.deck.push(next[i]);
-    if (E.count(g) !== 62) throw new Error('count ' + E.count(g));
+    if (E.count(g) !== E.fullDeck(g.opts.mean).length) throw new Error('count ' + E.count(g));
     window.__pf.after();
   }, [next, hands || null]);
   // Answer picks and peeks until it is a go.
@@ -384,6 +385,112 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(1000);
     const nb = await page.evaluate(() => { const r = document.querySelector('#row-far .pc[data-k="n2"]'); return r && !r.classList.contains('hide'); });
     check(nb, 'table: the card lands in Owl\u2019s hand');
+    await cx.close();
+  }
+
+  // ---- Thorny mode: the Cards switch, Pinch, Knock, Nudge, Thorns, Sweep 7, Twin 12; Gust still skips a stayed row ----
+  for (const [W, H, theme] of [[390, 844, 'light'], [320, 568, 'dark'], [390, 844, 'dark'], [320, 568, 'light']]) {
+    const tag = W + 'x' + H + '-' + theme;
+    const { cx, page } = await open({ W, H, theme, n: 3 });
+    await page.waitForSelector('#setup.show');
+    const pressed = (v) => page.getAttribute('#setup .btn[data-k="mean"][data-v="' + v + '"]', 'aria-pressed');
+    check(await pressed('0') === 'true' && await pressed('1') === 'false', 'thorny ' + tag + ': New game has Cards: Classic picked by default');
+    await page.click('#setup .btn[data-k="mean"][data-v="1"]');
+    check(await pressed('1') === 'true', 'thorny ' + tag + ': tap Thorny picks it');
+    if (W === 390 && theme === 'light') await shot(page, 'thorny-setup-' + tag);
+    if (W === 320 && theme === 'dark') await shot(page, 'thorny-setup-' + tag);
+    await page.click('#su-go'); await settle(page);
+    let g = await st(page);
+    check(g.opts.mean === true && g.deck.length + g.discard.length + g.hands.reduce((a, h) => a + h.nums.length + h.mods.length + (h.spare ? 1 : 0) + (h.dup != null ? 1 : 0), 0) === 73, 'thorny ' + tag + ': a 73-card deck');
+    check(/Thorny/.test(await page.textContent('#rinfo')), 'thorny ' + tag + ': the round line says Thorny');
+    check(await page.evaluate(() => JSON.parse(localStorage.getItem('og.pipflip.settings')).mean === true), 'thorny ' + tag + ': the pick is saved');
+    // Pinch: Fox flips it; Owl (stayed) and Bun can be picked; tap Owl: Fox takes Owl's 11.
+    await rig(page, ['pinch'], [{ nums: [3] }, { nums: [11, 2], st: 'stay' }, { nums: [6] }]);
+    await page.evaluate(() => { window.__pf.S.g.turn = 2; window.PipFlip.settle(window.__pf.S.g); window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    const picks = await page.$$eval('button.prow', (b) => b.map((x) => x.dataset.p));
+    check(g.phase === 'pick' && g.pick.k === 'pinch' && picks.join() === '1,2' && /whose number you take/.test(await page.textContent('#say')), 'thorny ' + tag + ': Pinch asks, the stayed row can be picked: ' + picks);
+    if (W === 390 && theme === 'light') await shot(page, 'thorny-pinch-pick-' + tag);
+    await page.click('button.prow[data-p="1"]'); await settle(page);
+    g = await st(page);
+    check(g.hands[0].nums.join() === '3,11' && g.hands[1].nums.join() === '2' && /Pinch: takes Owl\u2019s 11/.test(await page.textContent('#say')), 'thorny ' + tag + ': Pinch by tap takes Owl\u2019s 11');
+    // Knock: Bun flips it; key 1 picks Fox.
+    await rig(page, ['knock'], null);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 2; window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    check(g.phase === 'pick' && g.pick.opts.join() === '0,1', 'thorny ' + tag + ': Knock rows: Fox and the stayed Owl, not Bun');
+    await page.keyboard.press('1'); await settle(page);
+    g = await st(page);
+    check(g.hands[0].nums.join() === '3' && /Knock: Fox\u2019s 11 goes away/.test(await page.textContent('#say')), 'thorny ' + tag + ': Knock by key 1 knocks Fox\u2019s 11');
+    // Nudge on the stayed Owl: one flip, still stayed.
+    await rig(page, ['nudge', 9], null);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 0; window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    check(g.phase === 'pick' && g.pick.opts.join() === '0,1,2', 'thorny ' + tag + ': Nudge rows: you, the stayed row, the one in');
+    await page.click('button.prow[data-p="1"]'); await settle(page);
+    g = await st(page);
+    check(g.hands[1].nums.join() === '2,9' && g.hands[1].st === 'stay', 'thorny ' + tag + ': Nudge: stayed Owl flips a 9 and stays');
+    // Gust: the stayed Owl is not a target (rows: Fox and Bun only), and its row says no Tap to pick.
+    await rig(page, ['gust'], null);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 2; window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    const gp = await page.$$eval('button.prow', (b) => b.map((x) => x.dataset.p));
+    check(g.phase === 'pick' && g.pick.k === 'gust' && gp.join() === '0,2' && await page.$('.prow.nopick[data-p="1"]') !== null, 'thorny ' + tag + ': Gust cannot hit the stayed Owl: rows ' + gp);
+    await page.keyboard.press('2'); await sleep(100);
+    g = await st(page);
+    check(g.phase === 'pick' && g.pick.k === 'gust', 'thorny ' + tag + ': key 2 (the stayed Owl) does nothing for a Gust');
+    // Thorn: give a -6 to Owl (the stayed row): Owl's points drop; the card shows on the row.
+    await rig(page, ['-6'], [{ nums: [3] }, { nums: [10, 9], st: 'stay' }, { nums: [6] }]);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 2; g.gust = null; g.pick = null; g.peek = null; g.todo = []; window.PipFlip.settle(g); window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    check(/who gets it/.test(await page.textContent('#say')), 'thorny ' + tag + ': a Thorn asks who gets it');
+    await page.click('button.prow[data-p="1"]'); await settle(page);
+    g = await st(page);
+    check(g.hands[1].mods.join() === '-6' && await page.$('.prow[data-p="1"] .pc.thorn') !== null && (await page.textContent('.prow[data-p="1"] .rs')).trim() === '+13', 'thorny ' + tag + ': Owl gets the Thorn \u22126: +13');
+    // Sweep 7 and Twin 12 on Fox's row.
+    await rig(page, ['s7'], [{ nums: [3, 10], mods: ['+4'] }, null, null]);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 2; window.PipFlip.settle(g); window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    check(g.hands[0].nums.join() === 's7' && !g.hands[0].mods.length && /Sweep 7!/.test(await page.textContent('#say')) && await page.$('.prow[data-p="0"] .pc.s7') !== null, 'thorny ' + tag + ': Sweep 7 clears Fox\u2019s row');
+    await rig(page, ['c12'], [{ nums: [12, 5] }, null, null]);
+    await page.evaluate(() => { const g = window.__pf.S.g; g.turn = 2; window.PipFlip.settle(g); window.__pf.after(); });
+    await page.click('#b-flip'); await settle(page);
+    g = await st(page);
+    check(g.hands[0].nums.join() === '12,5,c12' && g.hands[0].st === 'in' && await page.$('.prow[data-p="0"] .pc.c12 svg.mk') !== null, 'thorny ' + tag + ': Twin 12 lets Fox hold two 12s');
+    check(await noSide(page), 'thorny ' + tag + ': no side scroll');
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.pc')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).length);
+    check(cut === 0, 'thorny ' + tag + ': no card text cut off');
+    await shot(page, 'thorny-play-' + tag);
+    // Reload: the Thorny game comes back.
+    await page.reload(); await page.waitForFunction(() => window.__pf && window.__pf.S);
+    g = await st(page);
+    check(g.opts.mean === true && g.hands[0].nums.join() === '12,5,c12', 'thorny ' + tag + ': a reload keeps the Thorny game');
+    // How to play lists the Thorny cards.
+    await page.click('#b-how');
+    const how = await page.textContent('#v-how');
+    check(/Thorny cards/.test(how) && /Pinch/.test(how) && /Knock/.test(how) && /Nudge/.test(how) && /Sweep 7/.test(how) && /Twin 12/.test(how) && /never a bust row|never a bust/i.test(how) && /Gust and Nap still only hit players still in/.test(how), 'thorny ' + tag + ': How to play lists the Thorny cards');
+    if (W === 390 && theme === 'light') { await page.evaluate(() => document.getElementById('how-tt').scrollIntoView()); await shot(page, 'thorny-howto-' + tag); }
+    if (W === 320 && theme === 'dark') { await page.evaluate(() => document.getElementById('how-tt').scrollIntoView()); await shot(page, 'thorny-howto-' + tag); }
+    await cx.close();
+  }
+  {
+    // Thorny bots play on their own (motion on) with no page errors; a Classic game after it is back to 62 cards.
+    const { cx, page } = await open({ n: 4, seats: ['', 'hard', 'medium', 'easy'], mean: true });
+    await page.waitForSelector('#setup.show');
+    await page.click('#su-go');
+    await page.evaluate(() => { const s = window.__pf.S.g.seats[0]; s.bot = 'easy'; window.__pf.after(); });
+    await page.waitForFunction(() => window.__pf.S.g.phase === 'round' || window.__pf.S.g.phase === 'game', null, { timeout: 30000 });
+    let g = await st(page);
+    check(g.opts.mean && E2Ecount(g) === 73, 'thorny bots: a round plays out, all 73 cards are there');
+    await page.waitForSelector('#overlay.show'); await page.click('#ov-close');
+    await page.click('#new'); await page.click('#setup .btn[data-k="mean"][data-v="0"]'); await page.click('#su-go'); await settle(page);
+    g = await st(page);
+    check(!g.opts.mean && E2Ecount(g) === 62, 'thorny: back to Classic, 62 cards');
     await cx.close();
   }
 
