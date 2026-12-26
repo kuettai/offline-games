@@ -31,6 +31,17 @@ function slowPerft(st, d) {
 }
 let seed = 11;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// A fake clock for the computer, so a busy machine never changes a result (v1.211.1). think() reads Date.now() once
+// at the start, once every 1024 nodes and once at the end. Here each read moves the clock TICK ms, so its time limit
+// becomes a node limit: Hard's 700 ms is about 1.75M nodes, what it searches alone on this machine (about 2500 nodes
+// a ms). The same calls then search the same nodes on every run, quiet or busy. The game itself still uses real time.
+const TICK = 0.4;
+function think(st, opts) {
+  const real = Date.now;
+  let t = real();
+  Date.now = () => (t += TICK);
+  try { return A.think(st, opts); } finally { Date.now = real; }
+}
 
 test('animalchess: start position, Blue moves first, 8 animals a side in the design squares', () => {
   const st = A.create();
@@ -209,7 +220,7 @@ test('animalchess: draws: the same position 3 times, 100 moves with no take, an 
 
 test('animalchess: save as a move list; replay keeps the option and stops at a bad move', () => {
   const st = A.create(null, { ert: false });
-  for (let i = 0; i < 12; i++) { const r = A.think(st, { level: 'easy', rand }); A.move(st, r.f, r.t); }
+  for (let i = 0; i < 12; i++) { const r = think(st, { level: 'easy', rand }); A.move(st, r.f, r.t); }
   const list = JSON.parse(JSON.stringify(st.moves.map((m) => [m.f, m.t])));
   const back = A.replay(list, { ert: false });
   assert.equal(A.key(back.board, back.turn), A.key(st.board, st.turn));
@@ -217,38 +228,42 @@ test('animalchess: save as a move list; replay keeps the option and stops at a b
   assert.equal(A.replay(list.concat([[0, 62]]), { ert: false }).moves.length, 12, 'a bad move is dropped');
 });
 
-test('animalchess: the computer is legal, in time, and leaves the game alone', () => {
+// In time: on the fake clock it stops within one read of its limit, so its work is at most (limit / TICK + 2) x 1024
+// nodes, the same on every run. One real-clock Hard move is timed in the last test.
+test('animalchess: the computer is legal, in time (fake clock), and leaves the game alone', () => {
   const mid = A.replay([[sq('a7'), sq('a6')], [sq('g3'), sq('g4')], [sq('c7'), sq('d7')]]);
   for (const level of ['easy', 'medium', 'hard']) {
+    const L = A.LEVELS[level];
     for (const st of [A.create(), mid, A.create(null, { ert: false })]) {
       const before = A.key(st.board, st.turn), n = st.moves.length;
-      const r = A.think(st, { level, rand });
+      const r = think(st, { level, rand });
       assert.ok(A.targets(st, r.f).includes(r.t), level + ' legal');
-      assert.ok(r.ms < A.LEVELS[level].ms + 400, level + ' in time: ' + r.ms + ' ms');
+      assert.ok(r.ms <= L.ms + 2 * TICK, level + ' in time: ' + r.ms.toFixed(1) + ' ms on the fake clock');
+      assert.ok(r.nodes <= (L.ms / TICK + 2) * 1024, level + ' work: ' + r.nodes + ' nodes');
       assert.equal(A.key(st.board, st.turn), before);
       assert.equal(st.moves.length, n);
     }
   }
-  assert.ok(A.think(A.create(), { level: 'hard' }).depth >= 5, 'hard looks deep');
+  assert.ok(think(A.create(), { level: 'hard' }).depth >= 5, 'hard looks deep');
 });
 
 test('animalchess: the computer takes a win in 1, guards its den, and respects the option', () => {
   for (const level of ['easy', 'medium', 'hard']) {
     // Red Wolf on e9 (a Blue trap) walks into the den.
     let { st } = pos({ e9: 'W', a1: 'T', g7: 'e', a7: 'l' }, 'r');
-    let r = A.think(st, { level, rand });
+    let r = think(st, { level, rand });
     A.move(st, r.f, r.t);
     assert.deepEqual(st.result, { winner: 'r', reason: 'den' }, level + ' walks in');
     // A Blue Cat in the Red trap c1: Red must take it (rank 0) or lose.
     ({ st } = pos({ c1: 'c', b1: 'R', g9: 't', a3: 'E', g3: 'L' }, 'r'));
-    r = A.think(st, { level, rand });
+    r = think(st, { level, rand });
     assert.deepEqual([A.where(r.f), A.where(r.t)], ['b1', 'c1'], level + ' takes the animal in its trap');
   }
   // A free Blue Rat next to the Red Elephant: taken with the option on, never with it off.
   for (const ert of [true, false]) {
     const { st } = pos({ d3: 'E', d4: 'r', a1: 'T', g9: 't' }, 'r', ert);
     for (const level of ['medium', 'hard']) {
-      const r = A.think(st, { level, rand });
+      const r = think(st, { level, rand });
       assert.ok(A.targets(st, r.f).includes(r.t), 'legal');
       const tookRat = r.f === sq('d3') && r.t === sq('d4');
       assert.equal(tookRat, ert, level + ' ert ' + ert + ': ' + A.where(r.f) + A.where(r.t));
@@ -274,7 +289,7 @@ function match(a, b, games) {
     const st = A.create(null, { ert: g % 2 === 0 });
     const blue = g % 2 ? a : b, red = g % 2 ? b : a;
     while (!st.result && st.moves.length < 300) {
-      const r = A.think(st, { level: st.turn === 'b' ? blue : red, rand });
+      const r = think(st, { level: st.turn === 'b' ? blue : red, rand });
       A.move(st, r.f, r.t);
     }
     const w = st.result && st.result.winner;
@@ -287,4 +302,12 @@ test('animalchess: Medium beats Easy, Hard beats Medium', () => {
   assert.ok(me.medium >= 3 && me.easy === 0, 'medium vs easy: ' + JSON.stringify(me));
   const hm = match('hard', 'medium', 2);
   assert.ok(hm.hard >= 1 && hm.medium === 0, 'hard vs medium: ' + JSON.stringify(hm));
+});
+
+// The real clock, last so its search table never touches the checks above: a Hard move is under 1100 ms on a quiet
+// machine; when the 1-minute load average is over a quarter of the cores the limit widens to 4000 ms.
+test('animalchess: a real-clock Hard move is in time (wider when the machine is busy)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 4000 : 1100;
+  const r = A.think(A.replay([[sq('a7'), sq('a6')], [sq('g3'), sq('g4')]]), { level: 'hard' });
+  assert.ok(r.ms < wallMax, 'a real Hard move: ' + r.ms + ' ms (limit ' + wallMax + ' ms' + (busy ? ', machine busy' : '') + ')');
 });
