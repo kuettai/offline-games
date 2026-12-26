@@ -6,6 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.215.0', date: '2026-12-26', items: [
+      { g: ['seabattle'], h: 'New 5 × 5 Classic mode', t: 'Sea Battle: a new 5 × 5 Classic card on the New game screen. A quick, true classic game for 2 players on one phone.' },
+      { g: ['seabattle'], t: 'Sea Battle: 5 × 5 Classic has 3 ships: Cruiser 3, Submarine 2, Destroyer 2. One shot a turn: hit, miss or sunk. No weapons, no defenses.' },
+      { g: ['seabattle'], t: 'Sea Battle: big squares on a small phone. 5 × 5 games and their best accuracy are kept apart from the bigger seas.' }
+    ] },
     { version: 'v1.214.0', date: '2026-12-26', items: [
       { g: ['xiangqi'], h: 'New: Modern pieces', t: 'Chinese Chess: new Modern pieces. Each piece is a small figure seen from above: the general has a crown, the chariot is a cart, the cannon has a long barrel.' },
       { g: ['xiangqi'], t: 'Chinese Chess: Modern also brings a clean sand board with a blue river and shaded palaces. Red and Black keep their colours, and each side faces the other.' },
@@ -55,12 +60,6 @@
       { g: ['pipfarm'], t: 'Pip Farm: a 6 your chore rolls is kept, with a gold lock. In the next harvest it stays a 6 for the first 5 rolls.' },
       { g: ['pipfarm'], t: 'Pip Farm: the plots take less room, so the Scarecrow, the Rain barrel and its bucket stand bigger at the top of the field, and the Fence runs along the bottom.' },
       { g: ['pipfarm'], t: 'Pip Farm: when a guard stops an event you see it: crows fly off the Scarecrow, a mole bumps the Fence, the barrel splashes the field.' }
-    ] },
-    { version: 'v1.208.0', date: '2026-12-26', items: [
-      { g: ['piprails'], h: 'New: Solo quests', t: 'Pip Rails: Solo quests. Each world has 8, from easy to hard. Finish a Solo game to tick the ones you meet. They stay done.' },
-      { g: ['piprails'], t: 'Pip Rails: pick a world in Solo to see Quests 5 / 8 on it. Tap Solo quests on this world for the list.' },
-      { g: ['piprails'], t: 'Pip Rails: the final score lists the world\'s quests. A new tick pops, and a note names the quest.' },
-      { g: ['piprails'], t: 'Pip Rails: each world has a quest for its own rule, like All roads to KL, Arena run of 4, Bridge builder, Through both gates and Stair climber.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

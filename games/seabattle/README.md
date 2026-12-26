@@ -53,6 +53,12 @@ included (`cfg.subWalk = 4`, `SeaBattle.SUB_WALK`). A game saved before v1.20.0 
 `subWalk`, so its shots still run to the edge until it ends. Hits on a first use on a fresh
 10 × 10 sea: 1.18 (was 1.52).
 
+v1.215.0 adds **5 × 5 Classic**, a third card on New game: a 5 × 5 sea, 3 ships (Cruiser 3,
+Submarine 2, Destroyer 2), ships never touch, one shot a turn, no weapons or defenses (fleet
+`tiny`; `SB.config` forces Classic, Normal and no touching for it). The card is saved as
+`mode: 'tiny'` in `og.seabattle.settings`, so the 10 × 10 / 8 × 8 pick stays for the other cards.
+Stats: level `tiny` keeps its own best accuracy; sum `tiny` counts its games.
+
 ## Files
 
 ```

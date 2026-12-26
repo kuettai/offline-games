@@ -1103,3 +1103,69 @@ test('Random defenses: turrets guard more ship squares than plain random', () =>
     assert.ok(smart > plain * 1.3, fl + ' ' + aa + ' AA: ship squares guarded ' + smart / 1000 + ' vs plain ' + plain / 1000);
   }
 });
+
+// ---- v1.215.0: 5 x 5 Classic (fleet 'tiny') ----
+test('5 x 5 Classic: 3 ships (3, 2, 2) on 5 x 5; always Classic, Normal turns, no touching', () => {
+  const T = SB.config({ fleet: 'tiny' });
+  assert.equal(T.size, 5);
+  assert.deepEqual(SB.shipsOf(T).map((d) => [d.id, d.len]), [['cruiser', 3], ['submarine', 2], ['destroyer', 2]]);
+  // Whatever else is asked for, the 5 x 5 game stays the true classic.
+  const asked = SB.config({ fleet: 'tiny', mode: 'special', rule: 'salvo', touch: true, defenses: true, mines: 3, aa: 2, draw: 'own' });
+  assert.equal(asked.mode, 'classic');
+  assert.equal(asked.rule, 'normal');
+  assert.equal(asked.salvo || asked.again || asked.pity, false);
+  assert.equal(asked.touch, false);
+  assert.equal(asked.defenses, false);
+  assert.equal(asked.mines + asked.aa, 0);
+});
+
+test('5 x 5 Classic: random placement always fits and is legal (2000 seeds)', () => {
+  const T = SB.config({ fleet: 'tiny' });
+  for (let seed = 1; seed <= 2000; seed++) {
+    const f = SB.random(T, SB.rng(seed));
+    assert.ok(SB.validFleet(f, T), 'seed ' + seed);
+    assert.ok(bruteValid(f, T), 'brute seed ' + seed);
+  }
+});
+
+test('5 x 5 Classic: no weapons or defenses offered; only the single shot', () => {
+  const st = SB.create({ fleet: 'tiny', mode: 'special', defenses: true, seed: 7 });
+  assert.equal(st.load, null);
+  assert.deepEqual(SB.weaponsOf(st.cfg).map((w) => w.id), ['shot']);
+  assert.deepEqual(SB.armsOf(st, 0).map((w) => w.id), ['shot']);
+  assert.deepEqual(SB.armsOf(st, 1).map((w) => w.id), ['shot']);
+  SB.setFleet(st, 0, SB.random(st.cfg, SB.rng(1))); SB.setFleet(st, 1, SB.random(st.cfg, SB.rng(2)));
+  assert.equal(st.phase, 'battle');
+  assert.equal(SB.left(st, 0, 'radar'), 0);
+  assert.equal(SB.turn(st, [{ w: 'radar', at: 6 }]), null, 'a weapon is refused');
+  assert.equal(SB.turn(st, [{ w: 'air', at: 6, dir: 'across' }]), null);
+});
+
+test('5 x 5 Classic: one shot a turn (a hit passes too); the last ship sunk wins; save round trip', () => {
+  const T = { fleet: 'tiny' };
+  const F = () => [ship('cruiser', 3, 0, 0), ship('submarine', 2, 2, 0), ship('destroyer', 2, 4, 0)];
+  const st = SB.create(T);
+  SB.setFleet(st, 0, F()); SB.setFleet(st, 1, F());
+  const targets = F().flatMap((s) => SB.cells(s, 5));   // 7 cells
+  const waste = [...Array(25).keys()].filter((i) => !targets.includes(i));
+  let r;
+  targets.forEach((t, k) => {
+    assert.equal(st.turn, 0);
+    r = SB.fire(st, t);
+    if (k < targets.length - 1) {
+      assert.equal(st.turn, 1, 'a hit does not shoot again');
+      SB.fire(st, waste[k]);
+    }
+  });
+  assert.equal(r.res, 'sunk');
+  assert.equal(r.win, true);
+  assert.equal(st.phase, 'over');
+  assert.equal(st.winner, 0);
+  assert.equal(SB.sunkShips(st, 1).length, 3);
+  assert.equal(SB.accuracy(st, 0), 100);
+  const back = SB.restore(JSON.parse(JSON.stringify(st)));
+  assert.equal(back.cfg.fleet, 'tiny');
+  assert.equal(back.cfg.size, 5);
+  assert.equal(back.winner, 0);
+  assert.equal(SB.name(24, 5), 'E5');
+});

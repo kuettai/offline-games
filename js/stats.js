@@ -285,10 +285,11 @@
   register({
     id: 'seabattle', name: 'Sea Battle', href: 'games/seabattle/',
     fields: ['played'],
-    best: 'score', levels: [{ id: 'classic', label: 'Best accuracy %, 10 × 10' }, { id: 'small', label: 'Best accuracy %, 8 × 8' }],
+    best: 'score', levels: [{ id: 'classic', label: 'Best accuracy %, 10 × 10' }, { id: 'small', label: 'Best accuracy %, 8 × 8' },
+      { id: 'tiny', label: 'Best accuracy %, 5 × 5 Classic' }],
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' },
       { key: 'sinkWins', label: 'Wins by sinking the fleet' }, { key: 'winShots', label: 'Shots in those wins' },
-      { key: 'special', label: 'Special weapons games' }, { key: 'salvo', label: 'Salvo games' },
+      { key: 'special', label: 'Special weapons games' }, { key: 'tiny', label: '5 × 5 Classic games' }, { key: 'salvo', label: 'Salvo games' },
       { key: 'again', label: 'Hit = shoot again games' }, { key: 'pity', label: 'Pity games' },
       { key: 'air', label: 'Air strikes' }, { key: 'scout', label: 'Scout planes' }, { key: 'cross', label: 'Cross bombs' }, { key: 'gun', label: 'Big gun shots' },
       { key: 'twin', label: 'Twin shots' }, { key: 'xbomb', label: 'X bombs' }, { key: 'radar', label: 'Radar scans' }, { key: 'sonar', label: 'Sonar scans' },
