@@ -213,19 +213,36 @@ function startServer() {
   await page.evaluate(() => { Math.random = () => 0; });
   check(await panelTitle() === 'Snake' && await page.textContent('#go-label') === 'Start' && await steps() === 0,
     'Snake opens ready, with a Start button');
-  // Step rate: wrap edges, so a straight run never ends; measure Slow and Fast.
+  // Step rate: wrap edges, so a straight run never ends; measure Slow, Normal and Fast. v1.211.1: on a page of its own
+  // with Playwright's fake clock, so a busy machine can't drop frames or stretch the 1.5 s between two reads: the clock
+  // stands still and runFor() plays exactly 300 ms, then 1500 ms, of animation frames.
+  const rctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await rctx.clock.install();
+  const rp = await rctx.newPage();
+  rp.on('pageerror', (e) => errors.push(String(e)));
+  await rp.goto(BASE + 'games/snake/');
+  await rp.waitForSelector('#board');
+  await rp.clock.pauseAt(Date.now() + 1000);
+  const rsteps = async () => Number(await rp.getAttribute('#board', 'data-steps'));
   const rate = async (speed) => {
-    await page.selectOption('#speed', speed);
-    await page.keyboard.press('ArrowDown');          // starts and turns
-    await page.waitForTimeout(300);
-    const a = await steps(), t0 = Date.now();
-    await page.waitForTimeout(1500);
-    const b = await steps(), sec = (Date.now() - t0) / 1000;
-    await page.keyboard.press('p');
-    return (b - a) / sec;
+    await rp.selectOption('#speed', speed);
+    await rp.keyboard.press('ArrowDown');            // starts and turns
+    await rp.clock.runFor(300);
+    const a = await rsteps();
+    await rp.clock.runFor(1500);
+    const b = await rsteps();
+    await rp.keyboard.press('p');
+    return (b - a) / 1.5;
   };
-  await page.selectOption('#edges', 'wrap');
+  await rp.selectOption('#edges', 'wrap');
   const slow = await rate('slow'), normal = await rate('normal'), fast = await rate('fast');
+  await rctx.close();
+  // The same settings on the real page, then a short real run: P below pauses it.
+  await page.selectOption('#edges', 'wrap');
+  await page.selectOption('#speed', 'fast');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('p');
   check(slow > 5 && slow < 8 && normal > 8 && normal < 11.5 && fast > 13 && fast < 17 && fast > slow * 1.8,
     `Snake speed changes the step rate: slow ${slow.toFixed(1)}/s, normal ${normal.toFixed(1)}/s, fast ${fast.toFixed(1)}/s (want ~6.7, 10, 15.4)`);
   check(await panelTitle() === 'Paused' && await page.getAttribute('#pause', 'aria-pressed') === 'true', 'Snake: P pauses');
@@ -233,7 +250,8 @@ function startServer() {
   await page.waitForTimeout(600);
   check(await steps() === sp0, 'Snake: no steps while paused');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
+  // Wait for a step (up to 5 s) rather than a fixed 400 ms: a busy machine can hold back the first frames.
+  await page.waitForFunction((n) => Number(document.getElementById('board').dataset.steps) > n, sp0, { timeout: 5000 }).catch(() => {});
   check(await steps() > sp0 && !(await page.isVisible('#panel')), 'Snake: Esc resumes');
   await page.screenshot({ path: path.join(OUT, 'snake-light.png') });
   await page.evaluate(() => {
@@ -273,7 +291,7 @@ function startServer() {
   await page.mouse.down();
   await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2 - 60, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => Number(document.getElementById('board').dataset.steps) > 0, null, { timeout: 5000 }).catch(() => {});
   check(await steps() > 0 && !(await page.isVisible('#panel')), 'Snake: a swipe starts the game');
   await page.keyboard.press('p');
 
