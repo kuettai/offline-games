@@ -26,7 +26,7 @@
   priv.P = P; priv.applyStyle = applyStyle; priv.arrows = arrows; priv.cellFromPoint = cellFromPoint;
   priv.defIcon = defIcon; priv.esc = esc; priv.inProgress = inProgress; priv.load = load; priv.mk = mk;
   priv.msg = msg; priv.named = named; priv.newSeed = newSeed; priv.nm = nm; priv.paint = paint;
-  priv.readRaw = readRaw; priv.readSet = readSet; priv.save = save; priv.saveSet = saveSet; priv.sea = sea;
+  priv.gameOpts = gameOpts; priv.readRaw = readRaw; priv.readSet = readSet; priv.save = save; priv.saveSet = saveSet; priv.sea = sea;
   priv.setBand = setBand; priv.setStyle = setStyle; priv.shipName = shipName; priv.size = size;
   priv.stylePref = stylePref; priv.sunkLabel = sunkLabel;
   var KEY = 'og.seabattle.v1', SET_KEY = 'og.seabattle.settings';
@@ -48,12 +48,18 @@
     var s = null;
     try { s = JSON.parse(localStorage.getItem(SET_KEY)); } catch (e) { /* default */ }
     if (!s || typeof s !== 'object') s = { mode: 'special' };
-    var c = SB.config(s), o = { fleet: c.fleet, touch: c.touch, mode: c.mode, rule: c.rule, draw: c.draw, defenses: s.defenses !== false };
+    // mode 'tiny' = 5 x 5 Classic; fleet stays the 10 x 10 or 8 x 8 pick for the other two cards.
+    var c = SB.config(s.fleet === 'tiny' ? Object.assign({}, s, { fleet: 'classic' }) : s);
+    var o = { fleet: c.fleet, touch: c.touch, mode: s.mode === 'tiny' ? 'tiny' : c.mode, rule: c.rule, draw: c.draw, defenses: s.defenses !== false };
     if (Number.isInteger(s.mines)) o.mines = s.mines;
     if (Number.isInteger(s.aa)) o.aa = s.aa;
     return o;
   }
-  function readSet() { return SB.config(Object.assign(readRaw(), { pool: 2, subWalk: SB.SUB_WALK })); }
+  function readSet() { return SB.config(gameOpts(readRaw())); }
+  // The options SB.create needs for these saved choices (the 5 x 5 card picks the 'tiny' fleet).
+  function gameOpts(o) {
+    return Object.assign({}, o, { fleet: o.mode === 'tiny' ? 'tiny' : o.fleet, mode: o.mode === 'tiny' ? 'classic' : o.mode, pool: 2, subWalk: SB.SUB_WALK });
+  }
   function saveSet(c) { try { localStorage.setItem(SET_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }
   function newSeed() {
     try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); }

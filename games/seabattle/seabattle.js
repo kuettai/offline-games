@@ -4,7 +4,8 @@
 //
 // A ship is { id, len, r, c, v }: its bow at row r, column c, lying across
 // (v false) or down (v true). Cells are numbered r * size + c.
-// Fleets: Classic 10 x 10 (5, 4, 3, 3, 2) or Small 8 x 8 (4, 3, 3, 2).
+// Fleets: Classic 10 x 10 (5, 4, 3, 3, 2), Small 8 x 8 (4, 3, 3, 2) or 5 x 5 Classic (3, 2, 2:
+// fleet 'tiny', always Classic mode, the Normal turn rule and no touching).
 // Ships are straight and may not touch, not even at a corner, unless the
 // "Ships may touch" rule is on (then they only may not overlap).
 //
@@ -69,7 +70,11 @@
       { id: 'destroyer', name: 'Destroyer', len: 2 }] },
     small: { size: 8, ships: [
       { id: 'battleship', name: 'Battleship', len: 4 }, { id: 'cruiser', name: 'Cruiser', len: 3 },
-      { id: 'submarine', name: 'Submarine', len: 3 }, { id: 'destroyer', name: 'Destroyer', len: 2 }] }
+      { id: 'submarine', name: 'Submarine', len: 3 }, { id: 'destroyer', name: 'Destroyer', len: 2 }] },
+    // 5 x 5 Classic (v1.215.0): always Classic, one shot a turn, ships never touch.
+    tiny: { size: 5, ships: [
+      { id: 'cruiser', name: 'Cruiser', len: 3 }, { id: 'submarine', name: 'Submarine', len: 2 },
+      { id: 'destroyer', name: 'Destroyer', len: 2 }] }
   };
   var COLS = 'ABCDEFGHIJ';
   // uses 0 = no limit. ship = the ship that carries it (lost when that ship is sunk).
@@ -132,10 +137,10 @@
   // subWalk: SUB_WALK (v1.20.0 games: a Sub strike shot walks at most 4 squares) or 0 (older games: to the edge).
   function config(o) {
     o = o || {};
-    var fleet = FLEETS[o.fleet] ? o.fleet : 'classic', size = FLEETS[fleet].size;
-    var rule = RULES.indexOf(o.rule) >= 0 ? o.rule : o.salvo ? 'salvo' : o.again ? 'again' : 'normal';
-    var mode = o.mode === 'special' ? 'special' : 'classic', def = mode === 'special' && !!o.defenses;
-    return { fleet: fleet, size: size, touch: !!o.touch, mode: mode,
+    var fleet = FLEETS[o.fleet] ? o.fleet : 'classic', size = FLEETS[fleet].size, tiny = fleet === 'tiny';
+    var rule = tiny ? 'normal' : RULES.indexOf(o.rule) >= 0 ? o.rule : o.salvo ? 'salvo' : o.again ? 'again' : 'normal';
+    var mode = o.mode === 'special' && !tiny ? 'special' : 'classic', def = mode === 'special' && !!o.defenses;
+    return { fleet: fleet, size: size, touch: !tiny && !!o.touch, mode: mode,
       rule: rule, draw: o.draw === 'own' ? 'own' : 'same', salvo: rule === 'salvo', again: rule === 'again', pity: rule === 'pity',
       pool: o.pool === 2 ? 2 : 1, defenses: def, mines: def ? count(o.mines, 'mine', size) : 0, aa: def ? count(o.aa, 'aa', size) : 0,
       subWalk: o.subWalk === SUB_WALK ? SUB_WALK : 0 };

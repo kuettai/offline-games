@@ -7,7 +7,7 @@
       defIcon = priv.defIcon, esc = priv.esc, msg = priv.msg, named = priv.named, newSeed = priv.newSeed,
       nm = priv.nm, paint = priv.paint, readRaw = priv.readRaw, save = priv.save, saveSet = priv.saveSet,
       sea = priv.sea, setBand = priv.setBand, setStyle = priv.setStyle, shipName = priv.shipName, size = priv.size,
-      stage = priv.stage, stylePref = priv.stylePref;
+      stage = priv.stage, stylePref = priv.stylePref, gameOpts = priv.gameOpts;
   function icon() { return priv.icon.apply(this, arguments); }   // in a later part
   function onNew() { return priv.onNew.apply(this, arguments); }   // in a later part
   function showCover() { return priv.showCover.apply(this, arguments); }   // in a later part
@@ -25,6 +25,10 @@
     pity: ['Pity', 'Lose a ship, and your next turn has 2 shots.']
   };
   var choice = null;
+  // 5 x 5 Classic (v1.215.0): its own card; the fleet and turn rule are fixed, so those rows hide.
+  var TINY_TEXT = '5 × 5 Classic. 3 ships: Cruiser 3, Submarine 2, Destroyer 2. Water all round each ship. One shot a turn.';
+  var TINY_IC = '<svg class="mc-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M6.6 3v18M10.2 3v18M13.8 3v18M17.4 3v18M3 6.6h18M3 10.2h18M3 13.8h18M3 17.4h18"/></svg>';
   function radio(name, val, on, title, line) {
     return '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '" id="' + name.charAt(0) + '-' + val + '"' +
       (on ? ' checked' : '') + '><span class="opt-t"><b>' + title + '</b><span>' + line + '</span></span></label>';
@@ -36,21 +40,24 @@
     sb.screen = 'mode'; sb.viewer = 0; sb.targetSea = sb.ownSea = sb.setupSea = null;
     choice = readRaw();
     setBand(0, 'New game');
-    var c = SB.config(choice), sp = c.mode === 'special', dc = defCounts(choice);
+    var c = SB.config(choice), sp = c.mode === 'special', tiny = choice.mode === 'tiny', dc = defCounts(choice);
     stage.innerHTML = '<div class="chooser" id="chooser">' +
       '<fieldset class="modes"><legend class="sr-only">Mode</legend>' +
-      '<label class="modecard"><input type="radio" name="mode" value="classic" id="m-classic"' + (sp ? '' : ' checked') + '>' + mcIcon('shot') +
+      '<label class="modecard"><input type="radio" name="mode" value="classic" id="m-classic"' + (sp || tiny ? '' : ' checked') + '>' + mcIcon('shot') +
         '<b>Classic</b><span>One square a shot. The game you know.</span></label>' +
       '<label class="modecard"><input type="radio" name="mode" value="special" id="m-special"' + (sp ? ' checked' : '') + '>' + mcIcon('cross') +
         '<b>Special weapons</b><span>Each ship carries a weapon, drawn at random.</span></label>' +
+      '<label class="modecard mc-wide"><input type="radio" name="mode" value="tiny" id="m-tiny"' + (tiny ? ' checked' : '') + '>' + TINY_IC +
+        '<b>5 × 5 Classic</b><span>A quick game: 3 ships, one shot a turn, no weapons.</span></label>' +
       '</fieldset>' +
-      '<fieldset class="opts"><legend>Fleet</legend>' +
+      '<p class="tiny-line" id="tinyline"' + (tiny ? '' : ' hidden') + '>' + TINY_TEXT + '</p>' +
+      '<fieldset class="opts" id="fleetset"' + (tiny ? ' hidden' : '') + '><legend>Fleet</legend>' +
         radio('fleet', 'classic', c.fleet === 'classic', '10 × 10', '5 ships: Carrier 5, Battleship 4, Cruiser 3, Submarine 3, Destroyer 2.') +
         radio('fleet', 'small', c.fleet === 'small', 'Small fleet, 8 × 8', '4 ships, no Carrier. A shorter game.') +
         '<label class="opt opt-check"><input type="checkbox" id="o-touch"' + (c.touch ? ' checked' : '') + '><span class="opt-t"><b>Ships may touch</b>' +
         '<span>Ships may lie side by side. Off: water all round each ship.</span></span></label>' +
       '</fieldset>' +
-      '<fieldset class="opts"><legend>Turn rule</legend>' +
+      '<fieldset class="opts" id="ruleset"' + (tiny ? ' hidden' : '') + '><legend>Turn rule</legend>' +
         SB.RULES.map(function (r) { return radio('turn', r, c.rule === r, RULE_TEXT[r][0], RULE_TEXT[r][1]); }).join('') +
       '</fieldset>' +
       '<fieldset class="opts" id="drawset"' + (sp ? '' : ' hidden') + '><legend>Weapon draw</legend>' +
@@ -78,6 +85,8 @@
       else if (t.name === 'def') o.defenses = t.value === 'on';
       else if (t.id === 'o-touch') o.touch = t.checked;
       $('drawset').hidden = $('defset').hidden = o.mode !== 'special';
+      $('fleetset').hidden = $('ruleset').hidden = o.mode === 'tiny';
+      $('tinyline').hidden = o.mode !== 'tiny';
       $('counts').hidden = !o.defenses;
       showCounts();
       saveSet(o);
@@ -120,8 +129,8 @@
   function startGame() {
     var keep = sb.draft.slice(), old = sb.st.cfg;
     var dc = defCounts(choice);
-    sb.st = SB.create({ fleet: choice.fleet, touch: choice.touch, mode: choice.mode, rule: choice.rule, draw: choice.draw, seed: newSeed(),
-      pool: 2, subWalk: SB.SUB_WALK, defenses: choice.defenses, mines: dc.mines, aa: dc.aa });
+    sb.st = SB.create(gameOpts({ fleet: choice.fleet, touch: choice.touch, mode: choice.mode, rule: choice.rule, draw: choice.draw, seed: newSeed(),
+      defenses: choice.defenses, mines: dc.mines, aa: dc.aa }));
     sb.draft = old.fleet === sb.st.cfg.fleet && !keep.some(function (x) { return SB.check(keep, x, sb.st.cfg); }) ? keep : [];
     sb.ddraft = [];
     sb.sel = null; sb.rec = false;
@@ -130,6 +139,7 @@
     window.scrollTo(0, 0);
   }
   function rulesText(c) {
+    if (c.fleet === 'tiny') return TINY_TEXT;
     var t = (c.fleet === 'small' ? 'Small fleet, 8 × 8' : '10 × 10') + '. ' + (c.mode === 'special' ? 'Special weapons' : 'Classic');
     t += c.touch ? '. Ships may touch' : '';
     if (c.defenses) t += '. Defenses: ' + c.mines + (c.mines === 1 ? ' sea mine, ' : ' sea mines, ') + c.aa + (c.aa === 1 ? ' AA turret' : ' AA turrets');

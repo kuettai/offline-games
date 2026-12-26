@@ -720,6 +720,99 @@ async function serve(dir) {
   check(fit.n === 6 && fit.ok && fit.bar, `320 px, Special: the 6 weapon buttons fit under the sea (narrowest ${fit.w.toFixed(0)}px, at least 44px tall), labels not cut`);
   await page.setViewportSize({ width: 390, height: 844 });
 
+  // ---- v1.215.0: 5 x 5 Classic, a whole game on Playwright's fake clock (its own context) ----
+  {
+    const T = SB.config({ fleet: 'tiny' });
+    const ctx5 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+    await ctx5.clock.install();
+    ctx5.on('request', (r) => requested.add(r.url()));
+    const p5 = await ctx5.newPage();
+    p5.on('pageerror', (e) => errors.push(String(e)));
+    p5.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    p5.on('dialog', (d) => d.accept());
+    const save5 = () => p5.evaluate(() => JSON.parse(localStorage.getItem('og.seabattle.v1')));
+    const reveal5 = async () => {
+      await p5.waitForSelector('#cover', { state: 'visible' });
+      await p5.click('#reveal'); await p5.click('#reveal');
+      await p5.waitForSelector('#cover', { state: 'hidden' });
+      await p5.clock.runFor(400);   // past the 300 ms tap guard
+    };
+    const tap5 = (i) => p5.click(`.sea-target .cell[data-i="${i}"]`);
+    const place5 = async () => { await p5.click('#random'); await p5.click('#ready'); };
+    await p5.goto(BASE);
+    await p5.evaluate(() => { localStorage.removeItem('og.seabattle.v1'); localStorage.removeItem('og.seabattle.settings'); });
+    await p5.goto(GAME);
+    await p5.waitForSelector('#chooser');
+    check(await p5.locator('#m-tiny').count() === 1 && !(await p5.isChecked('#m-tiny')), '5 x 5: a third card, "5 × 5 Classic", not picked by default');
+    await p5.click('label:has(#m-tiny)');
+    check(await p5.isHidden('#fleetset') && await p5.isHidden('#ruleset') && await p5.isHidden('#drawset') && await p5.isHidden('#defset') &&
+      (await p5.textContent('#tinyline')).includes('Cruiser 3, Submarine 2, Destroyer 2'),
+      '5 x 5: picking it hides Fleet, Turn rule, Weapon draw and Defenses, and names the fleet');
+    check((await p5.evaluate(() => JSON.parse(localStorage.getItem('og.seabattle.settings')))).mode === 'tiny', '5 x 5: the choice is saved with the other setup choices');
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-chooser-390.png'), fullPage: true });
+    await p5.click('#start');
+    await p5.waitForSelector('.sea-own .cell');
+    let g = await save5();
+    check(g.cfg.fleet === 'tiny' && g.cfg.size === 5 && g.cfg.mode === 'classic' && g.cfg.rule === 'normal' && !g.cfg.touch && !g.cfg.defenses && g.load === null,
+      '5 x 5: the game is 5 x 5, Classic, Normal turns, no touching, no weapons or defenses');
+    check(await p5.locator('.sea-own .cell').count() === 25 && await p5.locator('.shipbtn').count() === 3 && await p5.locator('#loadout').count() === 0 &&
+      (await p5.textContent('.rules-line')).includes('5 × 5 Classic'), '5 x 5: 25 squares, 3 ships to place, no weapon list, rules line says 5 × 5 Classic');
+    await p5.click('#random');
+    g = await save5();
+    check(SB.validFleet(g.draft, T) && await p5.locator('.sea-own .cell.ship').count() === 7, '5 x 5: Random places a legal 3-ship fleet (7 squares)');
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-setup-390.png'), fullPage: true });
+    await p5.click('#ready');
+    await reveal5(); await place5(); await reveal5();
+    g = await save5();
+    check(g.phase === 'battle' && await p5.locator('.arm:not([data-w="shot"])').count() === 0, '5 x 5: battle, no weapon buttons');
+    const px5 = await p5.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
+    check(px5 >= 56, `5 x 5: target squares are ${px5.toFixed(1)}px at 390 (big taps)`);
+    const ships2 = g.fleets[1].flatMap((x) => SB.cells(x, 5)), water1 = [...Array(25).keys()].filter((i) => !SB.shipAt(g.fleets[0], i, 5));
+    let turns = 0;
+    for (let k = 0; k < ships2.length; k++) {
+      await tap5(ships2[k]); await tap5(ships2[k]);
+      const s5 = await save5();
+      if (k === 0) check(s5.turn === 1 && s5.shots[0].length === 1, '5 x 5: one shot a turn, a hit passes the turn too');
+      if (s5.phase === 'over') break;
+      await p5.clock.runFor(4000); await reveal5();
+      await tap5(water1[k]); await tap5(water1[k]);
+      await p5.clock.runFor(4000); await reveal5();
+      turns++;
+    }
+    await p5.clock.runFor(4000);
+    await p5.waitForFunction(() => document.getElementById('band-text').textContent.includes('Game over'));
+    g = await save5();
+    check(g.phase === 'over' && g.winner === 0 && g.reason === 'sunk' && g.shots[0].length === 7, `5 x 5: Player 1 sinks all 3 ships in 7 shots and wins (${turns} misses by Player 2)`);
+    const st5 = await p5.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.seabattle);
+    check(st5.best && st5.best.tiny && st5.best.tiny.score === 100 && !(st5.best.classic) && st5.sums.tiny === 1,
+      '5 x 5: stats keep it apart (level tiny, best 100%, 5 × 5 games 1)');
+    check((await p5.textContent('.record')).includes('5 × 5 games'), '5 x 5: the end screen shows 5 × 5 games');
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-over-390.png'), fullPage: true });
+    // 320 wide: a new game remembers 5 x 5; the sea fits with big squares.
+    await p5.setViewportSize({ width: 320, height: 640 });
+    await p5.goto(BASE);
+    await p5.evaluate(() => localStorage.removeItem('og.seabattle.v1'));
+    await p5.goto(GAME);
+    await p5.waitForSelector('#chooser');
+    check(await p5.isChecked('#m-tiny'), '5 x 5: the next New game opens on 5 × 5 Classic');
+    const over320 = await p5.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    check(!over320, '320 px: the 5 x 5 chooser has no sideways scroll');
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-chooser-320.png'), fullPage: true });
+    await p5.click('#start');
+    await p5.waitForSelector('.sea-own .cell');
+    await p5.click('#random');
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-setup-320.png'), fullPage: true });
+    await p5.click('#ready'); await reveal5(); await place5(); await reveal5();
+    const px5s = await p5.$eval('.sea-target .cell', (e) => e.getBoundingClientRect().width);
+    const o5 = await p5.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    check(px5s >= 48 && !o5, `320 px: 5 x 5 target squares ${px5s.toFixed(1)}px, no sideways scroll`);
+    await tap5(0);
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-battle-320.png'), fullPage: true });
+    await p5.setViewportSize({ width: 390, height: 844 });
+    await p5.screenshot({ path: path.join(SHOTS, 'tiny-battle-390.png'), fullPage: true });
+    await ctx5.close();
+  }
+
   // ---- every file precached, no external requests ----
   const sw = fs.readFileSync(path.join(app.dst, 'sw.js'), 'utf8');
   const precache = [...sw.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);

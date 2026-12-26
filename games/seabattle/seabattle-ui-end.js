@@ -19,7 +19,7 @@
     var w = sb.st.winner, acc = SB.accuracy(sb.st, w), sank = sb.st.reason === 'sunk';
     var r = { result: 'end', level: sb.st.cfg.fleet, extra: { p1: w === 0 ? 1 : 0, p2: w === 1 ? 1 : 0,
       sinkWins: sank ? 1 : 0, winShots: sank ? sb.st.shots[w].length : 0, resigns: sank ? 0 : 1,
-      special: sb.st.cfg.mode === 'special' ? 1 : 0, salvo: sb.st.cfg.salvo ? 1 : 0, again: sb.st.cfg.again ? 1 : 0, pity: sb.st.cfg.pity ? 1 : 0 } };
+      special: sb.st.cfg.mode === 'special' ? 1 : 0, tiny: sb.st.cfg.fleet === 'tiny' ? 1 : 0, salvo: sb.st.cfg.salvo ? 1 : 0, again: sb.st.cfg.again ? 1 : 0, pity: sb.st.cfg.pity ? 1 : 0 } };
     // Weapon uses this game, both players together (Special mode only).
     if (sb.st.cfg.mode === 'special') SB.WEAPONS.forEach(function (d) { if (d.uses) r.extra[d.id] = (sb.st.used[0][d.id] || 0) + (sb.st.used[1][d.id] || 0); });
     // Defenses this game, both players together: games with them, times one went off, whole attacks
@@ -91,14 +91,18 @@
   function record() {
     if (!window.Stats) return '';
     var s = Stats.summary('seabattle'), sm = s.sums || {}, best = null;
-    for (var k in s.best) if (s.best[k].score != null && (best == null || s.best[k].score > best)) best = s.best[k].score;
+    // 5 x 5 Classic keeps its own best (level 'tiny'): a small sea is easier to hit.
+    for (var k in s.best) if (k !== 'tiny' && s.best[k].score != null && (best == null || s.best[k].score > best)) best = s.best[k].score;
+    var tb = s.best.tiny && s.best.tiny.score != null ? s.best.tiny.score : null;
     var avg = sm.sinkWins ? Math.round(sm.winShots / sm.sinkWins) : null;
     return '<dl class="record"><div><dt>Games</dt><dd>' + s.played + '</dd></div>' +
       '<div><dt>' + mk(0) + 'Player 1 wins</dt><dd>' + (sm.p1 || 0) + '</dd></div>' +
       '<div><dt>' + mk(1) + 'Player 2 wins</dt><dd>' + (sm.p2 || 0) + '</dd></div>' +
       '<div><dt>Average shots to win</dt><dd>' + (avg == null ? '–' : avg) + '</dd></div>' +
       '<div><dt>Best accuracy</dt><dd>' + (best == null ? '–' : best + '%') + '</dd></div>' +
-      '<div><dt>Special weapons games</dt><dd>' + (sm.special || 0) + '</dd></div></dl>';
+      '<div><dt>Special weapons games</dt><dd>' + (sm.special || 0) + '</dd></div>' +
+      '<div><dt>5 × 5 games</dt><dd>' + (sm.tiny || 0) + '</dd></div>' +
+      '<div><dt>Best accuracy 5 × 5</dt><dd>' + (tb == null ? '–' : tb + '%') + '</dd></div></dl>';
   }
 
   // =================== cover ===================

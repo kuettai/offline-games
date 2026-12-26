@@ -3,7 +3,7 @@
 // Motion (a flip in an arc, bust shake, Seven row wave and stars) only with motion allowed and the Effects switch on.
 (function () {
   'use strict';
-  var E = window.PipFlip, PF = window.PF, FX = window.FX || null;
+  var E = window.PipFlip, PF = window.PF, PFT = window.PFT, FX = window.FX || null;
   var KEY = 'og.pipflip.v1', SET_KEY = 'og.pipflip.settings';
   var $ = function (id) { return document.getElementById(id); };
   var rowsEl = $('rows'), sayEl = $('say'), chipEl = $('chip'), peekEl = $('peekc'), deckEl = $('deck'), rinfo = $('rinfo');
@@ -36,7 +36,7 @@
       var x = (s.seats || [])[i] || {};
       return { name: x.name, bot: x.bot != null ? x.bot : i === 0 ? '' : 'medium' };
     }));
-    return { n: s.n >= 2 && s.n <= 4 ? s.n | 0 : 2, seats: seats, to: E.TARGETS.indexOf(+s.to) >= 0 ? +s.to : 150, chip: s.chip !== false, view: s.view === 'table' ? 'table' : 'same' };
+    return { n: s.n >= 2 && s.n <= 4 ? s.n | 0 : 2, seats: seats, to: E.TARGETS.indexOf(+s.to) >= 0 ? +s.to : 150, chip: s.chip !== false, view: s.view === 'table' ? 'table' : 'same', mean: s.mean === true };
   }
   function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } }
   function save() { if (S) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
@@ -57,7 +57,7 @@
   function col(p) { return PCOL[dark()][p]; }
   function person(p) { return p >= 0 && !isBot(p); }
   function waitingOnPerson() { var g = G(), a = E.actor(g); return (g.phase === 'go' || g.phase === 'pick' || g.phase === 'peek') && person(a); }
-  function a1(c) { return E.isNum(c) ? (c === 8 || c === 11 ? 'an ' : 'a ') + c : (c === 'x2' ? 'a \u00d72' : E.isMod(c) ? 'a ' + c : (c === 'gust' ? 'a Gust' : 'a ' + E.cardName(c))); }
+  function a1(c) { return typeof c === 'number' ? (c === 8 || c === 11 ? 'an ' : 'a ') + c : (c === 'x2' ? 'a \u00d72' : E.isMod(c) ? 'a ' + c : 'a ' + E.cardName(c)); }
 
   // ---- drawing ----
   function tbl() { return !!S && set.view === 'table' && G().n === 2; }
@@ -119,7 +119,7 @@
     for (var p = 0; p < g.n; p++) if (!t || p === 0) html += rowHtml(p);
     rowsEl.innerHTML = html;
     if (t) rowFar.innerHTML = rowHtml(1);
-    var info = 'Round ' + g.round + ' \u00b7 to ' + g.opts.to;
+    var info = 'Round ' + g.round + ' \u00b7 to ' + g.opts.to + (g.opts.mean ? ' \u00b7 Thorny' : '');
     rinfo.textContent = info;
     $('deck-n').textContent = g.deck.length ? g.deck.length + ' left' : 'shuffle';
     deckEl.classList.toggle('low', g.deck.length < 3);
@@ -164,7 +164,7 @@
     if (g.phase === 'go') return nm(a) + ': ' + h.nums.length + (h.nums.length === 1 ? ' number' : ' numbers') + ', +' + E.roundPoints(h) + '. Flip or stay?';
     if (g.phase === 'peek') return 'Peek: the next card is ' + a1(g.peek.c) + '. Take it or bury it?';
     var k = g.pick.k;
-    return k === 'gust' ? 'Gust! ' + nm(a) + ', pick who flips 3 cards.' : k === 'nap' ? 'Nap! ' + nm(a) + ', pick who stays now.' : 'A second Spare! ' + nm(a) + ', pick who gets it.';
+    return k === 'gust' ? 'Gust! ' + nm(a) + ', pick who flips 3 cards.' : k === 'nap' ? 'Nap! ' + nm(a) + ', pick who stays now.' : k === 'spare' ? 'A second Spare! ' + nm(a) + ', pick who gets it.' : PFT.prompt(k, nm(a));
   }
   function evText(ev) {
     var g = G(), out = [];
@@ -172,7 +172,7 @@
       var who = e.p != null ? nm(e.p) : '';
       if (e.t === 'card') {
         var h = g.hands[e.p];
-        if (e.why === 'gust') out.push(who + ' flips ' + a1(e.c) + ' (Gust).');
+        if (e.why === 'gust' || e.why === 'nudge') out.push(who + ' flips ' + a1(e.c) + (e.why === 'gust' ? ' (Gust).' : ' (Nudge).'));
         else if (e.why === 'deal') out.push(who + ' gets ' + a1(e.c) + '.');
         else if (e.why === 'take') out.push(who + ' takes ' + a1(e.c) + '.');
         else out.push(who + ' flips ' + a1(e.c) + '.');
@@ -180,7 +180,7 @@
       } else if (e.t === 'bust') out.push('Bust! ' + who + ' has two ' + e.c + 's: 0 this round.');
       else if (e.t === 'save') out.push(who + '\u2019s Spare saves a second ' + e.c + '.');
       else if (e.t === 'seven') out.push('Seven row! ' + who + ' gets +15, and the round ends for everyone.');
-      else if (e.t === 'stay') out.push(who + ' stays with ' + E.roundPoints(g.hands[e.p]) + '.');
+      else if (e.t === 'stay') out.push(who + (e.nudge ? ' must stay now, with ' : ' stays with ') + E.roundPoints(g.hands[e.p]) + '.');
       else if (e.t === 'nap') out.push(nm(e.by) + ' plays Nap: ' + (e.by === e.p ? nm(e.p) + ' stays' : who + ' stays now') + '.');
       else if (e.t === 'gust') out.push(nm(e.by) + ' plays Gust: ' + who + ' flips 3.');
       else if (e.t === 'spare') out.push(who + ' keeps a Spare.');
@@ -188,6 +188,7 @@
       else if (e.t === 'toss') out.push(e.k === 'spare' ? 'No one can take the Spare: it is thrown away.' : 'The ' + E.cardName(e.k) + ' has no one to hit.');
       else if (e.t === 'bury') out.push(who + ' buries the card.');
       else if (e.t === 'shuffle') out.push('The deck ran out: the used cards are shuffled in.');
+      else { var tx = PFT.ev(e, nm); if (tx) out.push(tx); }
     });
     return out.join(' ');
   }
@@ -235,7 +236,10 @@
     var cards = ev.filter(function (e) { return e.t === 'card'; });
     var bust = ev.filter(function (e) { return e.t === 'bust'; })[0], seven = ev.filter(function (e) { return e.t === 'seven'; })[0];
     var save = ev.filter(function (e) { return e.t === 'save'; })[0];
-    if (!cards.length) return 0;
+    // Thorny: a short banner on the row a Pinch, Knock, Thorn or Sweep 7 hit.
+    var tb = ev.map(PFT.banner).filter(Boolean)[0];
+    if (tb) setTimeout(function () { var r = vPlay.querySelector('.prow[data-p="' + tb.p + '"]'); if (r) banner(r, tb.text, 'b-thorn'); }, cards.length ? 900 : 0);
+    if (!cards.length) return tb ? 700 : 0;
     var c = cards[cards.length - 1], to = targetFor(c);
     if (!to) return 0;
     fly(c.c, to, function () {
@@ -432,7 +436,7 @@
   var pick = null;
   function inProgress() { var g = S && S.g; return g && g.phase !== 'game' && (g.round > 1 || g.discard.length || g.hands.some(function (h) { return h.nums.length + h.mods.length > 1; })); }
   function openSetup() {
-    pick = { n: set.n, seats: set.seats.map(function (s) { return { name: s.name, bot: s.bot }; }), to: set.to, chip: set.chip, view: set.view };
+    pick = { n: set.n, seats: set.seats.map(function (s) { return { name: s.name, bot: s.bot }; }), to: set.to, chip: set.chip, view: set.view, mean: set.mean };
     drawSetup();
     setupEl.classList.add('show');
     $('su-go').focus();
@@ -440,7 +444,7 @@
   function drawSetup() {
     $('su-view').hidden = pick.n !== 2;
     setupEl.querySelectorAll('.panel > .seg .btn, #su-view .seg .btn').forEach(function (bt) {
-      var v = bt.dataset.k === 'chip' ? (pick.chip ? '1' : '0') : String(pick[bt.dataset.k]);
+      var v = bt.dataset.k === 'chip' || bt.dataset.k === 'mean' ? (pick[bt.dataset.k] ? '1' : '0') : String(pick[bt.dataset.k]);
       bt.setAttribute('aria-pressed', v === bt.dataset.v ? 'true' : 'false');
     });
     var html = '';
@@ -463,7 +467,7 @@
     var bt = e.target.closest('.btn');
     if (!bt || !pick) return;
     if (bt.dataset.k) {
-      if (bt.dataset.k === 'chip') pick.chip = bt.dataset.v === '1';
+      if (bt.dataset.k === 'chip' || bt.dataset.k === 'mean') pick[bt.dataset.k] = bt.dataset.v === '1';
       else if (bt.dataset.k === 'view') pick.view = bt.dataset.v;
       else pick[bt.dataset.k] = +bt.dataset.v;
     } else if (bt.dataset.w) {
@@ -478,7 +482,7 @@
   function newGame() {
     clearTimeout(timer); clearTimeout(boxTimer);
     ov.classList.remove('show');
-    S = { v: 1, g: E.create(set.seats.slice(0, set.n), { to: set.to, chip: set.chip }), rec: false, sevens: 0 };
+    S = { v: 1, g: E.create(set.seats.slice(0, set.n), { to: set.to, chip: set.chip, mean: set.mean }), rec: false, sevens: 0 };
     // Tests: window.__pfTop puts these cards on top of the deck (first named, first dealt).
     if (window.__pfTop) window.__pfTop.slice().reverse().forEach(function (c) { var d = S.g.deck, i = d.indexOf(c); if (i >= 0) { d.splice(i, 1); d.push(c); } });
     lastStrip = '';
@@ -486,7 +490,7 @@
   }
   $('su-go').addEventListener('click', function () {
     if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
-    set = { n: pick.n, seats: E.cleanSeats(pick.seats), to: pick.to, chip: pick.chip, view: pick.view };
+    set = { n: pick.n, seats: E.cleanSeats(pick.seats), to: pick.to, chip: pick.chip, view: pick.view, mean: pick.mean };
     saveSet();
     setupEl.classList.remove('show');
     newGame();
@@ -509,7 +513,9 @@
       [['x2'], '<b>\u00d72</b> (1). Bonus card: doubles your numbers (not the + cards). Never a duplicate, never a bust, not part of a Seven row.']
     ];
     $('how-ct').textContent = 'The cards (' + E.fullDeck().length + ')';
-    $('how-cards').innerHTML = rows.map(function (r) { return '<div class="how-card"><span class="cs">' + r[0].map(function (c) { return PF.cardHtml(c); }).join('') + '</span><span>' + r[1] + '</span></div>'; }).join('');
+    var cardRow = function (r) { return '<div class="how-card"><span class="cs">' + r[0].map(function (c) { return PF.cardHtml(c); }).join('') + '</span><span>' + r[1] + '</span></div>'; };
+    $('how-cards').innerHTML = rows.map(cardRow).join('');
+    $('how-thorny').innerHTML = PFT.HOW.map(cardRow).join('');
     $('how-win').textContent = 'When a round ends with someone at ' + (S ? G().opts.to : 150) + ' or more, the top total wins. A tie plays one more round. Pick 100, 150 or 200 in New game.';
   }
   var howFrom = '';
@@ -586,7 +592,7 @@
     if (g0.phase === 'round' || g0.phase === 'game') showResult();
     schedule(0);
   } else {
-    S = { v: 1, g: E.create(set.seats.slice(0, set.n), { to: set.to, chip: set.chip }), rec: false, sevens: 0 };
+    S = { v: 1, g: E.create(set.seats.slice(0, set.n), { to: set.to, chip: set.chip, mean: set.mean }), rec: false, sevens: 0 };
     render();
     say([]);
     S = null;
