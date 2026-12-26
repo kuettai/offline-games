@@ -43,13 +43,13 @@
       './x.///',
       'xxx/xx.',
       '/x..x.x',
-      'x/xxxx\\',
-      'xOxxx//',
+      'x/xxxO\\',
+      'xxxOx//',
       'xO/.\\x.',
       'xxx./O/',
-      '\\./.Oxx'
+      '\\./.xxx'
     ],
-    flyPoints: [[6,6],[6,8],[5,6],[2,4]],
+    flyPoints: [[6,1],[2,4],[5,4],[1,6]],
     hub: { c0: 3, r0: 4, c: 3.5, r: 4.5, ring: [[2,3],[3,3],[4,3],[5,3],[2,4],[5,4],[2,5],[5,5],[2,6],[3,6],[4,6],[5,6]] },
     extra: [],
     names: { A: 'Snowcape', B: 'Whitepeak', C: 'Southrock', E: 'Palmspit', F: 'Frostmarch', P: 'Harrowcoast', R: 'Barleyvale', S: 'Thornwood', T: 'Redmoor', N: 'Fordlands', J: 'Sunfields', I: 'Dunewatch', K: 'Gullhaven' },

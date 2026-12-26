@@ -56,6 +56,12 @@
   .strip .cardbtn, .strip .cardbtn .cardart, .strip .nocard { width: 36px; height: 50px; min-height: 50px; }
   .tcard .cardart { height: 32px; }
 }
+/* Host on a short upright phone (320 x 568): the goals go under Flip, so long goal words never push Flip off screen. */
+@media (max-height: 600px) and (orientation: portrait) {
+  #v-host { display: flex; flex-direction: column; }
+  #v-host > .goals { order: 1; }
+  #v-host > #h-tip { order: 2; }
+}
 /* A Simpang shows 2 cards: on a short screen the big one shrinks so Flip stays on screen. */
 @media (max-height: 600px) {
   .hostcard .pre ~ .cardart.big { width: 92px; }

@@ -29,7 +29,7 @@
     var h = '', seg = function (c, w, dash) { return '<path d="M-0.55 0H0.55" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
     if (D.rule === 'gyms') {
       h += row(ic('<circle r="0.5" fill="#fff" stroke="' + A.INK + '" stroke-width="0.07"/>' + A.landmark('a3', 0, 0, 0.78)) + ic('<circle r="0.5" fill="#fff" stroke="' + A.INK + '" stroke-width="0.07"/>' + A.landmark('a4', 0, 0, 0.78)), 'Arena run',
-        'the 8 landmarks are arenas, numbered 1 to 8. Arenas with numbers in a row on one line (3-4, or 6-7-8) score +' + D.chainPts + ' each. Only the longest run of a line counts.');
+        'the 8 landmarks are arenas, numbered 1 to 8. Arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +' + D.chainPts + ' each. Only the longest run of a line counts.');
       h += row(ic(seg('#2c7fb8', 0.08, '0.18 0.12')), 'Ferry', 'a sea route: a link like any other.');
     }
     if (D.rule === 'bridges') {

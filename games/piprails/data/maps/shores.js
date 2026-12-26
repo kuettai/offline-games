@@ -7,7 +7,7 @@
     id: 'shores', ver: 1, name: 'Sundered Shores', W: 8, H: 12, place: 'shores', rule: 'bridges', tollPts: 5, barrier: 5.5,
     ruleText: 'The Strait: only the 3 bridges and Freeport cross the water. Bridge toll: a bridge can carry one line in the whole game, and pays +5 to that line.',
     wildName: 'Scout\'s Map', switchName: 'Fork Trail',
-    bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 146 (Malaysia 154); about as many games per band as Malaysia
+    bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 148 (Malaysia 154); about as many games per band as Malaysia
     districts: [
       'AFFFOOOB',
       'FFFFOOOO',
@@ -37,19 +37,19 @@
       'b-wkw-bd'
     ],
     diagonals: [
-      'x.\\xxO.',
+      'x.\\xxx.',
       '.x./Ox/',
       '\\\\//\\x/',
-      'x\\x/xx/',
+      'x\\x/xO/',
       'x/xx\\..',
       '\\///.xx',
       'xx.xOx/',
       'xxx\\.xx',
       '\\/\\/xx\\',
-      '\\xx/Oxx',
-      '\\/x/x.\\'
+      '\\xx/xxx',
+      '\\/O/x.\\'
     ],
-    flyPoints: [[3,2],[5,7],[4,1],[6,10]],
+    flyPoints: [[2,2],[3,4],[2,7],[6,10]],
     hub: { c0: 3, r0: 5, c: 3.5, r: 5.5, ring: [[2,4],[3,4],[4,4],[5,4],[2,5],[5,5],[2,6],[5,6],[2,7],[3,7],[4,7],[5,7]] },
     extra: [
       { a: [0,4], b: [0,7], tag: 'bridge', name: 'Long Ferry' },

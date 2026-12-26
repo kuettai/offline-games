@@ -57,6 +57,7 @@
     view.addEventListener('pointercancel', function () { x0 = null; paint(false); });
     view.addEventListener('click', function (e) {
       if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); return; }
+      if (e.target.closest('.nopick')) return;   // a button of its own on the slide (the world's (?) help)
       var b = e.target.closest('.car-slide');
       if (b && +b.getAttribute('data-k') === i && o.onPick) o.onPick(o.slides[i].id);
     }, true);

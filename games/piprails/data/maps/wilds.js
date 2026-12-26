@@ -1,13 +1,13 @@
 // Pip Rails: Pebble Wilds, a map of our own (8 x 12, upright). Tables only. Every name and drawing is ours.
-// Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8) score +3 each. Only the longest run of a line counts.
+// Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +3 each. Only the longest run of a line counts.
 // Districts: one letter a point; '.' sea; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 (function (root) {
   'use strict';
   var M = {
     id: 'wilds', ver: 1, name: 'Pebble Wilds', W: 8, H: 12, place: 'region', rule: 'gyms', chainPts: 3,
-    ruleText: 'Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8) score +3 each. Only the longest run of a line counts.',
+    ruleText: 'Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +3 each. Only the longest run of a line counts.',
     wildName: 'Lucky Map', switchName: 'Shortcut',
-    bands: [105, 125, 145, 165, 185],   // tuned by sim: bot mean 156 (Malaysia 154); the arena runs lift the top
+    bands: [105, 125, 145, 165, 185],   // tuned by sim: bot mean 157 (Malaysia 154); the arena runs lift the top
     districts: [
       'APPPFFFB',
       'PPPPFFFF',
@@ -41,15 +41,15 @@
       'x\\/.\\\\x',
       'x.xxx\\O',
       '/x/xx.\\',
-      '\\x/\\xx/',
+      '\\x/\\Ox/',
       '.\\x.x\\\\',
       '\\O.x/xx',
-      'Oxx/x./',
+      'xxx/x./',
       '\\.\\O.x.',
       '\\...x\\/',
       'xxxxx.x'
     ],
-    flyPoints: [[4,10],[2,8],[4,1],[6,6]],
+    flyPoints: [[4,1],[1,3],[6,8],[1,9]],
     hub: { c0: 3, r0: 5, c: 3.5, r: 5.5, ring: [[2,4],[3,4],[4,4],[5,4],[2,5],[5,5],[2,6],[5,6],[2,7],[3,7],[4,7],[5,7]] },
     extra: [
       { a: [7,4], b: [7,7], tag: 'ferry', name: 'Sea Route 9' }

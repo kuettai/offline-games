@@ -83,6 +83,14 @@ the other (shadow, white gap; a short pop when placed); a Normal Click preview o
 Lines from earlier rounds draw at 80% opacity; this round's line is full. A score highlight shows its lines full and
 dims the rest.
 
+## World cards and help (v1.209.0)
+
+Step 2 of New game shows one card a world: the mini map, name and rule chip, then How it works (a small picture of
+the rule and 3 short lines), then a (?) bar. The bar is a button of its own (not inside the banner), so it opens the
+world's help sheet (how it works, how it scores, one example turn) without picking the world. Malaysia's sheet is
+the classic rules. Every number is read from the map table. Flyovers are spread on every map: 1.5+ points apart,
+1-3 in each quarter (tests/logic-piprails-worlds.test.js).
+
 ## Settings
 
 `og.piprails.settings.v1` `{ click: 'normal' | 'quick' }`: Normal (default) previews a stretch (dashed line, ring) and
@@ -107,7 +115,7 @@ each goal's parts.
 | `logic/rules.js` | a sheet: legal moves (gates, stairs), Simpang, Jalan-Jalan, round end, undo, save (map id); the host deck and stairs |
 | `logic/quests.js` | the 8 Solo quests a world: the numbers they read, met, saved, counted |
 | `logic/score.js` | line and game scores (with the map rule's bonus), the 5 goals, each map's bands, the score highlight data |
-| `ui/*.js` | core (state, saves, the stairs state), art, art-worlds and art-setup (drawings), mapview, carousel (the banner carousels), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
-| `css/*.css` | base, cards, map, screens |
+| `ui/*.js` | core (state, saves, the stairs state), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring) |
+| `css/*.css` | base, cards, map, screens, worldhelp |
 
-Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`). Balance: `tools/piprails-sim.js --map <id>`.
+Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-worlds.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>`.

@@ -55,7 +55,7 @@
       Q('ln', 'districts', 7, 2, 'Long line', 'One line through 7 districts.'),
       Q('lm', 'landmarks', 8, 2, 'Every arena', 'Visit all 8 arenas in one game.'),
       Q('jn', 'junc3', 2, 2, 'Busy junctions', '2 stops each on 3 or more of your lines.'),
-      Q('mr', 'run', 4, 2, 'Arena run of 4', 'One line visits 4 arenas in number order (like 2-3-4-5).'),
+      Q('mr', 'run', 4, 2, 'Arena run of 4', 'One line visits 4 arenas with numbers in a row, in any order (like 2, 3, 4 and 5).'),
       Q('hd', 'noWildTotal', 130, 3, 'No shortcuts', 'Score 130 or more and never use a Lucky Map.')
     ],
     shores: [

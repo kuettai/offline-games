@@ -7,7 +7,7 @@
   // The map chooser: Malaysia (the classic Paris map) first, then the 4 worlds, each with its one new rule.
   U.MAPINFO = {
     my: ['Classic', 'The Paris rules on a 10 x 10 map.'],
-    wilds: ['Arena runs', 'Visit the arenas in number order: +3 each.'],
+    wilds: ['Arena runs', 'Arenas with numbers in a row on one line, any order: +3 each.'],
     shores: ['Bridges', 'Only 3 bridges cross the strait. +5, one line each.'],
     realms: ['Two gates', 'Only 2 gates cross the ice wall. One line each.'],
     vale: ['Moving stairs', 'Each round one set of stairs over the lake is open.']
@@ -29,11 +29,13 @@
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       div.appendChild(svg); U.drawMap(svg, null, {}); div.removeChild(svg);
       var M = R.MAPS[id];
+      // a card: the banner (a tap picks the world: map, name, rule, How it works) and its (?) bar (opens the help sheet)
+      var how = U.worldHow(id).how.join(' ');
       return { id: id, label: M.name + ', ' + U.MAPINFO[id][0],
-        html: '<button class="banner wban" type="button" data-map="' + id + '" aria-pressed="false" aria-label="' + U.esc(M.name) + ': ' + U.esc(U.MAPINFO[id][1]) + '">' +
-          '<span class="wthumb' + (M.H > M.W ? ' tall' : '') + '"><svg viewBox="' + svg.getAttribute('viewBox') + '" aria-hidden="true">' + svg.innerHTML + '</svg></span>' +
+        html: '<div class="wcard"><button class="banner wban" type="button" data-map="' + id + '" aria-pressed="false" aria-label="' + U.esc(M.name) + ': ' + U.esc(U.MAPINFO[id][1]) + ' How it works: ' + U.esc(how) + '">' +
+          '<span class="wtop"><span class="wthumb' + (M.H > M.W ? ' tall' : '') + '"><svg viewBox="' + svg.getAttribute('viewBox') + '" aria-hidden="true">' + svg.innerHTML + '</svg></span>' +
           '<span class="bt"><b>' + U.esc(M.name) + '</b><span class="mchip' + (id === 'my' ? ' classic' : '') + '">' + U.MAPINFO[id][0] + '</span><small>' + U.MAPINFO[id][1] + '</small>' +
-          '<span class="qc" hidden></span></span></button>' };
+          '<span class="qc" hidden></span></span></span>' + U.worldHowHTML(id) + '</button>' + U.worldHelpBtn(id) + '</div>' };
     });
     R.use(was);
     return mapSlides;

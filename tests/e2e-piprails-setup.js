@@ -65,6 +65,7 @@ module.exports = async function setup(p, t) {
   await p.click('#st-map .car-dot[data-dot="4"]');
   check(await p.isVisible('#stairs-pick') && (await p.getAttribute('[data-stairs="fixed"]', 'aria-pressed')) === 'true', `${tag} setup: Vale shows the stairs choice, fixed by default`);
   await shot('setup-world'); await fits('setup world');
+  await require('./e2e-piprails-whelp')(p, t);
   await p.click('#st-map .car-dot[data-dot="0"]');
   check(await p.isHidden('#stairs-pick'), `${tag} setup: no stairs choice on Malaysia`);
   await p.click('#b-map'); await p.waitForSelector('#st-pen:not([hidden])');
