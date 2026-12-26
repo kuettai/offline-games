@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.211.2', date: '2026-12-26', items: [
+      { g: ['chess'], np: 1, h: 'Steadier checks', t: 'Checks only: the Chess computer tests run on a pretend clock, so a busy machine no longer fails them. Nothing about play changed.' },
+      { g: ['xiangqi'], np: 1, t: 'Checks only: the Chinese Chess computer tests run on a pretend clock too. Chinese Chess plays the same.' }
+    ] },
     { version: 'v1.211.1', date: '2026-12-26', items: [
       { g: ['animalchess'], np: 1, h: 'Steadier checks', t: 'Checks only: the Animal Chess computer tests run on a pretend clock, so a busy machine no longer fails them. Nothing about play changed.' },
       { g: ['snake'], np: 1, t: 'Checks only: the Snake speed test runs on a pretend clock too. Snake plays the same.' }
@@ -53,9 +57,6 @@
     { version: 'v1.205.3', date: '2026-12-26', items: [
       { g: ['bugpath'], h: 'Tower limit and taps fixed', t: 'Bug Path Challenge: the tower limit counts only the towers you built. Candy Press cubes and bases do not count, so selling one tower frees a slot at once.' },
       { g: ['bugpath'], t: 'Bug Path: Build and Upgrade work on the first tap, even on a busy wave. Before, the menu could redraw under your finger, and the tap was lost.' }
-    ] },
-    { version: 'v1.205.2', date: '2026-12-25', items: [
-      { g: ['pipswap'], h: 'Felt easier to see', t: 'Pip Swap: felt is easier to see under every button. A button on felt is a little smaller, so a ring of felt shows round it, and felt has a dark stitched edge. 2 layers of felt show a second stitch.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

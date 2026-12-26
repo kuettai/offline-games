@@ -11,6 +11,18 @@ const perft = (fen, want) => {
 };
 const sans = (g) => g.moves.map((m) => m.san).join(' ');
 const play = (g, list) => list.split(' ').forEach((t) => assert.ok(C.play(g, t), 'legal: ' + t + ' after ' + sans(g)));
+// A fake clock for the computer, so a busy machine never changes a result (v1.211.2, as Animal Chess in v1.211.1).
+// think() reads Date.now() once at the start, once every 1024 nodes and once at the end. Here each read moves the
+// clock TICK ms, so its time limit becomes a node limit: Hard's 700 ms is about 512K nodes, what it searches alone
+// on this machine (about 730 nodes a ms). The same calls then search the same nodes on every run, quiet or busy.
+// The game itself still uses real time.
+const TICK = 1.4;
+function think(st, opts) {
+  const real = Date.now;
+  let t = real();
+  Date.now = () => (t += TICK);
+  try { return C.think(st, opts); } finally { Date.now = real; }
+}
 
 test('chess: perft from the start and from known positions', () => {
   perft(C.START, [20, 400, 8902, 197281]);
@@ -143,37 +155,41 @@ test('chess: Shuffled start, all 960 rows legal, 518 is the normal start, castli
   assert.ok(!C.moves(g3).map(C.token).includes('O-O-O'), 'castling into check from behind the rook');
 });
 
-test('chess: the computer always plays a legal move, in time, at every level', () => {
+// In time: on the fake clock it stops within one read of its limit, so its work is at most (limit / TICK + 2) x 1024
+// nodes, the same on every run. One real-clock Hard move is timed in the last test.
+test('chess: the computer always plays a legal move, in time (fake clock), at every level', () => {
   const spots = [C.START, 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
     'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', C.shuffled(100)];
   for (const level of ['easy', 'medium', 'hard']) {
     for (const fen of spots) {
       const g = C.create(fen), before = C.fen(g.pos);
-      const r = C.think(g, { level });
+      const r = think(g, { level });
       assert.ok(r && C.moves(g).includes(r.m), level + ' legal from ' + fen);
-      assert.ok(r.ms < C.LEVELS[level].ms + 400, level + ' in time: ' + r.ms + ' ms');
+      const L = C.LEVELS[level];
+      assert.ok(r.ms <= L.ms + 2 * TICK, level + ' in time: ' + r.ms.toFixed(1) + ' ms on the fake clock');
+      assert.ok(r.nodes <= (L.ms / TICK + 2) * 1024, level + ' work: ' + r.nodes + ' nodes');
       assert.equal(C.fen(g.pos), before, 'the game is not changed by thinking');
     }
   }
   // Mate in one is found, at Medium and Hard.
   for (const level of ['medium', 'hard']) {
     const g = C.create('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1');
-    assert.equal(C.think(g, { level }).tk, 'a1a8', level + ' finds the back-row mate');
+    assert.equal(think(g, { level }).tk, 'a1a8', level + ' finds the back-row mate');
   }
   // A free queen is taken, at Medium and Hard.
   for (const level of ['medium', 'hard']) {
     const g = C.create('rnb1kbnr/pppp1ppp/8/4p3/4P2q/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3');
-    assert.equal(C.think(g, { level }).tk, 'f3h4', level + ' takes the queen');
+    assert.equal(think(g, { level }).tk, 'f3h4', level + ' takes the queen');
   }
   // Easy is weaker: over many tries it does not always pick the same move.
   const picks = new Set();
   let s = 7;
   const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 12; i++) picks.add(C.think(C.create(), { level: 'easy', rand }).tk);
+  for (let i = 0; i < 12; i++) picks.add(think(C.create(), { level: 'easy', rand }).tk);
   assert.ok(picks.size >= 3, 'easy varies: ' + [...picks]);
   // A whole game, computer against computer, ends by the rules.
   const g = C.create();
-  while (!g.result && g.moves.length < 300) C.play(g, C.think(g, { level: 'easy', ms: 40 }).m);
+  while (!g.result && g.moves.length < 300) C.play(g, think(g, { level: 'easy', ms: 40 }).m);
   assert.ok(g.result || g.moves.length === 300);
 });
 
@@ -198,4 +214,12 @@ test('chess: save and load by move tokens; a bad token stops the replay; the men
   assert.equal(entry.open(get({ moves: [] })), null);
   assert.equal(entry.open(get({ moves: ['e2e4'], result: { winner: 'w', reason: 'resign' } })), null);
   assert.deepEqual(entry.open(get({ mode: 'cpu', moves: ['e2e4', 'e7e5', 'g1f3'] })), { code: 'vs computer', time: 'Move 2' });
+});
+
+// The real clock, last so it never touches the checks above: a Hard move is under 1100 ms on a quiet machine; when
+// the 1-minute load average is over a quarter of the cores the limit widens to 4000 ms.
+test('chess: a real-clock Hard move is in time (wider when the machine is busy)', () => {
+  const os = require('node:os'), busy = os.loadavg()[0] > os.cpus().length / 4, wallMax = busy ? 4000 : 1100;
+  const r = C.think(C.create('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3'), { level: 'hard' });
+  assert.ok(r.ms < wallMax, 'a real Hard move: ' + r.ms + ' ms (limit ' + wallMax + ' ms' + (busy ? ', machine busy' : '') + ')');
 });
