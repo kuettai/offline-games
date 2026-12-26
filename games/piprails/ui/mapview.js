@@ -30,14 +30,17 @@
   function hubArt() {
     var L0 = D.look || {}, hb = 'x="' + f(D.hub.c0 - 0.38) + '" y="' + f(D.hub.r0 - 0.38) + '" width="1.76" height="1.76"', hn = D.names.K, hfs = Math.min(0.27, 1.65 / (hn.length * 0.55));
     return '<rect class="hub" ' + hb + ' rx="0.32" fill="' + (L0.hub ? '#fffdf6' : '#fff6d6') + '" stroke="' + A.INK + '" stroke-width="0.06"/>' +
-      (D.look ? A.worldHub(D.id, D.hub.c, D.hub.r - 0.12, 0.9)
+      (D.look ? A.worldHub(D.world, D.hub.c, D.hub.r - 0.12, 0.9)
         : '<path d="M4.22 4.75V4.05l.1-.25l.1.25V4.75M4.58 4.75V4.05l.1-.25l.1.25V4.75" fill="#c9ced6" stroke="' + A.INK + '" stroke-width="0.03"/>') +
       '<text x="' + D.hub.c + '" y="' + f(D.hub.r0 + 1.12) + '" font-size="' + f(hfs) + '" text-anchor="middle" font-weight="700" fill="' + A.INK + '">' + U.esc(hn) + '</text>';
   }
   function build() {
     var L0 = D.look || {}, vb = U.viewBox(), W = D.W, H = D.H;
-    var tint = function (d) { return D.look ? (d === 'K' ? L0.hub : D.corners.indexOf(d) >= 0 ? L0.corner : L0.tint[d] || L0.land) : TINT[d]; };
-    var b = '<rect x="' + vb[0] + '" y="' + vb[1] + '" width="' + vb[2] + '" height="' + vb[3] + '" rx="0.35" fill="' + (L0.sea || '#cfe8f3') + '"/>', c, r, d;
+    // a B map is drawn at night (ui/art-night.js): every day colour deepened, light guides and names
+    var NT = !!D.night, N = A.NIGHT, dk = function (x) { return NT ? A.night(x) : x; };
+    var day = function (d) { return D.look ? (d === 'K' ? L0.hub : D.corners.indexOf(d) >= 0 ? L0.corner : L0.tint[d] || L0.land) : TINT[d]; };
+    var tint = function (d) { return dk(day(d)); }, sea = dk(L0.sea || '#cfe8f3');
+    var b = '<rect x="' + vb[0] + '" y="' + vb[1] + '" width="' + vb[2] + '" height="' + vb[3] + '" rx="0.35" fill="' + sea + '"/>', c, r, d;
     // a few waves on the sea
     b += '<g stroke="#ffffff" stroke-opacity=".6" stroke-width="0.05" fill="none" stroke-linecap="round"><path d="' +
       (D.look ? 'M-0.45 ' + f(H * 0.45) + 'q.2-.15.4 0t.4 0M' + f(W - 0.6) + ' 2.3q.2-.15.4 0t.4 0M' + f(W * 0.3) + ' ' + f(H - 0.35) + 'q.2-.15.4 0t.4 0'
@@ -45,7 +48,7 @@
     for (r = 0; r < H; r++) for (c = 0; c < W; c++) {
       d = dAt(c, r);
       if (d === '.') continue;
-      b += d === '=' ? '<rect x="' + (c - 0.5) + '" y="' + (r - 0.5) + '" width="1.02" height="1.02" fill="#e6f2f7"/>'
+      b += d === '=' ? '<rect x="' + (c - 0.5) + '" y="' + (r - 0.5) + '" width="1.02" height="1.02" fill="' + (NT ? N.wall : '#e6f2f7') + '"/>'
         : '<rect x="' + (c - 0.5) + '" y="' + (r - 0.5) + '" width="1.02" height="1.02" fill="' + tint(d) + '"/>';
     }
     // Banner Realms: the Rimewall, ice blocks across the wall points
@@ -66,11 +69,12 @@
       });
     }
     b += '<path d="' + bd + '" stroke="#e2a72e" stroke-width="0.07" stroke-linecap="round" fill="none"/>';
-    b += '<path d="' + co + '" stroke="' + A.INK + '" stroke-width="0.035" stroke-linecap="round" fill="none" opacity=".55"/>';
+    b += '<path d="' + co + '" stroke="' + (NT ? N.coast : A.INK) + '" stroke-width="0.035" stroke-linecap="round" fill="none" opacity=".55"/>';
+    if (NT) b += A.nightDecor(W, H, function (c, r) { return land(dAt(c, r)) && dAt(c, r) !== 'K'; }, MAP.flys);
     // Sundered Shores: the strait, water across the barrier line (Freeport sits on it)
     if (D.barrier != null) {
       var y0 = D.barrier;
-      b += '<rect class="strait" x="-0.7" y="' + f(y0 - 0.17) + '" width="' + f(W + 0.4) + '" height="0.34" fill="' + L0.sea + '"/>' +
+      b += '<rect class="strait" x="-0.7" y="' + f(y0 - 0.17) + '" width="' + f(W + 0.4) + '" height="0.34" fill="' + sea + '"/>' +
         '<path d="M-0.5 ' + f(y0 - 0.17) + 'H' + f(W - 0.5) + 'M-0.5 ' + f(y0 + 0.17) + 'H' + f(W - 0.5) + '" stroke="' + A.INK + '" stroke-width="0.035" opacity=".55"/>' +
         '<g stroke="#fff" stroke-opacity=".75" stroke-width="0.035" fill="none"><path d="M0.6 ' + f(y0) + 'q.12-.07 .24 0t.24 0M' + f(W - 2.2) + ' ' + f(y0) + 'q.12-.07 .24 0t.24 0"/></g>';
     }
@@ -104,19 +108,19 @@
       else if (l.tag === 'ferry') ex += '<g class="ferry"><line ' + seg + ' stroke="#2c7fb8" stroke-width="0.06" stroke-dasharray="0.18 0.12"/><path transform="translate(' + f(mx + 0.25) + ' ' + f(my) + ')" d="M-.22 0h.44l-.08 .12h-.28zM0 0v-.25l.16 .2z" fill="#fff" stroke="' + A.INK + '" stroke-width="0.04"/></g>';
     });
     // guides, extra links and gaps in one group: it fades while a card is active (CSS .act)
-    b += '<g class="guides"><path d="' + li + '" stroke="#8d8a7e" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>' + ex;
+    b += '<g class="guides"><path d="' + li + '" stroke="' + (NT ? N.guide : '#8d8a7e') + '" stroke-width="0.045" stroke-dasharray="0.02 0.13" stroke-linecap="round" fill="none"/>' + ex;
     // gaps: a faint empty ring (no stop; the guides run through)
-    MAP.gaps.forEach(function (g) { b += '<circle class="gap" cx="' + g[0] + '" cy="' + g[1] + '" r="0.16" fill="none" stroke="#c9c2ab" stroke-width="0.035"/>'; });
+    MAP.gaps.forEach(function (g) { b += '<circle class="gap" cx="' + g[0] + '" cy="' + g[1] + '" r="0.16" fill="none" stroke="' + (NT ? N.gap : '#c9c2ab') + '" stroke-width="0.035"/>'; });
     b += '</g>';
-    b += '<g class="dname" font-size="0.25" text-anchor="middle" fill="#6b6655" font-weight="700" stroke="#fffdf6" stroke-width="0.07" paint-order="stroke" stroke-linejoin="round">' + names + '</g>';
+    b += '<g class="dname" font-size="0.25" text-anchor="middle" fill="' + (NT ? N.name : '#6b6655') + '" font-weight="700" stroke="' + (NT ? N.nameEdge : '#fffdf6') + '" stroke-width="0.07" paint-order="stroke" stroke-linejoin="round">' + names + '</g>';
     // flyovers: a bridge badge (A.flyover), in the middle of a cell or on a gap. Drawn over the track, so a line
     // through it never hides it (the lines pass under the badge).
     var fl = '<g class="flys">';
     MAP.flys.forEach(function (x, n) { fl += A.flyover(x.x, x.y, 1).replace('class="fly-ic"', 'class="fly-ic" data-fly="' + n + '"'); });
     fl += '</g>';
     // stops (one group: it fades while a card is active; the reachable ones are drawn again on top, U.popHTML)
-    var t = '<g class="stops">' + hubArt();
-    MAP.stops.forEach(function (s) { if (!s.hub) t += stopArt(s); });
+    var t = '<g class="stops">' + (NT ? '<rect ' + hubBox(0.5) + ' rx="0.45" fill="' + N.lamp + '" fill-opacity=".25"/>' : '') + hubArt();
+    MAP.stops.forEach(function (s) { if (!s.hub) t += (NT ? A.lamp(s.x, s.y, 0.33) : '') + stopArt(s); });
     t += '</g>';
     return { bottom: b, top: t, flys: fl };
   }
@@ -183,6 +187,7 @@
         var l = MAP.links[id], p = l.xy;
         var seg = 'x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '"';
         if (l.flys.length) dyn += '<line ' + seg + ' stroke="#fff" stroke-width="0.3" stroke-linecap="round"/>';
+        else if (D.night) dyn += '<line class="case" ' + seg + ' stroke="' + A.NIGHT.casing + '" stroke-width="0.25" stroke-linecap="round"/>';
         dyn += '<line class="seg" data-link="' + id + '" ' + seg + ' stroke="' + col + '" stroke-width="0.17" stroke-linecap="round"/>';
       });
       dyn += '</g>';
@@ -220,6 +225,7 @@
           '<circle class="ring" data-stop="' + m.to + '" cx="' + s.x + '" cy="' + s.y + '" r="0.42" fill="#fff" stroke="' + col + '" stroke-width="0.08"/>' + stopArt(s) + '</g>';
     });
     svg.classList.toggle('act', !!ring && !hl);
+    svg.classList.toggle('night', !!D.night);
     var pv = '';
     if (o.preview) {
       var l = MAP.links[o.preview.link], z = MAP.stops[o.preview.to], q = l.xy;

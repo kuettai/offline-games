@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.212.0', date: '2026-12-26', items: [
+      { g: ['piprails'], h: 'Night maps for every world', t: 'Pip Rails: every world now has 2 maps. A is the day map you know. B is a night map with its landmarks, start stops and flyovers in new places.' },
+      { g: ['piprails'], t: 'Pip Rails: the night maps glow. Each stop sits under a soft lamp, windows are lit and stars are out. Stops, lines and icons stay easy to see.' },
+      { g: ['piprails'], t: 'Pip Rails: after you pick a world, tap Day or Night. Each has a small picture of its map. Your last pick is kept.' },
+      { g: ['piprails'], t: 'Pip Rails: each world keeps its own rule on both maps. Solo quests are shared by the 2 maps of a world. Each night map has its own score bands.' }
+    ] },
     { version: 'v1.211.3', date: '2026-12-26', items: [
       { g: ['piprails'], h: 'Zoom in, see your moves', t: 'Pip Rails: a Zoom button under the map. One tap shows only your moves: the ends of your line and the stops this card can reach. Tap again for the whole map.' },
       { g: ['piprails'], t: 'Pip Rails: zoomed in, the map follows your line as it grows. Drag to look around, pinch to zoom more. Taps still hit the stop you mean.' },
@@ -55,9 +61,6 @@
       { g: ['piprails'], t: 'Pip Rails: Hollowmere Vale stairs go Sun, Moon, Star, or pick Random stairs: the host shows them and players tap the same. Each world has its own Solo score bands.' },
       { g: ['piprails'], t: 'Pip Rails: this round\'s line is a big chip with its score. Flyover and junction points show under it: tap one to see it. Flyover badges now sit over the track.' },
       { g: ['piprails'], t: 'Pip Rails: a Player phone shows how many of each card are left this round. Tap the count to see all 11 cards.' }
-    ] },
-    { version: 'v1.205.4', date: '2026-12-26', items: [
-      { g: ['nonogram', 'wordhunt', 'klondike'], np: 1, t: 'Checks only: the Nonogram, Word Hunt and Klondike speed tests count the work, so a busy machine no longer fails them. Nothing about play changed.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

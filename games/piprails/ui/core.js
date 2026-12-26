@@ -17,8 +17,8 @@
   U.get = get; U.put = put;
 
   // Settings: click 'normal' (tap a stop, then confirm) or 'quick' (one tap places). Normal is the default.
-  // zoom: the play map's Zoom is on (ui/zoom.js). map: the last map picked at New game; stairs: Hollowmere Vale's stairs ('fixed' or 'random').
-  U.set = (function () { var s = get(U.SET) || {}; return { click: s.click === 'quick' ? 'quick' : 'normal', map: R.MAPS[s.map] ? s.map : 'my', stairs: s.stairs === 'random' ? 'random' : 'fixed', role: U.ROLES[s.role] ? s.role : 'player', zoom: s.zoom === true }; })();
+  // side: the world's map, 'A' (day) or 'B' (night), last picked. zoom: the play map's Zoom is on (ui/zoom.js). map: the last map picked at New game; stairs: Hollowmere Vale's stairs ('fixed' or 'random').
+  U.set = (function () { var s = get(U.SET) || {}; return { click: s.click === 'quick' ? 'quick' : 'normal', map: R.MAPS[s.map] ? s.map : 'my', stairs: s.stairs === 'random' ? 'random' : 'fixed', role: U.ROLES[s.role] ? s.role : 'player', zoom: s.zoom === true, side: s.side === 'B' ? 'B' : 'A' }; })();
   U.saveSet = function () { put(U.SET, U.set); };
   U.setClick = function (mode) {
     U.set.click = mode === 'quick' ? 'quick' : 'normal';
@@ -144,7 +144,7 @@
   // The map state every phone needs (Hollowmere Vale's stairs). X: a sheet or the host; big: the host's card.
   // A player with random stairs taps the set the host shows, until the first stretch of the round.
   U.mapStateHTML = function (X, big) {
-    var badge = U.MAPINFO ? ' <span class="mchip' + (R.MAP_ID === 'my' ? ' classic' : '') + '">' + U.MAPINFO[R.MAP_ID][0] + '</span>' : '';
+    var badge = U.MAPINFO ? ' <span class="mchip' + (R.WORLD === 'my' ? ' classic' : '') + '">' + U.MAPINFO[R.WORLD][0] + '</span>' : '';
     if (!X || R.DATA.rule !== 'stairs') return big && X ? '<span class="mname">World: <b>' + U.esc(R.DATA.name) + '</b>' + badge + '</span>' : '';
     var open = X.open, c = U.STAIRC || {}, mode = X.stairs === 'random' ? 'random' : 'Sun, Moon, Star';
     var chip = open ? '<span class="stairchip" style="--c:' + c[open] + '"><b>' + R.STAIR_NAMES[open] + ' stairs</b> open</span>' : '<span class="stairchip none">Stairs: tap the set the host shows</span>';

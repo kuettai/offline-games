@@ -365,6 +365,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await require('./e2e-piprails-worlds')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await require('./e2e-piprails-quests')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await require('./e2e-piprails-zoom')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
+      await require('./e2e-piprails-night')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await cx.close();
     }
   } finally {

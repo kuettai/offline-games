@@ -4,10 +4,23 @@
 (function (root) {
   'use strict';
   var R = {};
+  // The 5 worlds, each with 2 maps (v1.212.0): A, the day map (its id is the world's), and B, the night map (id + 'b',
+  // data/maps/<id>-b.js): the same districts, names and rule, other landmark, start, shape and flyover spots.
   R.MAP_IDS = ['my', 'wilds', 'shores', 'realms', 'vale'];
+  R.B_IDS = R.MAP_IDS.map(function (id) { return id + 'b'; });
+  R.ALL_IDS = R.MAP_IDS.concat(R.B_IDS);
   var MAPS = root.RailsMaps || {};
-  if (typeof require === 'function' && typeof module !== 'undefined' && module.exports) R.MAP_IDS.forEach(function (id) { MAPS[id] = require('../data/maps/' + id + '.js'); });
+  if (typeof require === 'function' && typeof module !== 'undefined' && module.exports) R.MAP_IDS.forEach(function (id) { MAPS[id] = require('../data/maps/' + id + '.js'); MAPS[id + 'b'] = require('../data/maps/' + id + '-b.js'); });
+  // a B table holds only what differs: fill the rest from its A map
+  R.MAP_IDS.forEach(function (id) {
+    var A = MAPS[id], B = MAPS[id + 'b'];
+    A.world = id; A.side = 'A';
+    if (B && B.base === id) { var T = {}, k; for (k in A) T[k] = A[k]; for (k in B) T[k] = B[k]; T.world = id; T.side = 'B'; MAPS[id + 'b'] = T; }
+  });
   R.MAPS = MAPS;
+  // The world of a map id, and the map id of a world and side ('A' day, 'B' night).
+  R.worldOf = function (id) { return MAPS[id] ? MAPS[id].world : 'my'; };
+  R.mapOf = function (world, side) { var id = side === 'B' ? world + 'b' : world; return MAPS[id] ? id : MAPS[world] ? world : 'my'; };
   // R.DATA and R.MAP are filled in place by R.use, so a file that keeps `var MAP = R.MAP` always sees the map in play.
   R.DATA = {}; R.MAP = {};
   R.COLORS = ['blue', 'green', 'orange', 'purple'];
@@ -136,9 +149,11 @@
     var M = built[id] || (built[id] = buildMap(T));
     for (k in R.MAP) delete R.MAP[k];
     for (k in M) R.MAP[k] = M[k];
-    R.MAP_ID = id;
+    R.MAP_ID = id; R.WORLD = T.world; R.SIDE = T.side;
     return id;
   };
+  // Drop a built map (tools that build many draft maps, tools/piprails-mapb.js).
+  R.forget = function (id) { delete built[id]; };
   R.use('my');
   R.stopAt = function (c, r) { var i = R.MAP.at[c + ',' + r]; return i == null ? -1 : i; };
   R.stopName = function (id) {

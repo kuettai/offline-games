@@ -10,7 +10,7 @@
 
   // A station shape centred on x,y, about s across. sw: outline width.
   A.shape = function (t, x, y, s, sw) {
-    var m = root.Rails && root.Rails.MAP_ID;
+    var m = root.Rails && root.Rails.WORLD;
     if (m && m !== 'my' && A.worldShape && 'dkwb'.indexOf(t) >= 0 && t) return A.worldShape(m, t, x, y, s, sw);
     var o = ' stroke="' + INK + '" stroke-width="' + f(sw || s * 0.12) + '" stroke-linejoin="round"', h = s / 2, i, p = '';
     if (t === 'd') {   // Durian: a round fruit with spikes

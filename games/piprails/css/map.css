@@ -98,3 +98,5 @@
 .zoombtn[aria-pressed="true"] .zv { display: none; }
 .zoombtn[hidden] { display: none; }
 .mapbox.zoomed svg { touch-action: none; }
+/* A night map (v1.212.0): the faded parts stay a little brighter, so dark ground does not swallow them. */
+#map.night.act .guides, #map.night.act .stops, #map.night.act .flys, #map.night.act .line.past, #map.night.act .fly-dot { opacity: .55; }
