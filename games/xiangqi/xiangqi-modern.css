@@ -16,25 +16,26 @@
 .xq.modern .tray .pc { border-width: 1.5px; box-shadow: none; }
 .xq.modern .pt.sel .pc { background: var(--accent-soft); }
 
-/* Modern board: sand, a blue river with waves, tinted palaces, softer lines. */
+/* Modern board (v1.215.0): a meadow with a river right across, pale palaces, green-brown lines.
+   The scenery on it is xiangqi-scene.js + xiangqi-scene.css. */
 .lines .mod { display: none; }
 .xq.modern .lines .mod { display: inline; }
-.xq.modern .board { background: #efe6d2; border-color: #d9ccb0; border-radius: 6px; }
-.xq.modern .lines .ln { stroke: #a8977a; }
+.xq.modern .board { background: #e3ebcf; border-color: #b9c79a; border-radius: 6px; box-shadow: 0 0 0 3px #cbd9a8; }
+.xq.modern .lines .ln { stroke: #8f9c74; }
 .xq.modern .lines .frame { stroke-width: 1.5px; }
-.xq.modern .lines .mk { stroke: #c2b394; }
-.lines .river { fill: #cfe0e6; }
-.lines .palace { fill: #e6d7b8; }
-.lines .wave { stroke: #9ec0cc; fill: none; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.xq.modern .lines .mk { stroke: #a9b78e; }
+.lines .river { fill: #cde2ea; }
+.lines .palace { fill: #e9e2c8; }
+.lines .wave { stroke: #a5c8d4; fill: none; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
 .xq.modern .lines text { fill: #6f8f9a; }
 
 :root[data-theme="dark"] .xq.modern { --disc: #2e2c28; }
-:root[data-theme="dark"] .xq.modern .board { background: #2a2722; border-color: #4a443a; }
-:root[data-theme="dark"] .xq.modern .lines .ln { stroke: #7a705d; }
-:root[data-theme="dark"] .xq.modern .lines .mk { stroke: #5a5244; }
-:root[data-theme="dark"] .lines .river { fill: #22343a; }
-:root[data-theme="dark"] .lines .palace { fill: #353026; }
-:root[data-theme="dark"] .lines .wave { stroke: #3c5a64; }
+:root[data-theme="dark"] .xq.modern .board { background: #1f2a22; border-color: #33443a; box-shadow: 0 0 0 3px #26342b; }
+:root[data-theme="dark"] .xq.modern .lines .ln { stroke: #6f8070; }
+:root[data-theme="dark"] .xq.modern .lines .mk { stroke: #4b5b4d; }
+:root[data-theme="dark"] .lines .river { fill: #1d313b; }
+:root[data-theme="dark"] .lines .palace { fill: #283229; }
+:root[data-theme="dark"] .lines .wave { stroke: #3a5f6c; }
 :root[data-theme="dark"] .xq.modern .lines text { fill: #7fa0ab; }
 :root[data-theme="dark"] .xq.modern .pc { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 

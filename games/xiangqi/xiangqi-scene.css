@@ -1,0 +1,45 @@
+/* Chinese chess, Modern board scenery (v1.218.0; shapes in xiangqi-scene.js). Day colours, then
+   night ones for the dark theme. Low contrast on purpose: lines, points and pieces stay on top. */
+.lines .mod path, .lines .mod rect, .lines .mod circle, .lines .mod ellipse { vector-effect: none; }
+.lines .mod .wave { vector-effect: non-scaling-stroke; }
+.sc-tf, .sc-rd, .sc-pole, .sc-rl, .sc-pl { fill: none; stroke-linecap: round; }
+.sc-tf { stroke-width: .35; stroke: #b4c78f; }
+.sc-st { fill: #dbe5c3; }
+.sc-bu { fill: #c9d9a6; }
+.sc-bu2 { fill: #d3e1b2; }
+.sc-bank { fill: #d8d2b0; }
+.sc-dk { fill: #dcc7a0; }
+.sc-pl { stroke-width: .18; stroke: #c4ab7f; }
+.sc-rl { stroke-width: .35; stroke: #b19569; }
+.sc-rd { stroke-width: .3; stroke: #9fb57c; }
+.sc-ct { fill: #a78a63; }
+.sc-pole { stroke-width: .3; stroke: #8e7b5c; }
+/* Flags in the colour of the side whose palace it is (the top side is Black unless turned). */
+.sc-fg.top .sc-pn, .xq.flipped .sc-fg.bot .sc-pn { fill: #3a3a37; }
+.sc-fg.bot .sc-pn, .xq.flipped .sc-fg.top .sc-pn { fill: #c0392b; }
+
+:root[data-theme="dark"] .sc-tf { stroke: #2f4234; }
+:root[data-theme="dark"] .sc-st { fill: #1c261f; }
+:root[data-theme="dark"] .sc-bu { fill: #2a3a2f; }
+:root[data-theme="dark"] .sc-bu2 { fill: #314436; }
+:root[data-theme="dark"] .sc-bank { fill: #2a2c26; }
+:root[data-theme="dark"] .sc-dk { fill: #3b3326; }
+:root[data-theme="dark"] .sc-pl { stroke: #4d4231; }
+:root[data-theme="dark"] .sc-rl { stroke: #5d4f3a; }
+:root[data-theme="dark"] .sc-rd { stroke: #3a5040; }
+:root[data-theme="dark"] .sc-ct { fill: #5a4a36; }
+:root[data-theme="dark"] .sc-pole { stroke: #6b604c; }
+:root[data-theme="dark"] .sc-fg.top .sc-pn, :root[data-theme="dark"] .xq.flipped .sc-fg.bot .sc-pn { fill: #8a8a84; }
+:root[data-theme="dark"] .sc-fg.bot .sc-pn, :root[data-theme="dark"] .xq.flipped .sc-fg.top .sc-pn { fill: #c4584a; }
+
+/* A little life when the board opens: the river shimmers and the flags wave, a few times, then
+   rest. None under reduced motion or the game's still effects. */
+.xq.modern .sc-wg { animation: xq-shimmer 5s ease-in-out 4 alternate; }
+.xq.modern .sc-pn { animation: xq-wave 2.4s ease-in-out 5; }
+.xq.modern .sc-fg:nth-of-type(2n) .sc-pn { animation-delay: -.9s; }
+@keyframes xq-shimmer { 0% { transform: translateX(-1.2px); opacity: .7; } 100% { transform: translateX(1.2px); opacity: 1; } }
+@keyframes xq-wave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.6) skewY(4deg); } }
+.fx-still .sc-wg, .fx-still .sc-pn { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-wg, .sc-pn { animation: none !important; }
+}

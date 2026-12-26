@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.211.0', date: '2026-12-26', items: [
+      { g: ['app'], h: 'Home button, stats in each game', t: 'Home: a Home button at the left of the top bar takes you to My games from Categories, Stats, search or About. On My games it is grey.' },
+      { g: ['app'], t: 'Home: each game\'s (i) sheet shows Your stats for that game: played, won, streaks and bests. A game with no stats shows none.' },
+      { g: ['app'], t: 'Home: Stats in the menu is now a short list, one row a game with its key number. Tap a row to open that game\'s stats.' },
+      { g: ['app'], t: 'Home: your stats are the same as before. Nothing was moved or reset.' }
+    ] },
     { version: 'v1.210.0', date: '2026-12-26', items: [
       { g: ['piprails'], h: 'Each world explains its rule', t: 'Pip Rails: each world card is taller and says how its rule works, with a small picture.' },
       { g: ['piprails'], t: 'Pip Rails: tap the ? bar on a world card for its full help: how it works, how it scores, and one example turn. Malaysia\'s explains the classic rules.' },

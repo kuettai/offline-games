@@ -9,6 +9,9 @@ in the menu footer):
 
 
 
+## v1.218.0
+
+- Chinese Chess Modern board scenery: a meadow camp (lawn stripes, grass tufts, bushes, a full-width river with a plank bridge and reeds, two palace flags a side in team colours), night colours in dark mode, a short river shimmer and flag wave that stop under reduced motion. `games/xiangqi/xiangqi-scene.js` (the SVG, into the board's `.mod` group) and `xiangqi-scene.css`; `xiangqi-modern.css` board colours moved to the meadow. Traditional unchanged. Mocks: `offline-apps-design/xiangqi-modern/scenery/`. Tests: `tests/logic-xiangqi-scene.test.js` (every drawing 7+ from every point, out of the palaces), scenery checks in `tests/e2e-xiangqi.js` (Modern only, all 90 points on top, reduced motion still).
 ## v1.214.0
 
 - Chinese Chess: Modern pieces and board, **Pieces: Traditional | Modern** in the New game box and in a row under the board, kept in `og.xiangqi.settings` as `look` ('trad' default, 'modern'). `games/xiangqi/xiangqi-art.js`: our own SVG units seen from above (one `<symbol>` sprite, inline styles on `--xu` / `--xd`), `parseLook`; `xiangqi-modern.css`: sand board, blue river band, tinted palaces, cream token with team ring, light and dark. Every disc holds both looks; CSS picks one, so effects, threat marks and trays work unchanged. How to play lists which unit is which piece. Mocks: `offline-apps-design/xiangqi-modern/`. Tests: `tests/logic-xiangqi-art.test.js`, Modern pass in `tests/e2e-xiangqi.js` (fake clock, 390 light and 320 dark); the e2e Stats check now opens `#stats-xiangqi` on the home page (v1.211.0 move).

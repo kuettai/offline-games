@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var KEY = 'og.xiangqi.v1', SET_KEY = 'og.xiangqi.settings';
-  var X = Xiangqi, ART = XiangqiArt;
+  var X = Xiangqi, ART = XiangqiArt, SCENE = XQScene;
   var $ = function (id) { return document.getElementById(id); };
   var main = $('xq'), boardEl = $('board'), panel = $('panel'), pnText = $('pn-text');
   var turnEl = $('turn'), turnTop = $('turn-top'), trayTop = $('tray-top'), trayBot = $('tray-bot');
@@ -91,12 +91,8 @@
         });
       });
     });
-    // Modern board only (CSS hides it on the paper board): river band with waves, tinted palaces.
-    var w = '';
-    for (i = 0; i < 4; i++) w += 'M' + (9 + i * 20) + ',50q2.5,-1.6 5,0t5,0';
-    return '<svg class="lines" viewBox="0 0 90 100" aria-hidden="true">' +
-      '<g class="mod"><rect class="river" x="5" y="45" width="80" height="10"/><rect class="palace" x="35" y="5" width="20" height="20"/>' +
-      '<rect class="palace" x="35" y="75" width="20" height="20"/><path class="wave" d="' + w + '"/></g>' +
+    // Modern board only (CSS hides it on the paper board): the meadow scenery from xiangqi-scene.js.
+    return '<svg class="lines" viewBox="0 0 90 100" aria-hidden="true">' + SCENE.mod() +
       '<rect class="ln frame" x="5" y="5" width="80" height="90"/><path class="ln" d="' + d + '"/><path class="ln mk" d="' + mk + '"/>' +
       '<text x="25" y="51.8" text-anchor="middle">楚　河</text><text x="65" y="51.8" text-anchor="middle">漢　界</text></svg>';
   }
