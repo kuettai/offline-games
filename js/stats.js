@@ -315,6 +315,14 @@
     sums: [{ key: 'p1', label: 'Player 1 wins' }, { key: 'p2', label: 'Player 2 wins' }, { key: 'cpuWin', label: 'Wins vs the computer' },
       { key: 'cpuLoss', label: 'Losses vs the computer' }, { key: 'draws', label: 'Draws' }]
   });
+  // Gomoku: score = the moves in a game (longest game).
+  register({
+    id: 'gomoku', name: 'Gomoku', href: 'games/gomoku/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'all', label: 'Longest game (moves)' }],
+    sums: [{ key: 'black', label: 'Black wins' }, { key: 'white', label: 'White wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
+  });
   // Pip Climb: a run won = the Bone King beaten; best score over all runs.
   register({
     id: 'dice', name: 'Pip Climb', href: 'games/dice/',

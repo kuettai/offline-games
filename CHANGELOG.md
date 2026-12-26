@@ -9,6 +9,9 @@ in the menu footer):
 
 
 
+## v1.214.0
+
+- Chinese Chess: Modern pieces and board, **Pieces: Traditional | Modern** in the New game box and in a row under the board, kept in `og.xiangqi.settings` as `look` ('trad' default, 'modern'). `games/xiangqi/xiangqi-art.js`: our own SVG units seen from above (one `<symbol>` sprite, inline styles on `--xu` / `--xd`), `parseLook`; `xiangqi-modern.css`: sand board, blue river band, tinted palaces, cream token with team ring, light and dark. Every disc holds both looks; CSS picks one, so effects, threat marks and trays work unchanged. How to play lists which unit is which piece. Mocks: `offline-apps-design/xiangqi-modern/`. Tests: `tests/logic-xiangqi-art.test.js`, Modern pass in `tests/e2e-xiangqi.js` (fake clock, 390 light and 320 dark); the e2e Stats check now opens `#stats-xiangqi` on the home page (v1.211.0 move).
 ## v1.208.0
 
 - Pip Rails Solo quests: 8 a world (40), easy to hard, tuned with a casual sim bot; kept for good; world chooser shows Quests n / 8 and the list; the final score ticks met quests with a pop and a toast.

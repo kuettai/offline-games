@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="../../css/facetoface.css">
   <link rel="stylesheet" href="xiangqi.css">
+  <link rel="stylesheet" href="xiangqi-modern.css">
 </head>
 <body>
   <header class="bar">
@@ -49,6 +50,11 @@
       <button id="rotate" class="btn" type="button" aria-pressed="false" title="Turn the board so the player to move sees it from their side">Rotate each turn</button>
       <button id="ftf" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: the top side is drawn upside down">Face-to-face</button>
     </div>
+    <div class="view look" id="look" role="group" aria-label="Pieces">
+      <span class="look-l" aria-hidden="true">Pieces</span>
+      <button class="btn" type="button" data-v="trad" aria-pressed="true">Traditional</button>
+      <button class="btn" type="button" data-v="modern" aria-pressed="false">Modern</button>
+    </div>
     <p class="sr-only" id="say" aria-live="polite"></p>
     <p class="game-info" id="info"></p>
     <details class="howto">
@@ -60,6 +66,8 @@
         <p><b>General</b> and <b>advisors</b> stay in the palace (the box with the cross). The general steps one point straight, the advisors one point on the slant. The two generals may never face each other on an open line.</p>
         <p><b>Elephant:</b> two points on the slant; it cannot cross the river, and a piece on the point between blocks it. <b>Horse:</b> one point straight, then one on the slant; a piece next to it on that straight point blocks it.</p>
         <p><b>Chariot:</b> any distance straight. <b>Cannon:</b> moves like a chariot, but takes only by jumping over exactly one piece. <b>Soldier:</b> one point forward; once across the river it may also step sideways.</p>
+        <p><b>Modern pieces</b> (Pieces: Modern, under the board): each piece is a small figure seen from above, facing the other side. Which is which:</p>
+        <ul class="xq-legend" id="legend" aria-label="Modern pieces"></ul>
         <p class="muted"><b>Draws:</b> the same position 3 times, or a draw offer is accepted. The full rules on endless check and chase are not used.</p>
         <p class="muted"><b>Against the computer:</b> Easy makes mistakes, Medium looks a few moves ahead, Hard thinks longest. Undo takes back your last move and its reply.</p>
       </div>
@@ -86,6 +94,11 @@
           <button class="btn" type="button" data-k="you" data-v="r">Red</button>
           <button class="btn" type="button" data-k="you" data-v="b">Black</button>
         </div>
+      </div>
+      <p class="su-label" id="su-l4">Pieces</p>
+      <div class="seg" role="group" aria-labelledby="su-l4">
+        <button class="btn" type="button" data-k="look" data-v="trad">Traditional</button>
+        <button class="btn" type="button" data-k="look" data-v="modern">Modern</button>
       </div>
       <div class="row">
         <button id="su-go" class="btn primary" type="button">Start</button>
@@ -132,6 +145,7 @@
   <script src="../../js/fx.js"></script>
   <script src="../../js/facetoface.js"></script>
   <script src="xiangqi.js"></script>
+  <script src="xiangqi-art.js"></script>
   <script src="xiangqi-ui.js"></script>
   <script src="../../js/app.js" data-root="../../"></script>
 </body>

@@ -4,7 +4,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.212.0';
+const CACHE_VERSION = 'v1.214.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -55,13 +55,13 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
+  './img/posters/xiangqi-v1.214.0.webp',
+  './img/posters/gomoku.webp',
   './img/posters/piprails-v1.212.0.webp',
   './img/posters/pipfarm-v1.209.0.webp',
   './img/posters/bugpath.webp',
   './img/posters/pipswap.webp',
   './img/posters/dice.webp',
-  './img/posters/pipparade.webp',
-  './img/posters/pipswirl.webp',
   // posters: end
   './games/sudoku/',
   './games/sudoku/index.html',
@@ -137,6 +137,8 @@ const PRECACHE = [
   './games/xiangqi/',
   './games/xiangqi/index.html',
   './games/xiangqi/xiangqi.css',
+  './games/xiangqi/xiangqi-modern.css',
+  './games/xiangqi/xiangqi-art.js',
   './games/xiangqi/xiangqi.js',
   './games/xiangqi/xiangqi-ui.js',
   './games/xiangqi/xiangqi-worker.js',
@@ -225,6 +227,14 @@ const PRECACHE = [
   './games/mancala/mancala.css',
   './games/mancala/mancala.js',
   './games/mancala/mancala-ui.js',
+  './games/gomoku/',
+  './games/gomoku/index.html',
+  './games/gomoku/gomoku.css',
+  './games/gomoku/gomoku.js',
+  './games/gomoku/gomoku-ai.js',
+  './games/gomoku/gomoku-fx.js',
+  './games/gomoku/gomoku-ui.js',
+  './games/gomoku/gomoku-worker.js',
   './js/run.js',
   './games/dice/',
   './games/dice/index.html',

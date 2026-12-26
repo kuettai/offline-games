@@ -1,0 +1,51 @@
+/* Chinese chess, Modern pieces and board (Pieces: Modern; .xq.modern). Every disc holds both the
+   character (<i>) and the unit (svg.unit, from xiangqi-art.js); this file picks one. */
+.pc .unit { display: none; width: 92%; height: 92%; pointer-events: none; }
+.pc { --xd: var(--disc); }
+.xq.modern .pc i { display: none; }
+.xq.modern .pc .unit, .pc.lg-m .unit { display: block; }
+.pc.lg-m i { display: none; }
+/* Units face the other side: the top side's units are turned round. */
+.xq.modern:not(.flipped) .board .pc.b .unit, .xq.modern.flipped .board .pc.r .unit,
+.xq.modern:not(.flipped) .xq-ghost .pc.b .unit, .xq.modern.flipped .xq-ghost .pc.r .unit,
+.xq-legend .pc.b .unit { transform: rotate(180deg); }
+
+/* Modern disc: a cream token with one team ring. */
+.xq.modern { --disc: #fbf8f1; }
+.xq.modern .pc { border-width: 2.5px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.xq.modern .tray .pc { border-width: 1.5px; box-shadow: none; }
+.xq.modern .pt.sel .pc { background: var(--accent-soft); }
+
+/* Modern board: sand, a blue river with waves, tinted palaces, softer lines. */
+.lines .mod { display: none; }
+.xq.modern .lines .mod { display: inline; }
+.xq.modern .board { background: #efe6d2; border-color: #d9ccb0; border-radius: 6px; }
+.xq.modern .lines .ln { stroke: #a8977a; }
+.xq.modern .lines .frame { stroke-width: 1.5px; }
+.xq.modern .lines .mk { stroke: #c2b394; }
+.lines .river { fill: #cfe0e6; }
+.lines .palace { fill: #e6d7b8; }
+.lines .wave { stroke: #9ec0cc; fill: none; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.xq.modern .lines text { fill: #6f8f9a; }
+
+:root[data-theme="dark"] .xq.modern { --disc: #2e2c28; }
+:root[data-theme="dark"] .xq.modern .board { background: #2a2722; border-color: #4a443a; }
+:root[data-theme="dark"] .xq.modern .lines .ln { stroke: #7a705d; }
+:root[data-theme="dark"] .xq.modern .lines .mk { stroke: #5a5244; }
+:root[data-theme="dark"] .lines .river { fill: #22343a; }
+:root[data-theme="dark"] .lines .palace { fill: #353026; }
+:root[data-theme="dark"] .lines .wave { stroke: #3c5a64; }
+:root[data-theme="dark"] .xq.modern .lines text { fill: #7fa0ab; }
+:root[data-theme="dark"] .xq.modern .pc { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* Pieces row under the board. */
+.view.look { align-items: center; }
+.look-l { flex: none; font-size: .85rem; font-weight: 600; color: var(--muted); padding-right: 2px; }
+
+/* How to play: which Modern figure is which piece. */
+.xq-legend { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 10px; }
+.xq-legend li { display: flex; align-items: center; gap: 4px; font-size: .85rem; }
+.xq-legend .pc { width: 32px; height: 32px; flex: none; --disc: #fbf8f1; border-width: 2px; box-shadow: none; background: var(--disc); }
+:root[data-theme="dark"] .xq-legend .pc { --disc: #2e2c28; }
+.xq-legend .lg-n { padding-left: 4px; line-height: 1.2; }
+.xq-legend .lg-g { display: block; color: var(--muted); font-family: var(--cjk); }
