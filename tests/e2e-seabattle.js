@@ -601,7 +601,7 @@ async function serve(dir) {
   await page.evaluate(() => localStorage.setItem('og.seabattle.settings', JSON.stringify({ fleet: 'classic', mode: 'special' })));
 
   if (await page.evaluate(() => !!(window.Stats && Stats.get('seabattle')))) {
-    await page.goto(BASE + 'stats/');
+    await page.goto(BASE + '#stats-seabattle');   // v1.211.0 stats are in the game's (i) sheet on the home page
     await page.waitForSelector('#stats-seabattle');
     check((await page.textContent('#stats-seabattle')).includes('Player 1 wins'), 'Stats page shows Sea Battle');
   } else console.log('SKIP Stats page: seabattle is not registered in js/stats.js yet (the integrator adds it)');

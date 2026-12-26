@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.211.0', date: '2026-12-26', items: [
+      { g: ['app'], h: 'Home button, stats in each game', t: 'Home: a Home button at the left of the top bar takes you to My games from Categories, Stats, search or About. On My games it is grey.' },
+      { g: ['app'], t: 'Home: each game\'s (i) sheet shows Your stats for that game: played, won, streaks and bests. A game with no stats shows none.' },
+      { g: ['app'], t: 'Home: Stats in the menu is now a short list, one row a game with its key number. Tap a row to open that game\'s stats.' },
+      { g: ['app'], t: 'Home: your stats are the same as before. Nothing was moved or reset.' }
+    ] },
     { version: 'v1.210.0', date: '2026-12-26', items: [
       { g: ['piprails'], h: 'Each world explains its rule', t: 'Pip Rails: each world card is taller and says how its rule works, with a small picture.' },
       { g: ['piprails'], t: 'Pip Rails: tap the ? bar on a world card for its full help: how it works, how it scores, and one example turn. Malaysia\'s explains the classic rules.' },
@@ -49,12 +55,6 @@
     ] },
     { version: 'v1.205.1', date: '2026-12-25', items: [
       { g: ['dice'], h: 'Sidestep and Barbs even', t: 'Pip Climb Archer: Sidestep, on the Short Bow tree, now has a 25% chance to Duck on a 4 shot, not 30%. It was a little ahead of Barbs; now the two are close.' }
-    ] },
-    { version: 'v1.205.0', date: '2026-12-25', items: [
-      { g: ['pipfarm'], h: 'Your dice grow a farm', t: 'Pip Farm is a farm now. Each die sits in its own plot, and its crop grows with the face: a 1 is a sprout, a 6 a ripe pumpkin. Rich soil makes the soil darker.' },
-      { g: ['pipfarm'], t: 'Pip Farm: crows land and peck, a mole peeks out, weeds sprout and a storm cloud rolls in. Tap the plot to stop them; a storm has a big Cover button. The time left shows on the plot.' },
-      { g: ['pipfarm'], t: 'Pip Farm: the Scarecrow and Rain barrel stand by the field and grow with each level, and the Fence gets taller. The sky follows the time of day and the weather.' },
-      { g: ['pipfarm'], t: 'Pip Farm: tap the Board, Barn, Stall or Mail in the yard to jump to Today, the Shop, the Seed stall or Trade. Pip Farm is light only now. Nothing else changes: same numbers, same save.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

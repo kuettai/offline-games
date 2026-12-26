@@ -198,7 +198,7 @@ function watchFx() {
   check((await page.textContent('#ov-text')).includes('with Assist') && (await page.textContent('#ov-best')).includes('Easy Assist'), 'the result says "with Assist" and its best is "Easy Assist"');
   const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.sudoku);
   check(stats.best['easy-assist'] && stats.best['easy-assist'].timeMs > 0 && stats.best.easy.timeMs === 999000 && stats.sums.assist === 1, 'Stats: best easy-assist, plain easy kept, sums.assist 1');
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-sudoku');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-sudoku table.best');
   const heads = await page.$$eval('#stats-sudoku table.best thead th', (t) => t.map((x) => x.textContent));
   check(heads.join('|') === 'Normal|Assist', 'Stats page: Normal and Assist columns');

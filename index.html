@@ -19,11 +19,13 @@
   <link rel="stylesheet" href="css/updates.css">
   <link rel="stylesheet" href="css/posters.css">
   <link rel="stylesheet" href="css/topbar.css">
+  <link rel="stylesheet" href="css/home-stats.css">
 </head>
 <body>
-  <!-- v1.202.0 one slim row: Search and the menu. The name is on About (the footer) and in the hidden h1. -->
+  <!-- v1.202.0 one slim row: Search and the menu; v1.211.0 Home (My games) at the left. The name is on About (the footer) and in the hidden h1. -->
   <header class="bar hb">
     <h1 class="vh" id="app-title">Offline Games</h1>
+    <a class="hb-b hb-home" id="home-btn" href="./" aria-label="Home: My games" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg></a>
     <button type="button" class="hb-b" id="q-open" aria-label="Search" aria-expanded="false" aria-controls="home-q"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></button>
     <button type="button" class="hb-b" id="menu-open" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-sheet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="hb-new" id="menu-new" hidden></span></button>
   </header>
@@ -32,7 +34,7 @@
       <a class="m-row" id="tab-mine" href="./" aria-current="page">My games</a>
       <a class="m-row" id="tab-cats" href="#categories">Categories <span class="tab-new" id="cats-new" hidden></span></a>
       <a class="m-row" id="m-news" href="whatsnew/">What’s new</a>
-      <a class="m-row" id="m-stats" href="stats/">Stats</a>
+      <a class="m-row" id="m-stats" href="#stats">Stats</a>
       <button type="button" class="m-row" id="m-cfg" aria-haspopup="dialog" aria-controls="cfg-sheet">Configuration</button>
       <a class="m-row" id="m-about" href="#about">About</a>
     </nav>
@@ -79,6 +81,11 @@
       <h2 class="vh">Categories</h2>
       <div id="groups"></div>
     </div>
+    <div id="view-stats" hidden>
+      <h2 class="t-head"><span>Stats</span></h2>
+      <ul class="st-list" id="st-list" aria-label="Your stats, one row a game"></ul>
+      <p class="st-empty" id="st-empty" hidden>No stats yet. Play a game and its numbers show here.</p>
+    </div>
     <footer id="about" aria-labelledby="about-h" tabindex="-1">
       <h2 class="f-h" id="about-h">About <span id="about-name">Offline Games</span></h2>
       <p class="intro">No ads. No tracking. Works without internet.</p>
@@ -102,6 +109,8 @@
   <script src="js/menu/posters.js"></script>
   <script src="js/menu/updates.js"></script>
   <script src="js/menu/sheet.js"></script>
+  <script src="js/stats-view.js"></script>
+  <script src="js/menu/stats.js"></script>
   <script src="js/menu/draw.js"></script>
   <script src="js/menu/topbar.js"></script>
   <script src="js/whatsnew-card.js"></script>

@@ -1,4 +1,6 @@
-// Home menu, part 8 (v1.202.0): the slim top bar. Two buttons: Search and the menu (☰).
+// Home menu, part 8 (v1.202.0): the slim top bar. Search and the menu (☰); v1.211.0 Home at the left.
+// Home goes to My games from any view (draw.js routes it, as the menu's My games); on My games it closes the
+// search and goes back to the top. It reads as "you are here" there (aria-current).
 // Search: on My games it opens a box under the bar with the cursor in it (the / key too); typing lists the
 // games that match (the same search as Categories). Esc, the x, or a tap outside an empty box closes it.
 // On Categories it puts the cursor in that page's own search. The menu is a small modal sheet: My games,
@@ -24,12 +26,14 @@
   }
 
   function cats() { return root.location.hash === '#categories'; }
+  function statsView() { return /^#stats(-|$)/.test(root.location.hash); }
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // ---- search on My games ----
   var box = $('home-q'), inp = $('hq-in'), res = $('hq-res'), qb = $('q-open');
   function open() {
     if (cats()) { var q = $('cv-q'); if (q) { root.scrollTo(0, 0); q.focus(); } return; }
+    if (statsView()) go('');   // the search box is on My games
     box.hidden = false;
     qb.setAttribute('aria-expanded', 'true');
     inp.focus();
@@ -99,6 +103,12 @@
     if ($('menu-sheet').open || $('cfg-sheet').open || ($('g-sheet') && $('g-sheet').open)) return;
     e.preventDefault();
     open();
+  });
+
+  // ---- Home ----
+  $('home-btn').addEventListener('click', function () {
+    if (!box.hidden) shut(false);
+    root.scrollTo(0, 0);
   });
 
   // ---- the menu sheet ----

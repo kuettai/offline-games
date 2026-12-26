@@ -11,7 +11,7 @@ const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-theme');
 let PORT = require('./e2e-port').freePortSync();   // v1.132.3: a free port the system picks (E2E_PORT if free), 127.0.0.1 only
 const SUB = '/' + path.basename(ROOT) + '/';
 const BASE = `http://127.0.0.1:${PORT}${SUB}`;
-const PAGES = ['', 'stats/'].concat(fs.readdirSync(path.join(ROOT, 'games')).filter((d) =>
+const PAGES = [''].concat(fs.readdirSync(path.join(ROOT, 'games')).filter((d) =>
   fs.existsSync(path.join(ROOT, 'games', d, 'index.html'))).sort().map((d) => `games/${d}/`));
 const LIGHT_ONLY = ['games/bugpath/', 'games/dice/', 'games/pipswirl/', 'games/pipburrow/', 'games/pipswap/', 'games/piprails/'];
 const BG = { light: 'rgb(235, 235, 232)', dark: 'rgb(18, 18, 18)' };

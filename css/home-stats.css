@@ -1,0 +1,62 @@
+/* Home v1.211.0: the Home button in the top bar, the Stats view (one row a played game, from ☰) and the
+   Stats part of each game's (i) sheet. After css/topbar.css; follows the app theme (light and dark). */
+
+/* Home at the left, Search and ☰ at the right: still one 44 px row. On My games it reads as "you are here". */
+.bar.hb .hb-home { margin-right: auto; }
+.hb-home[aria-current="page"] { color: var(--muted); }
+.hb-home[aria-current="page"]:hover { background: none; }
+
+/* ---- the Stats view: a short list, one row a game, its key number at the right ---- */
+.st-list { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--fg); }
+.st-list li { border-bottom: 1px solid var(--line); }
+.st-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 4px; box-sizing: border-box;
+  appearance: none; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+}
+.st-row:hover { background: var(--card); }
+.st-row:focus-visible { outline-offset: -3px; }
+.st-row svg { width: 36px; height: 36px; flex: none; }
+.st-row .st-n { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.st-row .st-k { flex: none; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; text-align: right; }
+.st-row .st-k b { color: var(--fg); font-family: var(--serif); font-size: 1.15rem; }
+.st-empty { margin: 12px 2px; color: var(--muted); font-family: var(--serif); font-style: italic; }
+
+/* ---- the Stats part of the (i) sheet ---- */
+.gs-stats { margin: 0 0 18px; }
+.gs-stats[hidden] { display: none; }
+.gs-stats > h3 { margin: 0 0 8px; padding: 0 2px 6px; font-family: var(--serif); font-size: 1.1rem; border-bottom: 1px solid var(--fg); }
+.gs-stats h3:focus { outline: none; }
+.gs-stats .game { padding: 0; border: 0; }
+.gs-stats .game + .game { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.gs-stats .game-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.gs-stats .game-head h4 { margin: 0; font-size: 1rem; }
+.gs-stats .game-head .btn { min-height: 40px; }
+.gs-stats .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); margin: 0; }
+.gs-stats .num { display: flex; flex-direction: column; justify-content: space-between; padding: 4px 2px; text-align: center; }
+.gs-stats .num + .num { border-left: 1px solid var(--line); }
+.gs-stats .num dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--muted); }
+.gs-stats .num dd { margin: 2px 0 0; font-family: var(--serif); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.gs-stats .best { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.gs-stats .best caption, .gs-stats .dist figcaption {
+  text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--muted); padding-bottom: 2px;
+}
+.gs-stats .best th, .gs-stats .best td { padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.gs-stats .best th { text-align: left; font-weight: 400; }
+.gs-stats .best td { text-align: right; font-family: var(--serif); font-weight: 700; }
+.gs-stats .best thead th { text-align: right; color: var(--muted); font-size: .8rem; padding-top: 0; }
+.gs-stats .dist { margin: 10px 0 0; }
+.gs-stats .dist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.gs-stats .dist li { display: flex; align-items: center; gap: 8px; }
+.gs-stats .dist-n { width: 1em; font-family: var(--serif); font-weight: 700; text-align: center; }
+.gs-stats .dist-bar {
+  display: flex; justify-content: flex-end; align-items: center; width: calc(2.2em + (100% - 3.6em) * var(--w, 0));
+  min-height: 22px; padding: 0 8px; border-radius: 2px; background: var(--fg); color: var(--bg); font-variant-numeric: tabular-nums;
+}
+.gs-stats .dist-bar b { font-size: .82rem; }
+.gs-stats .empty { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+.gs-stats .reset {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0 2px;
+  appearance: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: .88rem;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.gs-stats .reset:disabled { display: none; }

@@ -247,7 +247,7 @@ const chipOf = (p, st) => A.BY_ID[p.t].rels[st.rel].c;
   check((await page.textContent('#continue')).includes('Angle Hunt'), 'menu Continue lists Angle Hunt');
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-anglehunt');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-anglehunt');
   check((await page.textContent('#stats-anglehunt')).includes('Challenge'), 'Stats page: Angle Hunt with its levels');
 

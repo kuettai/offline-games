@@ -113,8 +113,9 @@ function check(ok, msg) {
   check(clip.includes('N5-0001') && /\d\d:\d\d/.test(clip) && !clip.toLowerCase().includes(p1.title.toLowerCase()) && clip.includes('?p=N5-0001'),
     'Share result: code, time and link, no spoiler: ' + clip);
   // Stats page shows Nonogram.
-  await page.goto(BASE + 'stats/');
-  check((await page.textContent('body')).includes('Nonogram') && (await page.textContent('body')).includes('Pictures collected'), 'the Stats page lists Nonogram and Pictures collected');
+  await page.goto(BASE + '#stats-nonogram');   // v1.211.0 stats are in the game's (i) sheet on the home page
+  await page.waitForSelector('#stats-nonogram');
+  check((await page.textContent('#g-sheet')).includes('Nonogram') && (await page.textContent('#stats-nonogram')).includes('Pictures collected'), 'the Nonogram sheet shows its stats and Pictures collected');
 
   // ---- drag paints a run in one stroke; undo takes it back ----
   await open('R10-01234');

@@ -244,7 +244,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-shapearea');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-shapearea');
   check((await page.textContent('#stats-shapearea')).includes('Challenge'), 'Stats page: Shape Area with best per level');
 

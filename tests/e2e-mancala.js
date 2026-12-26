@@ -251,7 +251,7 @@ function endgame(seed) {
   check((await page.textContent('#continue').catch(() => '')).includes('Mancala'), 'menu Continue lists Mancala');
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
+  await page.goto(BASE + '#stats-mancala');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-mancala');
   check((await page.textContent(`#stats-mancala [data-field="played"] dd`)) === '2', 'Stats page: Mancala played 2');
 

@@ -291,8 +291,9 @@ function check(ok, msg) {
   check(await fits(320), 'wordhunt: 5 x 5 fits 320 px');
 
   // ---- stats page ----
-  await page.goto(BASE + 'stats/');
-  for (const id of ['hive', 'codewords', 'wordhunt']) check(await page.locator('#stats-' + id).count() === 1, 'Stats page has a section for ' + id);
+  await page.goto(BASE + '#stats');   // v1.211.0 the home Stats list: one row a game with stats
+  await page.waitForSelector('#st-list .st-row');
+  for (const id of ['hive', 'codewords', 'wordhunt']) check(await page.locator('#st-list .st-row[data-game="' + id + '"]').count() === 1, 'Stats list has a row for ' + id);
 
   // ---- every file precached, no external requests ----
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');

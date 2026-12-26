@@ -70,7 +70,7 @@ function check(ok, msg) {
   });
   // Leave the game first: a game in progress saves itself on the way out (pause on hide), over the test's save.
   const putSave = async (p, mv, extra) => {
-    await p.goto(BASE + 'stats/');
+    await p.goto(BASE + 'credits.html');
     await p.evaluate((s) => localStorage.setItem('og.animalchess.v1', JSON.stringify(s)),
       Object.assign({ v: 1, mode: 'two', level: 'medium', you: 'r', ert: true, moves: mv, result: null, paused: false, rec: false }, extra || {}));
     await p.goto(GAME);

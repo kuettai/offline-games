@@ -1,5 +1,5 @@
 // Home menu, part 6 (v1.200.0): the game info sheet. The (i) button on a My games card or a Categories
-// row opens it: the game's icon, name and line, Play, a star that adds it to My games or takes it off,
+// row opens it: the game's icon, name and line, Play, a star that adds it to My games or takes it off, its stats (v1.211.0),
 // and its own What's new (the last 3 versions with an item for it, and a link to all of them on
 // whatsnew/?game=<id>). Opening it counts as reading that game's news (the dot goes).
 (function (root) {
@@ -39,6 +39,7 @@
     d.innerHTML = '<div class="gs-in"><div class="gs-top"><span class="gs-ic"></span><div class="gs-t"><h2 id="gs-name"></h2><p class="gs-sub"></p></div>' +
       '<button type="button" class="gs-x" id="gs-close" aria-label="Close">' + CROSS + '</button></div>' +
       '<div class="gs-act"><a class="btn gs-play" id="gs-play">Play</a><button type="button" class="btn gs-star" id="gs-star" aria-pressed="false">' + STAR + '<span></span></button></div>' +
+      '<section class="gs-stats" id="gs-stats" aria-labelledby="gs-sh" hidden></section>' +
       '<section class="gs-log" aria-labelledby="gs-lh"><h3 id="gs-lh">What\u2019s new</h3><div id="gs-list" class="gs-list"></div>' +
       '<a class="gs-all" id="gs-all"></a></section></div>';
     doc.body.appendChild(d);
@@ -48,6 +49,7 @@
     d.addEventListener('close', function () {
       var o = S.opener;
       S.id = null;
+      if (priv.sheetClosed) priv.sheetClosed();
       if (o && o.isConnected) o.focus();
     });
     d.querySelector('#gs-star').addEventListener('click', function () {
@@ -105,6 +107,7 @@
     play.setAttribute('data-game', id);
     play.textContent = 'Play ' + g.name;
     drawStar(doc);
+    if (priv.drawStats) priv.drawStats(d, id);   // v1.211.0 its own stats (js/menu/stats.js)
     drawLog(doc);
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     priv.markPlayed(id);
