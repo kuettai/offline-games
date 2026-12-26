@@ -1,14 +1,18 @@
 /* Chinese chess: an ink-ruled paper board, round paper pieces in red or ink. */
 .xq {
-  /* 9 x 10 points. Width first: pieces stay >= 32px on a 320px phone. */
-  --board: min(calc(100vw - 8px), 460px, max(300px, calc((100vh - 290px) * .9)));
-  --board: min(calc(100vw - 8px), 460px, max(300px, calc((100dvh - 290px) * .9)));
+  /* 9 x 10 points: the board is 10/9 as tall as wide. Width first: pieces stay >= 32px on a 320px
+     phone. The largest board that fits the width and the height left over (v1.218.1): --keep is the
+     bar, both trays, status, buttons, View and Pieces rows (341px; Face-to-face's top line adds 42px). */
+  --keep: 341px;
+  --side: 8px;
+  --room: calc(100vh - var(--keep) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --room: calc(100dvh - var(--keep) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --board: min(calc(100vw - var(--side)), max(300px, calc(var(--room) * .9)));
   --cell: calc(var(--board) / 9);
   --cjk: "Kaiti TC", "STKaiti", "Songti TC", "Songti SC", "STSong", "Noto Serif CJK TC", "Noto Serif CJK SC",
     "Noto Serif TC", "Source Han Serif TC", "PingFang TC", "PingFang SC", "Noto Sans CJK TC", "Noto Sans CJK SC",
     "Microsoft JhengHei", "Microsoft YaHei", serif;
   --disc: var(--card);
-  max-width: 560px;
   margin: 0 auto;
   padding: 8px 4px 16px;
   display: flex;
@@ -16,7 +20,9 @@
   align-items: center;
   gap: 6px;
 }
-.status, .tools, .view, .tray, .game-info, .howto, .hint { width: min(var(--board), 440px); }
+.xq.ftf { --keep: 383px; }
+@media (min-width: 600px) { .xq { --side: 24px; } }
+.status, .tools, .view, .tray, .game-info, .howto, .hint { width: min(var(--board), 560px); }
 .status, .tools, .view { padding: 0 4px; }
 
 /* Turn line: a disc in the side's colour plus words, so not colour alone. */
@@ -27,7 +33,7 @@
 .turn .chk { font-family: var(--font); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;
   color: var(--spot-fg); background: var(--spot); padding: 3px 8px; border-radius: var(--radius); }
 .turn .over, .turn .think { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); }
-.top-turn { display: none; width: min(var(--board), 440px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
+.top-turn { display: none; width: min(var(--board), 560px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
 .ftf .top-turn { display: flex; }
 .status { display: flex; align-items: center; gap: 8px; }
 .pause-btn { min-width: 52px; min-height: 48px; padding: 0; }

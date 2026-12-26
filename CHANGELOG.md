@@ -9,6 +9,13 @@ in the menu footer):
 
 
 
+## v1.218.1
+
+- Gomoku, Chess, Chinese Chess (both looks): the board fills a tablet (user: "on iPad, chessboard can leverage entire width? a lot of padding left-right"). The 460 px cap and the 560 px `main` cap are gone; `--board` is the largest board that fits `100vw - 8px` (24px from 600 px wide) and `100dvh - --keep - safe areas` (Chinese Chess: x 0.9, the board is 10/9 tall). `--keep` is the bar, trays, status, buttons and View (and Pieces) rows: 231 / 291 / 341 px, +42 px with Face-to-face's top line. Phones keep the 300 / 296 px floor, so 390 and 320 are as before or bigger. 820 x 1180: 796 / 796 / 755 px (was 460); 1180 x 820: 589 / 529 / 431, with the buttons on screen (Chinese Chess scrolled before). The control rows grow to 560 px; chess coordinates scale with the board. Everything else on the board was already in % or cells.
+- Gomoku: **Hints** On / Off switch (`role="switch"`) in New game and the ! sheet; Off shows no threat marks for either side in both modes (and no "to block", no threat words for screen readers). Default On, `og.gomoku.settings.hints`; an old `threat: 'off'` reads as Off. The sheet's Threats row is Mine | Both.
+- Gomoku board gets `.no-zoom` (missed in v1.213.0; e2e-dice #2 boards now lists it).
+- Tests: e2e-gomoku (Hints in both states, both modes, setup, saved, old save; tablet board size), e2e-chess and e2e-xiangqi (tablet board size at 820 x 1180, 1180 x 820, 768 x 1024, 1024 x 768; board >= 90% of min(width, free height), buttons on screen). e2e-chess "not in My games" looks in My games only (`#mine-list`), not the Recently updated strip. Shots: `offline-apps-design/ipad-board/`.
+
 ## v1.218.0
 
 - Chinese Chess Modern board scenery: a meadow camp (lawn stripes, grass tufts, bushes, a full-width river with a plank bridge and reeds, two palace flags a side in team colours), night colours in dark mode, a short river shimmer and flag wave that stop under reduced motion. `games/xiangqi/xiangqi-scene.js` (the SVG, into the board's `.mod` group) and `xiangqi-scene.css`; `xiangqi-modern.css` board colours moved to the meadow. Traditional unchanged. Mocks: `offline-apps-design/xiangqi-modern/scenery/`. Tests: `tests/logic-xiangqi-scene.test.js` (every drawing 7+ from every point, out of the palaces), scenery checks in `tests/e2e-xiangqi.js` (Modern only, all 90 points on top, reduced motion still).

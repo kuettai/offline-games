@@ -22,7 +22,7 @@
   // sel: the point with the see-through stone (-1: none). focusI: the point with keyboard focus.
   var st, meta, sel = -1, paused = false, rec = false, focusI = MID;
   var think = { id: 0, on: false }, worker = null, workerBad = false;
-  var set = { nums: false, one: false, ftf: false, mode: 'two', level: 'medium', you: 'b', threat: 'mine' };
+  var set = { nums: false, one: false, ftf: false, mode: 'two', level: 'medium', you: 'b', threat: 'mine', hints: true };
   var s0 = null;
   try {
     s0 = JSON.parse(localStorage.getItem(SET_KEY));
@@ -31,7 +31,9 @@
       if (s0.mode === 'cpu') set.mode = 'cpu';
       if (LEVEL[s0.level]) set.level = s0.level;
       if (s0.you === 'w') set.you = 'w';
-      if (s0.threat === 'off' || s0.threat === 'both') set.threat = s0.threat;
+      if (s0.threat === 'both') set.threat = 'both';
+      // Hints On/Off (v1.218.1): turns every threat mark off. An old saved threat 'off' reads as Hints Off.
+      if (s0.hints === false || s0.threat === 'off') set.hints = false;
     }
   } catch (e) { s0 = null; }
   // Face-to-face is ON until the player saves another choice (as Chinese Chess).
@@ -110,7 +112,7 @@
   // Both: where the side to move makes five (can). Against the computer: your turn only.
   function threats() {
     var out = { five: {}, four: {}, can: {}, n5: 0, n4: 0 }, s = st.turn;
-    if (set.threat === 'off' || st.result || paused || (cpu() && s !== meta.you) || st.moves.length < 3) return out;
+    if (!set.hints || st.result || paused || (cpu() && s !== meta.you) || st.moves.length < 3) return out;
     var sp = G.spots(st.board, G.other(s));
     sp.five.forEach(function (i) { out.five[i] = 1; out.n5++; });
     sp.open4.forEach(function (i) { out.four[i] = 1; out.n4++; });
@@ -165,7 +167,8 @@
     numsBtn.setAttribute('aria-pressed', set.nums ? 'true' : 'false');
     oneBtn.setAttribute('aria-pressed', set.one ? 'true' : 'false');
     ftfBtn.setAttribute('aria-pressed', set.ftf ? 'true' : 'false');
-    thrBtn.classList.toggle('off', set.threat === 'off');
+    thrBtn.classList.toggle('off', !set.hints);
+    thrBtn.setAttribute('aria-label', 'Hints ' + (set.hints ? 'on' : 'off'));
     infoEl.textContent = (cpu() ? 'Against the computer, ' + LEVEL[meta.level] + '. You are ' + SIDE[meta.you] + '.' : 'Two players.') +
       ' ' + st.moves.length + (st.moves.length === 1 ? ' stone.' : ' stones.');
     boardEl.dataset.moves = String(st.moves.length);
@@ -216,7 +219,7 @@
   function tell(idx) {
     var s = st.board[idx] === 1 ? 'b' : 'w', w = SIDE[s] + ' on ' + where(idx) + '.';
     if (st.result && st.result.reason === 'five') w += ' Five in a row.';
-    else if (!st.result) {
+    else if (!st.result && set.hints) {   // Hints Off: no threat words either
       var sp = G.spots(st.board, s);
       if (sp.five.length) w += ' ' + SIDE[s] + ' has a four.';
       else if (sp.open4.length) w += ' ' + SIDE[s] + ' has an open three.';
@@ -302,7 +305,7 @@
 
   var pick = {};
   function openSetup() {
-    pick = { mode: set.mode, level: set.level, you: set.you };
+    pick = { mode: set.mode, level: set.level, you: set.you, hints: set.hints };
     drawSetup();
     setupEl.classList.add('show');
     var on = setupEl.querySelector('.btn[aria-pressed="true"]');
@@ -313,7 +316,14 @@
       bt.setAttribute('aria-pressed', String(pick[bt.dataset.k]) === bt.dataset.v ? 'true' : 'false');
     });
     $('su-cpu').hidden = pick.mode !== 'cpu';
+    drawSwitch($('su-hints'), pick.hints);
   }
+  // A Hints switch: aria-checked plus the word On or Off, so not colour alone.
+  function drawSwitch(el, on) {
+    el.setAttribute('aria-checked', on ? 'true' : 'false');
+    el.querySelector('.tgl-v').textContent = on ? 'On' : 'Off';
+  }
+  $('su-hints').addEventListener('click', function () { pick.hints = !pick.hints; drawSetup(); });
   setupEl.addEventListener('click', function (e) {
     var bt = e.target.closest('.seg .btn');
     if (!bt) return;
@@ -322,7 +332,7 @@
   });
   $('su-go').addEventListener('click', function () {
     if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
-    set.mode = pick.mode; set.level = pick.level; set.you = pick.you;
+    set.mode = pick.mode; set.level = pick.level; set.you = pick.you; set.hints = pick.hints;
     saveSet();
     setupEl.classList.remove('show');
     newGame({ mode: set.mode, level: set.level, you: set.you });
@@ -381,18 +391,23 @@
   function drawSheet() {
     thrSheet.querySelectorAll('.seg .btn').forEach(function (bt) {
       bt.setAttribute('aria-pressed', set[bt.dataset.k] === bt.dataset.v ? 'true' : 'false');
+      bt.disabled = !set.hints;
     });
+    drawSwitch($('th-hints'), set.hints);
   }
   function closeSheet() { thrSheet.classList.remove('show'); thrBtn.focus({ preventScroll: true }); }
   thrBtn.addEventListener('click', function () {
     drawSheet();
     thrSheet.classList.add('show');
-    thrSheet.querySelector('.btn[aria-pressed="true"]').focus();
+    $('th-hints').focus();
   });
   thrSheet.addEventListener('click', function (e) {
-    var bt = e.target.closest('.seg .btn');
-    if (!bt) return;
-    set[bt.dataset.k] = bt.dataset.v;
+    if (e.target.closest('#th-hints')) set.hints = !set.hints;
+    else {
+      var bt = e.target.closest('.seg .btn');
+      if (!bt) return;
+      set[bt.dataset.k] = bt.dataset.v;
+    }
     saveSet(); drawSheet(); render();
   });
   $('th-x').addEventListener('click', closeSheet);

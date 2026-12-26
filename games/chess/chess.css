@@ -1,10 +1,15 @@
 /* Chess: a paper board with pencil-blue dark squares, our own ink pieces. */
 .ch {
-  --board: min(calc(100vw - 8px), 460px, max(296px, calc(100vh - 300px)));
-  --board: min(calc(100vw - 8px), 460px, max(296px, calc(100dvh - 300px)));
+  /* The largest square that fits the width and the height left over (v1.218.1): --keep is the bar,
+     both trays, status, buttons and View row (291px; Face-to-face's top line adds 42px). A phone keeps
+     the 296px floor, so its board is as before; a tablet fills the screen. */
+  --keep: 291px;
+  --side: 8px;
+  --room: calc(100vh - var(--keep) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --room: calc(100dvh - var(--keep) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --board: min(calc(100vw - var(--side)), max(296px, var(--room)));
   --lt: #f3f1e8; --dk: #b9c3cd; --last: rgba(217, 165, 33, .38);
   --pw-fill: #fbfbf8; --pw-line: #111; --pb-fill: #262625; --pb-line: #111; --pb-d: #f1f1ec;
-  max-width: 560px;
   margin: 0 auto;
   padding: 8px 4px 16px;
   display: flex;
@@ -12,7 +17,9 @@
   align-items: center;
   gap: 6px;
 }
-.status, .tools, .view, .tray, .moves, .game-info, .howto, .hint { width: min(var(--board), 440px); }
+.ch.ftf { --keep: 333px; }
+@media (min-width: 600px) { .ch { --side: 24px; } }
+.status, .tools, .view, .tray, .moves, .game-info, .howto, .hint { width: min(var(--board), 560px); }
 .status, .tools, .view { padding: 0 4px; }
 
 .turn { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-height: 44px;
@@ -22,7 +29,7 @@
 .turn .chk { font-family: var(--font); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em;
   color: var(--spot-fg); background: var(--spot); padding: 3px 8px; border-radius: var(--radius); }
 .turn .over, .turn .think { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); }
-.top-turn { display: none; width: min(var(--board), 440px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
+.top-turn { display: none; width: min(var(--board), 560px); padding: 0 4px; min-height: 36px; font-size: 1.05rem; transform: rotate(180deg); }
 .ftf .top-turn { display: flex; }
 .status { display: flex; align-items: center; gap: 8px; }
 .pause-btn { min-width: 52px; min-height: 48px; padding: 0; }
@@ -48,7 +55,7 @@
 .sq.dk { background: var(--dk); }
 .sq.last { box-shadow: inset 0 0 0 100px var(--last); }
 .sq:focus-visible { outline: 3px solid var(--pencil); outline-offset: -3px; z-index: 2; }
-.sq .coord { position: absolute; font-size: 9px; line-height: 1; color: var(--muted); pointer-events: none; font-weight: 600; }
+.sq .coord { position: absolute; font-size: max(9px, calc(var(--board) * .02)); line-height: 1; color: var(--muted); pointer-events: none; font-weight: 600; }
 .sq .cf { right: 2px; bottom: 2px; }
 .sq .cr { left: 2px; top: 2px; }
 
