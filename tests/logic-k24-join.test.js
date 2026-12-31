@@ -64,3 +64,10 @@ test('tune: one knob each; smith price for level 16; Knights24 level cap 45; Hea
   const uses = (n) => { st.seats = {}; RPG.k24Ids.seats.slice(0, n).forEach((s) => { st.seats[s] = true; }); return RPG.k24RuneOpen(D, st, 'aled', 'heartwood'); };
   assert.strictEqual(uses(1), 1); assert.strictEqual(uses(16), 3); assert.strictEqual(uses(24), 4);
 });
+
+test('every boss sits in the K4 group its data names', () => {
+  for (const [b, B] of Object.entries(D.bosses)) {
+    const G = D.groups[B.group];
+    assert.ok(G && G.foes.some((f) => f.id === b), b + ' in ' + B.group);
+  }
+});

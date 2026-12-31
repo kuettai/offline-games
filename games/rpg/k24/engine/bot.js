@@ -95,8 +95,8 @@
       tries++;
       while (!s.over && s.round < 40) {
         var t = RPG.k24DuelTell(D, s), key = t.line || 'pose:' + t.pose;
-        if (!t.known && RPG.k24DuelCanRead(s)) { RPG.k24DuelRead(s); t = RPG.k24DuelTell(D, s); }
-        else if (RPG.k24DuelCanFlash(s) && t.known) RPG.k24DuelFlash(s);
+        if (opts.read !== false && !t.known && RPG.k24DuelCanRead(s)) { RPG.k24DuelRead(s); t = RPG.k24DuelTell(D, s); }
+        else if (opts.read !== false && RPG.k24DuelCanFlash(s) && t.known) RPG.k24DuelFlash(s);
         var guess = t.read || ((seen[key] || 0) >= 2 && t.known && r() < right ? t.known : null);
         var move = guess ? RPG.k24DuelLoses[guess] : pick(r, ['cut', 'guard', 'lunge']);
         RPG.k24DuelRound(D, s, move);

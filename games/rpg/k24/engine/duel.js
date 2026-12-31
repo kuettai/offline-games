@@ -35,7 +35,9 @@
   // The step the foe plays at exchange ex: { say, pose, tic, move }
   function step(D, s) {
     var Q = D.duels[s.id] || {}, P = Q.script && Q.script.length ? Q.script : ['guard'], p = P[(s.ex - 1) % P.length];
-    if (typeof p === 'string') p = { say: p };
+    // K3 data: bluff.at lists the exchanges (1-based, in the script) where the line lies; the script holds the true moves.
+    var at = Q.bluff && Q.bluff.at, n = ((s.ex - 1) % P.length) + 1;
+    if (typeof p === 'string') p = at && at.indexOf(n) >= 0 ? { say: LOSES[p], tic: true } : { say: p };
     var tic = !!p.tic && s.bluffs && !(Q.bluff && Q.bluff.from && s.ex < Q.bluff.from);
     var said = p.say || p.pose;
     return { say: p.say || null, pose: p.pose || null, tic: tic, move: tic ? BEATS[said] : said };
@@ -45,7 +47,8 @@
   // read: the plain next move when Read is on (else null).
   RPG.k24DuelTell = function (D, s) {
     var Q = D.duels[s.id] || {}, t = step(D, s), tells = Q.tells || {}, poses = tells.poses || Q.poses || {};
-    var line = t.say ? tells[t.say] || '' : '', pose = t.pose ? poses[t.pose] || t.pose : '';
+    // a duel told by poses (K3: tells empty, poses by move) shows the pose of the move it says
+    var line = t.say ? tells[t.say] || '' : '', pose = t.pose ? poses[t.pose] || t.pose : (!line && t.say && poses[t.say]) || '';
     var key = line || ('pose:' + pose);
     return { line: line, pose: pose, tic: t.tic, ticName: t.tic ? (Q.bluff && Q.bluff.tic) || 'tic' : '',
       known: t.tic ? (s.book.tic && s.book[key] ? BEATS[s.book[key]] : null) : (s.book[key] || null),

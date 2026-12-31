@@ -27,7 +27,7 @@
     return Q.script.map(function (m, i) { return at.indexOf(i + 1) >= 0 && typeof m === 'string' ? { say: LOSES[m], tic: true } : m; });
   };
   DK.dFor = function (D, id, bluffs) {
-    var T = bluffs && D.duels[id] && DK.ticScript(D.duels[id]);   // bluffs off: the script plays true, as written
+    var T = null;   // KI: the engine reads K3's bluff.at itself now (engine/duel.js step), so no shadow script
     if (T) { var SD = Object.create(D); SD.duels = Object.assign({}, D.duels); SD.duels[id] = Object.assign({}, D.duels[id], { script: T }); return { D: SD, stand: false, tics: true }; }
     if (D.duels[id] || !STAND[id]) return { D: D, stand: false };
     var PD = Object.create(D); PD.duels = Object.assign({}, D.duels); PD.duels[id] = STAND[id];
