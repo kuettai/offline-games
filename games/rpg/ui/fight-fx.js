@@ -109,8 +109,14 @@
     } else if (e.t === 'useon') {
       pop(foeEl(e.foe), ui.D.items[e.item] ? ui.D.items[e.item].name : '', 'miss');
     } else if (e.t === 'heal') {
-      pop(heroEl(e.target), '+' + e.n, 'heal');
+      pop(heroEl(e.target), e.shaded ? 'No heal' : '+' + e.n, e.shaded ? 'miss' : 'heal');
       heroBars(e.target, e.hp);
+    } else if (e.t === 'cheer' && e.foe) {   // a cheer helper's act (engine/cheer.js)
+      var cf = foeEl(e.foe); ui.anim.hurt([cf]); pop(cf, String(e.dmg), ''); if (e.hp != null) foeBar(b, e.foe, e.hp);
+    } else if (e.t === 'knot' || e.t === 'tie') {   // Knots (engine/knots.js): a rope pip cut or tied
+      pop(foeEl(e.foe), (e.t === 'knot' ? 'Knot -' : 'Knot +') + e.n, 'miss');
+    } else if (e.t === 'undone') {
+      pop(foeEl(e.foe), 'Undone!', 'crit');
     }
     void D;
   }
@@ -123,12 +129,13 @@
     if (e.t === 'en') { heroBars(e.target, null, e.en); addLog(t); return wait(300); }
     if (e.t === 'combo') banner(D.combos[e.id].name + '!');
     if (e.t === 'big') banner(e.name + '!');
-    if (e.t === 'shieldoff' || e.t === 'regrow' || e.t === 'form') banner(t);
+    if (e.t === 'shieldoff' || e.t === 'regrow' || e.t === 'form' || e.t === 'undone' || e.t === 'shaded' || e.t === 'quietcut') banner(t.length > 34 ? t.split('!')[0] + '!' : t);
     var from = null, to = null;
     if (e.t === 'hit' || e.t === 'tech') { from = heroEl(e.hero); to = foeEl(e.foe); }
     else if (e.t === 'combo') { from = heroEl(e.heroes[0]); to = foeEl(e.foe); }
     else if (e.t === 'area') { to = foeEl(e.foe); }
     else if (e.t === 'peek' || e.t === 'useon') { from = heroEl(e.hero); to = foeEl(e.foe); }
+    else if (e.t === 'cheer' || e.t === 'knot' || e.t === 'tie' || e.t === 'undone') { to = foeEl(e.foe); }
     else if (e.t === 'debuff' || e.t === 'sleep' || e.t === 'unshell') { from = e.hero ? heroEl(e.hero) : null; to = foeEl(e.foe); }
     else if (e.t === 'raise') { from = heroEl(e.hero); to = heroEl(e.target); }
     else if (e.t === 'fhit') { from = e.boss ? null : foeEl(e.foe); to = heroEl(e.hero); }

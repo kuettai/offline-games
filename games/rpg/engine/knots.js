@@ -61,7 +61,9 @@
     var W = D.foes[f.id].weak || [], hit = kinds.filter(function (k) { return W.indexOf(k) >= 0; });
     if (!hit.length) return;
     hit.forEach(function (k) { if (reveal(st, f, k)) ev.push({ t: 'weakfound', foe: f.uid, kind: k }); });
+    var k0 = ev.length;
     if (!f.down) RPG.knotCut(D, st, b, f, shadedCut(D, st, b, h), ev, h);
+    if (ev[k0] && ev[k0].t === 'knot') ev[k0].el = hit[0];   // the kind that cut it: the sparks' colour (art.elColors)
   };
   // A foe ties n Knots (it may go over its start count). Not while Undone: it is still tied up.
   RPG.knotTie = function (D, b, f, n, ev, text) {

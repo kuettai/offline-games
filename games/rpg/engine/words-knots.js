@@ -39,6 +39,9 @@
     return null;
   };
   RPG.logLine = function (D, b, e) { var s = RPG.knotLine(D, b, e); return s != null ? s : base(D, b, e); };
+  // A cut Knot gets a small burst in the cutting kind's colour; the other new events have no animation of their own.
+  var baseLook = RPG.actLook;
+  RPG.actLook = function (D, e) { return e.t === 'knot' ? 'burst' : e.t === 'cheer' && e.foe ? 'shot' : baseLook(D, e); };
   // A foe's Knot pips for its bar: { left, max, undone } or null (no Knots).
   RPG.knotPips = function (D, f) { return f && f.knots != null ? { left: f.knots, max: Math.max(f.knots, D.foes[f.id].knots || 0), undone: f.undone > 0 } : null; };
 
