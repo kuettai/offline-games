@@ -11,7 +11,9 @@
         grow: { hp: 0, atk: 0, def: 0, aim: 0, dodge: 0, will: 0, en: 0 },
         learn: [[1, 'survey'], [1, 'steady']],
         gear: { weapon: 'c5_surveyrod', armor: 'c5_surveycoat' } }
-    }
+    },
+    // the ch5 band (REVIEW B3): learned from chapter 5 on (star.js tags a chN/ learnAdd with N)
+    learnAdd: { kip: [[20, 'frost3']], oda: [[22, 'mendall2']], bex: [[23, 'charge3']] }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;
   else (root.RPGStarParts = root.RPGStarParts || []).push(T);

@@ -38,6 +38,7 @@
     if (RPG.keys(m).length) t.push('<span class="fg-st low">' + ui.esc(RPG.modWords(m)) + '</span>');
     if (f.st.unshell > 0) t.push('<span class="fg-st low">Shell off</span>');
     if (!f.down && RPG.shieldCut(D, F().b, f) < 1) t.push('<span class="fg-st ice">Shielded</span>');
+    if (!f.down && D.foes[f.id].opens) t.push(RPG.opened(D, F().b, f) ? '<span class="fg-st low">Weak x2</span>' : '<span class="fg-st ice">Sealed</span>');
     return t.length ? '<span class="fg-sts">' + t.join('') + '</span>' : '';
   }
   function foeHtml(f, big) {

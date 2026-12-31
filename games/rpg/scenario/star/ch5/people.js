@@ -14,7 +14,10 @@
       c5_pim: { name: 'Pim, keeper-bot', color: '#b9f14d' },
       c5_mirri: { name: 'Mirri', color: '#8f5cff' },
       c5_sprig: { name: 'Sprig', color: '#7cbf59' },
-      c5_vault: { name: 'Vault voice', color: '#4fe3ec' }
+      c5_vault: { name: 'Vault voice', color: '#4fe3ec' },
+      // boss hint people (integrate-ch5): Old Quill in the Dome Hall, Kes at the Vent Mouth
+      c5_quill: { name: 'Old Quill', color: '#9aa6b8' },
+      c5_kes: { name: 'Kes the vent runner', color: '#ff9f43' }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

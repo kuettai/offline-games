@@ -15,6 +15,7 @@
           npcs: {
             board: { at: [5, 2], who: 'c5_board', does: 'jobs', lines: ['Jobs from Brindle Base. Talk to the folks to start.'] },
             hob: { at: [4, 6], who: 'c5_hob', job: 'c5_hobriddle' },
+            quill: { at: [6, 4], who: 'c5_quill', lines: ['The Frost Titan sleeps in the Ice Vents.', 'Frost does nothing to it. Spark hurts it most.', 'Break a fist first. Then you can reach its heart.'] },
             dot: { at: [7, 7], who: 'c5_dot', lines: ['Our dome has two suns in the sky. Both tiny!', 'Chief Hob came here forty years ago.'] }
           } },
         { name: "Tully's Store", look: 'inside',

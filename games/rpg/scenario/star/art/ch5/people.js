@@ -26,6 +26,8 @@
   A.npc.c5_mirri = npc(P.violet, P.skin, P.lemon, line('M30 30 q6 -4 4 -10', 1.6));
   A.npc.c5_sprig = npc(P.lime, P.skin, P.sand2, sh('M26 6 q6 -6 10 -2 q-4 4 -10 2z', '#7cbf59', { ex: 0, w: 1.4 }));
   A.npc.c5_pim = bot(P.cream, P.lime);
+  A.npc.c5_quill = npc(P.stone, P.skin2, P.white, line('M30 22 V44', 2.4) + circ(30, 21, 3, P.aqua, { ex: 0, w: 1.4 }));   // a walking stick with an ice bead
+  A.npc.c5_kes = npc(P.orange, P.skin, N, rect(11, 12, 18, 4, P.aqua, { ex: 0, w: 1.4 }));   // snow goggles
   A.npc.c5_vault = function () {   // a glowing leaf plaque
     return K.wrap('0 0 40 48', rect(6, 6, 28, 38, P.stone, { ex: 2, w: 2 }) + sh('M20 12 Q32 22 20 38 Q8 22 20 12z', P.aqua, { ex: 0, w: 2 }) + line('M20 14 V36', 1.4));
   };
@@ -41,6 +43,8 @@
   A.face.c5_dot = face(P.skin2, P.pink, cap(N) + K.circ(70, 18, 6, P.lemon, { ex: 2 }));
   A.face.c5_mirri = face(P.skin, P.violet, sh('M24 44 C18 14 40 8 50 8 C68 8 78 20 72 44 C66 30 56 24 48 24 C38 24 30 30 24 44z', P.lemon, { tex: 'h', band: [60, 6, 14, 40] }));
   A.face.c5_sprig = face(P.skin, P.lime, cap(P.sand2) + sh('M60 12 q14 -12 22 -4 q-8 8 -22 4z', '#7cbf59', { ex: 2 }));
+  A.face.c5_quill = face(P.skin2, P.stone, cap(P.white) + sh('M30 66 Q48 90 66 66 Q48 76 30 66z', P.white, { ex: 2 }));
+  A.face.c5_kes = face(P.skin, P.orange, cap(N) + rect(26, 30, 44, 9, P.aqua, { ex: 2, w: 2 }));
   A.face.c5_pim = function () {
     return K.wrap('0 0 96 120', rect(22, 70, 52, 50, P.cream, { ex: 3 }) + circ(48, 44, 26, P.cream, { ex: 3 }) + circ(48, 44, 10, P.lime, { ex: 0, w: 2.4 }) +
       circ(48, 44, 4, N, { ex: 0 }) + line('M48 18 V6', 2.4) + circ(48, 6, 4, P.pink, { ex: 0, w: 2 }) + rect(34, 84, 28, 12, P.white, { ex: 0, w: 2 }));

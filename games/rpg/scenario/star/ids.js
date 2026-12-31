@@ -103,7 +103,7 @@
       /* ch2 */ 'nell', 'dov', 'pia', 'tavi', 'oll', 'board2', 'kitecrew',
       /* ch3 */ 'c3_tibb', 'c3_marn', 'c3_squawk', 'c3_neri', 'c3_hob', 'c3_dot', 'c3_gill', 'c3_board', 'c3_shelf', 'c3_dock', 'c3_wade',
       /* ch4 */ 'joss', 'c4_moss', 'c4_gil', 'c4_pru', 'c4_tik', 'c4_board', 'c4_unit7', 'c4_napbot', 'c4_fay', 'c4_bram',
-      /* ch5 */ 'c5_tully', 'c5_nessa', 'c5_board', 'c5_hob', 'c5_dot', 'c5_pim', 'c5_mirri', 'c5_sprig', 'c5_vault']
+      /* ch5 */ 'c5_tully', 'c5_nessa', 'c5_board', 'c5_hob', 'c5_dot', 'c5_pim', 'c5_mirri', 'c5_sprig', 'c5_vault', 'c5_quill', 'c5_kes']
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = IDS;
   else root.RPGStarIds = IDS;

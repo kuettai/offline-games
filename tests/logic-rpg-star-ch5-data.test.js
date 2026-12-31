@@ -35,7 +35,7 @@ const EL = ['frost', 'gust', 'spark', 'snap'];
 const BAD = /\b(phantasy|sega|alis|motavia|dezoris|palma|rykros|chaz|rune|rika|wren|demi|raja|kyra|seth|hahn|gryz|zio|dark force|algol|esper|mother|climate|digger|foi|gires|zan|gra)\b/i;
 const UNSAFE = /\b(kill|killed|dead|die|dies|blood|gun|hate|stupid)\b/i;
 
-function def5() { const out = {}; parts5.forEach((p) => Object.keys(p).forEach((t) => { if (t !== 'file') out[t] = (out[t] || []).concat(Object.keys(p[t])); })); return out; }
+function def5() { const out = {}; parts5.forEach((p) => Object.keys(p).forEach((t) => { if (t !== 'file' && t !== 'learnAdd') out[t] = (out[t] || []).concat(Object.keys(p[t])); })); return out; }
 function game(seed) {
   const st = RPG.newGame(D, seed);
   st.map = { id: 'ch5', at: M.start, from: null, seen: { [M.start]: true }, won: {} };
@@ -189,7 +189,7 @@ test('ch5 party: Joss is a guest in no combo with fixed gear; band techs and Sta
   for (const c of Object.values(D.combos)) for (const p of c.parts) assert.ok(!J.learn.some((l) => D.techs[l[1]].base === p || l[1] === p), 'joss in ' + c.name);
   for (const s of Object.keys(J.gear)) assert.deepStrictEqual(D.gear[J.gear[s]].who, ['joss']);
   assert.ok(Object.values(J.grow).every((v) => v === 0));
-  for (const [h, L] of Object.entries(C5.learnAdd)) for (const [lv, t] of L) { assert.ok(D.techs[t] && lv >= 19 && lv <= 24, h + ' ' + t); }
+  for (const [h, L] of Object.entries(require(path.join(dir, 'ch5/heroes.js')).learnAdd)) for (const [lv, t] of L) { assert.ok(D.techs[t] && lv >= 19 && lv <= 24, h + ' ' + t); }
   const who = (t) => Object.keys(D.heroes).filter((h) => D.heroes[h].learn.some((l) => l[1] === t));
   assert.deepStrictEqual(D.combos.starfall.parts.map(who), [['kip'], ['lumo'], ['bex']]);
   for (const t of ['frost3', 'charge3', 'mendall2']) assert.ok(D.combos.starfall.parts.concat(D.combos.greenshield.parts).includes(D.techs[t].base));
