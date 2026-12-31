@@ -13,7 +13,8 @@
           tiles: ['####D####', '#.......#', '#.##.##.#', '#.......#', '#.......#', '##.....##', '#.......#', '#..#.#..#', '#.......#', '#.......#', '####E####'],
           doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }],
           foes: [{ id: 'y1', group: 'c4_g_l1a', route: row(6, 1, 7), sight: 1 },
-            { id: 'y2', group: 'c4_g_l1b', route: row(3, 1, 7), sight: 1 }],
+            { id: 'y2', group: 'c4_g_l1b', route: row(3, 1, 7), sight: 1 },
+            { id: 'y8', group: 'c4_g_l1d', route: row(1, 1, 7), sight: 1 }],
           chests: { d1: { at: [7, 8], items: ['c4_labgel', 'c4_cell'], gold: 120 } } },
         { name: 'Pod Pipes', start: [4, 9],
           tiles: ['####D####', '#.......#', '#.......#', '###GGG###', '#.......#', '#X#.....#', '#.#.....#', '###.....#', '#.......#', '#.......#', '####D####'],
@@ -34,7 +35,8 @@
           tiles: ['#########', '#.......#', '#.......#', '#.......#', '#.......#', '##.....##', '#.......#', '#.......#', '#.......#', '#.......#', '####D####'],
           doors: [{ at: [4, 10], to: 2, toAt: [4, 1] }],
           camp: [2, 7],
-          foes: [{ id: 'y7', group: 'c4_g_l1g', route: row(6, 3, 7), sight: 1 }],
+          foes: [{ id: 'y7', group: 'c4_g_l1g', route: row(6, 3, 7), sight: 1 },
+            { id: 'y9', group: 'c4_g_l1e', route: row(3, 1, 7), sight: 1 }],
           boss: { at: [4, 1], group: 'c4_g_warden', scene: 'c4_warden', after: 'c4_dad' } }
       ] }
     }
