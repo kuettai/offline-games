@@ -88,9 +88,9 @@
       { id: 'burst', art: 'cut.wburst', screen: 1, x: 0, y: 0, w: 390, h: 693,
         keys: [[0, { o: 0 }], [F(120), { o: 1 }], [F(124), { art: 'cut.wburst:b' }], [F(128), { art: 'cut.wburst' }], [F(132), { art: 'cut.wburst:b' }],
           [F(140), { art: 'cut.wburst' }], [F(150), { art: 'cut.wburst:b' }], [6.8, { o: 0 }]] },
-      { id: 'tail', art: 'cut.wtail', x: 40, y: 600, w: 120, h: 170,
+      { id: 'tail', art: 'cut.wtail', x: 68, y: 600, w: 120, h: 170,
         keys: [[0, { o: 0, y: 120 }], [F(80), { o: 1, y: 90 }], [F(84), { y: 50 }], [F(88), { y: 30 }], [F(92), { y: 34 }], [6.8, { o: 0 }]] },
-      { id: 'crust', art: 'cut.wcrust', x: 400, y: 600, w: 120, h: 170,
+      { id: 'crust', art: 'cut.wcrust', x: 372, y: 600, w: 120, h: 170,
         keys: [[0, { o: 0, y: 120 }], [F(92), { o: 1, y: 90 }], [F(96), { y: 50 }], [F(100), { y: 30 }], [F(104), { y: 34 }], [6.8, { o: 0 }]] },
       // the expensive shot: the head sinks 4 frames, then smears up on ones, overshoots, settles and holds
       { id: 'head', art: 'cut.wyrm', x: 130, y: 470, w: 300, h: 300, ox: 150, oy: 300, ones: 1,
@@ -104,7 +104,7 @@
       brace('kip', 60, 7.3, 1.45), brace('lumo', 150, 7.4, 1.5), brace('bex', 240, 7.5, 1.45), brace('oda', 330, 7.6, 1.4),
       { id: 'bar', art: 'cut.wbar', screen: 1, x: 0, y: 560, w: 390, h: 140, keys: [[0, { o: 0 }], [6.8, { o: 1 }]] },
       { id: 'front', fx: [
-        { type: 'steam', from: F(120), to: 6.4, x: 280, y: 700, vx: 0, vy: -520, rate: 40, life: 0.8, r: 30, spread: 160, col: '#f4f1ea', still: 5.6 },
+        { type: 'steam', from: F(120), to: 6.4, x: 280, y: 700, vx: 0, vy: -520, rate: 24, life: 0.7, r: 24, spread: 200, col: '#f4f1ea', still: 5.6 },
         { type: 'lines', from: F(120), to: 6.2, x: 195, y: 300, n: 12, ang: 3.1416, fan: 6.2832, col: '#ffffff', still: 5.6 }] },
       { id: 'crash', art: 'cut.crash', screen: 1, x: 55, y: 90, w: 280, h: 96, ox: 140, oy: 48,
         keys: [[0, { o: 0 }], [F(122), { o: 1, r: 7, sx: 1.4, sy: 1.4 }], [F(124), { r: 5, sx: 1, sy: 1 }], [F(126), { art: 'cut.crash:b', r: 8 }], [F(128), { art: 'cut.crash', r: 6 }],
