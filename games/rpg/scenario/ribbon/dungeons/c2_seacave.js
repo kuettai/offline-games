@@ -1,0 +1,33 @@
+// Pip Ember & Ribbon: the chapter 2 dungeon, the Sea Cave. 2 rooms: the Wet Tunnel and the Pool (the boss).
+// Tiles as SCENARIO-KIT 3 ('X' cracked wall: press A next to it). foes: a fixed route, one step per party step.
+// The boss hint stands at the way in (Old Sal, a retired diver), on a floor tile next to the start.
+(function (root) {
+  'use strict';
+  function row(y, x0, x1) { var out = []; for (var x = x0; x <= x1; x++) out.push([x, y]); for (x = x1 - 1; x > x0; x--) out.push([x, y]); return out; }
+  var T = {
+    file: 'dungeons/c2_seacave.js',
+    dungeons: {
+      c2_seacave: { name: 'The Sea Cave', bg: 'cave', rooms: [
+        { name: 'Wet Tunnel', start: [4, 9], exit: [4, 10],
+          tiles: ['####D####', '#.......#', '#.......#', '#.#...#.#', '#.......#', '#.......#', '#..#.#..#', '#.......#', '#.......#', '#.......#', '####E####'],
+          doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }],
+          foes: [{ id: 'f1', group: 'c2_g_kelpeel', route: row(4, 1, 7), sight: 1 },
+            { id: 'f2', group: 'c2_g_eelgull', route: row(1, 1, 7), sight: 1 },
+            { id: 'f4', group: 'c2_g_kelp2', route: row(7, 1, 7), sight: 1 }],
+          chests: { c1: { at: [7, 8], items: ['salve', 'c2_biscuit'], gold: 30 } },
+          npcs: { sal: { at: [2, 9], who: 'c2_sal', lines: ['Lila? The Lantern Eel lives in the pool ahead.', 'Its Lure Light binds you. Break the Lure first.',
+            'Or cut all five Knots before it shines.', 'Fan Flurry hits three times. Steps add more.', 'Save two Steps for Flurry. Five cuts!',
+            'Gust is wind. Wind cuts the Lure.', 'At half HP it dives, then ties two more.'] } } },
+        { name: 'The Pool', start: [4, 9],
+          tiles: ['#########', '#.......#', '#.......#', '#.......#', '##.....##', '#.X.....#', '#.#.....#', '###.....#', '#.......#', '#.......#', '####D####'],
+          doors: [{ at: [4, 10], to: 0, toAt: [4, 1] }],
+          camp: [6, 7],
+          foes: [{ id: 'f3', group: 'c2_g_kelpeel', route: [[3, 8], [4, 8], [5, 8], [6, 8], [5, 8], [4, 8]], sight: 1 }],
+          boss: { at: [4, 1], group: 'c2_g_lantern', scene: 'c2_eel', after: 'c2_found' },
+          chests: { c2: { at: [1, 6], items: ['c2_gullfan'], gold: 0, secret: true } } }
+      ] }
+    }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = T;
+  else (root.RPGRibbonParts = root.RPGRibbonParts || []).push(T);
+})(typeof window !== 'undefined' ? window : globalThis);
