@@ -60,6 +60,7 @@
     seabattle: ['Battleship', 'Battleships', 'battle ship', 'Salvo', 'naval battle', 'fleet battle', 'sink the ships'],
     kingdoms: ['Polytopia', 'Battle of Polytopia', 'Antiyoy', 'Civilization', 'Civ', 'Risk', 'hex empire', 'turn based strategy', '4X'],
     mancala: ['Congkak', 'Congklak', 'Sungka', 'Kalah', 'Kalaha', 'Bao', 'Dakon', 'Ayo', 'Awale', 'Pallanguli', 'sowing game'],
+    reversi: ['flip discs', 'disc flip', 'black and white'],
     gomoku: ['Five in a Row', 'Gobang', 'Renju', 'Omok', 'Caro', 'connect five', 'Wuziqi', '\u4e94\u5b50\u68cb', 'tic tac toe 5'],
     porch: ['We Are Not Really Strangers', 'Were Not Really Strangers', 'WNRS', 'Table Topics', 'TableTopics', 'conversation cards', 'question cards', 'deep talk', 'Icebreaker'],
     dice: ['Slay the Spire', 'STS', 'Dicey Dungeons', 'Slice and Dice', 'dice roguelike', 'deckbuilder roguelike', 'dungeon dice'],

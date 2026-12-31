@@ -9,6 +9,22 @@ in the menu footer):
 
 
 
+## v1.317.0
+
+- New game: Reversi (`games/reversi`, Two players; it_9c6a5db1; report:
+  offline-apps-design/new-ideas/reversi/REPORT.md). 8 x 8, trap and flip discs, most discs wins.
+  - Name: "Reversi" is the plain genre name; the boxed game's brand name is never used.
+  - Rules: `reversi.js` (pure): flips in 8 directions, passes, the end and count, undo, replay, resign.
+    Computer: `reversi-ai.js` (pure, no clock): Easy (beginner-like, makes mistakes), Medium (square values +
+    mobility, 2 ahead), Hard (alpha-beta 5 ahead, perfect end at 10 empty squares).
+  - Page: `reversi-ui.js` (legal-move dots, last-move dot, pass banner, Undo / Resign / New, Pause, Face-to-face,
+    keys), `reversi-fx.js` (drop-in and edge-turn flip wave; off with Effects / reduced motion), `reversi.css`,
+    `reversi-board.css`. Light and dark theme; iPad sideways layout.
+  - App hooks: menu (Two players, icon, tags, Continue), aliases, Stats `reversi`, linked games (GAMES line),
+    What's new v1.315.0, poster strip (icon), sw precache + sw-files.json.
+  - Tuning: `tools/reversi-sim.js` (bot matches, a casual human-like bot).
+  - Tests: `logic-reversi` (11), `e2e-reversi` (light + dark, 390 + 320, offline, 0 outside requests).
+
 ## v1.316.0
 
 - On-screen controller pad for the games that move by 4 directions (it_47314e1a; report:

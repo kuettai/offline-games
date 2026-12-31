@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.307.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 3: Salt Sea', t: 'Pip Star Crew chapter 3: Lumo the Sage joins. Walk Saltmarket, explore the Wreck of the Gull and beat the Salt Wyrm with Ice Gale. Shops show what gear does on each hero, and fights play in.' }
+    ] },
     { version: 'v1.306.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Towns with rooms, heroes that turn', t: 'Pip Star Crew: walk into shops and inns and out the town gate. Heroes face the way they walk. Gear has Skills and Techs tabs, and maps get dunes and ruins.' }
     ] },
