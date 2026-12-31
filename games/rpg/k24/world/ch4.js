@@ -7,7 +7,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
 
   RPG.k24Add('boards', {
-    b_milldowns: { style: 'B', dir: 'side', place: 'milldowns', chapter: 'ch4', name: 'Millwhistle Downs', start: 'downsroad', end: 'landroad', boss: 'wolfden', travel: 'downsroad',
+    b_milldowns: { style: 'B', dir: 'side', place: 'milldowns', chapter: 'ch4', name: 'Millwhistle Downs', start: 'downsroad', end: 'landroad', boss: 'wolfden', travel: ['downsroad', 'wolfcamp'],
       zones: [{ id: 'mill', name: 'Mill Zone', groups: ['milldowns_g1', 'milldowns_g2'], drops: ['greyoak'] },
         { id: 'hive', name: 'Hive Zone', groups: ['milldowns_g3'], drops: ['honeycomb'], only: 'Honeycomb: only the hive zone wasps.' },
         { id: 'wolf', name: 'Wolf Zone', groups: ['milldowns_g4', 'milldowns_g5'], drops: ['iron'] }],
@@ -25,6 +25,7 @@
         bramblewick: { x: 58, y: 86, zone: 'hive', kind: 'town', name: 'Bramblewick', place: 'bramblewick', seat: 'bee' },
         smokehives: { x: 66, y: 72, zone: 'hive', kind: 'npc', name: 'Smoke Hives', seat: 'bee', when: 'c4_done' },
         w1: { x: 70, y: 44, zone: 'wolf', kind: 'fight', name: 'Wolf Run', group: 'milldowns_g4' },
+        wolfcamp: { x: 76, y: 90, zone: 'wolf', kind: 'camp', name: "Shepherd's Hut", when: 'c4_done' },
         lostflock: { x: 78, y: 70, zone: 'wolf', kind: 'npc', name: 'Lost Flock', seat: 'tam', when: 'c7_siege' },
         w2: { x: 82, y: 28, zone: 'wolf', kind: 'fight', name: 'Bone Hill', group: 'milldowns_g5' },
         wolfden: { x: 90, y: 50, zone: 'wolf', kind: 'boss', name: 'Wolf Den', group: 'b_milldowns_boss', sets: 'c4_done', main: true },
@@ -33,7 +34,7 @@
       edges: [['downsroad', 'millgate'], ['downsroad', 'ledger'], ['downsroad', 'm1'], ['millgate', 'millrace'], ['m1', 'millrace'],
         ['millrace', 'wheelpit', { need: { seat: 'marta', hint: "Marta can read the ledger's riddle.", who: 'marta' } }],
         ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'h1'], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'],
-        ['h1', 'w1'], ['w1', 'lostflock'], ['w1', 'w2'], ['w2', 'wolfden'], ['w1', 'wolfden'],
+        ['h1', 'w1'], ['w1', 'lostflock'], ['w1', 'wolfcamp'], ['wolfcamp', 'lostflock'], ['w1', 'w2'], ['w2', 'wolfden'], ['w1', 'wolfden'],
         ['wolfden', 'landroad'], ['downsroad', 'landroad', { when: 'c4_done' }]],
       looks: [['c4_done', 'freed'], ['c5_done', 'feast']] }
   });

@@ -71,6 +71,18 @@ function playChapter(D, base, ch) {
   return { st, reach: worldReach(D, st, DAY) };
 }
 
+// Links walked from stop a to stop b on a board (Infinity if none).
+function hops(D, st, board, a, b, date) {
+  const d = {}, q = [a];
+  d[a] = 0;
+  while (q.length) {
+    const x = q.shift();
+    if (x === b) return d[x];
+    RPG.k24Next(D, st, board, x, date).forEach((n) => { if (d[n] == null) { d[n] = d[x] + 1; q.push(n); } });
+  }
+  return Infinity;
+}
+
 function checkIds(D, bad) {
   const I = RPG.k24Ids, foes = I.foes.concat(I.bosses), who = I.heroes.concat(I.people);
   const things = I.items.concat(I.armor, I.accs, I.runes);
@@ -138,6 +150,12 @@ function checkIds(D, bad) {
     const V = D.back[k], S = D.boards[V.board] && D.boards[V.board].stops[V.stop];
     if (!S) bad.push('back ' + k + ': stop missing'); else if (S.seat !== V.seat) bad.push('back ' + k + ': stop seat is ' + S.seat);
     if (!V.rumour || !V.line) bad.push('back ' + k + ': needs a rumour and a Seat Board line (4b.1)');
+    // 4b.1: a back-visit stop is at most 3 stops from a fast-travel stop (town or camp) of its board, once it is open
+    if (S) {
+      const s2 = freshState(RPG.k24Ids.flags, []), date = V.night ? NIGHT : DAY, B = D.boards[V.board];
+      const near = [].concat(B.travel || B.start).some((t) => hops(D, s2, V.board, t, V.stop, date) <= 3);
+      if (!near) bad.push('back ' + k + ': ' + V.stop + ' is more than 3 stops from a fast-travel stop');
+    }
   });
 }
 

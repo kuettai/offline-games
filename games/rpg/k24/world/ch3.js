@@ -30,7 +30,7 @@
         north: { x: 56, y: 3, zone: 'upper', kind: 'edge', name: 'Fen Causeway', to: { board: 'b_fencauseway', stop: 'stepsfoot' }, main: true },
         south: { x: 86, y: 96, kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'steps' } }
       },
-      edges: [['camp', 'south'], ['camp', 'smithy'], ['camp', 'slag'], ['smithy', 'cross'], ['slag', 'cross'], ['cross', 'inn'], ['cross', 'orecut'],
+      edges: [['camp', 'south'], ['camp', 'smithy'], ['camp', 'slag'], ['smithy', 'cross'], ['smithy', 'inn'], ['slag', 'cross'], ['cross', 'inn'], ['cross', 'orecut'],
         ['inn', 'backroom'], ['orecut', 'bridge'], ['bridge', 'eastbank', { need: { seat: 'wat', hint: 'Wat can build this bridge.', who: 'wat' } }],
         ['orecut', 'lift'], ['bridge', 'lift'], ['eastbank', 'upper'], ['lift', 'upper'],
         ['upper', 'eyrie', { need: { hero: 'nell', hint: 'Nell can climb this.', who: 'nell' } }],

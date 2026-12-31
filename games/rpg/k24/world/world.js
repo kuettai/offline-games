@@ -244,12 +244,12 @@
     return Object.keys(D.night || {}).filter(function (k) { var N = D.night[k]; return RPG.k24StopShown(D, st, N.board, N.stop, date); })
       .map(function (k) { var N = D.night[k]; return { id: k, board: N.board, stop: N.stop, seat: N.seat, rumour: N.rumour }; });
   };
-  // Boards found so far (a seen stop), with the stop fast travel lands on (its town or camp, else its start).
+  // Boards found so far (a seen stop), with the stops fast travel lands on (board.travel: its town or camps, else its start).
   RPG.k24FastTravel = function (D, st) {
     var W = RPG.k24World(st);
     return Object.keys(W.seen).filter(function (b) { return D.boards[b] && D.boards[b].style !== 'C'; }).map(function (b) {
-      var B = D.boards[b], land = B.travel || B.start;
-      return { board: b, stop: land, name: B.name };
+      var B = D.boards[b], land = [].concat(B.travel || []).filter(function (s) { return RPG.k24StopShown(D, st, b, s); });
+      return { board: b, stop: land[0] || B.start, stops: land.length ? land : [B.start], name: B.name };
     });
   };
 
