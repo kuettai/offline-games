@@ -8,6 +8,13 @@
   var sc = null, sp = null, id = null, timer = 0, auto = false, autoT = 0;
   var CPS = 32;
 
+  // A big portrait: the scenario's portrait art when it has one (heroes), else its face art (guests, people).
+  // 'mad' is a portrait pose; old faces show 'sad' for it.
+  ui.portrait = function (id, pose) {
+    var A = ui.art;
+    if (A.portrait && A.portrait[id]) return A.portrait[id](pose);
+    return A.face[id](pose === 'mad' ? 'sad' : pose);
+  };
   function el() { return doc.querySelector('[data-scr="story"]'); }
   function stop() { clearInterval(timer); timer = 0; clearTimeout(autoT); }
   function render(enter) {
@@ -17,7 +24,7 @@
     on.forEach(function (a) {
       var was = act.querySelector('[data-actor="' + a.id + '"]');
       html += '<div class="st-actor ' + (was || ui.calm() ? '' : 'in-' + a.enter) + (L.who === a.id ? ' talk' : '') + '" data-actor="' + a.id + '" data-pose="' + a.pose + '" style="left:' + Math.round(a.at * 100) + '%">' +
-        A.face[a.id](a.pose) + '</div>';
+        ui.portrait(a.id, a.pose) + '</div>';
     });
     act.innerHTML = html;
     // bubbles: the one before stays, dimmed

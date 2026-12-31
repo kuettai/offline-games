@@ -2,6 +2,9 @@
 .gr-top { display: flex; gap: 10px; margin: 12px 10px 0; }
 .gr-art { width: 34%; padding: 4px; flex: none; }
 .gr-art svg { width: 100%; display: block; }
+/* A Sharp-style portrait: a bigger 4:5 card with light diagonal stripes behind it; the bust sits on the card's floor. */
+.gr-art.pt { width: 42%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; display: flex; align-items: flex-end;
+  background-image: repeating-linear-gradient(115deg, transparent 0 16px, rgba(255,255,255,.4) 16px 21px); }
 .gr-stats { flex: 1; min-width: 0; padding: 7px 9px; }
 .gr-stats h3 { margin: 0 0 4px; font-size: 15px; }
 .gr-st { display: flex; justify-content: space-between; font: 700 12px system-ui, sans-serif; padding: 2px 0; border-bottom: 1.5px dashed #d8cfb4; }
