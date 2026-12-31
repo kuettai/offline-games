@@ -17,7 +17,7 @@
         'Soren can pay HP instead of Steps: a Shade Surge. Too many and the Shade takes over.',
         'Won fights can be fought again for full EXP and the same drops.'
       ],
-      endTitle: 'Thanks for trying!', endText: 'More chapters are coming.'
+      endTitle: 'Thanks for trying!', endText: 'More chapters soon!'
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

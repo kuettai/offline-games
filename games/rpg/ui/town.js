@@ -89,7 +89,8 @@
     var D = ui.D, S = ui.S, T = RPG.chapterEnd(D, S), next = RPG.nextMap(D, S), cr = RPG.credits(D, S), el2 = doc.querySelector('[data-scr="end"]');
     el2.innerHTML = '<div class="rp-hero">' + S.party.map(function (h) { return ui.art.hero[h](); }).join('') + '</div>' +
       '<div class="rp-card rp-titlebox"><h2>' + ui.esc(T.title) + '</h2><p>' + ui.esc(T.text) + '</p>' +
-      '<p class="rp-sub">' + S.party.map(function (h) { return ui.name(h) + ' Lv ' + S.heroes[h].lv; }).join(' · ') + ' · ' + S.gold + ' gold</p></div>' +
+      '<p class="rp-sub">' + S.party.map(function (h) { return ui.name(h) + ' Lv ' + S.heroes[h].lv; }).join(' · ') + ' · ' + S.gold + ' gold</p>' +
+      (!next && !cr.length && D.text.endText ? '<p class="rp-more" id="end-more">' + ui.esc(D.text.endText) + '</p>' : '') + '</div>' +   // the last chapter on this page so far
       (cr.length ? '<div class="rp-card rp-credits" id="end-credits" aria-label="Credits"><div class="rp-roll' + (ui.calm() ? ' still' : '') + '">' + cr.map(function (l, i) { return '<p' + (i ? '' : ' class="big"') + '>' + ui.esc(l) + '</p>'; }).join('') + '</div></div>' : '') +
       '<div class="rp-row"><button class="rp-btn" id="end-map" type="button">Keep playing</button>' +
       (next ? '<button class="rp-btn go" id="end-next" type="button">Chapter ' + (D.maps[next].chapter || S.ch + 1) + '</button>' : '<button class="rp-btn go" id="end-new" type="button">Start again</button>') + '</div>';
