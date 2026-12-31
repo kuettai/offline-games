@@ -16,7 +16,7 @@ function reachable(D, dgId, table) {
       const c = (R.tiles[y] || '').charAt(x);
       if (!c || !'.DEGX'.includes(c)) return true;
       const at = (a) => a && a[0] === x && a[1] === y;
-      return Object.values(R.chests || {}).some((k) => at(k.at)) || (R.sw && at(R.sw.at)) || at(R.camp) || at(R.pad) || (R.boss && at(R.boss.at)) || Object.values(R.npcs || {}).some((n) => at(n.at));
+      return Object.values(R.chests || {}).some((k) => at(k.at)) || (R.sw && [].concat(R.sw).some((s) => at(s.at))) || at(R.camp) || at(R.pad) || (R.boss && at(R.boss.at)) || Object.values(R.npcs || {}).some((n) => at(n.at));
     };
     if (!q[0]) { bad.push(dgId + ' room ' + ri + ': no way in'); return; }
     while (q.length) {

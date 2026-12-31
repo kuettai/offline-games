@@ -48,7 +48,7 @@
     var K = root.RPGArt, A = ui.art, X = x * T, Y = y * T;
     var badge = function (kind, fill) { return '<g transform="translate(' + (X + 2) + ' ' + (Y + 2) + ') scale(.6)">' + K.badge(fill, A.place[kind]()) + '</g>'; };
     if (t.kind === 'chest') return t.done ? '<g opacity=".45">' + badge('chest', K.P.stone) + '</g>' : badge('chest', A.placeFill.chest);
-    if (t.kind === 'switch') return '<rect x="' + (X + 8) + '" y="' + (Y + 14) + '" width="24" height="18" fill="' + K.P.white + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 24) + 'l' + (t.done ? 8 : -8) + ' -16', 3) + '<circle cx="' + (X + 20 + (t.done ? 8 : -8)) + '" cy="' + (Y + 8) + '" r="4" fill="' + K.P.pink + '" stroke="' + K.N + '" stroke-width="2"/>';
+    if (t.kind === 'switch') return '<rect x="' + (X + 8) + '" y="' + (Y + 14) + '" width="24" height="18" fill="' + K.P.white + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 24) + 'l' + (t.done || t.lit ? 8 : -8) + ' -16', 3) + '<circle cx="' + (X + 20 + (t.done || t.lit ? 8 : -8)) + '" cy="' + (Y + 8) + '" r="4" fill="' + K.P.pink + '" stroke="' + K.N + '" stroke-width="2"/>';
     if (t.kind === 'camp') return badge('camp', A.placeFill.camp);
     if (t.kind === 'pad') return '<circle cx="' + (X + 20) + '" cy="' + (Y + 22) + '" r="14" fill="' + (t.done ? K.P.stone : K.P.mint) + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 14) + 'v16 M' + (X + 12) + ' ' + (Y + 22) + 'h16', 3);
     if (t.kind === 'boss') { var g = ui.D.groups[t.def.group].foes[0]; return sprite(A.foe[g](), x, y, T * 1.6); }
@@ -94,7 +94,7 @@
   function render() {
     var D = ui.D, S = ui.S, G = RPG.dgDef(D, S), R = RPG.dgRoom(D, S), c = RPG.dgChests(D, S, S.dg.id);
     var town = S.dg.town;
-    el().innerHTML = ui.top(G.name + ' · ' + R.name, town ? 'Tap a person to talk · tap a tile to walk' : 'Tap a tile or use the pad · saves at each door', town ? ui.gold() : 'Chest ' + c[0] + '/' + c[1]) +
+    el().innerHTML = ui.top(G.name + ' · ' + (R.floor ? 'Floor ' + R.floor + ' · ' : '') + R.name, town ? 'Tap a person to talk · tap a tile to walk' : 'Tap a tile or use the pad · saves at each door', town ? ui.gold() : 'Chest ' + c[0] + '/' + c[1]) +
       '<div class="dg-box" id="dg-box">' + view() + '</div><div id="dg-talk"></div>' +
       '<div class="dg-ctl"><div class="dg-pad"><span></span><button class="rp-btn" data-dir="up" type="button" aria-label="Up">&#9650;</button><span></span>' +
       '<button class="rp-btn" data-dir="left" type="button" aria-label="Left">&#9664;</button><button class="rp-btn go" id="dg-a" type="button" aria-label="A: open, press, talk">A</button><button class="rp-btn" data-dir="right" type="button" aria-label="Right">&#9654;</button>' +
@@ -173,7 +173,7 @@
       ui.save(); return ui.loot({ title: 'Chest', loot: r.loot, then: 'dungeon', note: learned || undefined });
     }
     if (r.kind === 'sealed') ui.toast(r.text || 'The wall will not move.');
-    if (r.kind === 'switch') { ui.save(); ui.toast(RPG.dgRoom(D, S).sw.text || 'Click!'); }
+    if (r.kind === 'switch') { ui.save(); ui.toast(r.text || 'Click!'); if (r.scene && !S.seen[r.scene]) return ui.play(r.scene, 'dungeon'); }
     if (r.kind === 'camp') { ui.save(); ui.toast('Rested at camp. Full HP and EN. Saved.'); }
     if (r.kind === 'pad') { ui.save(); ui.toast('Refill pad: full HP and EN.'); }
     if (r.kind === 'wall') { ui.save(); ui.toast(r.text || 'The cracked wall crumbles. A hidden nook!'); }

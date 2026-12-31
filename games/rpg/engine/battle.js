@@ -20,6 +20,7 @@
     G.foes.forEach(function (f) { b.foes.push(foeOf(D, f, ++b.uid)); });
     st.party.forEach(function (h) { b.hs[h] = {}; });
     b.canRun = !b.boss && !opts.noRun;
+    RPG.formsStart(D, b);   // a boss in forms (engine/forms.js)
     return b;
   };
   RPG.liveFoes = function (b) { return b.foes.filter(function (f) { return !f.down; }); };
@@ -81,7 +82,7 @@
   }
   function tryStatus(D, r, st, b, h, S, ev, src) {
     var hs = b.hs[h], sd = D.status[S.status];
-    if (!sd || st.heroes[h].down || hs.haven > 0) return;   // Safe Haven: no status
+    if (!sd || st.heroes[h].down || hs.haven > 0 || RPG.gearGuard(D, st, h, S.status)) return;   // Safe Haven or gear `guard`: no status
     var will = RPG.heroStats(D, st, h).will;
     if (r() * 100 < RPG.landPct(S.base, will)) { hs[S.status] = sd.rounds; ev.push({ t: 'status', hero: h, status: S.status, from: src }); }
   }
@@ -98,7 +99,8 @@
   // A support tech or skill on heroes (heal, EN, cure, raise a fallen hero, buff). target 'heroes' = every hero it can help.
   function support(D, st, b, h, act, T, me, ev) {
     var list;
-    if (T.target === 'heroes') list = st.party.filter(function (x) { return T.raise ? st.heroes[x].down : !st.heroes[x].down; });
+    if (T.buff === 'cover' && T.all) list = RPG.liveHeroes(st).filter(function (x) { return x !== h; });   // Iron Stance: cover everyone
+    else if (T.target === 'heroes') list = st.party.filter(function (x) { return T.raise ? st.heroes[x].down : !st.heroes[x].down; });
     else if (T.raise) { var w = act.target && st.heroes[act.target] && st.heroes[act.target].down ? act.target : st.party.filter(function (x) { return st.heroes[x].down; })[0]; list = w ? [w] : []; }
     else list = [heroTarget(st, act.target || h)];
     if (!list.length) { ev.push({ t: 'skip', hero: h, why: 'none' }); return; }
@@ -222,7 +224,8 @@
     mult = sh.mult; ft.def = sh.def;
     if (sh.shrug) { ev.push({ t: 'hit', hero: h, foe: f.uid, dmg: 0, shrug: true, tech: tech, hp: f.hp }); RPG.counterHit(D, st, b, r, h, f, ev); return; }
     res = sure ? { hit: true, crit: false, dmg: Math.max(1, Math.round(RPG.hitDamage(me.atk, ft.def, false) * mult)) } : RPG.rollHit(r, me, ft, mult, tech && D.techs[tech] && D.techs[tech].hit);
-    if (F.hitMult != null && res.hit) res.dmg = Math.max(1, Math.round(res.dmg * F.hitMult));
+    var pm = F.hitMult != null ? F.hitMult : F.plainMult;   // plain hits (and hitting skills) only; techs and combos full
+    if (pm != null && res.hit) res.dmg = Math.max(1, Math.round(res.dmg * pm));
     var cut = RPG.dmgFactor(D, b, f);
     if (res.hit && cut !== 1) res.dmg = Math.max(1, Math.round(res.dmg * cut));
     var he = { t: 'hit', hero: h, foe: f.uid, dmg: res.dmg, crit: res.crit, miss: !res.hit, tech: tech };
@@ -241,6 +244,7 @@
       if (T.power) { power += T.power; lv = Math.max(lv, st.heroes[s.hero].lv); el = el || T.el; if (s.act.target != null && tgt == null) tgt = s.act.target; }
     });
     if (tgt == null) tgt = lead.act.target;
+    if (C.power) { power = C.power; lv = Math.max.apply(null, run.map(function (x) { return st.heroes[x.hero].lv; })); }   // a set power (Dawn Break)
     var first = !st.book[cid], heroes = run.map(function (x) { return x.hero; });
     st.book[cid] = true;
     if (C.effect === 'haven') {   // heal every hero (C.heal at the run's top level), then half damage and no status
@@ -278,7 +282,7 @@
     if (C.target === 'machines' && !RPG.isMachine(D, f)) f = foeList(D, b, 'machines')[0] || null;
     if (!f) { ev.push({ t: 'skip', hero: lead.hero, why: C.target === 'machines' ? 'nomachine' : 'dive' }); return; }
     // area 'all' / target 'foes': every foe and part that can be picked, the picked one first; 'machines': every machine
-    var wide = C.area === 'all' || C.target === 'foes' || C.target === 'machines';
+    var wide = C.area === 'all' || C.all || C.target === 'foes' || C.target === 'machines';
     var boost = 1 + RPG.comboGear(D, st, heroes) / 100;   // gear with `combo` (Sunstone): combo damage +N%
     var list = wide ? [f].concat(foeList(D, b, C.target === 'machines' ? 'machines' : 'foes').filter(function (o) { return o !== f; })) : [f];
     list.forEach(function (tf, i) {
@@ -296,7 +300,7 @@
       // frozen for the rest of this round and the next C.rounds rounds
       if (C.effect === 'freeze' && !tf.down && !immune) { tf.st.frozen = (C.rounds || 2) + 1; ev.push({ t: 'status', foe: tf.uid, status: 'frozen', from: lead.hero }); }
     });
-    if (C.breaks === 'shield') RPG.breakShield(D, b, cid, ev, lead.hero);   // Rust Breaker: the shield part falls
+    if (C.breaks === 'shield' || C.effect === 'unshield') RPG.breakShield(D, b, cid, ev, lead.hero);   // Rust Breaker, Dawn Break: the shield falls
   }
   function foeAct(D, st, b, r, f, ev) {
     if (f.down || b.over) return;
@@ -339,11 +343,13 @@
     });
     RPG.tickEnd(D, st, b, ev);   // cut, haste, foe mods, opened shells (engine/effects.js)
     b.foes.forEach(function (f) { if (f.st.frozen > 0) { f.st.frozen--; if (!f.st.frozen && !f.down) ev.push({ t: 'thaw', foe: f.uid }); } });
+    RPG.regrowEnd(D, b, ev);   // roots that did not all fall this round grow back (engine/forms.js)
     if (!b.over) {
       if (RPG.surviveDone(D, b)) { b.over = 'win'; b.held = true; }   // a hold-out: lasted its rounds
       else if (!RPG.liveFoes(b).length) b.over = 'win';
       else if (!RPG.liveHeroes(st).length) b.over = 'lose';
     }
+    if (RPG.formHold(D, b, ev)) return;   // a form fell, the next one comes (engine/forms.js)
     if (b.over) ev.push(b.held ? { t: b.over, held: true } : { t: b.over });
     else b.round++;
   }

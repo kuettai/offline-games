@@ -26,6 +26,11 @@
     heroes.forEach(function (h) { RPG.keys(st.heroes[h].gear).forEach(function (s) { var g = st.heroes[h].gear[s] && D.gear[st.heroes[h].gear[s]]; if (g && g.combo) n += g.combo; }); });
     return n;
   };
+  // Does the hero's gear block this status (gear `guard`: a status id or a list)?
+  RPG.gearGuard = function (D, st, h, status) {
+    var G = st.heroes[h] && st.heroes[h].gear;
+    return !!G && RPG.keys(G).some(function (s) { var g = G[s] && D.gear[G[s]]; return !!g && !!g.guard && [].concat(g.guard).indexOf(status) >= 0; });
+  };
   RPG.canWear = function (D, hero, id) { var g = D.gear[id]; return !!g && (!g.who || g.who.indexOf(hero) >= 0); };
   // Stat change if the hero wore this gear: { hp: +3, atk: -1, ... } (zeros left out).
   RPG.compare = function (D, st, hero, id) {

@@ -176,6 +176,23 @@ target, power / heal / effect, element, status chance, can it miss, and the comb
   `field: 'ice'` is used by A at a wall, not a button. A field tech with power / hits / heal stays in the fight menu.
 - **Items**: a reviving item uses `raise: pct`.
 
+## 3g. Chapter 6 additions (integrate-ch6)
+
+- **Forms**: a boss sheet's `forms: [sheetIds]` are fought in a row in one fight (no rest; HP, EN, statuses kept; no Run).
+  When a form's core falls, `b.over` is `'form'`; the ui plays the next sheet's `between` scene (once) and calls
+  `RPG.nextForm`. A later sheet's `join: heroId` brings that hero in (a hero back from away starts at
+  `heroes.X.back` or party average - 1), and `en: N` gives every hero up N EN. Only the last form should pay EXP.
+- **Regrow**: `foes.X.regrow: 'allInRound'` (or `groups.X.regrow`) = those foes come back at full HP at the round's end
+  unless every one of them is down then.
+- **Shield** with no `part`: held by every part with `shield: true`, guards the core; `breakBy` may be one id. A combo
+  with `effect: 'unshield'` drops it. Combos may set `power` (instead of the parts' sum) and `all: true` (every foe).
+- **Calm**: a sheet with `calm: true` is won by calming: the log says "goes quiet", the win says "Quiet at last."
+- `plainMult` = `hitMult`. Skills: `buff: 'cover', all: true` covers every ally. Gear `guard: statusId` blocks it.
+- **Switches**: `sw: { at, flag, text }` sets a flag; `sw: [{ at, order, text }]` + `wrong` + `swScene` = press in
+  order, a wrong press resets, the last one plays the scene. Rooms may have `floor: N` (shown in the title).
+- **Scenes**: `gives.learn: { hero: [techIds] }`. Maps: `ending: [sceneIds]` play one by one after the last boss's
+  `after` scene; `end.credits: [lines]` roll on the end screen.
+
 ## 3c. Chapters and the party (ch2)
 
 - A chapter ends with its boss place's dungeon boss. The end screen shows the map's `end` words and, when a map

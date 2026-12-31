@@ -182,6 +182,7 @@
     cometcannon: { h: ['rook', 'lumo'], pose: ['open', 'mad'], tech: ['cannon', 'spark'], bg: [P.peri, P.orange, P.red], foe: 'c4_knot', word: 'COMET CANNON!', wc: P.lemon },
     starfall: { h: ['lumo', 'kip'], pose: ['mad', 'open'], tech: ['spark', 'frost'], bg: [P.violet, P.peri, P.lemon], foe: 'c5_titanbody', word: 'STAR FALL!', wc: P.lemon },
     greenshield: { h: ['oda', 'lumo'], pose: ['open', 'smile'], tech: ['mendall', 'song'], bg: [P.mint, P.lemon, P.mint], foe: 'c5_iceheart', word: 'GREEN SHIELD!', wc: P.mint },
+    dawnbreak: { h: ['lumo', 'rook'], pose: ['open', 'mad'], tech: ['song', 'cannon'], bg: [P.lemon, P.peri, P.orange], foe: 'c6_core', word: 'DAWN BREAK!', wc: P.orange },
     naptime: { h: ['lumo', 'oda'], pose: ['smile', 'open'], tech: ['lull', 'clang'], bg: [P.violet, P.mint, P.peri], foe: 'c4_drone', word: 'NAP TIME!', wc: P.peri }
   };
   C.mgPaper = function () { return K.wrap('0 0 390 693', '<rect width="390" height="693" fill="#fff"/><rect width="390" height="693" fill="url(#d2)" opacity=".25"/>', 'aria-hidden="true" preserveAspectRatio="none"'); };
@@ -204,4 +205,5 @@
   };
   C.mgWord = function (c) { return word(MG[c].word, 360, 110, 56, MG[c].wc, 1); };
   A.cutCombos = MG;
+  A.cutKit = { word: word, bar: bar, burst: burst, rnd: rnd, EL: EL };   // for the later chapters' cut art (art/cuts2.js)
 })(typeof window !== 'undefined' ? window : globalThis);

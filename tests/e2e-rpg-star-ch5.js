@@ -6,7 +6,7 @@
 // Green Shield locked while Rook-7 is away; the Ice Vents (Kes's hint at the door, Survey lights the ice wall, Frost
 // III breaks it, the Star Room chest teaches Kip Comet Shot); the Frost Titan (body centred, 4 parts, 5 heroes, the
 // Ice Heart Sealed, the Avalanche badge) beaten by taps; the end screen "Chapter 5 cleared" with "Next stop: the
-// Drift" and no Chapter 6 button; Joss has flown home. 320 x 568: Brindle Base, a fight with 5 heroes, the Titan and
+// Drift" and the Chapter 6 button; Joss has flown home. 320 x 568: Brindle Base, a fight with 5 heroes, the Titan and
 // the Combo Book fit with no sideways scroll and no text under 12 px. 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
@@ -231,7 +231,7 @@ function ventsState(lv) {
         st = await S(page);
         const endTxt = await page.textContent('[data-scr="end"]');
         check(await scr(page) === 'end' && endTxt.includes('Chapter 5 cleared') && endTxt.includes('Next stop: the Drift'), 'end screen: Chapter 5 cleared, next stop the Drift');
-        check(st.flags.ch5done && !(await page.$('#end-next')), 'ch5done; no chapter 6 yet');
+        check(st.flags.ch5done && /Chapter 6/.test(await page.textContent('#end-next')), 'ch5done; a Chapter 6 button');
         check(!st.party.includes('joss') && st.items.c5_firstseed === 1, 'Joss flew home; Oda keeps the first seed');
         await shot(page, 'ch5-end-390');
       }

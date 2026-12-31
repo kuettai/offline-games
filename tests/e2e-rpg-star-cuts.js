@@ -1,6 +1,6 @@
 // Browser test for Pip Star Crew cut-scenes and style A portraits. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-star-cuts.js [outDir]
-// Each story cut-scene (golemReveal, gogglesMemory, queenReveal, drawingMemory, wyrmReveal) plays over the story
+// Each story cut-scene (golemReveal, gogglesMemory, queenReveal, drawingMemory, wyrmReveal, titanReveal, hushReveal, gardenEnding) plays over the story
 // screen, is skipped by a tap / Enter / Space / Escape, sets its seen flag and lands on the comic panels. Reduced
 // motion: stills with a counter, a tap steps them, the last tap lands on the panels. The 'roots' scene unlocks Freeze
 // Lock and plays its manga burst after the panels. A real fight: Frost + Ward fires the burst with "Combo scenes:
@@ -22,7 +22,8 @@ function check(ok, msg) {
   if (ok) passes++; else failures++;
   if (!ok || process.env.E2E_VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg);
 }
-const CUTS = { roots: 'golemReveal', goggles: 'gogglesMemory', queen: 'queenReveal', c3_drawing: 'drawingMemory', c3_wyrm: 'wyrmReveal' };
+const CUTS = { roots: 'golemReveal', goggles: 'gogglesMemory', queen: 'queenReveal', c3_drawing: 'drawingMemory', c3_wyrm: 'wyrmReveal',
+  c5_titan: 'titanReveal', c6_core: 'hushReveal', c6_calm: 'gardenEnding' };
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -53,7 +54,7 @@ const CUTS = { roots: 'golemReveal', goggles: 'gogglesMemory', queen: 'queenReve
     {
       const { context, page } = await newPage(390, 844, true);
       await page.evaluate(() => { RPGUI.S.cuts = {}; RPGUI.save(); });
-      const keys = ['tap', 'Enter', ' ', 'Escape', 'tap'];
+      const keys = ['tap', 'Enter', ' ', 'Escape', 'tap', 'Enter', ' ', 'Escape'];
       let i = 0;
       for (const sid of Object.keys(CUTS)) {
         await playScene(page, sid);
