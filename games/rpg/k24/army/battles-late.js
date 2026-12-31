@@ -88,8 +88,8 @@
         { id: 'ram', name: 'Siege Ram', kind: 'foot', troops: 30, col: 9, row: 5, rule: 'siege', cmd: true, title: 'Ram' },
         { id: 'sk1', name: 'Clasp Knights', kind: 'foot', troops: 24, col: 8, row: 1, rule: 'siege' },
         { id: 'sk2', name: 'Clasp Knights', kind: 'foot', troops: 24, col: 8, row: 8, rule: 'siege' },
-        { id: 'sb1', name: 'Clasp Bow', kind: 'bow', troops: 16, col: 10, row: 2, rule: 'shoot' },
-        { id: 'sb2', name: 'Clasp Bow', kind: 'bow', troops: 16, col: 10, row: 7, rule: 'shoot' },
+        { id: 'sb1', name: 'Clasp Bow', kind: 'bow', troops: 17, col: 10, row: 2, rule: 'shoot' },
+        { id: 'sb2', name: 'Clasp Bow', kind: 'bow', troops: 17, col: 10, row: 7, rule: 'shoot' },
         { id: 'hh', name: 'Hounds', kind: 'horse', troops: 18, col: 11, row: 5, rule: 'rush', wake: 2 }
       ],
       hints: ['Ewan: "Stand on the walls: +2 def. Let them come to you."', 'Ewan: "Hask wakes on turn 3. Keep Thunder Charge for him."']
@@ -120,7 +120,7 @@
         { id: 'iw2', name: 'Iron Wolves', kind: 'horse', troops: 30, col: 7, row: 8, rule: 'rush', wake: 2 },
         { id: 'cb1', name: 'Crag Bow', kind: 'bow', troops: 24, col: 9, row: 0, rule: 'hill' },
         { id: 'cb2', name: 'Crag Bow', kind: 'bow', troops: 24, col: 9, row: 9, rule: 'hill' },
-        { id: 'ck1', name: 'Clasp Knights', kind: 'foot', troops: 30, col: 5, row: 4, rule: 'bridge' }
+        { id: 'ck1', name: 'Clasp Knights', kind: 'foot', troops: 32, col: 5, row: 4, rule: 'bridge' }
       ],
       hints: ['Ewan: "Split three and three. The middle gap lets one side help the other."', 'Ewan: "Foot beats their Iron Wolves. Put a Foot squad up front on each road."']
     },
