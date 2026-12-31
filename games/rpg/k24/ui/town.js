@@ -31,19 +31,21 @@
     return out.sort(function (a, b) { return a.price - b.price; });
   };
   // buy(D, st, kind, id) -> { ok, why }. Pays the listed price and puts one in st.bag.
-  // shortcut: no engine call for shops in CONTRACT sec 5; armor and accessories go to st.bag too and are put on in
-  // Party (k24Equip). Move this to an RPG.k24Buy if K1 adds one.
+  // shortcut: no engine call for shops in CONTRACT sec 5. Bag shape is K1's (st.bag = { id: count } for items, armor,
+  // accessories, materials and loose runes; RPG.k24BagAdd); gear is put on in Party (k24Equip). Use an RPG.k24Buy if one lands.
   K24UI.buy = function (D, st, kind, id) {
     var e = (D[kind] || {})[id];
     if (!e) return { ok: false, why: 'Not sold here.' };
     if (st.gold < e.price) return { ok: false, why: 'Not enough gold.' };
-    st.gold -= e.price; st.bag[id] = (st.bag[id] || 0) + 1;
+    st.gold -= e.price;
+    var R = root.RPG || (typeof module !== 'undefined' && module.exports ? require('../k24.js') : null);
+    if (R && R.k24BagAdd) R.k24BagAdd(st, id, 1); else st.bag[id] = (st.bag[id] || 0) + 1;
     return { ok: true, why: '' };
   };
   // restAll(D, st): every hero back to full HP (K24UI.heroStats). Returns how many were healed.
   K24UI.restAll = function (D, st) {
     var n = 0;
-    Object.keys(st.heroes).forEach(function (id) { var m = K24UI.heroStats(D, st, id).hp; if (st.heroes[id].hp < m) n++; st.heroes[id].hp = m; });
+    Object.keys(st.heroes).forEach(function (id) { var m = K24UI.heroStats(D, st, id).hp; if (st.heroes[id].hp < m || st.heroes[id].down) n++; st.heroes[id].hp = m; st.heroes[id].down = false; });
     return n;
   };
 
