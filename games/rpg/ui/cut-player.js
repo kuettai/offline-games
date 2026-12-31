@@ -2,11 +2,11 @@
 // (~/.kiro/skills/rpg-cutscenes: assets/cut-player.js, references/scene-format.md). This is its stripped copy; edit there, re-strip.
 (function (root) {
 'use strict';
-var FPS = 24, N = '#1f1c4d';
+var FPS = 24, N = root.RPGCutInk || '#1f1c4d';
 function rnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function io(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
 function art(id) {
-var A = root.RPGCut.artRoot || root.RPGStarArt, k = id.split(':'), p = k[0].split('.'), f = A[p[0]][p[1]];
+var A = root.RPGCut.artRoot, k = id.split(':'), p = k[0].split('.'), f = A[p[0]][p[1]];
 return f(k[1]);
 }
 function pose(keys, t) {
