@@ -42,10 +42,10 @@
   }
   function foeHtml(f, big) {
     var D = ui.D, Fd = D.foes[f.id], b = F().b, gone = !RPG.targetable(D, b, f), tg = need === 'foe' && !gone;
-    return '<button class="fg-foe' + (big ? ' big' + (Fd.core ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
+    return '<button class="fg-foe' + (big ? ' big' + (Fd.core || Fd.untouchable ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core && !Fd.untouchable ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
       ' aria-label="' + ui.esc(Fd.name + ', ' + f.hp + ' of ' + f.max + ' HP' + (f.st.frozen > 0 ? ', frozen' : '')) + '">' +
       ui.art.foe[f.id]({ frozen: f.st.frozen > 0 }) +
-      '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.part || f.scanned ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + ui.bar(f.hp, f.max, 'hp') + '</span>' +
+      '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.untouchable ? '<span class="fg-php">Can\'t be hurt</span>' : Fd.part || f.scanned ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + (Fd.untouchable ? '' : ui.bar(f.hp, f.max, 'hp')) + '</span>' +
       foeTags(f) + '</button>';
   }
   function stage() {

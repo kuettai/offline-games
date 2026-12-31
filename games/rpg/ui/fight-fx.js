@@ -57,7 +57,7 @@
   }
   function foeBar(b, uid, hp) {
     var f = RPG.foeByUid(b, uid), el = foeEl(uid);
-    if (!f || !el) return;
+    if (!f || !el || ui.D.foes[f.id].untouchable) return;
     setBar(el.querySelector('.fg-hp .rp-bar'), hp, f.max, true);
     var nm = el.querySelector('.fg-nm');
     if (nm && ui.D.foes[f.id].part) nm.textContent = RPG.foeLabel(ui.D, b, uid) + ' ' + hp + '/' + f.max;
