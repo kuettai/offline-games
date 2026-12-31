@@ -1,6 +1,6 @@
 // Pip Ember & Ribbon chapter 6: drops, key items and gear (CONTRACT.md band ch6: weapon ATK 22-28, prices 1300-2200).
 // All four heroes are back: one weapon line each (Soren sword, Lila fan, Dob drum, Bram sword). Chest and boss gear may
-// sit one step above the shop band. c6_shrinebell / c6_seacharm are the gifts of the two crossover people (towns/c6_camp.js).
+// sit one step above the shop band.
 (function (root) {
   'use strict';
   var T = {
@@ -26,9 +26,7 @@
       c6_shellplate: { name: 'Shell Plate', slot: 'armor', grade: 'r', who: ['bram'], def: 22, hp: 50, dodge: -2, price: 2200 },
       c6_badge: { name: "Hask's Badge", slot: 'charm', grade: 'r', def: 4, hp: 30, will: 3, price: 2000 },
       c6_scoutcharm: { name: 'Scout Charm', slot: 'charm', grade: 'r', aim: 4, dodge: 4, price: 1600 },
-      c6_valecharm: { name: 'Vale Charm', slot: 'charm', grade: 'c', en: 4, will: 2, price: 1400 },
-      c6_shrinebell: { name: 'Shrine Bell', slot: 'charm', grade: 'r', en: 5, will: 4, price: 1800 },
-      c6_seacharm: { name: 'Sea Charm', slot: 'charm', grade: 'r', hp: 40, dodge: 2, price: 1800 }
+      c6_valecharm: { name: 'Vale Charm', slot: 'charm', grade: 'c', en: 4, will: 2, price: 1400 }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

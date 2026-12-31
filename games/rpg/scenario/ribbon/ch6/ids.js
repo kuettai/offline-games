@@ -13,7 +13,7 @@
       bosses: ['c6_tortoise', 'c6_hask'],
       items: ['c6_muzzle', 'c6_wing', 'c6_claw', 'c6_plume', 'c6_pikehead', 'c6_drumskin', 'c6_letters'],
       gear: ['c6_warsword', 'c6_dawnblade', 'c6_silkfan', 'c6_galefan', 'c6_wardrum', 'c6_stormdrum', 'c6_knightsword', 'c6_fieldcoat',
-        'c6_shellplate', 'c6_badge', 'c6_scoutcharm', 'c6_valecharm', 'c6_shrinebell', 'c6_seacharm'],
+        'c6_shellplate', 'c6_badge', 'c6_scoutcharm', 'c6_valecharm'],
       maps: ['ch6'],
       dungeons: ['c6_thornfield', 'c6_front'],
       scenes: ['c6_intro', 'c6_drums', 'c6_tortoise', 'c6_shellbroke', 'c6_bram', 'c6_hask', 'c6_spare', 'c6_well', 'c6_supply', 'c6_banner'],

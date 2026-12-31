@@ -75,6 +75,12 @@ test('ch6 town moves: all four kinds, owners from rules.moves, ranks 2-5, the cr
   for (const n of npcs('c6_camp').filter((x) => cross[x.who])) {
     assert.deepStrictEqual(n.when, { flag: 'c5done' });
     assert.strictEqual(n.moves[cross[n.who][0]].rank, cross[n.who][1]);
+    // the ch4-5 town is the source: same npc key, same moves (rank, text, gives)
+    const src = Object.entries(D.towns).filter(([t]) => t !== 'c6_camp').flatMap(([, T]) => T.rooms.flatMap((R) => Object.entries(R.npcs)))
+      .filter(([, P]) => P.who === n.who);
+    assert.strictEqual(src.length, 1, n.who + ' source');
+    assert.strictEqual(n.key, src[0][0], n.who + ' npc key');
+    assert.deepStrictEqual(n.moves, src[0][1].moves, n.who + ' moves match the ch4-5 town');
   }
   const hasCross = ['c4_shrinemaid', 'c5_oldsailor'].filter((p) => S.ids.people.includes(p));
   assert.strictEqual(npcs('c6_camp').filter((x) => cross[x.who]).length, hasCross.length);

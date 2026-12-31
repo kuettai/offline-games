@@ -17,13 +17,14 @@
     hale: { at: [2, 2], who: 'hale', lines: ['My prince. Look at you. Calm eyes now.', 'Hask was the best of us. Talk, before you fight.'] },
     fenn: { at: [6, 2], who: 'fenn', lines: ['Our troupe came north with the food ship.', 'A dancer between two armies? Only Lila would try.'] }
   };
-  // shortcut: the crossover move text and gift are this line's own guess; align them with the ch4-5 line's at merge.
-  if (has('ch4', 'c4_shrinemaid')) command.shrinemaid = { at: [2, 4], who: 'c4_shrinemaid', when: { flag: 'c5done' },
+  // The crossover move is the ch4-5 line's own (towns/c4_yard.js Mira, towns/c5_bellmarch.js Bask): same npc key, rank,
+  // text and gives, so a move that pays once pays once across the two towns. Only the talk lines are new here.
+  if (has('ch4', 'c4_shrinemaid')) command.mira = { at: [2, 4], who: 'c4_shrinemaid', when: { flag: 'c5done' },
     lines: ['The Shade Wood shrine sent me. I wanted to meet Lila.'],
-    moves: { charm: { rank: 2, text: 'She smiles and rings her little shrine bell for you.', gives: { items: ['c6_shrinebell'] } } } };
-  if (has('ch5', 'c5_oldsailor')) command.oldsailor = { at: [6, 4], who: 'c5_oldsailor', when: { flag: 'c5done' },
+    moves: { charm: { rank: 2, text: 'Mira smiles and opens the old garden gate.', gives: { flags: ['c4_maidcharmed'], items: ['c4_wispcharm', 'bigsalve'] } } } };
+  if (has('ch5', 'c5_oldsailor')) command.bask = { at: [6, 4], who: 'c5_oldsailor', when: { flag: 'c5done' },
     lines: ['Bellmarch ships bring bread now, not spears.'],
-    moves: { read: { rank: 3, text: 'His hands shake. He misses the sea. He gives you his charm.', gives: { items: ['c6_seacharm'] } } } };
+    moves: { read: { rank: 3, text: 'His tattoo is the Queen\'s crest. He knows the river ways.', gives: { flags: ['c5_sailorread'], items: ['bigsalve', 'bigsalve'] } } } };
   var T = {
     file: 'towns/c6_camp.js',
     towns: {
