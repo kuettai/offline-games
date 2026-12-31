@@ -1,0 +1,53 @@
+# Pip Tints
+
+Colour by number. Pick a number, fill its spots, and the picture comes alive. Five pictures of our own, Easy to Hard.
+Light only (an art game).
+
+Folder `games/piptints/`, menu group **Pictures**. Back to the [main README](../../README.md).
+
+## How to play and rules
+
+Our own code, name, words and pictures. The idea is the colour-by-number book, also played as phone apps; nothing
+is taken from those apps (no names, art or terms).
+
+- **Pictures**: Red Apple (19 spots, Easy), Sail Away (37, Easy), Nap Time (64, Medium), Dusk Light (85, Medium),
+  Reef Day (120, Hard). Level by spots: under 45 Easy, under 100 Medium, else Hard (`PipTints.level`).
+- **Fill**: pick a number in the paint pots; its spots turn grey. Tap a grey spot to fill it. A drag that starts on a
+  grey spot paints every grey spot it crosses. A spot of another number does not fill and says its number. No
+  mistakes count. When a number is done its pot gets a tick and the next number is picked.
+- **Zoom**: two fingers zoom and move; a one-finger drag that does not start on a grey spot moves the picture; the
+  mouse wheel zooms at the pointer; + / &minus; / whole picture buttons and keys. Up to 10x. Numbers smaller than
+  7 px on screen hide until you zoom in.
+- **Hint**: glides to the smallest spot left of the chosen number (else of any number) and makes it blink.
+- **Done**: lines and numbers go, then the picture fills again in the order you coloured it (about 2 s), confetti,
+  and a box: Next picture, Pictures, See it. Effects off or reduced motion: no replay.
+- **Save**: `og.piptints.v1` = `{ cur, name, p: { id: { o: fills in order, h: hints, ms: time, d: done, wasDone } } }`,
+  written after every fill. A picture in progress opens again on reload; the menu's Continue shows it.
+  `?p=<id>` opens a picture.
+- **Stats** `piptints`: pictures done (wins), streaks, best time per level, new pictures done, hints.
+
+## Pictures as data
+
+A picture is `{ id, name, w: 200, h: 200, colors, shapes: [[colour index, polygon], ...] }`, painted bottom first.
+Each shape is one spot; the part you see is what is left on top. Shapes come from the helpers in
+`PipTints.S` (rect, ell, circle, arc, star, leaf, wave, blob, line, move, turn, flip, a seeded rand).
+`PipTints.layout` paints them on a 1-unit grid (about 5 ms a picture in node), finds where each number goes and how
+big, and marks any spot with under 3 cells on top as free (filled from the start). The tests ask for no free spots,
+every colour used, and every number inside its own spot.
+
+To add a picture: add one `(function () { ... P.push({...}) })()` block at the end of a pictures file (or a new
+`data/pictures-3.js`, linked in `index.html` and `sw.js`). Never reorder or remove shapes of a shipped picture:
+saves keep spot numbers.
+
+## Files
+
+| File | Job |
+|---|---|
+| `logic/piptints.js` | Shape helpers, layout, rules, save (pure; node tests) |
+| `data/pictures-1.js`, `data/pictures-2.js` | The five pictures |
+| `ui/view.js` | The SVG picture: zoom, pan, paint, pour fill, hint glide, done replay; picker thumbs |
+| `ui/picker.js` | The picture cards |
+| `ui/play.js` | The page: screens, palette, Hint, Start over, save, Stats |
+| `css/piptints.css` | Styles (light only) |
+
+Tests: `tests/logic-piptints.test.js`, `tests/e2e-piptints.js`.

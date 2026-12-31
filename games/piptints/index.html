@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Tints · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="css/piptints.css">
+</head>
+<body class="pt-body">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Tints</h1>
+    <span></span>
+  </header>
+  <main class="pt">
+    <section id="pick" class="pick" aria-labelledby="pick-title">
+      <h2 id="pick-title" class="pick-title">Pick a picture</h2>
+      <p class="pick-sub">Tap a number, then tap its spots. Every picture is ours, drawn in the app.</p>
+      <div id="cards" class="cards"></div>
+    </section>
+    <section id="play" class="play" hidden aria-label="Colour the picture">
+      <div class="status">
+        <button id="back" class="btn" type="button" title="Back to the pictures"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg> Pictures</button>
+        <div class="left"><b id="pname"></b><small id="pinfo"></small></div>
+        <div class="stat"><small>Done</small><b id="pct">0%</b></div>
+      </div>
+      <div id="stage" class="stage no-zoom">
+        <svg id="pic" class="pic" role="img" aria-label="Picture to colour"></svg>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <div id="pal" class="pal" role="group" aria-label="Numbers"></div>
+      <div class="tools">
+        <button id="hint" class="btn" type="button" title="Find a spot you missed (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> Hint</button>
+        <button id="zin" class="btn zb" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+        <button id="zout" class="btn zb" type="button" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+        <button id="zfit" class="btn zb" type="button" aria-label="Whole picture" title="Whole picture (0)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button id="restart" class="btn" type="button" title="Clear this picture and start it again">Start over</button>
+        <button class="btn" type="button" data-fx-toggle aria-pressed="true" title="Small effects on a fill and a finished picture (all games)">Effects</button>
+      </div>
+      <details class="howto" id="howto">
+        <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+        <div class="howto-body">
+          <p>Pick a <b>number</b> at the bottom. Its spots turn grey. <b>Tap</b> a grey spot to fill it, or <b>drag</b> across them from a grey spot.</p>
+          <p><b>Two fingers</b> zoom and move the picture (or + and &minus;). With one finger, drag from anywhere else to move it. Small numbers show when you zoom in.</p>
+          <p><b>Hint</b> takes you to a spot you missed. Your picture is saved as you go. Fill every spot to see it come alive.</p>
+          <p class="muted">Keys: 1-9 pick a number, + and &minus; zoom, 0 whole picture, arrows move, H hint.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title">Picture done!</h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-next" class="btn primary" type="button">Next picture</button>
+        <button id="ov-pick" class="btn" type="button">Pictures</button>
+        <button id="ov-see" class="btn" type="button">See it</button>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="logic/piptints.js"></script>
+  <script defer src="data/pictures-1.js"></script>
+  <script defer src="data/pictures-2.js"></script>
+  <script defer src="ui/view.js"></script>
+  <script defer src="ui/picker.js"></script>
+  <script defer src="ui/play.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

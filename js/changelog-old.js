@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.305.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 2: Wind Road', t: 'Pip Star Crew chapter 2: Bex and Captain Mara join. Walk Wellspring, do 3 side jobs, cross the Moth Cave and beat the Dust Queen with Arc Rush.' }
+    ] },
     { version: 'v1.304.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Walk the town, read the fight', t: 'Pip Star Crew: walk Ember Dome and talk to people who teach and give jobs. Two new side jobs and route events. Fights get a battle log, smooth HP bars and hit effects.' }
     ] },

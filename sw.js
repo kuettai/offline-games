@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.314.0';
+const CACHE_VERSION = 'v1.315.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -160,7 +160,6 @@ const PRECACHE = [
   // posters (tools/posters.js writes these lines): start
   './img/posters/codewords.webp',
   './img/posters/piprails.webp',
-  './img/posters/pipatlas.webp',
   // posters: end
   './games/pipribbon/',
   './games/pipribbon/hooks.js',
@@ -420,6 +419,15 @@ const PRECACHE = [
   './games/pippicnic/css/board.css',
   './games/pippicnic/css/tray.css',
   './games/pippicnic/css/worlds.css',
+  './games/piptints/',
+  './games/piptints/index.html',
+  './games/piptints/css/piptints.css',
+  './games/piptints/logic/piptints.js',
+  './games/piptints/data/pictures-1.js',
+  './games/piptints/data/pictures-2.js',
+  './games/piptints/ui/view.js',
+  './games/piptints/ui/picker.js',
+  './games/piptints/ui/play.js',
   './games/kingdoms/',
   './games/kingdoms/index.html',
   './games/kingdoms/kingdoms.css',

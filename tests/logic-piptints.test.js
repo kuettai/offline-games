@@ -1,0 +1,108 @@
+// Pip Tints: the pictures (sizes, colours, no hidden spots, every number inside its spot), the layout, fill by
+// number, hints, save / load, done. Run: node --test tests/logic-piptints.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const PT = require('../games/piptints/logic/piptints.js');
+const PICS = require('../games/piptints/data/pictures-2.js');
+
+const lays = {};
+const layOf = (p) => lays[p.id] || (lays[p.id] = PT.layout(p, 1));
+
+test('piptints: five pictures, own ids, Easy to Hard by spots', () => {
+  assert.deepEqual(PICS.map((p) => p.id), ['apple', 'boat', 'cat', 'lighthouse', 'reef']);
+  assert.deepEqual(PICS.map((p) => p.shapes.length), [19, 37, 64, 85, 120], 'spot counts are pinned (saves keep spot numbers)');
+  assert.deepEqual(PICS.map(PT.level), ['easy', 'easy', 'medium', 'medium', 'hard']);
+  PICS.forEach((p) => {
+    assert.equal(p.w, 200); assert.equal(p.h, 200);
+    assert.ok(p.colors.length >= 9 && p.colors.length <= 20, p.id + ' colours');
+    p.colors.forEach((c) => assert.match(c, /^#[0-9a-f]{6}$/));
+    const used = new Set(p.shapes.map((s) => s[0]));
+    p.colors.forEach((c, i) => assert.ok(used.has(i), p.id + ': colour ' + (i + 1) + ' is used'));
+    p.shapes.forEach((s, i) => {
+      assert.ok(s[0] >= 0 && s[0] < p.colors.length, p.id + ' shape ' + i + ' colour');
+      assert.ok(s[1].length >= 3 && s[1].every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])), p.id + ' shape ' + i + ' points');
+    });
+  });
+});
+
+test('piptints: every spot shows (none free), and its number sits inside it', () => {
+  PICS.forEach((p) => {
+    const lay = layOf(p);
+    assert.equal(lay.n, p.shapes.length);
+    lay.free.forEach((f, i) => assert.equal(f, false, p.id + ' spot ' + i + ' is hidden (area ' + lay.area[i] + ')'));
+    lay.area.forEach((a, i) => assert.ok(a >= PT.MIN_AREA, p.id + ' spot ' + i + ' area'));
+    for (let i = 0; i < lay.n; i++) {
+      assert.equal(PT.at(lay, lay.lx[i], lay.ly[i]), i, p.id + ' number ' + i + ' is in its own spot');
+      assert.ok(lay.ls[i] >= 1.2 && lay.ls[i] <= 16, p.id + ' number size');
+    }
+    assert.equal(lay.area.reduce((a, b) => a + b, 0), 200 * 200, p.id + ': the whole picture is covered');
+  });
+});
+
+test('piptints: layout helpers (scanline paint, top shape wins, path text)', () => {
+  const pic = { id: 't', w: 20, h: 20, colors: ['#ffffff', '#000000'], shapes: [[0, PT.S.rect(0, 0, 20, 20)], [1, PT.S.rect(5, 5, 15, 15)]] };
+  const lay = PT.layout(pic, 1);
+  assert.deepEqual(lay.area, [300, 100]);
+  assert.equal(PT.at(lay, 2, 2), 0);
+  assert.equal(PT.at(lay, 10, 10), 1);
+  assert.equal(PT.at(lay, -1, 3), -1);
+  assert.ok(Math.abs(lay.lx[1] - 10) <= 1 && Math.abs(lay.ly[1] - 10) <= 1, 'number at the middle of the square');
+  assert.equal(PT.path([[0, 0], [1.26, 0], [1, 2]]), 'M0 0L1.3 0L1 2Z');
+  const tiny = { id: 'u', w: 20, h: 20, colors: ['#ffffff', '#000000'], shapes: [[0, PT.S.rect(0, 0, 20, 20)], [1, PT.S.rect(5, 5, 6, 6)], [0, PT.S.rect(4, 4, 8, 8)]] };
+  const tl = PT.layout(tiny, 1);
+  assert.deepEqual(tl.free, [false, true, false], 'a covered spot is free');
+  assert.equal(PT.newGame(tiny, tl).filled[1], 1, 'free spots start filled');
+});
+
+test('piptints: fill only with the matching number; left, next number, progress, done', () => {
+  const p = PICS[0], lay = layOf(p), st = PT.newGame(p, lay);
+  assert.equal(PT.progress(st), 0);
+  assert.equal(PT.fill(p, st, 0, 2), 'wrong', 'the sky is number 1');
+  assert.equal(st.filled[0], 0);
+  assert.equal(PT.fill(p, st, 0, 1), 'fill');
+  assert.equal(PT.fill(p, st, 0, 1), 'already');
+  assert.equal(PT.fill(p, st, 99, 1), 'none');
+  assert.equal(PT.left(p, st, 1), 0);
+  assert.equal(PT.total(p, 2), 6, 'six cloud puffs');
+  assert.equal(PT.nextNum(p, st, 1), 2);
+  for (let i = 0; i < st.n; i++) PT.fill(p, st, i, PT.num(p, i));
+  assert.equal(PT.done(st), true);
+  assert.equal(PT.progress(st), 1);
+  assert.equal(PT.nextNum(p, st, 1), 0);
+  assert.equal(st.order.length, st.n);
+});
+
+test('piptints: hint = smallest spot left of the number, else of any number', () => {
+  const p = PICS[4], lay = layOf(p), st = PT.newGame(p, lay);
+  const r = PT.hint(p, lay, st, 17);
+  assert.equal(PT.num(p, r), 17);
+  for (let i = 0; i < st.n; i++) if (PT.num(p, i) === 17) assert.ok(lay.area[i] >= lay.area[r]);
+  for (let i = 0; i < st.n; i++) if (PT.num(p, i) === 17) PT.fill(p, st, i, 17);
+  const r2 = PT.hint(p, lay, st, 17);
+  assert.notEqual(PT.num(p, r2), 17);
+  for (let i = 0; i < st.n; i++) PT.fill(p, st, i, PT.num(p, i));
+  assert.equal(PT.hint(p, lay, st, 1), -1);
+});
+
+test('piptints: save and load keep the fill order, drop bad entries, and refuse another picture', () => {
+  const p = PICS[2], lay = layOf(p), st = PT.newGame(p, lay);
+  [5, 0, 30].forEach((r) => PT.fill(p, st, r, PT.num(p, r)));
+  st.hints = 2; st.ms = 12345.6;
+  const s = JSON.parse(JSON.stringify(PT.encode(st)));
+  assert.deepEqual(s, { id: 'cat', o: [5, 0, 30], h: 2, ms: 12346 });
+  const back = PT.decode(p, lay, s);
+  assert.deepEqual(back.order, [5, 0, 30]);
+  assert.deepEqual(back.filled, st.filled);
+  assert.equal(back.hints, 2);
+  const bad = PT.decode(p, lay, { id: 'cat', o: [5, 5, -1, 1.5, 999, 'x', 7], h: -3, ms: 'x' });
+  assert.deepEqual(bad.order, [5, 7]);
+  assert.equal(bad.hints, 0); assert.equal(bad.ms, 0);
+  assert.equal(PT.decode(p, lay, { id: 'apple', o: [] }), null);
+  assert.equal(PT.decode(p, lay, null), null);
+});
+
+test('piptints: layout is quick (old phones lay out a picture on open)', () => {
+  const t0 = Date.now();
+  PICS.forEach((p) => PT.layout(p, 1));
+  assert.ok(Date.now() - t0 < 1500, 'all five in under 1.5 s in node');
+});
