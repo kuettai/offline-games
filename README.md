@@ -113,6 +113,7 @@ js/app.js               registers the service worker, shows the update banner, w
 js/stats.js             shared stats for every game (Stats.record) + the list of registered games
 js/words/               words-data.js (the shared dictionary), dict.js (lookups, seeded random, dates), kit.js (clock, Share, Enter #)
 js/fx.js                shared effects (pop, glow, sweep, flip, bounce, pulse, burst, confetti, badge) + the Effects setting
+js/pad.js, css/pad.css  the on-screen pad under the board (X-Pad or 2x2, Off), one app-wide setting og.pad.v1; Snake, Roll Brick, 2048, Pip Burrow
 js/facetoface.js        Face-to-face: ON by default, upside-down copies of toasts, the end box text and the win banner
 stats/                  the Stats page: one section per game, Reset per game
 icons/                  icon.svg (source) + 192/512 PNGs + maskable PNGs

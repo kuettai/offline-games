@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="../../css/pad.css">
   <link rel="stylesheet" href="snake.css">
   <link rel="stylesheet" href="../../css/wide.css">
 </head>
@@ -30,7 +31,7 @@
       <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
     <div class="board-wrap no-zoom wide-board" id="wrap">
-      <canvas id="board" aria-label="Snake board. Use arrow keys, WASD or swipe to steer." role="img"></canvas>
+      <canvas id="board" aria-label="Snake board. Use arrow keys, WASD, swipe or the pad to steer." role="img"></canvas>
       <div id="count" class="count-ov" aria-live="assertive" hidden></div>
       <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
         <h2 id="pn-title">Snake</h2>
@@ -38,6 +39,7 @@
         <button id="go" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="go-label">Start</span></button>
       </div>
     </div>
+    <div id="pad" class="pad-host"></div>
     <div class="opts">
       <label>Speed
         <select id="speed" class="btn">
@@ -54,13 +56,14 @@
       </label>
       <button id="grow" class="btn" type="button" aria-pressed="false" title="Each apple makes the snake a little faster">Speeds up</button>
     </div>
-    <p class="hint">Swipe, arrow keys or WASD to steer. P or Esc pauses. Changing a setting starts a new game.</p>
+    <p class="hint">Swipe, the pad, arrow keys or WASD to steer. P or Esc pauses. Changing a setting starts a new game.</p>
   </main>
   <p id="live" class="sr-only" aria-live="polite"></p>
   <script defer src="../../js/stats.js"></script>
   <script defer src="../../js/fx.js"></script>
   <script defer src="../../js/penny-fx.js"></script>
   <script defer src="snake.js"></script>
+  <script defer src="../../js/pad.js"></script>
   <script defer src="snake-ui.js"></script>
   <script defer src="../../js/app.js" data-root="../../"></script>
   <script defer src="../../js/mail.js"></script>

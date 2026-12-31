@@ -9,6 +9,20 @@ in the menu footer):
 
 
 
+## v1.316.0
+
+- On-screen controller pad for the games that move by 4 directions (it_47314e1a; report:
+  offline-apps-design/new-ideas/controller/REPORT.md). Shared files: `js/pad.js`, `css/pad.css` (new), `sw.js`.
+  - Two modes: **X-Pad** (one card cut into 4 triangles by its diagonals; a tap anywhere in a triangle moves that way,
+    a small dead dot in the middle) and **2x2** (4 big squares, clockwise up, right / left, down). **Off** keeps only
+    the small switch. One app-wide setting `og.pad.v1`; default X-Pad on touch screens (`pointer: coarse`), Off with a mouse.
+  - Pointer events with the hit test in `Pad.hit` (pure, `tests/logic-pad.test.js`); keyboard: Tab to a zone, Enter.
+    Hold-to-repeat where a game asks (Roll Brick, 260 ms). No haptics, keys and swipes untouched, reduced motion safe.
+  - Wired: Snake, Roll Brick (its own 4 arrow buttons are gone; Undo and Reset sit under the pad), 2048, Pip Burrow
+    (up Go, left / right turn, down Round; Mark and Travel stay; Off shows the old 6 buttons).
+  - Tests: `tests/e2e-pad.js` (new, 4 games at 390 and 320), `tests/e2e-pad-util.js` (helper), e2e-rollbrick taps
+    the pad, e2e-pipburrow starts with the pad Off.
+
 ## v1.315.0
 
 - New game: Pip Suds (`games/pipsuds`, Quick play; it_931ffc89; report: offline-apps-design/new-ideas/bubble-shooter/REPORT.md).

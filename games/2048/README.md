@@ -1,6 +1,8 @@
 # 2048
 
-Swipe or arrow keys, best score, undo once.
+Swipe, arrow keys or the on-screen pad, best score, undo once.
+
+The on-screen pad under the board (`js/pad.js`, v1.316.0): X-Pad (tap a triangle) or 2x2 (four squares), Off on a mouse screen; one setting for the whole app (`og.pad.v1`).
 
 Folder `games/2048/`, menu group **Quick play**. Back to the [main README](../../README.md).
 

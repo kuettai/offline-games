@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="../../css/pad.css">
   <link rel="stylesheet" href="pipburrow.css">
 </head>
 <body class="pb-body">
@@ -66,7 +67,8 @@
               <button class="btn ta" id="b-round" type="button" aria-label="Turn round"><span aria-hidden="true">&#8595;</span><small>Round</small></button>
               <button class="btn tr" id="b-right" type="button" aria-label="Turn right"><span aria-hidden="true">&#8631;</span><small>Right</small></button>
             </div>
-            <p class="hint">Swipe the view: up to go, left or right to turn, down to turn round. Keys: arrows or WASD, M map.</p>
+            <div id="gpad" class="pad-host"></div>
+            <p class="hint">Swipe the view or use the pad: up to go, left or right to turn, down to turn round. Keys: arrows or WASD, M map.</p>
           </div>
           <div class="card" id="card" hidden role="group" aria-labelledby="card-h"></div>
         </div>
@@ -146,6 +148,7 @@
   <script defer src="../../js/vendor/rough.min.js"></script>
   <script defer src="burrow.js"></script>
   <script defer src="art.js"></script>
+  <script defer src="../../js/pad.js"></script>
   <script defer src="ui.js"></script>
   <script defer src="../../js/app.js" data-root="../../"></script>
   <script defer src="../../js/mail.js"></script>

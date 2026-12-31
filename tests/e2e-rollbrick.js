@@ -9,6 +9,7 @@ const net = require('net');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const R = require('../games/rollbrick/rollbrick.js');
+const { tapPad, padMode } = require('./e2e-pad-util.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-rollbrick');
@@ -47,6 +48,7 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
   async function newPage(w, opts) {
     const context = await browser.newContext(Object.assign({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, hasTouch: true }, opts || {}));
     context.on('request', (r) => requested.add(r.url()));
+    await padMode(context, 'x');
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -59,7 +61,7 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
   const panelShown = (page, title) => page.waitForFunction((t) => !document.getElementById('panel').hidden &&
     document.getElementById('pn-title').textContent.includes(t), title, { timeout: 5000 }).then(() => true, () => false);
   const settle = (page) => page.waitForFunction(() => !RollBrick.ui.anim && RollBrick.ui.mode !== 'falling', null, { timeout: 5000 }).catch(() => {});
-  const arrow = async (page, d) => { await page.click(`.pad [data-dir="${d}"]`); await settle(page); };
+  const arrow = async (page, d) => { await tapPad(page, d); await settle(page); };
   const key = async (page, d) => { await page.keyboard.press(ARROW[d]); await settle(page); };
   const swipe = async (page, d) => {
     const b = await page.locator('#board').boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
@@ -77,7 +79,7 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
       await new Promise((r2) => setTimeout(r2, 250));
     }
     await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
-    check(await page.locator('#view-mine a[href="games/rollbrick/"]').count() === 0, 'not in My games for a new player');
+    check(await page.locator('#mine-list a[href="games/rollbrick/"]').count() === 0, 'not in My games for a new player');
     await page.goto(BASE + '#categories');
     await page.waitForSelector('#view-cats:not([hidden])');
     const card = page.locator('a.card[href="games/rollbrick/"]');
@@ -220,11 +222,11 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
       await q.waitForSelector('#board', { state: 'attached' });
       await q.click('#go');
       const lv = R.level(1), d = R.solve(lv).path[0];
-      await q.click(`.pad [data-dir="${d}"]`);
+      await tapPad(q, d);
       check(await q.evaluate(() => RollBrick.ui.anim === null), 'reduced motion: the brick jumps (no tween)');
       const badD = 'UDLR'.split('').find((x) => R.move(R.grid(lv), R.startState(lv), x).fell);
       await q.click('#undo');
-      await q.click(`.pad [data-dir="${badD}"]`);
+      await tapPad(q, badD);
       check(await q.evaluate(() => RollBrick.ui.mode === 'fell' && !document.getElementById('wrap').classList.contains('shake')), 'reduced motion: a fall shows at once, no shake');
       await c2.close();
     }
@@ -243,18 +245,19 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
       await p3.waitForSelector('#board', { state: 'attached' });
       const box = await p3.evaluate(() => {
         const r = document.getElementById('wrap').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect(),
-          pad = document.querySelector('.pad').getBoundingClientRect();
-        const btn = [...document.querySelectorAll('.pad .btn')].map((b) => b.getBoundingClientRect());
+          pad = document.querySelector('.gpad').getBoundingClientRect();
+        const btn = [...document.querySelectorAll('.tools .btn')].map((b) => b.getBoundingClientRect());
         return { l: r.left, r: r.right, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, top: t.right, pad: pad.right,
-          minBtn: Math.min(...btn.map((b) => Math.min(b.width, b.height))), padBottom: pad.bottom };
+          minBtn: Math.min(...btn.map((b) => Math.min(b.width, b.height))), padBottom: document.querySelector('.gpad-face').getBoundingClientRect().bottom, face: document.querySelector('.gpad-face').getBoundingClientRect().height };
       });
       check(box.l >= 0 && box.r <= W && box.sw <= box.cw && box.top <= W && box.pad <= W, `${W} px: board, top row and pad fit, no sideways scroll`);
-      check(box.minBtn >= 44, `${W} px: pad buttons 44 px or more (${Math.round(box.minBtn)})`);
+      check(box.minBtn >= 44, `${W} px: Undo and Reset 44 px or more (${Math.round(box.minBtn)})`);
+      check(box.face >= 110, `${W} px: the pad is a big target (${Math.round(box.face)} px tall)`);
       check(W !== 320 || box.padBottom <= 568 + 40, `${W} px: the arrows are near the first screen on a short phone (${Math.round(box.padBottom)})`);
       check(await p3.evaluate(() => getComputedStyle(document.getElementById('wrap')).touchAction) === 'manipulation', `${W} px: .no-zoom board`);
       check((await p3.textContent('#lv')) === '60', `${W} px: level 60 (the widest)`);
       await p3.click('#go');
-      await p3.click('.pad [data-dir="' + R.solve(R.level(60)).path[0] + '"]');
+      await tapPad(p3, R.solve(R.level(60)).path[0]);
       await settle(p3);
       await p3.screenshot({ path: path.join(OUT, `play-${W}.png`) });
       if (W === 320) {

@@ -206,6 +206,9 @@
     sp.x = e.clientX; sp.y = e.clientY;
   });
   ['pointerup', 'pointercancel'].forEach(function (t) { wrapEl.addEventListener(t, function () { sp = null; }); });
+  // The on-screen pad under the board (js/pad.js): a tap steers like a key.
+  if (window.Pad) Pad.mount(document.getElementById('pad'), { onDir: steer, name: 'Steer' });
+  document.addEventListener('og:pad', function () { requestAnimationFrame(resize); });
 
   goBtn.addEventListener('click', start);
   pauseBtn.addEventListener('click', function () { if (mode === 'running' || mode === 'count') pause(); else start(); });

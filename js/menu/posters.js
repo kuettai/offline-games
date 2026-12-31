@@ -2,7 +2,7 @@
 // files: game id -> its poster; none: strip games with no poster yet (they show their icon).
 (function (root) {
   'use strict';
-  var Posters = {"files":{"codewords":"codewords.webp","piprails":"piprails.webp"},"none":["pipsuds","piptints","pipbricks","pipstarcrew","pipnaps"]};
+  var Posters = {"files":{"pipburrow":"pipburrow.webp"},"none":["2048","snake","rollbrick","pipsuds","piptints","pipbricks"]};
   if (typeof module !== 'undefined' && module.exports) module.exports = Posters;
   else root.Posters = Posters;
 })(typeof window !== 'undefined' ? window : globalThis);

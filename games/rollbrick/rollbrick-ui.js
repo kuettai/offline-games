@@ -1,5 +1,5 @@
 // Roll Brick UI: canvas drawing (tiles seen from above with a thin front side, the brick as a box),
-// swipe / arrow buttons / keys, Undo, Reset, pause, 60 levels + Daily (?daily), stars, and the save
+// swipe / the shared pad / keys, Undo, Reset, pause, 60 levels + Daily (?daily), stars, and the save
 // og.rollbrick.v1 (RollBrick.readSave). Reduced motion: the brick jumps to its new place and does not drop.
 (function () {
   'use strict';
@@ -102,7 +102,7 @@
       goLabel.textContent = 'Undo';
       againBtn.textContent = 'Reset'; againBtn.hidden = false;
     }
-    if (m === 'playing') msgEl.textContent = msgEl.textContent || 'Swipe on the board or use the arrows.';
+    if (m === 'playing') msgEl.textContent = msgEl.textContent || 'Swipe on the board or use the pad.';
     else if (m !== 'win') msgEl.textContent = '';
     undoBtn.disabled = !(m === 'playing' || m === 'fell') || (!hist.length && m !== 'fell');
     resetBtn.disabled = m === 'ready' || m === 'paused' || (!path.length && m !== 'fell' && m !== 'win');
@@ -401,8 +401,11 @@
   }
   canvas.addEventListener('pointerup', endSwipe);
   canvas.addEventListener('pointercancel', function () { swipe = null; });
-  Array.prototype.forEach.call(document.querySelectorAll('.pad .arrow'), function (b) {
-    b.addEventListener('click', function () { tipTo(b.dataset.dir); });
+  // The shared on-screen pad (js/pad.js) under the board; holding a zone tips again every 260 ms.
+  var PADD = { up: 'U', down: 'D', left: 'L', right: 'R' };
+  if (window.Pad) Pad.mount(document.getElementById('pad'), {
+    onDir: function (d) { tipTo(PADD[d]); }, repeat: 260, name: 'Tip the brick',
+    labels: { up: 'Tip up', down: 'Tip down', left: 'Tip left', right: 'Tip right' }
   });
   var KEYS = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R', W: 'U', S: 'D', A: 'L', D: 'R' };
   document.addEventListener('keydown', function (e) {
