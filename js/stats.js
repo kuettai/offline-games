@@ -569,6 +569,12 @@
     fields: [{ id: 'played', label: 'Chapters cleared' }],
     best: 'score', levels: [{ id: 'all', label: 'Level at the end' }]
   });
+  // Pip Ember & Ribbon: one record per chapter cleared; best = the lead hero's level at the end.
+  register({
+    id: 'pipribbon', name: 'Pip Ember & Ribbon', href: 'games/pipribbon/',
+    fields: [{ id: 'played', label: 'Chapters cleared' }],
+    best: 'score', levels: [{ id: 'all', label: 'Level at the end' }]
+  });
   // Pip Swirl: a fight is a win or a loss (level = the place id); a quest is an 'end' (level quest).
   register({
     id: 'pipswirl', name: 'Pip Swirl', href: 'games/pipswirl/',

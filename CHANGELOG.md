@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.313.0
+
+- New game: Pip Ember & Ribbon (`games/pipribbon/`, Home id `pipribbon`), the second story on the shared RPG engine,
+  chapters 1-2 playable (it_3b56843d engine 4a + it_f22168c0 shell 4b; reports: offline-apps-design/new-ideas/
+  rpg2-prince-dancer/engine-4a/REPORT.md and shell-4b/REPORT.md). Light mode only, the dusk look (`<html class="rpg2">`).
+  - Engine (scenario switches, Star Crew unchanged: same sims, same art): Knots and Undone (`engine/knots.js`), Steps,
+    Shade Surge, Shaded, Calm and Pass (`engine/steps.js`), cheer helpers (`engine/cheer.js`), town moves Read,
+    Challenge, Charm, Show (`engine/moves.js`), the chapter start party, mid bosses that do not end a chapter, art
+    hooks (`RPGArt.theme`, `RPGPortrait.theme`), the cut player's ink. UI: `ui/fight-steps.js`, `ui/moves.js`.
+  - Chapters 3-7 data are in the repo; the page loads chapters 1-2, and chapter 2's end says "More chapters soon!".
+  - Tuned with `tools/rpg-ribbon-ch12-sim.js`: the Lantern Eel HP 340, ATK 11, Lure Light 33%, Lure 80 HP.
+  - Menu entries only: games, alias, icon, Stats, What's new. No linked-game or Passport change.
+
 ## v1.312.0
 
 - Pip Star Crew chapter 6, The Drift, the last chapter (it_2f87b6ef; report: offline-apps-design/new-ideas/star-rpg/integrate-ch6/REPORT.md).
