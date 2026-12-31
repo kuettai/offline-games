@@ -23,7 +23,11 @@
   }
   function orders() { return order.filter(function (h) { return picks[h] && !ui.S.heroes[h].down; }).map(function (h) { return { hero: h, act: picks[h] }; }); }
   function ready() { return live().every(function (h) { return picks[h]; }); }
-  function can(h, t) { var T = ui.D.techs[t], H = ui.S.heroes[h]; return T.cost ? H.en >= T.cost : (H.uses[t] || 0) > 0; }
+  function can(h, t) {
+    var T = ui.D.techs[t], H = ui.S.heroes[h], b = F().b;
+    if (T.kind === 'tech' && RPG.hushed(ui.D, b, h)) return false;   // Hush: no techs
+    return T.cost ? H.en >= T.cost : T.uses ? (H.uses[t] || 0) > 0 : true;
+  }
 
   // Tags under a foe: Frozen / Daze, debuffs (ATK -20%), an opened shell.
   function foeTags(f) {
@@ -33,7 +37,7 @@
     var m = RPG.liveMods(f);
     if (RPG.keys(m).length) t.push('<span class="fg-st low">' + ui.esc(RPG.modWords(m)) + '</span>');
     if (f.st.unshell > 0) t.push('<span class="fg-st low">Shell off</span>');
-    void D;
+    if (!f.down && RPG.shieldCut(D, F().b, f) < 1) t.push('<span class="fg-st ice">Shielded</span>');
     return t.length ? '<span class="fg-sts">' + t.join('') + '</span>' : '';
   }
   function foeHtml(f, big) {
@@ -41,7 +45,7 @@
     return '<button class="fg-foe' + (big ? ' big' + (Fd.core ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
       ' aria-label="' + ui.esc(Fd.name + ', ' + f.hp + ' of ' + f.max + ' HP' + (f.st.frozen > 0 ? ', frozen' : '')) + '">' +
       ui.art.foe[f.id]({ frozen: f.st.frozen > 0 }) +
-      '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.part ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + ui.bar(f.hp, f.max, 'hp') + '</span>' +
+      '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.part || f.scanned ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + ui.bar(f.hp, f.max, 'hp') + '</span>' +
       foeTags(f) + '</button>';
   }
   function stage() {
@@ -52,7 +56,7 @@
     if (RPG.diving(D, b)) h += '<div class="fg-cd dive" id="fg-dive"><b>~</b><span>' + ui.esc(B.name) + ' is out of reach this round · Guard or heal</span></div>';
     if (cd != null) h += '<div class="fg-cd" id="fg-cd"><b>' + (cd === 0 ? '!' : cd) + '</b><span>' + ui.esc(RPG.bigMove(D, b).name) + (cd === 0 ? ' this round!' : ' in ' + cd) + ' · ' + ui.esc(B.big.hint || '') + '</span></div>';
     var nParts = b.foes.filter(function (f) { return D.foes[f.id].part; }).length;
-    var core = b.boss && foes.filter(function (f) { return D.foes[f.id].core; })[0];
+    var core = b.boss && (foes.filter(function (f) { return D.foes[f.id].core; })[0] || foes.filter(function (f) { return D.foes[f.id].untouchable; })[0]);
     if (core) {
       // a boss: the core big in the middle, the other parts and any helpers in two side columns
       var side = [[], []];
@@ -73,6 +77,8 @@
       if (hs.half > 0) tags.push('Shielded');
       if (hs.cut > 0) tags.push('Ward ' + hs.cut);
       if (hs.quick > 0) tags.push('Quick');
+      if (hs.haven > 0) tags.push('Haven');
+      if (hs.def > 0) tags.push('DEF up');
       return '<button class="fg-pc' + (id === active ? ' on' : '') + (need === 'hero' || (need === 'down' && H.down) ? ' tgt' : '') + '" data-pc="' + id + '" type="button"><b>' + ui.esc(ui.name(id)) + ' · Lv ' + H.lv + '</b>' +
         ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small>' + H.hp + ' HP · ' + H.en + ' EN' + (tags.length ? ' · ' + tags.join(', ') : '') + '</small></button>';
     }).join('');
@@ -111,14 +117,15 @@
   function actions() {
     var D = ui.D, S = ui.S, b = F().b;
     if (!active) return '';
-    var known = RPG.known(D, S, active), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
-    var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0 && D.items[i].use; });
-    var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length ? '' : ' disabled') + '>Tech</button>' +
+    var known = RPG.known(D, S, active).filter(function (t) { return !D.techs[t].field; }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
+    var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0 && RPG.itemUsable(D, b, i); });
+    var quiet = RPG.hushed(D, b, active);
+    var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length && !quiet ? '' : ' disabled') + '>' + (quiet ? 'Hushed' : 'Tech') + '</button>' +
       '<button class="rp-btn' + (menu === 'skill' ? ' sel' : '') + '" data-act="skill" type="button"' + (skills.length ? '' : ' disabled') + '>Skill</button><button class="rp-btn' + (menu === 'item' ? ' sel' : '') + '" data-act="item" type="button"' + (items.length ? '' : ' disabled') + '>Item</button>' +
       '<button class="rp-btn" data-act="guard" type="button">Guard</button>' + (b.canRun ? '<button class="rp-btn" data-act="run" type="button">Run</button>' : '') + '</div>';
     if (menu === 'tech' || menu === 'skill') h += '<div class="fg-menu">' + (menu === 'tech' ? techs : skills).map(function (t) {
       var T = D.techs[t];
-      return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + '</b><small>' + (T.cost ? T.cost + ' EN' : (S.heroes[active].uses[t] || 0) + ' left') + '</small></button>';
+      return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + '</b><small>' + (T.cost ? T.cost + ' EN' : T.uses ? (S.heroes[active].uses[t] || 0) + ' left' : 'free') + '</small></button>';
     }).join('') + '</div>';
     if (menu === 'item') h += '<div class="fg-menu">' + items.map(function (i) { return '<button class="rp-btn sm" data-item="' + i + '" type="button"><b>' + ui.esc(D.items[i].name) + '</b><small>x' + S.items[i] + '</small></button>'; }).join('') + '</div>';
     return h;
@@ -130,7 +137,7 @@
     var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
     el.innerHTML = ui.top(title, b.boss ? 'Boss · ' + b.foes.filter(function (x) { return D.foes[x.id].part; }).length + ' parts' : RPG.liveFoes(b).map(function (x) { return D.foes[x.id].name; }).join(', '), 'Round ' + b.round) +
       '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div></div>' +
-      (RPG.spawnTip(D, b) ? '<p class="fg-tip" id="fg-tip">' + ui.esc(RPG.spawnTip(D, b)) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
+      (RPG.spawnTip(D, b) || RPG.surviveTip(D, b) ? '<p class="fg-tip" id="fg-tip">' + ui.esc(RPG.spawnTip(D, b) || RPG.surviveTip(D, b)) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
       '<p class="fg-prompt" id="fg-prompt">' + ui.esc(prompt) + '</p>' + actions() +
       '<div class="rp-row fg-go"><button class="rp-btn" id="fg-repeat" type="button"' + (b.last ? '' : ' disabled') + '>Repeat</button><button class="rp-btn" id="fg-reset" type="button">Clear</button>' +
       '<button class="rp-btn go" id="fg-go" type="button"' + (ready() && !busy ? '' : ' disabled') + '>GO</button></div>' +
@@ -147,7 +154,7 @@
   function choose(act) {
     var D = ui.D, b = F().b, T = act.tech && D.techs[act.tech];
     var I = act.type === 'item' && D.items[act.item];
-    var tgtKind = I ? (I.raise && !I.heal ? 'down' : 'hero') : T ? (T.target === 'hero' ? (T.raise ? 'down' : 'hero') : T.target === 'foes' || T.target === 'heroes' ? null : 'foe') : act.type === 'hit' ? 'foe' : null;
+    var tgtKind = I ? (I.breaks ? null : I.raise && !I.heal ? 'down' : 'hero') : T ? (T.target === 'hero' ? (T.raise ? 'down' : 'hero') : T.target === 'foes' || T.target === 'heroes' || T.target === 'machines' ? null : 'foe') : act.type === 'hit' ? 'foe' : null;
     var can = RPG.targets(D, b), down = ui.S.party.filter(function (h) { return ui.S.heroes[h].down; });
     menu = null;
     if (tgtKind === 'foe' && can.length <= 1) { if (can[0]) act.target = can[0].uid; tgtKind = null; }   // none while a boss dives
@@ -204,6 +211,8 @@
       S.fight = null;
       var then = 'route';
       if (ctx.kind === 'place') S.map.won[ctx.place] = (S.map.won[ctx.place] || 0) + 1;
+      var V = b.held && D.bosses[b.boss].survive;
+      if (V && V.after && !S.seen[V.after]) then = function () { ui.play(V.after, 'route'); };   // a hold-out: its scene, then the map
       if (ctx.kind === 'dg') { RPG.dgBeat(D, S, ctx.fid); then = 'dungeon'; }
       if (ctx.kind === 'boss') {
         S.dgs[S.dg.id].boss = true;
@@ -212,7 +221,7 @@
         if (ui.onChapterEnd) ui.onChapterEnd(S);   // the page's hook (games/<id>/hooks.js): Stats and such
       }
       ui.save();
-      return ui.loot({ title: 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });
+      return ui.loot({ title: b.held ? 'You held on!' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });
     }
     if (r === 'run') {
       S.fight = null;

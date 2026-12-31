@@ -84,7 +84,7 @@
     if (e.t === 'hit' || e.t === 'tech' || e.t === 'combo' || e.t === 'area') {
       var fe = foeEl(e.foe);
       if (e.miss) return pop(fe, 'Miss', 'miss');
-      if (e.shrug) return pop(fe, 'No effect', 'miss');
+      if (e.shrug || e.immune) return pop(fe, 'No effect', 'miss');
       ui.anim.hurt([fe], e.crit);
       pop(fe, String(e.dmg), e.crit ? 'crit' : '');
       if (e.hp != null) foeBar(b, e.foe, e.hp);
@@ -99,6 +99,15 @@
       pop(rh, 'Up!', 'heal'); heroBars(e.target, e.hp);
     } else if (e.t === 'debuff' || e.t === 'sleep' || e.t === 'unshell') {
       pop(foeEl(e.foe), e.t === 'debuff' ? RPG.modWords(e.mods) : e.t === 'sleep' ? (e.ok ? 'Zzz' : 'Awake') : (e.ok ? 'Shell off' : 'No shell'), 'miss');
+    } else if (e.t === 'peek') {
+      pop(foeEl(e.foe), e.hp + '/' + e.max, 'miss');
+      var sf = RPG.foeByUid(b, e.foe), sn = foeEl(e.foe) && foeEl(e.foe).querySelector('.fg-nm');
+      if (sf && sn) sn.textContent = RPG.foeLabel(D, b, e.foe) + ' ' + e.hp + '/' + e.max;
+    } else if (e.t === 'grow') {
+      var gf = foeEl(e.foe); if (gf) gf.classList.remove('down');
+      pop(gf, 'Back!', 'miss'); foeBar(b, e.foe, e.hp);
+    } else if (e.t === 'useon') {
+      pop(foeEl(e.foe), ui.D.items[e.item] ? ui.D.items[e.item].name : '', 'miss');
     } else if (e.t === 'heal') {
       pop(heroEl(e.target), '+' + e.n, 'heal');
       heroBars(e.target, e.hp);
@@ -114,10 +123,12 @@
     if (e.t === 'en') { heroBars(e.target, null, e.en); addLog(t); return wait(300); }
     if (e.t === 'combo') banner(D.combos[e.id].name + '!');
     if (e.t === 'big') banner(e.name + '!');
+    if (e.t === 'shieldoff' || e.t === 'regrow') banner(t);
     var from = null, to = null;
     if (e.t === 'hit' || e.t === 'tech') { from = heroEl(e.hero); to = foeEl(e.foe); }
     else if (e.t === 'combo') { from = heroEl(e.heroes[0]); to = foeEl(e.foe); }
     else if (e.t === 'area') { to = foeEl(e.foe); }
+    else if (e.t === 'peek' || e.t === 'useon') { from = heroEl(e.hero); to = foeEl(e.foe); }
     else if (e.t === 'debuff' || e.t === 'sleep' || e.t === 'unshell') { from = e.hero ? heroEl(e.hero) : null; to = foeEl(e.foe); }
     else if (e.t === 'raise') { from = heroEl(e.hero); to = heroEl(e.target); }
     else if (e.t === 'fhit') { from = e.boss ? null : foeEl(e.foe); to = heroEl(e.hero); }

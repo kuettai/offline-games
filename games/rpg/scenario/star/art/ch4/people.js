@@ -30,6 +30,9 @@
   A.npc.c4_tik = npc(P.lemon, P.skin, P.red, line('M26 8 l5 -5', 1.8));
   A.npc.c4_unit7 = bot(P.peri, P.aqua, false);
   A.npc.c4_napbot = bot(P.mint, P.aqua, true);
+  // the hint people at the Lab doors: Fay (hard hat, pick), Bram (a lamp on his cap)
+  A.npc.c4_fay = npc(P.orange, P.skin2, N, sh('M10 12 Q20 2 30 12z', P.lemon, { ex: 0, w: 1.6 }) + line('M31 30 l6 -8 M34 20 l6 4', 1.8));
+  A.npc.c4_bram = npc(P.sky, P.skin, P.sand2, rect(12, 8, 16, 4, N, { ex: 0, w: 1.2 }) + circ(20, 7, 3, P.lemon, { ex: 0, w: 1.4 }));
   A.npc.c4_board = function () {
     return K.wrap('0 0 40 48', line('M12 46 V24 M28 46 V24', 3) + rect(4, 6, 32, 22, P.sand, { ex: 2, w: 2 }) +
       rect(8, 10, 10, 6, P.white, { ex: 0, w: 1.4 }) + rect(22, 12, 10, 8, P.lemon, { ex: 0, w: 1.4 }) + line('M9 22 h12', 1.4));
@@ -43,6 +46,9 @@
   A.face.c4_gil = face(P.skin, P.sky, sh('M26 36 Q26 12 48 12 Q70 12 70 36 Q58 24 48 24 Q38 24 26 36z', P.sand2, { tex: 'h', band: [60, 8, 14, 30] }));
   A.face.c4_pru = face(P.skin2, P.pink, sh('M28 26 Q48 0 68 26z', P.white, { ex: 2, w: 2 }) + sh('M26 38 Q26 22 48 22 Q70 22 70 38 Q58 30 48 30 Q38 30 26 38z', N, { ex: 0 }));
   A.face.c4_tik = face(P.skin, P.lemon, sh('M26 40 Q24 14 48 14 Q72 14 70 40 Q62 26 48 26 Q34 26 26 40z', P.red, { tex: 'h', band: [60, 10, 14, 32] }));
+  A.face.c4_fay = face(P.skin2, P.orange, sh('M22 32 Q48 2 74 32z', P.lemon, { ex: 2, w: 2 }) + sh('M20 32 h56 v6 h-56z', P.lemon, { ex: 0, w: 2 }));
+  A.face.c4_bram = face(P.skin, P.sky, sh('M26 34 Q26 16 48 16 Q70 16 70 34z', N, { ex: 0, w: 2 }) + circ(48, 20, 7, P.lemon, { ex: 2, w: 2 }) +
+    line('M34 64 q14 8 28 0', 2.4, P.sand2));
   A.face.c4_unit7 = function (pose) { return A.face.rook ? A.face.rook(pose) : ''; };
   A.face.c4_napbot = function () {
     return K.wrap('0 0 96 120', rect(22, 70, 52, 48, P.mint, { ex: 3 }) + rect(18, 20, 60, 48, P.mint, { ex: 3, tex: 'h', band: [60, 16, 20, 56] }) +

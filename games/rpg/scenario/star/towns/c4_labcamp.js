@@ -26,7 +26,7 @@
           tiles: ['#########', '#sss.sss#', '#.......#', '#.c...bb#', '#.......#', '####D####'],
           doors: [{ at: [4, 5], to: 0, toAt: [2, 3] }],
           npcs: {
-            gil: { at: [2, 2], who: 'c4_gil', does: 'shop', shop: 'c4_camp', lines: ['Gear from the dig. Lab stuff too!'] },
+            gil: { at: [2, 2], who: 'c4_gil', does: 'shop', shop: 'c4_camp', lines: ['Gear from the dig. Lab stuff too!', 'Warden tip: Safe Haven blocks its Quiet Pulse Hush!'] },
             pru: { at: [6, 2], who: 'c4_pru', does: 'rest', lines: ['Cots are clean. Soup is hot.', 'Rest here for full HP and EN.'] }
           } }
       ] }

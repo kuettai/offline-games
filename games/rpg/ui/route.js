@@ -59,6 +59,11 @@
     if (P.kind === 'dungeon') { var c = RPG.dgChests(D, S, P.dungeon); sub = 'Dungeon. Chest ' + c[0] + '/' + c[1] + (S.dgs[P.dungeon] && S.dgs[P.dungeon].boss ? ' · boss beaten' : ''); }
     return '<b>' + ui.esc(t) + '</b><small>' + ui.esc(sub) + '</small>';
   }
+  // A map-light field tech (Lamp) the party can use here: a button under the map.
+  function lightBtn() {
+    var D = ui.D, x = RPG.fieldTechs(D, ui.S).filter(function (f) { return D.techs[f.tech].field === 'light'; })[0];
+    return x ? '<div class="rp-row"><button class="rp-btn" id="mp-light" type="button">' + ui.esc(ui.name(x.tech)) + ' <small>' + ui.esc(ui.name(x.hero)) + ' · ' + D.techs[x.tech].cost + ' EN</small></button></div>' : '';
+  }
   function render() {
     var D = ui.D, S = ui.S, M = RPG.curMap(D, S), el = doc.querySelector('[data-scr="route"]');
     if (sel && !RPG.canGo(D, S, sel)) sel = null;
@@ -69,6 +74,7 @@
       '<div class="rp-card mp-info' + (sel ? ' on' : '') + '" id="mp-sel">' + (sel ? '<span class="mp-k">Next</span>' + info(sel) : '<small>Tap a place with a blue ring to pick it.</small>') + '</div>' +
       '<div class="rp-row"><button class="rp-btn" id="mp-gear" type="button">Gear</button><button class="rp-btn" id="mp-book" type="button">Book</button>' +
       '<button class="rp-btn go" id="mp-go" type="button"' + (sel ? '' : ' disabled') + '>Go</button></div>' +
+      lightBtn() +
       (RPG.chapterDone(D, S) && RPG.nextMap(D, S) ? '<div class="rp-row"><button class="rp-btn go" id="mp-next" type="button">On to chapter ' + (D.maps[RPG.nextMap(D, S)].chapter || S.ch + 1) + '</button></div>' : '');
     var box = ui.$('mp-box');
     box.onclick = function (e) {
@@ -85,6 +91,10 @@
     ui.$('mp-gear').onclick = function () { ui.show('gear', 'route'); };
     ui.$('mp-book').onclick = function () { ui.show('book', 'route'); };
     if (ui.$('mp-next')) ui.$('mp-next').onclick = ui.nextChapter;
+    if (ui.$('mp-light')) ui.$('mp-light').onclick = function () {
+      var x = RPG.fieldTechs(D, S).filter(function (f) { return D.techs[f.tech].field === 'light'; })[0];
+      if (x && RPG.fieldUse(D, S, x.hero, x.tech)) { ui.save(); ui.toast(ui.name(x.tech) + ': every white circle shows what it holds.'); render(); }
+    };
   }
   function go(pid) {
     var r = RPG.walk(ui.D, ui.S, pid);
