@@ -12,16 +12,18 @@
 //     Quiet (ENGINE-NEEDS E6): Calm Step and Still Dance in the same round cut 4 of the Storm's Knots.
 //     A calmed win (`calm: true`): the storm goes quiet, it is not destroyed (scene c7_quiet, maps.ch7.ending).
 // Both forms set noCheer (CONTRACT.md 6): no cheer helper in the last fight; the Queen has the extra slot.
+// Tuned in 4c (tools/rpg-ribbon-chapters-sim.js): Varek HP 4400 (was 5200), ATK 39 (46); Shade Storm HP 4200 (5000),
+// ATK 43 (50), Storm Wing 50% (55%).
 (function (root) {
   'use strict';
   var T = {
     file: 'bosses/c7_varek.js',
     foes: {
-      c7_varekf: { name: 'Varek', lv: 25, hp: 5200, atk: 46, def: 34, aim: 38, dodge: 12, will: 16, part: true, core: true, boss: true,
+      c7_varekf: { name: 'Varek', lv: 25, hp: 4400, atk: 39, def: 34, aim: 38, dodge: 12, will: 16, part: true, core: true, boss: true,
         exp: 0, gold: 0, knots: 8, weak: ['sword', 'gale'],
         moves: [{ name: 'Ash Cut', power: 1.2, target: 'front', look: 'slash' }, { name: 'Black Ember', power: 0.8, target: 'front', shade: 2, look: 'burst' },
           { name: 'Crown Guard', wait: true, knot: 2 }] },
-      c7_storm: { name: 'Shade Storm', lv: 25, hp: 5000, atk: 50, def: 30, aim: 40, dodge: 10, will: 18, part: true, core: true, boss: true,
+      c7_storm: { name: 'Shade Storm', lv: 25, hp: 4200, atk: 43, def: 30, aim: 40, dodge: 10, will: 18, part: true, core: true, boss: true,
         gold: 3000, drop: [], knots: 8, weak: ['shield', 'drum', 'fan'],
         moves: [{ name: 'Swallow', power: 0.8, target: 'front', status: 'daze', base: 40, look: 'burst' },
           { name: 'Ember Rain', power: 0.6, target: 'all', status: 'burn', base: 30, look: 'burst' }] },
@@ -41,7 +43,7 @@
         big: { name: 'Ash Greatsword', at: 3, every: 4, warn: 2, pct: 50, hint: 'Undo him before his pin, or Wall Up' },
         spawn: { part: 'c7_varekf', below: 60, foe: 'c6_captain', max: 2, text: 'Varek shouts: "Legion, to me!"', hint: 'a Legion Captain comes each round' } },
       c7_shadestorm: { name: 'Shade Storm', lv: 25, group: 'c7_g_storm', between: 'c7_storm', join: 'queen', calm: true, noCheer: true,
-        big: { name: 'Storm Wing', at: 3, every: 3, warn: 2, pct: 55, needs: ['c7_wingl', 'c7_wingr'], hint: 'break a Wing' },
+        big: { name: 'Storm Wing', at: 3, every: 3, warn: 2, pct: 50, needs: ['c7_wingl', 'c7_wingr'], hint: 'break a Wing' },
         phases: [{ below: 50, knot: 2, text: 'The storm roars. Its crown of fire flares: +2 Knots.' }],
         quiet: { techs: ['calmstep', 'stilldance'], cut: 4, text: 'Soren breathes slow. Lila dances. The storm goes still.' } }
     }

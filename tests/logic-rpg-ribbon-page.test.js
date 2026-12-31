@@ -13,7 +13,7 @@ const S = require('../games/rpg/scenario/ribbon/index.js');
 const ROOT = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(ROOT, 'games/pipribbon/index.html'), 'utf8');
 const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-const PLAY = 6;   // chapters on the page now
+const PLAY = 7;   // chapters on the page now
 
 test('engine tags match RPG.PARTS; data tags are the base files and the chapters on the page in index.js order', () => {
   assert.deepStrictEqual(srcs.filter((s) => s.startsWith('../rpg/engine/')).map((s) => s.slice(14)), RPG.PARTS);
@@ -55,7 +55,7 @@ test('the page builds with the chapters on it only: no next map after the last, 
   const D = def.data;
   assert.deepStrictEqual(Object.keys(D.maps), Array.from({ length: PLAY }, (x, i) => 'ch' + (i + 1)));
   assert.strictEqual(def.save, 'og.pipribbon.v1');
-  assert.strictEqual(D.text.endText, 'More chapters soon!');
+  assert.strictEqual(D.text.endText, 'More chapters soon!');   // shown only when the last chapter on the page has no credits
   const st = RPG.newGame(D, 'page');
   st.map = { id: 'ch' + PLAY, at: D.maps['ch' + PLAY].start, seen: {}, won: {} };
   assert.strictEqual(RPG.nextMap(D, st), null);
