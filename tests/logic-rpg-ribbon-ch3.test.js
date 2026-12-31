@@ -149,8 +149,9 @@ test('ch3 bands (CONTRACT.md 7): gear and prices, foe HP, ATK, Knots and gold, m
     else assert.ok(F.hp >= 90 && F.hp <= 300 && F.atk >= 13 && F.atk <= 20 && F.knots >= 2 && F.knots <= 4, f + ' hp ' + F.hp);
   }
   const Mo = D.foes.c3_moss, Gr = D.foes.c3_grell;
-  assert.ok(Mo.hp === 1100 && Mo.atk === 22 && Mo.knots === 6);
-  assert.ok(Gr.hp === 1400 && Gr.atk === 26 && Gr.knots === 6 && D.foes.c3_fang.hp === 260 && D.foes.c3_snap.hp === 260 && D.foes.c3_fang.knots === 3);
+  // tuned in 4c (tools/rpg-ribbon-chapters-sim.js): Big Moss softer, Hunter Thorne and his hounds harder than the band guess
+  assert.ok(Mo.hp >= 800 && Mo.hp <= 1100 && Mo.atk >= 16 && Mo.atk <= 22 && Mo.knots === 6);
+  assert.ok(Gr.hp >= 1400 && Gr.hp <= 2400 && Gr.atk >= 26 && Gr.atk <= 40 && Gr.knots === 6 && D.foes.c3_fang.hp === D.foes.c3_snap.hp && D.foes.c3_fang.hp <= 450 && D.foes.c3_fang.knots === 3);
 });
 
 test('ch3 level: the no-farm path reaches Lv 7 at Big Moss (Lv 8) and Lv 9-10 at Hunter Thorne (Lv 10)', () => {

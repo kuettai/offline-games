@@ -117,7 +117,7 @@ test('ch2 bands (CONTRACT.md 7): gear and prices, foe HP, ATK, Knots and gold, e
     else assert.ok(F.hp >= 25 && F.hp <= 46 && F.atk >= 5 && F.atk <= 9 && F.knots >= 2 && F.knots <= 3, f + ' hp ' + F.hp);
   }
   const E = D.foes.c2_eel;
-  // tuned in 4b (tools/rpg-ribbon-ch12-sim.js: Lila alone needed a softer eel than the band guess 380-480 / 14-15)
+  // tuned in 4b (tools/rpg-ribbon-chapters-sim.js: Lila alone needed a softer eel than the band guess 380-480 / 14-15)
   assert.ok(E.hp >= 300 && E.hp <= 480 && E.atk >= 10 && E.atk <= 15 && E.knots === 5 && D.foes.c2_lure.knots === 2);
 });
 

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('../tests/e2e-port');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/ribbon/index.js').data;
-const Sim = require('./rpg-ribbon-ch12-sim.js');
+const Sim = require('./rpg-ribbon-chapters-sim.js');
 
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-ribbon-shots');
 const PORT = freePortSync(), GAME = `http://127.0.0.1:${PORT}/games/pipribbon/`, KEY = 'og.pipribbon.v1';
