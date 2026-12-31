@@ -72,11 +72,12 @@ module.exports = async function progress(p, t) {
 
   // all 8 quests: the crown
   await p.evaluate(() => localStorage.setItem('og.piprails.quests.v1', JSON.stringify({ wilds: { s1: 1, fl: 1, s2: 1, ln: 1, lm: 1, jn: 1, mr: 1, hd: 1 }, my: { s1: 1, lm: 1, s2: 1, fl: 1, jn: 1 } })));
-  await p.evaluate(() => localStorage.setItem('og.piprails.solo.v1', JSON.stringify({ v: 1, maps: { my: { n: 4, best: 152 }, myb: { n: 2, best: 131 }, wilds: { n: 7, best: 188 }, wildsb: { n: 3, best: 164 } } })));
+  // Wilds ver 3 bands +5: a best of 195 is still Rail master (191+)
+  await p.evaluate(() => localStorage.setItem('og.piprails.solo.v1', JSON.stringify({ v: 1, maps: { my: { n: 4, best: 152 }, myb: { n: 2, best: 131 }, wilds: { n: 7, best: 195 }, wildsb: { n: 3, best: 164 } } })));
   await Pick.role(p, 'solo');
   c = await cards();
   const wl = c.find((x) => x.id === 'wilds');
-  check(wl.qc === '8/8' && wl.crown && wl.qall && wl.games === '10 games' && wl.A === '188' && wl.bands[0] === 'Rail master' && wl.label.includes('all done'), `${tag} progress: 8/8 crowns the card ${JSON.stringify(wl)}`);
+  check(wl.qc === '8/8' && wl.crown && wl.qall && wl.games === '10 games' && wl.A === '195' && wl.bands[0] === 'Rail master' && wl.label.includes('all done'), `${tag} progress: 8/8 crowns the card ${JSON.stringify(wl)}`);
   check(c[0].qc === '5/8' && !c[0].crown && c[0].games === '6 games', `${tag} progress: 5/8, no crown, 6 games`);
   check(c.every((x) => x.wide), `${tag} progress: each block fits its card`);
   await p.click('#st-map .car-dot[data-dot="0"]'); await p.waitForTimeout(400);
