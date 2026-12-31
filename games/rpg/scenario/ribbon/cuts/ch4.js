@@ -92,7 +92,7 @@
     [F(74), { y: 460, sx: 1, sy: 1 }], [4.2, { dim: 0 }], [5.2, { x: 85 }], [F(126), { x: 95 }], [F(128), { x: 60, smear: [40, 0] }], [F(129), { x: 44, smear: [20, 0] }],
     [F(130), { x: 40, smear: null }], [F(134), { x: 46 }], [F(138), { x: 44 }], [7.2, { o: 0 }]];
   var S3 = {
-    id: 'c4Shade', style: 'anime', w: 390, h: 693, len: 9.6, out: F(8), stills: [1.4, 4.6, 6.2, 8.8],
+    id: 'c4Shade', style: 'anime', w: 390, h: 693, len: 9.6, out: F(8), stills: [1.4, 4.6, 6.0, 8.8],
     aria: 'In a dark shrine a mirror stands on the altar, a black shape like Soren steps out of it, its ember eyes light up, it slashes with a black sword, and Soren looks at it, angry, then calm.',
     cam: [[0, 195, 520, 0.8], [2.4, 195, 600, 1.0], [5.2, 195, 580, 1.05, 1], [5.2, 195, 580, 1.2], [7.2, 195, 580, 1.2, 1], [7.2, 195, 400, 1.05], [9.6, 195, 396, 1.12, 1]],
     dips: [[7.2, EMB]],
@@ -103,7 +103,7 @@
       { id: 'shade', art: 'foe.c4_shadebody', x: 85, y: 460, w: 220, h: 200, ox: 110, oy: 200, ones: 1, keys: SHADE },
       { id: 'eyes', art: 'cut.c4shadeEyes', x: 85, y: 460, w: 220, h: 200, ox: 110, oy: 200,
         keys: [[0, { o: 0 }], [4.2, { o: 1, art: 'cut.c4shadeEyes:flash' }], [4.35, { art: 'cut.c4shadeEyes' }], [5.2, { o: 0 }]] },
-      { id: 'front', fx: [{ type: 'lines', from: F(128), to: F(148), x: 195, y: 330, n: 12, ang: 0, fan: 6.2832, col: EMB, still: 6.2 }] },
+      { id: 'front', fx: [{ type: 'lines', from: F(128), to: F(148), x: 195, y: 330, n: 12, ang: 0, fan: 6.2832, col: EMB, still: 6.0 }] },
       { id: 'soren', art: 'portrait.soren:mad', x: 95, y: 250, w: 200, h: 240,
         keys: [[0, { o: 0 }], [7.2, { o: 1, y: 258 }], [7.5, { y: 250 }], [8.3, { art: 'portrait.soren:flat' }], [8.8, { sy: 1.01 }], [9.2, { sy: 1 }]] },
       { id: 'bar', art: 'cut.c4bar', screen: 1, x: 0, y: 560, w: 390, h: 140, keys: [[0, { o: 0 }], [7.2, { o: 1 }]] },

@@ -58,7 +58,7 @@
       { id: 'burst', art: 'cut.c5goldburst', screen: 1, x: 0, y: 0, w: 390, h: 693,
         keys: [[0, { o: 0 }], [F(128), { o: 1 }], [F(132), { art: 'cut.c5goldburst:b' }], [F(136), { art: 'cut.c5goldburst' }], [F(140), { art: 'cut.c5goldburst:b' }], [F(148), { art: 'cut.c5goldburst' }], [F(163), { o: 0 }]] },
       { id: 'back', fx: [
-        { type: 'steam', from: F(58), to: F(82), x: 280, y: 820, vx: 0, vy: -60, rate: 30, life: 1, r: 26, spread: 220, col: '#fff4d8', still: 4.6 },
+        { type: 'steam', from: F(58), to: F(82), x: 280, y: 820, vx: 0, vy: -60, rate: 30, life: 1, r: 26, spread: 220, col: '#fff4d8', still: 3.0 },
         { type: 'steam', from: F(126), to: F(150), x: 280, y: 820, vx: 0, vy: -40, rate: 30, life: 0.9, r: 30, spread: 400, col: LEMON, still: 5.6 }] },
       { id: 'pup', art: 'foe.c5_puppet', x: 60, y: 430, w: 440, h: 400, ox: 220, oy: 400, ones: 1, keys: BODY },
       { id: 'eyes', art: 'cut.c5pupEyes', x: 60, y: 430, w: 440, h: 400, ox: 220, oy: 400, ones: 1, keys: EYES },
