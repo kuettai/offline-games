@@ -8,7 +8,7 @@
     items: {
       c5_thawgel: { name: 'Thaw Gel', heal: 120, cure: true, price: 70, use: true, text: 'Heal 120 HP and clear Daze, Burn and Chill.' },
       c5_moongel: { name: 'Moon Gel', heal: 240, price: 150, use: true, text: 'Heal 240 HP.' },
-      c5_sunleaf: { name: 'Sunleaf', revive: true, price: 200, use: true, text: 'A warm leaf. Wakes a fallen hero.' },
+      c5_sunleaf: { name: 'Sunleaf', raise: 30, price: 200, use: true, text: 'A warm leaf. Wakes a fallen hero with 30% HP.' },
       c5_iceshard: { name: 'Ice Shard', price: 30, text: 'A shard that never melts. Sells well.' },
       c5_ventdust: { name: 'Vent Dust', price: 34, text: 'Warm grey dust from the vents.' },
       c5_rimeshell: { name: 'Rime Shell', price: 40, text: 'A frosty beetle plate.' },

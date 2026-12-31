@@ -1,5 +1,5 @@
-// Pip Star Crew data: the chapter 5 boss, Frost Titan (DESIGN 5.2: Lv 23, 9,500 HP). One file a boss.
-// Parts: Body 6,500 (the core: break it and the fight is won), Left Fist 1,000, Right Fist 1,000, Ice Heart 1,000.
+// Pip Star Crew data: the chapter 5 boss, Frost Titan (DESIGN 5.2: Lv 23; tuned to 10,400 HP by the ch5 sim). One file a boss.
+// Parts: Body 7,400 (the core: break it and the fight is won), Left Fist 1,000, Right Fist 1,000, Ice Heart 1,000.
 // The Ice Heart is the weak point: `opens` = it cannot be targeted until either Fist breaks, then it takes x2.
 // Big move Avalanche, round 6 (countdown from 4): every hero loses 75% max HP (Guard, Ward II or Steady halve it).
 // phases (REVIEW A6 names): at 60% the Body's roar Chills every hero; under 25% Avalanche comes every 3 rounds.
@@ -10,7 +10,7 @@
   var T = {
     file: 'bosses/frosttitan.js',
     foes: {
-      c5_titanbody: { name: 'Frost Titan', lv: 23, hp: 6500, atk: 76, def: 30, aim: 34, dodge: 6, will: 12, part: true, core: true, boss: true,
+      c5_titanbody: { name: 'Frost Titan', lv: 23, hp: 7400, atk: 78, def: 30, aim: 34, dodge: 6, will: 12, part: true, core: true, boss: true,
         gold: 2000, drop: ['c5_sunstone'], el: { frost: 0, spark: 2 },
         moves: [{ name: 'Stomp', power: 1.1, target: 'front', look: 'bonk' }, { name: 'Frost Breath', power: 0.55, target: 'all', status: 'chill', base: 40, look: 'burst' },
           { name: 'Glare', wait: true }, { name: 'Stomp', power: 1.25, target: 'lowest', look: 'bonk' }] },

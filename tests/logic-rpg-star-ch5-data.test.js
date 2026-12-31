@@ -133,12 +133,12 @@ test('ch5 quests: Seed Count, Frozen Choir and Hob\'s Quiz can each be finished,
   assert.deepStrictEqual(D.jobs.c5_seedcount.reward.book, ['greenshield']);
 });
 
-test('ch5 boss sheet: Frost Titan Lv 23, 9,500 HP in 4 parts, one core, weak point opens, big move, phases, combo, drop', () => {
+test('ch5 boss sheet: Frost Titan Lv 23, 10,400 HP in 4 parts, one core, weak point opens, big move, phases, combo, drop', () => {
   const B = D.bosses.c5_frosttitan, G = D.groups.c5_g_titan;
   assert.strictEqual(G.boss, 'c5_frosttitan');
   assert.strictEqual(B.lv, 23);
   const hp = G.foes.reduce((s, f) => s + D.foes[f].hp, 0);
-  assert.strictEqual(hp, 9500);
+  assert.strictEqual(hp, 10400);
   assert.deepStrictEqual(G.foes.filter((f) => D.foes[f].core), ['c5_titanbody']);
   for (const f of G.foes) { assert.ok(D.foes[f].part && D.foes[f].lv === 23 && D.foes[f].moves.length, f); }
   assert.deepStrictEqual(D.foes.c5_iceheart.opens, ['c5_fistl', 'c5_fistr']);
@@ -204,16 +204,16 @@ test('ch5 party: Joss is a guest in no combo with fixed gear; band techs and Sta
   assert.deepStrictEqual(R[5].chests.k7.learn, { kip: 'cometshot' });
 });
 
-test('ch5 EXP: entering at Lv 20, a player who wins each fight once and does the jobs meets the Titan at Lv 23 (EXP-CURVE)', () => {
+test('ch5 EXP: entering at Lv 18 (where the ch4 sim ends), a player who wins each fight once and does the jobs meets the Titan at Lv 21', () => {
   const groupExp = (g) => D.groups[g].foes.reduce((s, f) => s + (D.foes[f].exp != null ? D.foes[f].exp : RPG.foeExp(D, D.foes[f].lv)), 0);
   const map = Object.values(M.places).filter((P) => P.group).map((P) => groupExp(P.group));
   const dg = D.dungeons.c5_icevents.rooms.flatMap((R) => (R.foes || []).map((f) => groupExp(f.group)));
   const jobs = IDS5.jobs.map((j) => D.jobs[j].reward.exp);
   const sum = (a) => a.reduce((x, y) => x + y, 0), total = sum(map) + sum(dg) + sum(jobs);
-  const st = game('x'); st.heroes.kip.lv = 20; st.heroes.kip.exp = 0;
+  const st = game('x'); st.heroes.kip.lv = 18; st.heroes.kip.exp = 0;
   RPG.addExp(D, st, total);
-  console.log('ch5 EXP: map fights ' + map.length + ' (' + sum(map) + '), walkers ' + dg.length + ' (' + sum(dg) + '), jobs ' + sum(jobs) + ', total ' + total + ': Lv 20 -> ' + st.heroes.kip.lv);
-  assert.strictEqual(st.heroes.kip.lv, 23);
+  console.log('ch5 EXP: map fights ' + map.length + ' (' + sum(map) + '), walkers ' + dg.length + ' (' + sum(dg) + '), jobs ' + sum(jobs) + ', total ' + total + ': Lv 18 -> ' + st.heroes.kip.lv);
+  assert.strictEqual(st.heroes.kip.lv, 21);
   const boss = RPG.foeExp(D, 23, true);
   assert.ok(boss > 12000, 'boss EXP ' + boss);
 });
