@@ -128,7 +128,7 @@
       /* ch4 */ 'joss', 'c4_moss', 'c4_gil', 'c4_pru', 'c4_tik', 'c4_board', 'c4_unit7', 'c4_napbot', 'c4_fay', 'c4_bram',
       /* ch5 */ 'c5_tully', 'c5_nessa', 'c5_board', 'c5_hob', 'c5_dot', 'c5_pim', 'c5_mirri', 'c5_sprig', 'c5_vault', 'c5_quill', 'c5_kes',
       /* ch6 */ 'c6_juno', 'c6_dot', 'c6_vendy', 'c6_lin', 'c6_ozzie', 'c6_board', 'c6_gardener', 'c6_hal',
-        'c6_rosa']
+        'c6_rosa', 'c6_tock']
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = IDS;
   else root.RPGStarIds = IDS;

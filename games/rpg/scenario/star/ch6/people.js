@@ -13,7 +13,8 @@
       c6_board: { name: 'Job Board', color: '#ffe36e' },
       c6_gardener: { name: 'The Gardener', color: '#7cbf59' },
       c6_hal: { name: 'Doctor Hal', color: '#ff6b5a' },
-      c6_rosa: { name: 'Aunt Rosa', color: '#ff5fa8' }
+      c6_rosa: { name: 'Aunt Rosa', color: '#ff5fa8' },
+      c6_tock: { name: 'Tock the caretaker bot', color: '#9aa6b8' }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

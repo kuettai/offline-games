@@ -28,6 +28,7 @@
   A.npc.c6_dot = bot(P.sky, P.pink, line('M20 18 V10', 2) + circ(20, 8, 3, P.lemon, { ex: 0, w: 1.6 }) + line('M8 24 l-6 -4 M32 24 l6 -4', 2));
   A.npc.c6_vendy = bot(P.lime, N, rect(12, 10, 16, 8, P.cream, { ex: 0, w: 1.6 }) + line('M12 44 v2 M28 44 v2', 2.4));
   A.npc.c6_gardener = bot(LEAF, P.lemon, sh('M14 18 Q20 4 26 18z', LEAF, { ex: 0, w: 1.8 }) + line('M20 18 V12', 1.4));
+  A.npc.c6_tock = bot(P.stone, P.peri, rect(14, 12, 12, 6, P.lemon, { ex: 0, w: 1.6 }) + line('M8 30 l-6 6 M32 30 l6 6', 2.2));   // Rook-7's old work friend (integrate-ch6 hint person)
   A.npc.c6_board = function () {
     return K.wrap('0 0 40 48', line('M12 46 V24 M28 46 V24', 3) + rect(4, 6, 32, 22, METAL, { ex: 2, w: 2 }) +
       rect(8, 10, 10, 6, P.white, { ex: 0, w: 1.4 }) + rect(22, 12, 10, 8, P.lemon, { ex: 0, w: 1.4 }) + line('M9 22 h12', 1.4));
@@ -50,5 +51,6 @@
   A.face.c6_dot = botFace(P.sky, line('M48 22 V10', 2.4) + circ(48, 8, 5, P.lemon, { ex: 0, w: 2 }));
   A.face.c6_vendy = botFace(P.lime, rect(34, 10, 28, 12, P.cream, { ex: 2 }));
   A.face.c6_gardener = botFace(LEAF, sh('M34 22 Q48 -6 62 22z', LEAF, { ex: 2 }) + sh('M48 22 q14 -16 24 -10 q-8 12 -24 10z', '#9ad56b', { ex: 0, w: 2 }));
+  A.face.c6_tock = botFace(P.stone, rect(36, 10, 24, 12, P.lemon, { ex: 2 }));
   A.face.c6_board = function () { return A.npc.c6_board(); };
 })(typeof window !== 'undefined' ? window : globalThis);
