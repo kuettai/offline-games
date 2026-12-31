@@ -15,7 +15,7 @@
         scenery: { look: 'coldmoon', deco: [['crater', 0.1, -0.4], ['icepeak', 0.9, -0.4], ['rock', 0.0, 1.6], ['vent', 1.0, 1.6],
           ['dome', 0.15, 3.1], ['dome', 0.85, 3.1], ['icepeak', 0.0, 4.6], ['crater', 1.0, 4.6], ['icepeak', 0.0, 6.1], ['vent', 1.0, 6.1],
           ['crystal', 0.0, 7.6], ['crater', 1.0, 8.6], ['icepeak', 0.0, 9.6], ['crystal', 1.0, 10.6], ['icepeak', 0.0, 11.6], ['crystal', 1.0, 11.6]] },
-        end: { title: 'Chapter 5 cleared!', text: 'Oda keeps the first seed. Next stop: the Drift. More chapters are coming.' },
+        end: { title: 'Chapter 5 cleared!', text: 'Oda keeps the first seed. Next stop: the Drift.' },
         places: {
           c5_p0: { row: 0, x: 0.5, kind: 'camp', name: 'Shuttle pad' },
           c5_p1: { row: 1, x: 0.28, kind: 'fight', name: 'Frost flats', group: 'c5_g_mite3' },

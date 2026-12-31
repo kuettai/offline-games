@@ -12,7 +12,33 @@
   RPG.DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   RPG.dgDef = function (D, st) { return st.dg && (st.dg.town ? D.towns : D.dungeons)[st.dg.id]; };
   RPG.dgRoom = function (D, st) { var G = RPG.dgDef(D, st); return G && G.rooms[st.dg.room]; };
-  function mem(st, id) { return (st.dgs[id] = st.dgs[id] || { sw: {}, wall: {}, boss: false }); }
+  function mem(st, id) { var m = (st.dgs[id] = st.dgs[id] || { sw: {}, wall: {}, boss: false }); m.swo = m.swo || {}; return m; }
+  // A hero learns a tech for good (kept in heroes[h].extra, read by RPG.known), with full uses.
+  RPG.teach = function (D, st, h, tech) {
+    var H = st.heroes[h];
+    if (!H) return false;
+    H.extra = H.extra || [];
+    if (H.extra.indexOf(tech) < 0) H.extra.push(tech);
+    if (D.techs[tech].uses) H.uses[tech] = D.techs[tech].uses;
+    return true;
+  };
+  // Press a switch. One switch (sw: { at, flag, text }): opens the room's gates, sets its flag. Ordered switches
+  // (sw: [{ at, order, text }], wrong, swScene): pressed in order they light one by one; a wrong one resets them (the
+  // room's `wrong` words); the last one opens the room and plays swScene. Returns { kind: 'switch', text, wrong, scene }.
+  function pressSwitch(D, st, m, R, t) {
+    var room = st.dg.room;
+    if (!Array.isArray(R.sw)) {
+      m.sw[room] = true;
+      if (R.sw.flag) st.flags[R.sw.flag] = true;
+      return { kind: 'switch', text: R.sw.text || '' };
+    }
+    var n = m.swo[room] || 0;
+    if (t.def.order !== n + 1) { m.swo[room] = 0; return { kind: 'switch', wrong: true, text: R.wrong || '' }; }
+    m.swo[room] = n + 1;
+    if (n + 1 < R.sw.length) return { kind: 'switch', text: t.def.text || '' };
+    m.sw[room] = true;
+    return { kind: 'switch', text: t.def.text || '', scene: R.swScene || null };
+  }
   function eq(a, x, y) { return a && a[0] === x && a[1] === y; }
 
   // Enter a dungeon (or a town: town = true, a room set from D.towns) at its first room's start.
@@ -36,7 +62,8 @@
   RPG.dgThing = function (D, st, x, y) {
     var R = RPG.dgRoom(D, st), m = mem(st, st.dg.id), k;
     for (k in (R.chests || {})) if (eq(R.chests[k].at, x, y)) return { kind: 'chest', key: k, def: R.chests[k], done: !!st.opened[st.dg.id + ':' + k] };
-    if (R.sw && eq(R.sw.at, x, y)) return { kind: 'switch', def: R.sw, done: !!m.sw[st.dg.room] };
+    if (R.sw && !Array.isArray(R.sw) && eq(R.sw.at, x, y)) return { kind: 'switch', def: R.sw, done: !!m.sw[st.dg.room] };
+    if (Array.isArray(R.sw)) for (k = 0; k < R.sw.length; k++) if (eq(R.sw[k].at, x, y)) return { kind: 'switch', key: k, def: R.sw[k], done: !!m.sw[st.dg.room], lit: (m.swo[st.dg.room] || 0) >= R.sw[k].order };
     if (R.camp && eq(R.camp, x, y)) return { kind: 'camp' };
     if (R.pad && eq(R.pad, x, y)) return { kind: 'pad', done: !!st.dg.pads[st.dg.room] };
     if (R.boss && eq(R.boss.at, x, y) && !m.boss) return { kind: 'boss', def: R.boss };
@@ -107,16 +134,10 @@
         if (t.kind === 'chest') {
           st.opened[g.id + ':' + t.key] = true;
           var got = RPG.takeLoot(D, st, t.def);
-          got.learned = RPG.keys(t.def.learn).filter(function (h) { return st.heroes[h]; }).map(function (h) {
-            var tech = t.def.learn[h], H = st.heroes[h];
-            H.extra = H.extra || [];
-            if (H.extra.indexOf(tech) < 0) H.extra.push(tech);
-            if (D.techs[tech].uses) H.uses[tech] = D.techs[tech].uses;
-            return { hero: h, tech: tech };
-          });
+          got.learned = RPG.keys(t.def.learn).filter(function (h) { return st.heroes[h]; }).map(function (h) { RPG.teach(D, st, h, t.def.learn[h]); return { hero: h, tech: t.def.learn[h] }; });
           return { kind: 'chest', key: t.key, loot: got };
         }
-        if (t.kind === 'switch') { m.sw[g.room] = true; return { kind: 'switch' }; }
+        if (t.kind === 'switch') return pressSwitch(D, st, m, R, t);
         if (t.kind === 'camp') { RPG.rest(D, st); st.safe = { dg: RPG.copy(g) }; return { kind: 'camp' }; }
         if (t.kind === 'pad') { g.pads[g.room] = true; RPG.rest(D, st); return { kind: 'pad' }; }
         if (t.kind === 'boss') return { kind: 'boss', def: t.def };

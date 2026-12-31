@@ -5,6 +5,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.302.0', date: '2026-12-31', items: [
+      { g: ['dice'], np: 1, h: 'Shields and Acid Bow on threat runs', t: 'Pip Climb threat runs: more max health from Double Spike (Spiked Shield, +3 per 2 threat points), Held Wall (Shove Shield, +1 a point) and Twin Vials (Acid Bow, +1 per 3).' }
+    ] },
+    { version: 'v1.301.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Try-out: Pip Star Crew', t: 'Pip Star Crew: a small sci-fi party RPG, chapter 1 only. Kip and Oda walk a fixed map, explore the Old Pump Works and face the Pump Golem. Put Frost and Ward side by side for a combo.' }
+    ] },
     { version: 'v1.300.0', date: '2026-12-31', items: [
       { g: ['dice'], np: 1, h: 'Long Bow and Crossbow on threat runs', t: 'Pip Climb: the Long Bow box Quiver of Four and the Crossbow box Last Bolt also give +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
     ] },

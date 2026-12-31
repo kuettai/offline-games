@@ -20,11 +20,11 @@ const Rule = require('../games/rpg/ui/cuts.js');
 
 function art(id) { const k = id.split(':'), p = k[0].split('.'); const f = A[p[0]] && A[p[0]][p[1]]; return f ? f(k[1]) : null; }
 
-test('every story scene cut exists, and the five ch1-3 cut-scenes are wired', () => {
+test('every story scene cut exists, and the eight ch1-6 cut-scenes are wired', () => {
   const used = Object.keys(D.scenes).filter((s) => D.scenes[s].cut);
   for (const s of used) assert.ok(R[D.scenes[s].cut], s + ' names a missing cut ' + D.scenes[s].cut);
   assert.deepStrictEqual(used.map((s) => s + '=' + D.scenes[s].cut).sort(),
-    ['c3_drawing=drawingMemory', 'c3_wyrm=wyrmReveal', 'goggles=gogglesMemory', 'queen=queenReveal', 'roots=golemReveal']);
+    ['c3_drawing=drawingMemory', 'c3_wyrm=wyrmReveal', 'c5_titan=titanReveal', 'c6_calm=gardenEnding', 'c6_core=hushReveal', 'goggles=gogglesMemory', 'queen=queenReveal', 'roots=golemReveal']);
 });
 
 test('each combo in the book has a manga burst', () => {
@@ -71,7 +71,8 @@ test('combo rule: Always plays every time, First time only plays until seen', ()
 test('player under 10 KB; cut and portrait files under 40 KB; no outside URLs', () => {
   assert.ok(fs.statSync(path.join(G, 'ui/cut-player.js')).size < 10240);
   for (const f of ['ui/cuts.js', 'art/portrait.js', 'scenario/star/art/portraits.js', 'scenario/star/art/cuts.js', 'scenario/star/cuts/ch1.js',
-    'scenario/star/cuts/ch2.js', 'scenario/star/cuts/ch3.js', 'scenario/star/cuts/combos.js', 'css/cut.css']) {
+    'scenario/star/cuts/ch2.js', 'scenario/star/cuts/ch3.js', 'scenario/star/cuts/ch5.js', 'scenario/star/cuts/ch6.js', 'scenario/star/art/cuts2.js',
+    'scenario/star/cuts/combos.js', 'css/cut.css']) {
     const t = fs.readFileSync(path.join(G, f), 'utf8');
     assert.ok(t.length < 40960, f + ' size');
     assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(t), f + ' outside URL');

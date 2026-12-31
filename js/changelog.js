@@ -6,6 +6,12 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.312.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 6: The Drift, the end', t: 'Pip Star Crew chapter 6, the last one: fly to the Ring Station and calm the Hush Core in three forms. Rook-7 comes back mid-fight. Then the ending and credits.' }
+    ] },
+    { version: 'v1.311.0', date: '2026-12-31', items: [
+      { g: ['pipnaps'], h: 'New: Pip Naps', t: 'New in Number grids: Pip Naps. One sleeping cat per row, column and coloured patch, none touching. Tap for X, tap to clear; double-tap or hold for a cat. Easy, Medium, Hard, Daily, codes, 3 hearts.' }
+    ] },
     { version: 'v1.310.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 5: Cold Moon', t: 'Pip Star Crew chapter 5: fly to the cold moon with Joss while Rook-7 keeps the doors. Walk Brindle Base, ride the Drill Cart and beat the Frost Titan with Star Fall.' }
     ] },
@@ -30,12 +36,6 @@
     { version: 'v1.303.0', date: '2026-12-31', items: [
       { g: ['piprails', 'piphatchery', 'pipatlas', 'gomoku', 'fence', 'codewords'], h: 'Pinch to zoom', t: 'Pip Rails, Pip Hatchery, Pip Atlas, Gomoku, Hem In and Codewords: pinch the board to zoom in, so small cells are easier to tap.' },
       { g: ['bugpath', 'dice', 'kingdoms', 'pipatlas', 'pipburrow', 'pipdefenders', 'piphatchery', 'pipparade', 'piprails', 'piprows', 'pipswirl', 'porch', 'seabattle', 'tile'], np: 1, h: 'Back goes one step up', t: 'Back at the top now goes one step up, like from a game to its map, setup or cover. Your game is kept.' }
-    ] },
-    { version: 'v1.302.0', date: '2026-12-31', items: [
-      { g: ['dice'], np: 1, h: 'Shields and Acid Bow on threat runs', t: 'Pip Climb threat runs: more max health from Double Spike (Spiked Shield, +3 per 2 threat points), Held Wall (Shove Shield, +1 a point) and Twin Vials (Acid Bow, +1 per 3).' }
-    ] },
-    { version: 'v1.301.0', date: '2026-12-31', items: [
-      { g: ['pipstarcrew'], h: 'Try-out: Pip Star Crew', t: 'Pip Star Crew: a small sci-fi party RPG, chapter 1 only. Kip and Oda walk a fixed map, explore the Old Pump Works and face the Pump Golem. Put Frost and Ward side by side for a combo.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

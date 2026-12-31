@@ -63,7 +63,7 @@
           { who: 'oda', pose: 'smile', text: 'The door knows me. So I go first.' }
         ],
         gives: { flags: ['c5_vaultopen'] } },
-      c5_titan: { bg: 'vents', main: true, title: 'The Frost Titan',
+      c5_titan: { cut: 'titanReveal', bg: 'vents', main: true, title: 'The Frost Titan',
         actors: { kip: { at: 0.2, enter: 'slide-l' }, lumo: { at: 0.45, enter: 'slide-l' }, bex: { at: 0.7, enter: 'slide-r' }, oda: { at: 0.88, enter: 'slide-r' } },
         lines: [
           { who: 'say', text: 'A giant of ice stands up. A root glows in its chest.' },
