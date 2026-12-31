@@ -1,7 +1,4 @@
-// Pip Star Crew chapter 4 (Buried Lab) data load test. Chapter 4 is data only and not wired into index.js yet,
-// so this test joins main's data (index.js FILES), a stand-in for the chapter 3 ids chapter 4 uses (Lumo, Spark,
-// Lull; skipped once chapter 3 is merged), and ch4/files.js, with ids.js + ch4/ids.js as the manifest.
-// It merges learnAdd the way ENGINE NEEDS E13 asks star.js to.
+// Pip Star Crew chapter 4 (Buried Lab) data load test, on the wired-in data (index.js; ids.js after its /* ch4 */ marks).
 // Checks: every ch4 id listed once and defined, prefix rules (RULINGS 2), every reference resolves (RPG.check),
 // map rules + every place reachable + scenery clear, Lab 0 / Lab 1 / Lab Camp reachable, every job finishable,
 // boss and hold-out sheets complete, combos given and their parts known, story words, gear bands, a smoke fight.
@@ -15,43 +12,40 @@ const star = require('../games/rpg/scenario/star/star.js');
 const S = require('../games/rpg/scenario/star/index.js');
 const IDS = require('../games/rpg/scenario/star/ids.js');
 const C4 = require('../games/rpg/scenario/star/ch4/files.js');
-const ids4 = require('../games/rpg/scenario/star/ch4/ids.js');
 const dir = path.join(__dirname, '..', 'games', 'rpg', 'scenario', 'star');
 
-// chapter 3 ids chapter 4 refers to (REVIEW B1, B2): a stand-in until chapter 3 lands
-const CH3 = { file: 'test:ch3-stand-in', heroes: {}, techs: {} };
+// The ids after "/* ch4 */" in each ids.js list (up to the next mark or the list's end).
+function ch4Ids() {
+  const src = fs.readFileSync(path.join(dir, 'ids.js'), 'utf8'), out = {};
+  for (const t of Object.keys(IDS)) {
+    const k = src.indexOf('    ' + t + ': ['), e = src.indexOf(']', k), body = src.slice(k, e), m = body.indexOf('/* ch4 */');
+    if (m < 0) continue;
+    out[t] = (body.slice(m + 9).split('/* ch')[0].match(/'([a-z0-9_]+)'/g) || []).map((x) => x.slice(1, -1));
+  }
+  return out;
+}
+const ids4 = ch4Ids();
+// Chapter 4 is wired in: the data is index.js's (star.js merges learnAdd), the manifest is ids.js.
 function load() {
-  const main = S.FILES.filter((f) => f !== 'ids.js').map((f) => require(path.join(dir, f)));
-  const have = star.join(main);
-  if (!have.heroes.lumo) CH3.heroes.lumo = { name: 'Lumo', role: 'Sage', color: '#5bb8f7', join: 12, base: { hp: 30, atk: 7, def: 3, aim: 11, dodge: 8, will: 5, en: 14 },
-    grow: { hp: 4.5, atk: 1.4, def: 0.9, aim: 0.8, dodge: 0.7, will: 0.6, en: 1.8 }, learn: [[1, 'spark'], [1, 'lull']], gear: { weapon: 'pea', armor: 'vest' } };
-  if (!have.techs.spark) CH3.techs.spark = { name: 'Spark', kind: 'tech', el: 'spark', cost: 3, power: 12, target: 'foe', text: 'stand-in' };
-  if (!have.techs.lull) CH3.techs.lull = { name: 'Lull', kind: 'skill', uses: 3, target: 'foe', text: 'stand-in' };
   const ch4 = C4.FILES.map((f) => require(path.join(dir, f)));
-  // learnAdd: merged into the heroes' learn lists (E13), then dropped so star.join accepts the part
-  const adds = [];
-  const parts = main.concat([CH3]).concat(ch4.map((p) => { if (!p.learnAdd) return p; adds.push(p.learnAdd); const q = Object.assign({}, p); delete q.learnAdd; return q; }));
-  const D = star.join(parts);
-  for (const A of adds) for (const h of Object.keys(A)) D.heroes[h] = Object.assign({}, D.heroes[h], { learn: D.heroes[h].learn.concat(A[h]) });
-  const ids = {};
-  for (const t of star.TABLES) ids[t] = (IDS[t] || []).concat(ids4[t] || [], Object.keys(CH3[t] || {}));
+  const adds = ch4.filter((p) => p.learnAdd).map((p) => p.learnAdd);
   const mine = {};
   for (const p of ch4) for (const t of Object.keys(p)) if (t !== 'file' && t !== 'learnAdd') mine[t] = (mine[t] || []).concat(Object.keys(p[t]));
-  return { D, ids, mine, adds, ch4 };
+  return { D: S.data, ids: IDS, mine, adds, ch4 };
 }
 const L = load();
 const D = L.D, mine = L.mine, M = D.maps.ch4;
 const FROZEN = { heroes: ['rook'], techs: ['scan', 'cannon', 'overload', 'shutdown', 'shieldwall', 'repairbeam', 'overclock', 'mend2', 'lamp', 'quakefist'],
   combos: ['safehaven', 'rustbreaker', 'cometcannon', 'naptime'], status: ['hush'], maps: ['ch4'], people: ['joss'], bosses: ['hushwarden'] };
 
-test('ch4 ids: ch4/ids.js lists exactly what ch4 defines; frozen ids bare, the rest c4_; no clash; every reference resolves', () => {
+test('ch4 ids: ids.js /* ch4 */ lists exactly what ch4 defines; frozen ids bare, the rest c4_; no clash; every reference resolves', () => {
   for (const t of Object.keys(mine)) assert.deepStrictEqual([...mine[t]].sort(), [...(ids4[t] || [])].sort(), t);
   for (const t of Object.keys(ids4)) assert.ok(mine[t], 'ids.js table ' + t + ' has files');
   for (const [t, list] of Object.entries(ids4)) for (const id of list) {
     assert.match(id, /^[a-z0-9_]+$/);
     if ((FROZEN[t] || []).includes(id)) continue;
     assert.ok(id.startsWith('c4_'), t + ' ' + id + ' needs the c4_ prefix');
-    assert.ok(!(IDS[t] || []).includes(id), t + ' ' + id + ' is on main already');
+    assert.strictEqual((IDS[t] || []).filter((x) => x === id).length, 1, t + ' ' + id + ' is listed once');
   }
   for (const [t, list] of Object.entries(FROZEN)) for (const id of list) assert.ok((ids4[t] || []).includes(id), 'frozen ' + t + ' ' + id);
   assert.deepStrictEqual(RPG.checkIds(D, L.ids, star.TABLES), []);
@@ -245,7 +239,7 @@ test('ch4 smoke: the Warden and the hold-out start and play rounds on the curren
 });
 
 test('ch4 files: data and art files exist, code files under 40 KB', () => {
-  for (const f of C4.FILES.concat(C4.ART, ['ch4/files.js', 'ch4/ids.js'])) {
+  for (const f of C4.FILES.concat(C4.ART, ['ch4/files.js'])) {
     const p = path.join(dir, f);
     assert.ok(fs.existsSync(p), f);
     assert.ok(fs.statSync(p).size < 40 * 1024, f + ' size');
