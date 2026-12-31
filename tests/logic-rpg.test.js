@@ -293,11 +293,14 @@ test('scenario check: api range and bad refs are refused with the bad path', () 
   assert.deepStrictEqual(RPG.check(D2), []);
 });
 
+// Data field names the engine reads (a foe move's `shade: N`) that are also a Star scene id ('shade'): not content.
+const FIELDS = ['shade'];
 test('engine, ui, art and css name nothing from a scenario; node entry PARTS match the page tags', () => {
   const S = require('../games/rpg/scenario/star/index.js'), D = S.data, words = new Set();
   ['heroes', 'foes', 'items', 'gear', 'combos', 'techs', 'bosses', 'maps', 'dungeons', 'scenes', 'jobs'].forEach((t) => {
     Object.keys(D[t]).forEach((id) => { words.add(id); if (D[t][id].name) words.add(D[t][id].name); });
   });
+  FIELDS.forEach((w) => words.delete(w));   // engine field names (Ribbon CONTRACT.md) that a Star id happens to share
   const bad = [];
   for (const dir of ['engine', 'ui', 'art', 'css']) {
     for (const f of fs.readdirSync(path.join(ROOT, 'games/rpg', dir))) {

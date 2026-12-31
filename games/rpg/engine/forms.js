@@ -36,15 +36,17 @@
     b.form++;
     b.boss = id; b.group = B.group; b.over = null; b.round = 1; b.last = null; b.foes = [];
     st.fightNo = (st.fightNo || 0) + 1; b.no = st.fightNo;
-    ['bigFrom', 'bigEvery', 'bigName', 'bigStatus', 'ph', 'dived', 'diveFrom', 'diveTo', 'grounded', 'regrown', 'shieldGone', 'quiet'].forEach(function (k) { delete b[k]; });
+    ['bigFrom', 'bigEvery', 'bigName', 'bigStatus', 'ph', 'dived', 'diveFrom', 'diveTo', 'grounded', 'regrown', 'shieldGone', 'quiet', 'qUse', 'lastAt', 'lastDone', 'mirrorLast', 'noCheer'].forEach(function (k) { delete b[k]; });
     G.foes.forEach(function (f) { b.foes.push(RPG._p.foeOf(D, f, ++b.uid)); });
     var joined = null;
-    if (B.join && st.party.indexOf(B.join) < 0 && D.heroes[B.join]) { RPG.join(D, st, B.join, false); joined = B.join; }
+    if (B.join && st.party.indexOf(B.join) < 0 && D.heroes[B.join]) { RPG.join(D, st, B.join, !!D.heroes[B.join].guest); joined = B.join; }   // a guest (the Queen) joins as a guest
     st.party.forEach(function (h) {
       b.hs[h] = b.hs[h] || {};
       var H = st.heroes[h];
       if (B.en && !H.down && h !== joined) H.en = Math.min(RPG.heroStats(D, st, h).en, H.en + B.en);   // a breath between forms: EN +B.en
     });
+    if (RPG.cheerStart) RPG.cheerStart(D, st, b);
+    if (joined && RPG.stepsOn && RPG.stepsOn(D)) RPG.stepsOf(D, b, joined);
     return joined;
   };
 

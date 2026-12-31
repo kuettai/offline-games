@@ -47,7 +47,7 @@
     return !O || [].concat(O).some(function (n) { return b.foes.some(function (o) { return o.id === n && o.down; }); });
   };
   // The damage factor on a foe now: the shield's cut (RPG.shieldCut) times x2 on an open weak point.
-  RPG.dmgFactor = function (D, b, f) { return RPG.shieldCut(D, b, f) * (D.foes[f.id].opens ? 2 : 1); };
+  RPG.dmgFactor = function (D, b, f) { return RPG.shieldCut(D, b, f) * (D.foes[f.id].opens ? 2 : 1) * RPG.undoneMult(D, f); };   // x Undone (knots.js)
   RPG.targets = function (D, b) { return b.foes.filter(function (f) { return RPG.targetable(D, b, f); }); };
   // A plain Hit on a part: { mult, def, shrug }. Frozen: x2, no DEF. Else, with its shell on: breakBy 'tech' shrugs
   // the Hit off (0 damage), hard multiplies it.
@@ -145,6 +145,7 @@
       if (b.ph[i] || f.hp * 100 > f.max * P.below) return;
       b.ph[i] = true;
       ev.push({ t: 'phase', foe: f.uid, text: P.text || '' });
+      RPG.phaseKnot(D, b, f, P, ev);   // phase `knot`: the core ties more (engine/knots.js)
       if (P.big != null || P.every) {
         if (typeof P.big === 'string') b.bigName = P.big;
         if (P.name) b.bigName = P.name;
@@ -177,7 +178,8 @@
     var B = RPG.bossDef(D, b);
     if (!B || b.over) return;
     var M = RPG.bigMove(D, b);
-    if (M && RPG.bigCountdown(D, b) === 0) {
+    if (M && RPG.bigCountdown(D, b) === 0 && RPG.bigUndone(D, b)) ev.push({ t: 'skip', big: M.name, why: 'undone' });   // Undone first: no big move
+    else if (M && RPG.bigCountdown(D, b) === 0) {
       ev.push({ t: 'big', name: M.name });
       RPG.liveHeroes(st).forEach(function (h) {
         var mx = RPG.heroStats(D, st, h).hp, dealt = RPG._p.hurtHero(D, st, b, h, Math.round(mx * M.pct / 100), ev, M.pierce);
@@ -189,12 +191,13 @@
     if (S) {
       var core = b.foes.filter(function (f) { return f.id === S.part; })[0];
       var helpers = b.foes.filter(function (f) { return f.id === S.foe && !f.down; }).length;
-      if (core && !core.down && core.hp * 100 <= core.max * S.below && helpers < S.max) {
+      if (core && !core.down && core.hp * 100 <= core.max * S.below && helpers < S.max && !RPG.spawnUndone(D, b, S.part)) {
         var nf = RPG._p.foeOf(D, S.foe, ++b.uid);
         b.foes.push(nf);
         ev.push({ t: 'spawn', foe: nf.uid, id: S.foe, text: S.text || '' });
       }
     }
+    RPG.lastStandTurn(D, st, b, ev);   // linked pair: the last part left (engine/knots.js)
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
