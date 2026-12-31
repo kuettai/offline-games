@@ -9,6 +9,22 @@ in the menu footer):
 
 
 
+## v1.311.0
+
+- Pip Star Crew chapter 6, The Drift, the last chapter (it_2f87b6ef; report: offline-apps-design/new-ideas/star-rpg/integrate-ch6/REPORT.md).
+  Game-only (`games/rpg/`, `games/pipstarcrew/index.html`) plus tests, tools and release files.
+  - Chapter 5's end leads on to chapter 6 (old saves too). Drift Dock (4 rooms, 2 jobs), the route map, the Ring
+    Station (3 floors, 12 rooms, 3 bridge switches, the Quiet Deck speakers that teach Bex Iron Stance) and the Hush
+    Core in three forms in a row. Rook-7 comes back as form 2 starts. Ending scenes one by one, then The End and credits.
+  - Engine (`engine/forms.js` new): boss forms (`forms`, `between`, `join`, `en`), regrow unless all fall in one round,
+    a calmed win; a shield held by several parts (the Eyes) that a combo with `effect: 'unshield'` drops; combo
+    `power` and `all`; `plainMult`; Iron Stance (cover all); gear `guard` blocks a status; ordered switches with a
+    scene, a switch flag; a scene that teaches (`gives.learn`); a hero back from away starts at `heroes.X.back`.
+  - Ui: Form n/3 in the fight header, regrow tip, "goes quiet" words, floor label, the ending chain and a credits roll.
+  - Cut-scenes: Hush Core reveal and Frost Titan reveal (anime), the Gardener ending (ink wash), Dawn Break burst.
+  - Tock the caretaker bot in the Core Chamber gives the Hush Core tips.
+  - Balance (ch6 only): Hush Core 21,600 HP -> 5,600 / 6,400 / 2,400 by form, EN +15 as forms 2 and 3 start.
+
 ## v1.310.0
 
 - Pip Star Crew chapter 5, Cold Moon (it_bb32d235; report: offline-apps-design/new-ideas/star-rpg/integrate-ch5/REPORT.md).
