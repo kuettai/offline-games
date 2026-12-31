@@ -14,7 +14,7 @@
         scenery: { look: 'c5bay', deco: [['c5lamp', 0, -0.5], ['c5boat', 1, -0.5], ['c5poster', 0, 1.5], ['c5gull', 1, 2.5], ['c5lamp', 0, 4.5],
           ['c5crate', 1, 4.5], ['c5boat', 0, 6.5], ['c5poster', 1, 6.5], ['c5gull', 0, 8.5], ['c5lamp', 1, 8.5], ['c5crate', 0, 10.5],
           ['c5boat', 1, 10.5], ['c5gull', 0, 12.5], ['c5lamp', 1, 12.5], ['c5poster', 0, 14.5], ['c5crate', 1, 14.5]] },
-        end: { title: 'Chapter 5 cleared!', text: 'Lila dances for everyone now. At dawn her ship reaches the Old Ferry. More chapters are coming.' },
+        end: { title: 'Chapter 5 cleared!', text: 'Lila dances for everyone now. At dawn her ship reaches the Old Ferry. Next: Thornfield.' },
         places: {
           c5_p0: { row: 0, x: 0.5, kind: 'camp', name: 'Stage door steps' },
           c5_p1: { row: 1, x: 0.5, kind: 'scene', name: 'Opening night', scene: 'c5_star' },

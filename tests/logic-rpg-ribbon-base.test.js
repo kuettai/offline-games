@@ -126,6 +126,32 @@ test('old names: no scenario file or ribbon test says Grell, Hollow Stag or Sieg
   assert.strictEqual(D.bosses.c6_tortoise.name, 'War Tortoise');
 });
 
+test('chapters chain ch1 -> ch7: start party and level (CONTRACT.md 6-7), from, joins, aways, end flag in the boss after-scene', () => {
+  const PARTY = [null, [['soren'], 1], [['lila'], 1], [['soren', 'lila'], 6], [['soren'], 11], [['lila', 'dob'], 11],
+    [['soren', 'lila', 'dob', 'bram'], 16], [['soren', 'lila', 'dob', 'bram'], 21]];
+  const JOIN = { 3: ['dob'], 4: ['bram'] }, AWAY = { 3: ['soren'] };
+  const sceneIds = (n) => Object.keys(D.scenes).filter((s) => s.startsWith('c' + n + '_'));
+  for (let n = 1; n <= 7; n++) {
+    const M = D.maps['ch' + n];
+    assert.strictEqual(M.chapter, n);
+    assert.strictEqual(M.from, n === 1 ? undefined : 'ch' + (n - 1), 'ch' + n + ' from');
+    assert.deepStrictEqual([M.party.only, M.party.lv], PARTY[n], 'ch' + n + ' party');
+    const room = D.dungeons[M.places[M.boss].dungeon].rooms.find((R) => R.boss);
+    const after = D.scenes[room.boss.after];
+    assert.ok(((after.gives || {}).flags || []).includes('c' + n + 'done'), 'ch' + n + ' end flag in ' + room.boss.after);
+    const setters = Object.keys(D.scenes).filter((s) => ((D.scenes[s].gives || {}).flags || []).includes('c' + n + 'done'));
+    assert.deepStrictEqual(setters, [room.boss.after], 'c' + n + 'done set once');
+    const joins = sceneIds(n).flatMap((s) => (D.scenes[s].gives || {}).join || []);
+    const aways = sceneIds(n).flatMap((s) => (D.scenes[s].gives || {}).away || []);
+    assert.deepStrictEqual(joins, JOIN[n] || [], 'ch' + n + ' joins');
+    assert.deepStrictEqual(aways, AWAY[n] || [], 'ch' + n + ' aways');
+    for (const h of joins) assert.strictEqual(D.heroes[h].join, PARTY[n][1], h + ' join level');
+    if (n < 7) assert.ok(/Next: /.test(M.end.text) && !/more chapters/i.test(M.end.text), 'ch' + n + ' end text points on');
+  }
+  assert.ok(D.maps.ch7.ending && D.maps.ch7.end.credits.length);
+  assert.strictEqual(D.scenes.c5_intro.gives.gold, 1500);
+});
+
 test('people names: two people in different chapters never share a given name (the data lines were written apart)', () => {
   const TITLE = ['The', 'Old', 'Nana', 'Madame', 'Harbor', 'Lord', 'Captain', 'Corporal', 'General', 'Queen', 'Job', 'Board'];
   const seen = {};
