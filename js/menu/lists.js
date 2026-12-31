@@ -91,7 +91,7 @@
   // The last n games opened (og.recent.v1 = { id: time }), latest first.
   function recentGames(rec, n) {
     if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return [];
-    return GAMES.filter(function (g) { return +rec[g.id] > 0; })
+    return GAMES.filter(function (g) { return +rec[g.id] > 0 && !g.soon; })   // a Soon game's page is no play
       .map(function (g) { return { game: g, t: +rec[g.id] }; })
       .sort(function (a, b) { return b.t - a.t; }).slice(0, n || 4);
   }
@@ -183,6 +183,7 @@
     if (!recent || typeof recent !== 'object') recent = {};
     try { for (var i = 0; s && i < s.length; i++) keys.push(s.key(i)); } catch (e) { /* none */ }
     var used = GAMES.filter(function (g) {
+      if (g.soon) return false;   // its Coming soon page is no play
       if (+recent[g.id] > 0) return true;
       if (keys.some(function (k) { return k && k.indexOf('og.' + g.id + '.') === 0; })) return true;
       return !!S && g.stats.some(function (id) { try { return S.summary(id).played > 0; } catch (e) { return false; } });
@@ -247,7 +248,8 @@
     return saveMine(l);
   }
   function isNew(id) {
-    var r = get(RECENT_KEY);
+    var r = get(RECENT_KEY), g = byId(id);
+    if (g && g.soon) return false;   // "Soon" instead (js/menu/draw.js); New comes once it is playable
     return mineData().seen.indexOf(id) < 0 && !(r && +r[id] > 0);
   }
 

@@ -51,7 +51,7 @@
     clean: function (o, s) {
       var pd = obj(o.pd), pdd = obj(o.pdd), tw = obj(o.town), own = obj(o.own), wear = obj(o.wear), late = obj(o.late);
       s.pd = {}; s.pdd = {}; s.town = {}; s.own = {}; s.wear = { hat: '', coat: '', badge: '' };
-      D.GAMES.forEach(function (row) {
+      L.GAMES.forEach(function (row) {
         var g = row[0], n = Math.min(D.PD_MAX, Math.max(num(pd[g]), known(s, g)));
         if (n) s.pd[g] = n;
         if (DAY.test(pdd[g])) s.pdd[g] = pdd[g];
@@ -164,7 +164,7 @@
   function recent(s, n) {
     var seen = {}, list = [];
     for (var j = s.log.length - 1; j >= 0; j--) { var e = s.log[j]; if (e.k === 'build' && s.town[e.g] && !seen[e.g]) { seen[e.g] = 1; list.push(e.g); } }
-    D.GAMES.forEach(function (row) { if (s.town[row[0]] && !seen[row[0]]) list.push(row[0]); });
+    L.GAMES.forEach(function (row) { if (s.town[row[0]] && !seen[row[0]]) list.push(row[0]); });
     return list.slice(0, n).map(function (g) { var x = BY_ID[g]; return { id: g, stage: s.town[g], kind: D.TOWN_KINDS[x.page].kind, i: L.PAGE_OF[x.page].indexOf(g), glyph: x.glyph }; });
   }
 

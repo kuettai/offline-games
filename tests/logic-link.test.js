@@ -26,6 +26,10 @@ test('data: every menu game is on its page, with its stats ids', () => {
   const pages = D.PAGES.map((p) => p.id);
   assert.equal(D.GAMES.length, Menu.GAMES.length);
   for (const g of Menu.GAMES) {
+    const row = D.GAMES.find((r) => r[0] === g.id);
+    assert.ok(row && row[1] === g.group, g.id + ': its data line, on its page');
+    // A Soon game (games/<id>/status.js, D.STATUS) counts nowhere yet: tests/logic-pipknights24.test.js.
+    if (g.soon) { assert.ok(!L.BY_ID[g.id] && D.STATUS.includes(g.id), g.id + ': soon, not counted'); continue; }
     const o = L.BY_ID[g.id];
     assert.ok(o, g.id);
     assert.equal(o.page, g.group, g.id);

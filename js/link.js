@@ -11,7 +11,15 @@
   var Mail = function () { return root.OGMail || (typeof require === 'function' ? require('./mail.js') : null); };
   var KEY = 'og.link.v1', DAY = /^\d{4}-\d\d-\d\d$/, MAXN = 1e6;
   var BY_STATS = {}, BY_ID = {}, PAGE_OF = {};
-  D.GAMES.forEach(function (g) {
+  // v1.321.0: a D.STATUS game counts only once its own status.js says it is out (not soon). Missing = not out.
+  function live(id) {
+    if ((D.STATUS || []).indexOf(id) < 0) return true;
+    var st = root.OGGameStatus && root.OGGameStatus[id];
+    if (!st && typeof module !== 'undefined' && module.exports) try { st = require('../games/' + id + '/status.js'); } catch (e) { st = null; }
+    return !!st && !st.soon;
+  }
+  var GAMES = D.GAMES.filter(function (g) { return live(g[0]); });   // the rows that count now; use this, not D.GAMES
+  GAMES.forEach(function (g) {
     var o = { id: g[0], page: g[1], name: g[2], glyph: g[3] };
     BY_ID[o.id] = o; (g[4] || [o.id]).forEach(function (s) { BY_STATS[s] = o; });
     (PAGE_OF[o.page] = PAGE_OF[o.page] || []).push(o.id);
@@ -320,7 +328,7 @@
     return { coins: t.coins, cap: D.CAP, maths: maths, snap: t.snap, spool: t.spool, buys: D.BUY_CAP - t.buy };
   }
 
-  var OGLink = { KEY: KEY, DATA: D, BY_ID: BY_ID, BY_STATS: BY_STATS, PAGE_OF: PAGE_OF, ITEM: ITEM, today: today, fresh: fresh, clean: clean,
+  var OGLink = { KEY: KEY, DATA: D, GAMES: GAMES, BY_ID: BY_ID, BY_STATS: BY_STATS, PAGE_OF: PAGE_OF, ITEM: ITEM, today: today, fresh: fresh, clean: clean,
     read: read, write: write, note: note, waiting: waiting, cardShown: cardShown, hide: hide, claim: claim, markSeen: markSeen, rows: rows,
     buy: buy, setOn: setOn, isOn: isOn, todayOf: todayOf, mark: mark, isOpen: isOpen, openKeys: openKeys, opensOf: opensOf, OPEN: OPEN, LOOK: LOOK,
     HX: { KINDS: HX_KINDS, MAX: HX_MAX, EARN: EARN, SPEND: SPEND } };

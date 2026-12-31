@@ -20,7 +20,7 @@ const at = (day) => new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(
 const fresh = (x) => mem({ 'og.link.v1': Object.assign({ v: 1, on: 1, coins: 0, life: 0 }, x || {}) });
 const ALL = B.links(), BY = {};
 ALL.forEach((x) => { BY[x.id] = x; });
-const GAMES = D.GAMES.map((g) => g[0]);
+const GAMES = L.GAMES.map((g) => g[0]);   // the rows that count now (a Soon game, games/<id>/status.js, is left out)
 
 test('every link has a known kind, real ends and words', () => {
   const ids = new Set();

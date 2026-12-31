@@ -11,6 +11,7 @@
     sudoku: 'numbers logic', calcudoku: 'numbers maths cages', futoshiki: 'numbers logic', skyscrapers: 'numbers logic towers', tiptoe: 'mines minesweeper logic',
     pipnaps: 'cats logic queens star battle regions colours colors no touching',
     pipribbon: 'rpg party fantasy prince dancer knots steps story chapters turn based',
+    pipknights24: 'rpg party fantasy knights castle runes duels army story chapters',
     nonogram: 'picture logic paint', dotlanes: 'lines pairs paths', spotdiff: 'differences picture find', pippicnic: 'ants colours colors pixel picture food order levels',
     piptints: 'colouring coloring paint picture numbers fill relax art',
     hidden: 'maths math division multiplication long division', letters: 'maths math addition cryptarithm alphametic',
@@ -314,13 +315,28 @@
       open: function (get) {
         var s = get('og.pipstarcrew.v1'), h = s && s.heroes && s.party && s.heroes[s.party[0]];
         return h && !s.done ? { code: 'Chapter ' + (s.ch || 1), time: 'Lv ' + h.lv } : null;
-      } }
+      } },
+    // v1.321.0: Pip Knights24, the third story on the RPG engine. Page games/pipknights24/, code games/rpg/.
+    // status: true: Soon or playable, the sub line and Continue come from games/pipknights24/status.js (own() below).
+    { id: 'pipknights24', name: 'Pip Knights24', sub: 'Raise a lost castle with 24 knights.', group: 'adventure', status: true,
+      open: function () { return null; } }
   ];
+  // A game with status: true keeps its changing state in its own folder (games/<id>/status.js sets OGGameStatus[id];
+  // index.html loads it before this file), so its releases touch no shared line. soon: the menu marks it "Soon".
+  function own(g) {
+    var st = (root.OGGameStatus || {})[g.id];
+    if (!st && typeof module !== 'undefined' && module.exports) try { st = require('../../games/' + g.id + '/status.js'); } catch (e) { st = null; }
+    if (!st) return;
+    g.soon = !!st.soon;
+    if (st.sub) g.sub = st.sub;
+    if (!g.soon && typeof st.open === 'function') g.open = st.open;
+  }
   GAMES.forEach(function (g) {
     g.url = 'games/' + g.id + '/';
     if (!g.stats) g.stats = [g.id];
     g.icon = ICONS[g.id];
     g.tags = TAGS[g.id] || '';
+    if (g.status) own(g);
   });
 
 

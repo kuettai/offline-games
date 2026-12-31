@@ -255,7 +255,7 @@ const sum = (rows, i) => rows.reduce((n, r) => n + r[i], 0);
     await C.page.goto(BASE);
     await ready(C.page);
     await sleep(3000);
-    check(log.every((r) => !P.gameOf(r[0]) || mineFiles.includes(r[0]) || !LIST.includes(r[0])), 'Save-Data: only My games are downloaded');
+    check(log.every((r) => P.isShell(r[0], man) || mineFiles.includes(r[0]) || !LIST.includes(r[0])), 'Save-Data: only My games are downloaded');
     await C.page.click('#menu-open');
     await C.page.click('#m-cfg');
     await C.page.waitForFunction(() => /^12 of \d+ games ready offline/.test(document.getElementById('off-help').textContent), null, { timeout: 5000 }).catch(() => {});

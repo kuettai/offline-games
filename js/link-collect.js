@@ -31,7 +31,7 @@
     return { group: g, name: C.FW_NAME[g], start: add(C.FW_START, i * 7), left: 7 - (((n % 7) + 7) % 7), i: i };
   }
   // The extra Pennies on the first win of the day in game g (link.js asks): FW_BONUS in its week's group, else 0.
-  P.firstBonus = function (s, g, d, res) { return res === 'win' && D.GAMES.some(function (r) { return r[0] === g && r[1] === festOf(d).group; }) ? C.FW_BONUS : 0; };
+  P.firstBonus = function (s, g, d, res) { return res === 'win' && L.GAMES.some(function (r) { return r[0] === g && r[1] === festOf(d).group; }) ? C.FW_BONUS : 0; };
 
   // ---- Facts and item state
   // What routes read. store: localStorage (or a test store). s: the og.link.v1 state (read from store when left out).
