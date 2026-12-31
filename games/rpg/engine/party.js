@@ -93,7 +93,7 @@
       if (P.only.indexOf(h) >= 0) return;
       if (st.heroes[h].guest) RPG.leave(D, st, h); else RPG.away(D, st, h);
     });
-    st.cheer = null;
+    if (st.cheer) st.cheer = null;
     P.only.forEach(function (h) {
       var H = st.heroes[h];
       if (st.party.indexOf(h) < 0) {
@@ -110,7 +110,9 @@
   // their post (Show leave) come back, wary people calm down (engine/moves.js).
   RPG.innRest = function (D, st) {
     RPG.rest(D, st);
-    st.cheer = null; st.gone = {}; st.wary = {};
+    if (st.cheer) st.cheer = null;
+    if (st.gone) st.gone = {};
+    if (st.wary) st.wary = {};
   };
   // The current chapter is cleared when the boss of its boss place (a dungeon) has been beaten.
   RPG.chapterDone = function (D, st) {

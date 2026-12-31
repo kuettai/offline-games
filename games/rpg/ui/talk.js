@@ -9,8 +9,8 @@
   function person(id) { return (ui.D.people && ui.D.people[id]) || ui.D.heroes[id] || { name: '', color: '#fff' }; }
   ui.talking = function () { return !!T; };
   ui.talkEnd = function () { T = null; var b = ui.$('dg-talk'); if (b) b.innerHTML = ''; if (ui.screens.dungeon.redraw) ui.screens.dungeon.redraw(); };
-  ui.talk = function (npc) {
-    T = { npc: npc, s: RPG.npcTalk(ui.D, ui.S, npc), i: 0, q: null, end: null };
+  ui.talk = function (npc, key) {
+    T = { npc: npc, key: key || npc.who, s: RPG.npcTalk(ui.D, ui.S, npc), i: 0, q: null, end: null };
     // a person who gives something once (a Combo Book entry): it is theirs now, and the last line says so
     var g = RPG.npcGift(ui.D, ui.S, npc);
     if (g) {
@@ -39,6 +39,7 @@
       else if (s.then === 'rest') acts = btn('tk-bye', 'Bye') + btn('tk-rest', 'Rest (free)', true);
       else if (s.then === 'jobs') acts = btn('tk-bye', 'Bye') + btn('tk-jobs', 'See jobs', true);
       else acts = btn('tk-bye', 'Bye', true);
+      if (last && ui.moveActs) acts = ui.moveActs(T) + acts;   // town moves: Read, Challenge, Charm, Show (ui/moves.js)
     }
     box.innerHTML = '<div class="rp-card tk" role="dialog" aria-label="' + ui.esc(P.name) + ' talks"><div class="tk-face" style="background:' + P.color + '">' + (ui.art.face[s.who] ? ui.art.face[s.who]('smile') : '') + '</div>' +
       '<div class="tk-main"><span class="tk-name" style="background:' + P.color + '">' + ui.esc(P.name) + '</span><p class="tk-text' + (pop && !ui.calm() ? ' pop' : '') + '" id="tk-text">' + ui.esc(text) + '</p>' +
@@ -61,7 +62,8 @@
     on('tk-turn', function () { turnIn(s.turnIn); });
     on('tk-shop', function () { var n = T.npc; ui.talkEnd(); ui.show('place', { kind: 'shop', shop: n.shop, name: person(n.who).name, back: 'dungeon' }); });
     on('tk-jobs', function () { ui.talkEnd(); ui.show('place', { kind: 'jobs', back: 'dungeon' }); });
-    on('tk-rest', function () { RPG.rest(D, S); ui.save(); T.end = 'All rested. Full HP and EN, skills refilled.'; draw(true); });
+    if (ui.moveWire) ui.moveWire(T, draw);
+    on('tk-rest', function () { RPG.innRest(D, S); ui.save(); T.end = 'All rested. Full HP and EN, skills refilled.'; draw(true); });
     Array.prototype.forEach.call(ui.$('dg-talk').querySelectorAll('[data-ans]'), function (b) {
       b.onclick = function () {
         var j = T.q.job, r = RPG.jobAnswer(D, S, j, +b.getAttribute('data-ans'));

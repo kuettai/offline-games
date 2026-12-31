@@ -67,7 +67,7 @@
     var q = function (s) { return el().querySelectorAll(s); };
     ui.$('pl-map').onclick = function () { ui.show(c.back || 'route'); };
     ui.$('pl-gear').onclick = function () { ui.show('gear', { back: 'place', arg: cur }); };
-    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { RPG.rest(D, S); ui.save(); ui.toast('Rested. Full HP and EN.'); };
+    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { RPG.innRest(D, S); ui.save(); ui.toast('Rested. Full HP and EN.'); };
     if (ui.$('pl-again')) ui.$('pl-again').onclick = function () { ui.fight(P.group, { kind: 'place', place: c.pid }, RPG.curMap(D, S).bg); };
     Array.prototype.forEach.call(q('[data-peek]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-peek'); peek = peek === id ? null : id; render(); }; });
     Array.prototype.forEach.call(q('[data-buyeq]'), function (b) { b.onclick = function () { var h = b.getAttribute('data-buyeq'); if (RPG.buyEquip(D, S, peek, h)) { ui.save(); ui.toast('Bought ' + ui.name(peek) + ' for ' + ui.name(h) + '. Old gear is in the bag.'); } render(); }; });

@@ -178,7 +178,7 @@
     if (r.kind === 'pad') { ui.save(); ui.toast('Refill pad: full HP and EN.'); }
     if (r.kind === 'wall') { ui.save(); ui.toast(r.text || 'The cracked wall crumbles. A hidden nook!'); }
     if (r.kind === 'boss') { var B = r.def; if (B.scene && !S.seen[B.scene]) return ui.play(B.scene, 'boss'); return ui.screens.dungeon.bossFight(); }
-    if (r.kind === 'npc') { render(); return ui.talk(r.def); }
+    if (r.kind === 'npc') { render(); return ui.talk(r.def, r.key); }
     if (r.kind === 'none') ui.toast(ui.S.dg.town ? 'Nobody here. Walk up to a person.' : 'Nothing here.');
     render();
   }

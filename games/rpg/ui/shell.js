@@ -77,7 +77,11 @@
     ui.S.pending = null;
     if (then === 'boss') return ui.screens.dungeon.bossFight();
     if (then === 'end' && RPG.endingNext(ui.D, ui.S, scene)) return ui.play(RPG.endingNext(ui.D, ui.S, scene), 'end');   // the ending, scene by scene
-    if (then === 'end') { ui.S.done = true; ui.S.screen = 'end'; ui.save(); return ui.show('end'); }
+    if (then === 'end') {
+      ui.S.done = true; ui.S.screen = 'end';
+      if (ui.onChapterEnd) ui.onChapterEnd(ui.S);   // the page's hook (games/<id>/hooks.js), after the end scenes' gives
+      ui.save(); return ui.show('end');
+    }
     ui.save();
     ui.show(then);
   };
