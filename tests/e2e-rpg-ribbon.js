@@ -1,4 +1,4 @@
-// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-6. Dev-only, not shipped.
+// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-7. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-ribbon.js [outDir]
 // 390 x 844: a new game (the opening scene), the Ember Pass map, a fight with Knot pips and '?' weak icons, Ember Cut
 // cuts a Knot (and finds the weak kind), the Steps picker ("1 Step: 2 hits") puts an extra Hit on the slot, the fight is
@@ -9,7 +9,9 @@
 // "Chapter 3 cleared!"; chapter 4 (Soren alone, Bram joins), the Lantern Stag, a mid boss in its own dungeon, goes back
 // to the route (row 4.3); The Shade, "Chapter 4 cleared!"; chapter 5 (Lila and Dob, +1500 gold), the Stagehand
 // (mid-boss dungeon, back to the route), the Gilded Puppet, "Chapter 5 cleared!"; chapter 6 (all four at Lv 16), the
-// War Tortoise (mid-boss dungeon, back to the route), General Hask, "Chapter 6 cleared!" and "More chapters soon!". 320 x 640: map, town, fight with the Steps picker: no
+// War Tortoise (mid-boss dungeon, back to the route), General Hask, "Chapter 6 cleared!"; chapter 7: the Twin Gate
+// Knights (mid-boss dungeon), Varek then the Shade Storm (the between scene mid-fight, the Queen joins), the ending
+// scenes, The End and the credits (no "More chapters soon!"), Keep playing back to the ch7 map (optional bosses open). 320 x 640: map, town, fight with the Steps picker: no
 // sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
 const path = require('path');
 const fs = require('fs');
@@ -73,9 +75,15 @@ function check(ok, msg) {
     rounds++;
     await idle(p);
   }
+  let formSeen = 0, queenIn = false;   // a boss in forms: its between scene plays mid-fight (engine/forms.js)
   async function fight(p) {
     let n = 0;
-    while (await scr(p) === 'fight' && n++ < 80) await tapRound(p);
+    while (n++ < 120) {
+      const sc = await scr(p);
+      if (sc === 'fight') { await tapRound(p); if (!queenIn) queenIn = await p.evaluate(() => !!(RPGUI.S.fight && RPGUI.S.party.includes('queen'))); continue; }
+      if (sc === 'story' && await p.evaluate(() => !!RPGUI.S.fight)) { formSeen++; await p.click('#st-skip'); continue; }
+      break;
+    }
     if (await scr(p) === 'loot') { await p.click('#lt-ok'); return 'win'; }
     return 'lose';
   }
@@ -307,12 +315,34 @@ function check(ok, msg) {
     check(await boss(page, 'c6_front', 22) === 'win', 'General Hask lays down his spear');
     await skipStory(page);
     endTxt = await page.textContent('[data-scr="end"]');
-    check(await scr(page) === 'end' && endTxt.includes('Chapter 6 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 6 cleared! and More chapters soon!');
-    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 7 button yet; Start again');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 6 cleared!') && !(await page.$('#end-more')), 'end screen: Chapter 6 cleared!');
+    check(/Chapter 7/.test(await page.textContent('#end-next')), 'a Chapter 7 button');
     await shot(page, 'ch6-end-390');
+    // ---- chapter 7: the Last Stage ----
+    await page.click('#end-next');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch7' && st.party.join() === 'soren,lila,dob,bram' && st.party.every((h) => st.heroes[h].lv >= 21), 'chapter 7: all four at Lv 21, back in Cinder Vale');
+    check(await boss(page, 'c7_lowkeep', 25) === 'win', 'the Twin Gate Knights are beaten');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && !st.done && !st.dg && st.dgs.c7_lowkeep.boss, 'the low keep (a mid-boss dungeon): back on the route map');
+    check(await boss(page, 'c7_highkeep', 27) === 'win', 'Varek, then the Shade Storm: won');
+    check(formSeen >= 1 && queenIn, 'form 2: its scene plays mid-fight and the Queen joins (' + formSeen + ' between scenes)');
+    for (let k = 0; k < 8 && await scr(page) === 'story'; k++) await page.click('#st-skip');   // the ending, scene by scene
+    st = await S(page);
+    endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('The End') && st.flags.c7done, 'the ending scenes play, then The End');
+    check(await page.$('#end-credits') !== null && (await page.textContent('#end-credits')).includes('Thank you for playing!') && !(await page.$('#end-more')), 'the credits roll; no "More chapters soon!"');
+    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no next chapter; Start again');
+    await shot(page, 'ch7-end-390');
+    // after the credits the ch7 map stays open: the optional bosses can still be fought (row 4.7)
+    await page.click('#end-map');
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch7' && !st.dgs.c7_seacave && !st.dgs.c7_forge, 'Keep playing: the chapter 7 map, the Sea Cave and the Sealed Forge still open');
     await page.reload();
     await page.click('#t-cont');
-    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch6', 'reload + Continue: the chapter 6 end');
+    check(await scr(page) === 'route' && (await S(page)).map.id === 'ch7', 'reload + Continue: still on the chapter 7 map');
     await context.close();
 
     // ---- 320 x 640 ----
