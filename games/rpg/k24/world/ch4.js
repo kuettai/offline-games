@@ -25,6 +25,8 @@
         h1: { x: 52, y: 64, zone: 'hive', kind: 'fight', name: 'Wasp Hedge', group: 'milldowns_g3' },
         bramblewick: { x: 58, y: 86, zone: 'hive', kind: 'town', name: 'Bramblewick', place: 'bramblewick', seat: 'bee' },
         smokehives: { x: 66, y: 72, zone: 'hive', kind: 'npc', name: 'Smoke Hives', seat: 'bee', when: 'c4_done' },
+        // KI: Bee's late path (K3 seats.bee.late) needs the wolf pack at the hives beaten: c5_beewolves
+        hivewolves: { x: 64, y: 94, zone: 'hive', kind: 'fight', name: 'Hive Wolves', group: 'milldowns_g4', sets: 'c5_beewolves', when: 'c4_cart' },
         w1: { x: 70, y: 44, zone: 'wolf', kind: 'fight', name: 'Wolf Run', group: 'milldowns_g4' },
         wolfcamp: { x: 76, y: 90, zone: 'wolf', kind: 'camp', name: "Shepherd's Hut", when: 'c4_done' },
         lostflock: { x: 78, y: 70, zone: 'wolf', kind: 'npc', name: 'Lost Flock', seat: 'tam', when: 'c7_siege' },
@@ -34,7 +36,7 @@
       },
       edges: [['downsroad', 'millgate'], ['downsroad', 'ledger'], ['downsroad', 'm1'], ['millgate', 'millrace'], ['m1', 'millrace'],
         ['millrace', 'wheelpit', { need: { seat: 'marta', hint: "Marta can read the ledger's riddle.", who: 'marta' } }],
-        ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'linnetbridge'], ['linnetbridge', 'h1'], ['cross', 'h1', { need: { flag: 'c4_linnet1', hint: 'A rider in a long coat blocks the bridge road.', who: 'linnet' } }], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'],
+        ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'linnetbridge'], ['linnetbridge', 'h1'], ['cross', 'h1', { need: { flag: 'c4_linnet1', hint: 'A rider in a long coat blocks the bridge road.', who: 'linnet' } }], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'], ['smokehives', 'hivewolves'],
         ['h1', 'w1'], ['w1', 'lostflock'], ['w1', 'wolfcamp'], ['wolfcamp', 'lostflock'], ['w1', 'w2'], ['w2', 'wolfden'], ['w1', 'wolfden'],
         ['wolfden', 'landroad'], ['downsroad', 'landroad', { when: 'c4_done' }]],
       looks: [['c4_done', 'freed'], ['c5_done', 'feast']] }

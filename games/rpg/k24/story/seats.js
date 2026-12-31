@@ -103,7 +103,7 @@
       lastcall: { line: 'The fee for my seat? Free. This once.', task: { talk: true } } },
     ned: { no: 16, chapter: 'ch5', room: 'stables', squad: 'Horse', join: { job: 'j_horses' }, rune: null, main: false, preview: false,
       at: { board: 'b_tallowmarket', stop: 'stables' },
-      hint: ['Three horses ran. A shy man waits.', 'Harbour Road.', 'One runaway horse in each zone.'],
+      hint: ['Three horses ran. A shy man waits.', 'Tallowmarket.', 'One runaway horse in each lane.'],
       wait: 'Not yet.', joined: 'Turnip says yes. So does Ned.',
       lastcall: { line: 'Turnip heard the bell first. Easy now.', task: { talk: true } } },
     sorrel: { no: 17, chapter: 'ch6', room: 'apothecary', squad: 'Bow', join: { flag: 'c6_mines', night: true }, rune: null, main: false, preview: false,

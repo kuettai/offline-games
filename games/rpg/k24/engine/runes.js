@@ -46,11 +46,16 @@
   RPG.k24RuneUses = function (lv) { var u = [0, 0, 0, 0]; RPG.k24Tune.usesAt.forEach(function (x) { if (lv >= x[0]) u = x[1].slice(); }); return u; };
   RPG.k24SpellOpen = function (lv) { return RPG.k24Tune.spellOpen.filter(function (l) { return lv >= l; }).length; };
 
-  // Open levels of one rune for a hero: hero level, or lit seats for a rune with seatsAt.
+  // Seat gates of a rune that grows with the table: K5 data { openBy: 'seats', open: [1, 8, 16, 24] } (old K1 key: seatsAt).
+  function seatGates(U) { return U.openBy === 'seats' ? (U.open || [1, 8, 16, 24]) : U.seatsAt || null; }
+  RPG.k24SeatGates = seatGates;
+  // Open levels of one rune for a hero: hero level, or lit seats for a rune that grows with the table.
   function openFor(D, st, hero, U) {
-    if (U.seatsAt) { var n = RPG.k24SeatCount ? RPG.k24SeatCount(st) : 0; return U.seatsAt.filter(function (x) { return n >= x; }).length; }
+    var at = seatGates(U);
+    if (at) { var n = RPG.k24SeatCount ? RPG.k24SeatCount(st) : 0; return at.filter(function (x) { return n >= x; }).length; }
     return RPG.k24SpellOpen((st.heroes[hero] || {}).lv || 1);
   }
+  RPG.k24RuneOpen = function (D, st, hero, rune) { return D.runes[rune] ? openFor(D, st, hero, D.runes[rune]) : 0; };
 
   // k24Spells(D, st, b, hero) -> [{ rune, slot, el, n (1-4), name, target, power, heal, status, uses, left }]
   //   every open spell level of every spell rune the hero holds. b may be null (out of battle: left = uses).
@@ -61,7 +66,7 @@
       if (!U || U.kind !== 'spell' || !s.open) return;
       var open = Math.min(openFor(D, st, hero, U), (U.levels || []).length);
       for (var n = 1; n <= open; n++) {
-        var L = U.levels[n - 1], u = uses[n - 1] || (U.seatsAt ? 1 : 0);
+        var L = U.levels[n - 1], u = uses[n - 1] || (seatGates(U) ? 1 : 0);
         if (!u) continue;
         var used = b && b.hs[hero] && b.hs[hero].casts && b.hs[hero].casts[s.rune] ? b.hs[hero].casts[s.rune][n - 1] || 0 : 0;
         out.push({ rune: s.rune, slot: s.slot, el: U.el || null, n: n, name: L.name, target: L.target, power: L.power || 0,

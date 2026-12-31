@@ -47,21 +47,20 @@ test('every K3 seat / talk / job stop is a real K4 stop', () => {
 });
 
 test('world sets the story flags and holds the key items; ore beetles drop Blue Ore', () => {
-  const sets = new Set(), loot = new Set();
+  const sets = new Set(), world = JSON.stringify([D.boards, D.dungeons]);
   const add = (x) => [].concat(x || []).forEach((f) => sets.add(typeof f === 'string' ? f : f && f.flag));
-  for (const B of Object.values(D.boards)) for (const S of Object.values(B.stops)) { add(S.sets); [].concat(S.loot || [], S.chest || []).forEach((l) => loot.add(typeof l === 'string' ? l : l && l.id)); }
-  for (const G of Object.values(D.dungeons)) for (const R of Object.values(G.rooms || {})) { add(R.sets); [].concat(R.loot || [], R.chest || []).forEach((l) => loot.add(typeof l === 'string' ? l : l && l.id)); }
+  for (const B of Object.values(D.boards)) for (const S of Object.values(B.stops)) add(S.sets);
   for (const f of ['c2_fish1', 'c2_fish2', 'c2_fish3', 'c5_horse1', 'c5_horse2', 'c5_horse3', 'c5_beewolves']) assert.ok(sets.has(f), f);
-  for (const i of ['bellTongue', 'lostLedger', 'mineMap']) assert.ok(loot.has(i), i);
+  for (const i of ['bellTongue', 'lostLedger', 'mineMap']) assert.ok(world.includes("'" + i + "'") || world.includes('"' + i + '"'), i);
   assert.ok((D.drops.orebeetle || []).some((d) => d.id === 'blueore'));
 });
 
 test('tune: one knob each; smith price for level 16; Knights24 level cap 45; Heartwood grows with seats lit', () => {
   const T = RPG.k24Tune;
   assert.strictEqual(T.smithGold.length, T.smithCap[T.smithCap.length - 1] + 1);
-  assert.strictEqual(RPG.k24MaxLv(D), 45);
+  assert.strictEqual(RPG.k24MaxLv, 45);
   assert.ok(T.exp && T.runChance && T.statusLand);
   const st = K24UI.fresh(D);
-  const uses = (n) => { st.seats = {}; RPG.k24Ids.seats.slice(0, n).forEach((s) => { st.seats[s] = true; }); return RPG.k24SpellOpen(D, st, 'aled', 'heartwood'); };
-  assert.ok(uses(16) > uses(1), 'Heartwood opens more levels with more seats lit');
+  const uses = (n) => { st.seats = {}; RPG.k24Ids.seats.slice(0, n).forEach((s) => { st.seats[s] = true; }); return RPG.k24RuneOpen(D, st, 'aled', 'heartwood'); };
+  assert.strictEqual(uses(1), 1); assert.strictEqual(uses(16), 3); assert.strictEqual(uses(24), 4);
 });

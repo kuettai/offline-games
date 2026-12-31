@@ -24,7 +24,8 @@ const stat = (h, s, L) => h[s] + (h.grow[s] || 0) * (L - 1);
 function partyHits(heroes, L, w, f) {
   return heroes.map((id) => {
     const h = D.heroes[id], W = D.weapons[id];
-    const att = { atk: Math.round(stat(h, 'atk', L)), lv: L, weaponAtk: W.lv[w].atk, weaponLv: w, reach: h.reach, row: h.row };
+    // KI: as k24HeroStats: hero ATK + the weapon table's whole ATK at Smithy level w (tune.weaponLvPct is 0)
+    const att = { atk: Math.round(stat(h, 'atk', L)) + W.lv[w].atk, lv: L, weaponAtk: W.lv[0].atk, weaponLv: w, reach: h.reach, row: h.row };
     return RPG.k24Damage(att, { def: f.def, row: f.row }, { kind: 'hit' }).dmg;
   }).sort((a, b) => b - a).slice(0, 5);
 }

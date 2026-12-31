@@ -7,7 +7,8 @@
     // k24Damage (engine/damage.js)
     defCut: 0.5,          // a plain hit takes off this part of DEF (same as engine chance.js)
     critMult: 1.6, critDefCut: 0.25,
-    weaponLvPct: 8,       // each Smithy weapon level adds this % to the weapon's ATK part
+    weaponLvPct: 0,       // KI: 0 = one knob. The Smithy's weapon ATK is K5's table (weapons[h].lv[n].atk, the whole ATK
+                          // at level n, in k24HeroStats). Above 0 this would add a second weapon-level part on top.
     backRowShort: 0.5,    // a Short hit on a back-row target
     guardCut: 0.5,        // Defend this round
     openTaken: 1.25,      // "Open" (a Unite downside): takes +25%
@@ -22,9 +23,23 @@
     // party (15.2, 15.3)
     partySize: 5, frontSize: 3, benchCatchUp: -1,
     // Smithy (15.13): weapon level cap by smith tier; cost per level
-    smithCap: [4, 8, 12, 16], smithGold: [0, 100, 220, 400, 650, 950, 1300, 1700, 2200, 2800, 3500, 4300, 5200, 6200, 7400, 8800],
+    smithCap: [4, 8, 12, 16], smithGold: [0, 100, 220, 400, 650, 950, 1300, 1700, 2200, 2800, 3500, 4300, 5200, 6200, 7400, 8800, 10400],
     // duel (DESIGN 6.1)
     duelGritBase: 5, duelGritEvery: 8, duelGritMax: 9, duelFocusMax: 3,
+    // levels (K1 levels.js): EXP to the next level = round(a * lv^b) (D.exp wins when set); Knights24 runs to 45
+    exp: { a: 10, b: 1.9 }, maxLv: 45,
+    // run (battle.js): chance % = base + perSpd x (party SPD - foe SPD), clamped
+    runChance: { base: 50, perSpd: 5, min: 20, max: 95 },
+    // statuses (status.js): a foe move's status land base % (before WILL), and what each status does
+    statusLand: 60,
+    status: {
+      burn: { rounds: 3, dot: 8 }, poison: { rounds: 3, dot: 6 },
+      bind: { rounds: 1, skip: true }, daze: { rounds: 1, skip: true }, skip: { rounds: 1, skip: true },
+      blind: { rounds: 3, hitCut: 30 },
+      guardUp: { rounds: 1, taken: 0.5 }, half: { rounds: 2, taken: 0.5 }, open: { rounds: 1 },
+      atkUp: { rounds: 2, atkPct: 20 }, defDown: { rounds: 3, defPct: -50 }, first: { rounds: 1, first: true },
+      defendOnly: { rounds: 1 }
+    },
     // night (15.11): local phone hours, start inclusive, end exclusive
     nightFrom: 20, nightTo: 4
   };

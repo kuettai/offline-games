@@ -1,14 +1,13 @@
 // Pip Knights24 engine (K1): EXP, levels and a won fight's rewards (k24 heroes use their own stat shape, so the shared
 // RPG.addExp / finishFight, which read D.heroes[h].learn and EN, are not used). Pure, no DOM.
-// EXP to the next level: round(a * lv^b) with D.exp = { a, b } when K5 sets it, else this engine's starter curve
-// (KI may move it to tune.js). The party shares EXP in full; bench heroes catch up instead (15.3).
+// EXP to the next level: round(a * lv^b) with D.exp = { a, b } when set, else tune.js exp (KI). The party shares EXP in full; bench heroes catch up instead (15.3).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('../tune.js') : root.RPG;
-  var CURVE = { a: 10, b: 1.5 }, MAX_LV = 60;
+  var MAX_LV = RPG.k24Tune.maxLv;   // tune.js (Knights24 runs to 45; the shared RPG.MAX_LV 30 is not used)
   RPG.k24MaxLv = MAX_LV;
 
-  RPG.k24Need = function (D, lv) { var E = D.exp || CURVE; return Math.round(E.a * Math.pow(lv, E.b)); };
+  RPG.k24Need = function (D, lv) { var E = D.exp || RPG.k24Tune.exp; return Math.round(E.a * Math.pow(lv, E.b)); };
 
   // Give n EXP to each hero in st.party. Returns [{ hero, from, to }]. A level-up adds the HP it grows.
   RPG.k24AddExp = function (D, st, n) {

@@ -16,10 +16,11 @@
       { gullfeather: 4, runeshard: 2 }, { greyoak: 6, cragsteel: 1 }, { cragsteel: 2, gullfeather: 4 }, { greyoak: 8, runeshard: 3 },
       { cragsteel: 3, inkstone: 2 }, { greyoak: 8, oakheart: 1 }, { oakheart: 2, cragsteel: 4 }]
   };
-  // Build the 17-step table: atk = base + step x n. Data only; no game logic here.
+  // Build the 17-step table: atk = base + step x n + the old 8%-of-base-per-level part (KI: folded in here so the
+  // weapon's whole ATK at level n lives in one place; tune.weaponLvPct is 0). Data only; no game logic here.
   function w(name, reach, kind, base, step) {
     var lv = [{ atk: base, mats: {} }];
-    for (var n = 1; n <= 16; n++) lv.push({ atk: Math.round(base + step * n), mats: MATS[kind][n - 1] });
+    for (var n = 1; n <= 16; n++) lv.push({ atk: Math.round(base + step * n) + Math.round(base * 0.08 * n), mats: MATS[kind][n - 1] });
     return { name: name, reach: reach, kind: kind, lv: lv };
   }
   RPG.k24Add('weapons', {

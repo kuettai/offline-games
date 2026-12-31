@@ -57,7 +57,7 @@
       var e = { t: 'hit', foe: f.uid, hero: h, move: mv.name, dmg: dmg, crit: crit, steps: res.steps };
       ev.push(e);
       RPG.k24HurtHero(D, st, b, h, dmg, ev);
-      if (mv.status && !RPG.k24Down(st, b, h) && r() * 100 < RPG.landPct(mv.land || 60, S.will)) {
+      if (mv.status && !RPG.k24Down(st, b, h) && r() * 100 < RPG.landPct(mv.land || RPG.k24Tune.statusLand, S.will)) {
         var got = RPG.k24AddStatus(D, hs.st, mv.status, S.immune);
         if (got) ev.push({ t: 'status', hero: h, st: got });
       }

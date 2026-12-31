@@ -143,7 +143,7 @@
     var hs = RPG.k24LiveParty(st, b).map(function (x) { return RPG.k24HeroStats(D, st, x).spd; });
     var fs = b.foes.filter(function (f) { return !f.down; }).map(function (f) { return (D.foes[f.id] || {}).spd || 1; });
     var avg = function (l) { return l.reduce(function (s, v) { return s + v; }, 0) / (l.length || 1); };
-    var pct = RPG.clamp(50 + 5 * (avg(hs) - avg(fs)), 20, 95);
+    var C = RPG.k24Tune.runChance, pct = RPG.clamp(C.base + C.perSpd * (avg(hs) - avg(fs)), C.min, C.max);
     if (r() * 100 < pct) { b.over = 'run'; ev.push({ t: 'run', ok: true }); } else ev.push({ t: 'run', ok: false, hero: h });
   }
 

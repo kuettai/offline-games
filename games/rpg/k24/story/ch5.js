@@ -15,7 +15,7 @@
     duels: ['du_sedge'], army: ['ab_marketgate'], dungeon: 'd_undermarket',
     beats: ['The coast city, held in four districts.', 'Split up: docks and guild hall.', 'Capt. Sedge, Mags\'s little sister.',
       'The Market Gate: Odrec himself, and he runs.'] } });
-  RPG.k24Add('jobs', { j_horses: { name: 'Three runaway horses', client: 'ned', text: 'One in each zone of Harbour Road. Easy now.',
+  RPG.k24Add('jobs', { j_horses: { name: 'Three runaway horses', client: 'ned', text: 'One in each lane of Tallowmarket. Easy now.',
     need: { flags: ['c5_horse1', 'c5_horse2', 'c5_horse3'] }, reward: { gold: 200 }, scene: 'ch5_ned' } });
   // A split-party leg (15.2): each group plays its own board leg, then they meet again. must: heroes that group needs
   // (if recruited); size: heroes in that group; goal: the flag that ends its leg. The player fills the rest.

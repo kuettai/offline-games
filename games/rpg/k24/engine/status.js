@@ -1,21 +1,14 @@
 // Pip Knights24 engine (K1): fight statuses on heroes (b.hs[h].st) and foes (f.st). Fixed rules, no luck in what a
 // status does (5.4). A status from a spell or a Unite always lands unless the target is immune (foe el[status] = 0,
-// or an attached rune with effect.immune). Starter numbers below are this engine's own (KI may move them to tune.js);
+// or an attached rune with effect.immune). Numbers live in tune.js (k24Tune.status);
 // K5 can override any of them in D.status[id] = { rounds, dot, skip, hitCut, taken, atkPct, defPct, first }.
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('../tune.js') : root.RPG;
 
   // dot: % of max HP lost at round end; skip: cannot act; hitCut: -hit %; taken: damage taken x; atkPct / defPct: +%
-  var BASE = {
-    burn: { rounds: 3, dot: 8 }, poison: { rounds: 3, dot: 6 },
-    bind: { rounds: 1, skip: true }, daze: { rounds: 1, skip: true }, skip: { rounds: 1, skip: true },
-    blind: { rounds: 3, hitCut: 30 },
-    guardUp: { rounds: 1, taken: 0.5 }, half: { rounds: 2, taken: 0.5 }, open: { rounds: 1 },   // Open: k24Damage def.open (tune.openTaken)
-    atkUp: { rounds: 2, atkPct: 20 }, defDown: { rounds: 3, defPct: -50 }, first: { rounds: 1, first: true },
-    defendOnly: { rounds: 1 }
-  };
-  RPG.k24StatusDef = function (D, id) { var o = Object.assign({}, BASE[id] || { rounds: 1 }); if (D.status && D.status[id]) Object.assign(o, D.status[id]); return o; };
+  // Numbers: RPG.k24Tune.status (tune.js, KI).
+  RPG.k24StatusDef = function (D, id) { var o = Object.assign({}, RPG.k24Tune.status[id] || { rounds: 1 }); if (D.status && D.status[id]) Object.assign(o, D.status[id]); return o; };
 
   // Add a status to a status table s (f.st or b.hs[h].st). status: 'burn' | { id, rounds, pct }. Keeps the longer.
   // Returns the id, or null when immune.

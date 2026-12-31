@@ -13,6 +13,10 @@
         square: { x: 50, y: 78, kind: 'town', name: 'Market Square' },
         stables: { x: 18, y: 70, kind: 'npc', name: 'Stables', seat: 'ned', job: 'ned' },
         guild: { x: 82, y: 70, kind: 'town', name: 'Guild Hall', seat: 'rosamund', people: 'pedlar' },
+        // KI: Ned's job (K3 j_horses): three runaway horses, one per lane (Harbour Road is not built in the preview)
+        horse1: { x: 8, y: 84, kind: 'job', name: 'Runaway Horse', job: 'ned', sets: 'c5_horse1' },
+        horse2: { x: 90, y: 86, kind: 'job', name: 'Runaway Horse', job: 'ned', sets: 'c5_horse2' },
+        horse3: { x: 94, y: 56, kind: 'job', name: 'Runaway Horse', job: 'ned', sets: 'c5_horse3' },
         lane1: { x: 32, y: 58, kind: 'fight', name: 'Tallow Lane', group: 'tallowmarket_g1', nightGroup: 'tallowmarket_gn1' },
         lane2: { x: 68, y: 56, kind: 'fight', name: 'Candle Row', group: 'tallowmarket_g2' },
         alley: { x: 12, y: 46, kind: 'npc', name: "Thieves' Alley", seat: 'rook', when: [{ flag: 'c5_docks' }, { noSeat: 'rook' }], duel: 'du_rook' },
@@ -23,7 +27,7 @@
         army: { x: 34, y: 18, kind: 'army', name: 'Market Gate', battle: 'ab_marketgate' },
         docks: { x: 52, y: 6, kind: 'boss', name: 'The Docks', group: 'b_tallowmarket_boss', duel: 'du_sedge', seat: 'mags', sets: ['c5_docks', 'c5_done'], main: true }
       },
-      edges: [['landgate', 'square'], ['square', 'stables'], ['square', 'guild'], ['square', 'lane1'], ['square', 'lane2'], ['stables', 'lane1'],
+      edges: [['landgate', 'square'], ['stables', 'horse1'], ['guild', 'horse2'], ['lane2', 'horse3'], ['square', 'stables'], ['square', 'guild'], ['square', 'lane1'], ['square', 'lane2'], ['stables', 'lane1'],
         ['guild', 'lane2'], ['lane1', 'alley'], ['alley', 'nightmarket'], ['lane1', 'nightmarket', { night: true }], ['lane1', 'sewer'], ['lane2', 'sewer'],
         ['lane2', 'grate', { need: { hero: 'rook', hint: 'Rook can pick this.', who: 'rook' } }],
         ['sewer', 'gunline', { need: { flag: 'c5_golem', hint: 'The Under-Market is the only way past the gun line.', who: 'aled' } }],
