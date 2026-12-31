@@ -64,7 +64,7 @@
       lines: { intro: 'The walls fall today. Heel! ...Please heel?', win: 'My hounds are licking you. Traitors.',
         lose: 'Back to the walls!', yield: 'Enough. I keep my hounds. You keep your walls.' } },
     du_linnet3: { who: 'linnet', chapter: 'ch8', grit: 8, script: ['lunge', 'cut', 'lunge', 'guard', 'lunge', 'lunge', 'cut', 'lunge'], rounds: 0, win: 'guard',
-      guards: 6, bluff: null, tells: { cut: 'En garde.', guard: 'Show me.', lunge: 'Properly, now!' }, poses: { cut: 'heel lifts', guard: 'blade flat', lunge: 'leans in' },
+      guards: 4, bluff: null, tells: { cut: 'En garde.', guard: 'Show me.', lunge: 'Properly, now!' }, poses: { cut: 'heel lifts', guard: 'blade flat', lunge: 'leans in' },
       hint: { who: 'hedda', text: 'Don\'t hit her, little brother. Just hold. Every Lunge.' },
       lines: { intro: 'He says you will chain the land with your table. Prove him wrong.', win: '',
         lose: 'Why won\'t you hit me?!', yield: 'Four times. You only held. ...Enough.' } },
