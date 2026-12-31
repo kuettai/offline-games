@@ -30,7 +30,7 @@
           doors: [{ at: [4, 5], to: 0, toAt: [3, 3] }],
           npcs: {
             pim: { at: [4, 2], who: 'pim', job: 'c2_riddle',
-              lines: ['There you are, my little star.', 'Foes tie Knots. Hit what they hate to cut them.', 'No Knots left, and they lose their turn.',
+              lines: ['There you are, my little star.', 'Foes tie Knots. Hit what they are weak to.', 'No Knots left, and they lose their turn.',
                 'Fans and wind. Those are your gifts.'] }
           } },
         { name: 'The Shell Inn', look: 'inside',
