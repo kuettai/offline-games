@@ -1,8 +1,10 @@
 // Pip Rails: Kite Coast B, the night map of Kite Coast (v1.238.0). Tables only; the rest (districts, names, rule, wind lanes)
 // is Kite Coast's (data/maps/kite.js). Drafted by tools/piprails-mapb.js (seed 5, draft 23): the landmarks, starts, shapes and
 // flyovers moved; the starts re-picked to clear the start-area bar (offline-apps-design/linked-games/phase7-2/kite/fixstarts.js).
-// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 5 small moves
-// (offline-apps-design/next-station/maps-v2/): W 4,0 k<->5,8 b; W 3,2 d<->3,10 w; D 5,7 . -> x; S blue 1,8 -> 6,10; W 3,1 w<->6,0 k.
+// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 6 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): W 4,0 k<->5,8 b; W 3,2 d<->3,10 w; D 5,7 .->x; W 3,1 w<->6,0 k; D 0,7 .->x;
+// D 1,7 .->x.
 (function (root) {
   'use strict';
   var M = {
@@ -30,7 +32,7 @@
       'x//.x/x',
       '\\xx.x.x',
       '.\\.x\\.\\',
-      '.....x\\',
+      'xx...x\\',
       '\\.xxx/.',
       '\\xx./x/',
       'x\\/xxOx'
@@ -46,7 +48,7 @@
       { c: 1, r: 9, id: 'rockpools', name: 'Rock Pools' },
       { c: 6, r: 11, id: 'boatyard', name: 'Boat Yard' }
     ],
-    starts: { blue: [6, 10], green: [2, 2], orange: [5, 10], purple: [6, 3] }
+    starts: { blue: [1, 8], green: [2, 2], orange: [5, 10], purple: [6, 3] }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   else (root.RailsMaps = root.RailsMaps || {})[M.id] = M;

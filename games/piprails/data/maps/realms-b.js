@@ -2,26 +2,27 @@
 // Banner Realms's (data/maps/realms.js). Drafted by tools/piprails-mapb.js (seed 7, draft 16): the landmarks, starts, shapes and flyovers moved.
 // v1.220.0 (ver 2): 4 shape swaps spread each shape over both halves (Ketupat was 9 of 11 in the east).
 // v1.222.0 (ver 3): orange start 0,4 -> 1,4 (its start area had 2 stops); purple stays north of the Rimewall, the gates rule's own start (tools/piprails-starts.js).
-// ver 4 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 5 small moves
-// (offline-apps-design/next-station/maps-v2/): G 3,1 k -> 2,3; W 4,6 b<->2,11 w; W 6,9 d<->0,0 k; S blue 2,10 -> 4,7; S purple 5,1 -> 2,9.
+// ver 4 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 4 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): G 3,1 k->2,3; N 4,6 b->3,11; W 6,9 d<->0,0 k; N 5,3 k->5,0.
 (function (root) {
   'use strict';
   var M = {
     id: 'realmsb', base: 'realms', ver: 4, name: 'Banner Realms B', night: true,
     bands: [85, 105, 125, 145, 165],   // tuned by sim: bot mean 135 (A 140)
     shapes: [
-      'd--d--wd',
+      'd--d-kwd',
       'Mb---k-d',
       '.M....M.',
-      '-wkwwkd-',
+      '-wkww-d-',
       'bw-##-kM',
       '.Md##-bb',
-      '.---w--d',
+      '.------d',
       'kkb-bkw-',
       'bdb-bM-k',
       '-kd---k-',
       '--wMkww-',
-      'dbb-wM-d'
+      'dbwbwM-d'
     ],
     diagonals: [
       '//\\.x/.',
@@ -34,7 +35,7 @@
       'xOxxO//',
       'xx/.\\x.',
       'xxx./O/',
-      '\\./.xxx'
+      '\\.x.xxx'
     ],
     flyPoints: [[6,1],[2,6],[5,5],[3,8]],
     landmarks: [
@@ -47,7 +48,7 @@
       { c: 3, r: 10, id: 'ford', name: 'Old Ford' },
       { c: 5, r: 11, id: 'dunefort', name: 'Dune Fort' }
     ],
-    starts: { blue: [4, 7], green: [6, 10], orange: [1, 4], purple: [2, 9] }
+    starts: { blue: [2, 10], green: [6, 10], orange: [1, 4], purple: [5, 1] }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   else (root.RailsMaps = root.RailsMaps || {})[M.id] = M;

@@ -3,8 +3,10 @@
 // Districts: one letter a point; '.' sea; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 // Drafted by offline-apps-design/linked-games/phase7-2/kite/gen.js (seed 7, draft 14): the casual bot mean sits in the
 // middle of the 5 other worlds, with the smallest pencil spread of the drafts near it.
-// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 5 small moves
-// (offline-apps-design/next-station/maps-v2/): W 5,3 w<->0,7 b; W 1,4 w<->7,8 k; D 3,0 . -> x; D 5,7 . -> x; S orange 2,10 -> 2,9.
+// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 5 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): W 5,3 w<->0,7 b; W 1,4 w<->7,8 k; D 3,0 .->x; D 5,7 .->x; S orange
+// 2,10->2,9.
 (function (root) {
   'use strict';
   var M = {

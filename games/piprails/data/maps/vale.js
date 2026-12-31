@@ -2,8 +2,10 @@
 // Moving stairs: 3 sets of stairs cross Glasswater Lake. Each round only one set is open: Sun, then Moon, then Star (or random). A stair pays +4.
 // Districts: one letter a point; '.' sea or lake; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-startfix.js): swap 3,0 k <-> 0,8 b. Green stays on the Sun Stair (the stairs rule's own start).
-// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 7 small moves
-// (offline-apps-design/next-station/maps-v2/): W 7,2 k<->1,11 d; W 1,4 k<->3,8 w; D 1,3 . -> x; G 5,1 d -> 5,0; D 5,4 / -> x; W 4,3 b<->4,0 d; S orange 0,9 -> 4,4.
+// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 7 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): W 7,2 k<->1,11 d; W 1,4 k<->3,8 w; N 7,8 d->7,5; D 1,3 .->x; G 5,1 d->5,0; N
+// 7,10 w->0,10; S orange 0,9->2,10.
 (function (root) {
   'use strict';
   var M = {
@@ -26,17 +28,17 @@
       'CWWWVVVE'
     ],
     shapes: [
-      'k-wbbd-w',
+      'k-wbdd-w',
       '-Mw##-bk',
       'k--##-Md',
-      '---bdMb-',
+      '---bbMb-',
       'wwkbw-w-',
-      'db....k-',
+      'db....kd',
       '-M....Mk',
       '-w....d-',
-      'kd-kkwkd',
+      'kd-kkwk-',
       'b-M--Md-',
-      '--w--bbw',
+      'w-w--bb-',
       'bkddM--d'
     ],
     diagonals: [
@@ -44,7 +46,7 @@
       'xxx.x\\O',
       'x..x\\x.',
       '.xxxx\\/',
-      'O\\.x/x/',
+      'O\\.x///',
       'xx.xxxx',
       'xx//\\x.',
       '/xx\\/x.',
@@ -74,7 +76,7 @@
       { c: 5, r: 9, id: 'wandshop', name: 'Wand Shop' },
       { c: 4, r: 11, id: 'stones', name: 'Ring Stones' }
     ],
-    starts: { blue: [1, 4], green: [6, 5], orange: [4, 4], purple: [5, 10] },
+    starts: { blue: [1, 4], green: [6, 5], orange: [2, 10], purple: [5, 10] },
     colors: ['blue', 'green', 'orange', 'purple'],
     shapeNames: { d: 'Star', k: 'Potion', w: 'Feather', b: 'Key' },
     look: {sea: '#b5d3ea', land: '#e1ebcc', tint: {G: '#ece6f2', O: '#e8e2f0', T: '#e4efd6', P: '#eef1d2', F: '#d8e6cf', L: '#e2eedd', W: '#f1ead6', V: '#efe4d0'}, corner: '#dbe5c6', hub: '#f3ecfa'}
