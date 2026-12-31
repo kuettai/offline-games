@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon cut-scene shots from the live page (dev-only): the ch1 opening (ink wash, the Queen falls asleep,
+// Pip Ember & Ribbon cut-scene shots from the live page (dev-only; CUTS=id,id for any others): the ch1 opening (ink wash, the Queen falls asleep,
 // the bridge breaks) and the ch2 opening (paper theatre, the lantern pier dance). For each: every still in reduced
 // motion (tap to the next still) and frames of the moving cut, at 390 x 844 and 320 x 640. Counts outside requests
 // and page errors (both must be 0). Run: NODE_PATH=<playwright> [E2E_CHROME=<chrome>] node tools/rpg-ribbon-shots.js <outDir>
@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('../tests/e2e-port');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/ribbon/index.js').data;
-const Sim = require('./rpg-ribbon-ch12-sim.js');
+const Sim = require('./rpg-ribbon-chapters-sim.js');
 
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-ribbon-shots');
 const PORT = freePortSync(), GAME = `http://127.0.0.1:${PORT}/games/pipribbon/`, KEY = 'og.pipribbon.v1';
@@ -30,7 +30,9 @@ function ch1Save() {
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   let outside = 0, errors = 0, n = 0;
   const save1 = ch1Save();
-  for (const [w, h] of [[390, 844], [320, 640]]) for (const reduce of [true, false]) for (const cut of ['c1Opening', 'c2Opening']) {
+  // CUTS=c3Meeting,c3Moss shoots those cuts instead, played straight from the title screen (RPGUI.cutPlay)
+  const LIST = process.env.CUTS ? process.env.CUTS.split(',') : ['c1Opening', 'c2Opening'];
+  for (const [w, h] of [[390, 844], [320, 640]]) for (const reduce of [true, false]) for (const cut of LIST) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: reduce ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
     ctx.on('request', (r) => { if (!r.url().startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(r.url())) { outside++; console.log('OUTSIDE', r.url()); } });
     if (cut === 'c2Opening') await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('s')) { localStorage.setItem(k, v); sessionStorage.setItem('s', '1'); } }, [KEY, save1]);
@@ -39,7 +41,8 @@ function ch1Save() {
     p.on('console', (m) => { if (m.type() === 'error') { errors++; console.log('CONSOLE', m.text()); } });
     await p.goto(GAME);
     await p.waitForSelector('#t-new, #t-cont');
-    if (cut === 'c1Opening') await p.click('#t-new');
+    if (process.env.CUTS) await p.evaluate((id) => RPGUI.cutPlay(id, function () {}), cut);
+    else if (cut === 'c1Opening') await p.click('#t-new');
     else { await p.click('#t-cont'); await p.waitForSelector('#end-next'); await p.click('#end-next'); }
     await p.waitForSelector('.cs-stage');
     const S = await p.evaluate((id) => RPGCutScenes[id], cut);

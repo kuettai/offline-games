@@ -5,7 +5,7 @@
 //   it stops. Or Undo the Eel (cut all 5 Knots) before its pin, and that round's light never shines (CONTRACT.md 2).
 //   The lesson: save 2 Steps, then Fan Flurry (3 hits + 2 = 5 hits, each Fan) cuts all 5 Knots at once; Gust (Gale)
 //   cuts the Lure. Under half HP it dives for 1 round (no part can be hit, none acts) and comes up with +2 Knots.
-//   Tuned in 4b (tools/rpg-ribbon-ch12-sim.js): HP 340, ATK 11, Lure Light 33%, Lure 80 HP.
+//   Tuned in 4b (tools/rpg-ribbon-chapters-sim.js): HP 340, ATK 11, Lure Light 33%, Lure 80 HP.
 (function (root) {
   'use strict';
   var T = {

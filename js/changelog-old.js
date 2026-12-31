@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.309.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 4: Buried Lab', t: 'Pip Star Crew chapter 4: Rook-7 the robot joins. Walk Lab Camp, hold the Pod Hall doors and beat the Hush Warden with Rust Breaker. Kip finds his dad.' }
+    ] },
     { version: 'v1.308.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Cut-scenes and new hero portraits', t: 'Pip Star Crew: bosses get animated reveals, two memories play as paper theatre and ink wash, and combos play a manga burst. Sharper hero portraits. Book: Combo scenes setting.' }
     ] },

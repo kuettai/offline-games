@@ -1,11 +1,12 @@
-// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-2. Dev-only, not shipped.
+// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-3. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-ribbon.js [outDir]
 // 390 x 844: a new game (the opening scene), the Ember Pass map, a fight with Knot pips and '?' weak icons, Ember Cut
 // cuts a Knot (and finds the weak kind), the Steps picker ("1 Step: 2 hits") puts an extra Hit on the slot, the fight is
 // won; Millbrook: Read on Wick works (rank 1), Sella shows "rank 2" (too low); the Chain Hound beaten, the after scene,
 // "Chapter 1 cleared!" with a Chapter 2 button; chapter 2 (Lila alone, Lv 1); Pell: Charm on Tam brings a cheer; the
-// Lantern Eel beaten; "Chapter 2 cleared!" and "More chapters soon!" with Start again, no Chapter 3. Chapters 1-2 have
-// no mid boss (row 4.3 is in tests/logic-rpg-knots.test.js). 320 x 640: map, town, fight with the Steps picker: no
+// Lantern Eel beaten; "Chapter 2 cleared!" with a Chapter 3 button; chapter 3 (Soren back, Dob joins on the road);
+// Big Moss, the mid boss on the map, goes back to the route (row 4.3); Hunter Thorne, the split (Soren away),
+// "Chapter 3 cleared!" and "More chapters soon!" with Start again. 320 x 640: map, town, fight with the Steps picker: no
 // sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
 const path = require('path');
 const fs = require('fs');
@@ -221,12 +222,41 @@ function check(ok, msg) {
     check(await boss(page, 'c2_seacave', 6) === 'win', 'the Lantern Eel is beaten');
     await skipStory(page);
     endTxt = await page.textContent('[data-scr="end"]');
-    check(await scr(page) === 'end' && endTxt.includes('Chapter 2 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 2 cleared! and More chapters soon!');
-    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 3 button; Start again');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 2 cleared!') && !(await page.$('#end-more')), 'end screen: Chapter 2 cleared!');
+    check(/Chapter 3/.test(await page.textContent('#end-next')), 'a Chapter 3 button');
     await shot(page, 'ch2-end-390');
+    // ---- chapter 3: the Coast Road ----
+    await page.click('#end-next');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch3' && st.party.join() === 'soren,lila' && st.heroes.soren.lv >= 6 && !st.heroes.soren.away, 'chapter 3: Soren and Lila at Lv 6, Soren back');
+    await walk(page, 's1');
+    await skipStory(page);
+    st = await S(page);
+    check(st.party.join() === 'soren,lila,dob' && st.heroes.dob.lv >= 6, 'the coast road scene: Dob joins');
+    // Big Moss is a mid boss on the map: winning goes back to the route, not to the end screen (row 4.3)
+    await page.evaluate(() => {
+      const S = RPGUI.S, D = RPGUI.D; S.party.forEach((h) => { S.heroes[h].lv = 9; }); RPG.rest(D, S);
+      S.map.at = 's11'; RPGUI.save(); RPGUI.fight('c3_g_moss', { kind: 'place', place: 's11' }, D.maps.ch3.bg);
+    });
+    check((await page.textContent('[data-scr="fight"] .rp-top')).includes('Big Moss'), 'Big Moss: a boss fight on the route map');
+    let moss = await fight(page);
+    for (let t = 1; t < 4 && moss !== 'win'; t++) { await page.evaluate(() => { RPG.rest(RPGUI.D, RPGUI.S); RPGUI.fight('c3_g_moss', { kind: 'place', place: 's11' }, RPGUI.D.maps.ch3.bg); }); moss = await fight(page); }
+    await settle(page);
+    st = await S(page);
+    check(moss === 'win' && await scr(page) === 'route' && !st.done && st.map.won.s11, 'Big Moss beaten: back on the route map, the chapter goes on');
+    // ---- Hunter Thorne and the end of chapter 3 ----
+    check(await boss(page, 'c3_alley', 11) === 'win', 'Hunter Thorne is beaten');
+    await skipStory(page);
+    st = await S(page);
+    endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 3 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 3 cleared! and More chapters soon!');
+    check(st.heroes.soren.away && st.party.join() === 'lila,dob' && st.flags.c3done, 'the split: Soren steps away, Lila and Dob stay');
+    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 4 button yet; Start again');
+    await shot(page, 'ch3-end-390');
     await page.reload();
     await page.click('#t-cont');
-    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch2', 'reload + Continue: the chapter 2 end');
+    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch3', 'reload + Continue: the chapter 3 end');
     await context.close();
 
     // ---- 320 x 640 ----

@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.319.0
+
+- Pip Ember & Ribbon chapter 3, The Coast Road (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
+  Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
+  - Chapter 2's end leads on to chapter 3: Soren and Lila at Lv 6, Dob joins on the road, Bellmarch, Big Moss (the
+    mid boss on the route map: winning goes back to the map), Stage Alley and Hunter Thorne, then the split. Chapter
+    3's end says "More chapters soon!".
+  - Tuned with `tools/rpg-ribbon-chapters-sim.js` (was `-ch12-sim.js`; now every chapter, mid bosses too): Big Moss
+    HP 900 (1100), ATK 18 (22), Tree Swing 31% (35%); Hunter Thorne HP 2200 (1400), ATK 37 (26), Pack Hunt 42% (40%);
+    his hounds HP 400 (260), ATK 25 (18).
+  - Tests: `e2e-rpg-ribbon` through chapter 3, the page test for 3 chapters, ch3 band test with the tuned sizes.
+
 ## v1.318.0
 
 - New game: Pip Ember & Ribbon (`games/pipribbon/`, Home id `pipribbon`), the second story on the shared RPG engine,
