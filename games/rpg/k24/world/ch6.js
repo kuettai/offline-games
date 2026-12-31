@@ -18,13 +18,14 @@
         horne: { x: 48, y: 72, zone: 'guard', kind: 'event', name: 'Spear Gate', seat: 'horne', duel: 'du_horne' },
         guard2: { x: 58, y: 28, zone: 'guard', kind: 'fight', name: 'Chain Store', group: 'mineroad_g3', clasp: { kind: 'shop', name: "Miners' Shop", group: null, shop: 'miners' } },
         minemouth: { x: 66, y: 54, zone: 'guard', kind: 'dungeon', name: 'Bind Mines', dungeon: 'd_bindmines', seat: 'nell', main: true },
+        chainwalk: { x: 62, y: 12, zone: 'guard', kind: 'event', name: 'Chain Walk', duel: 'du_linnet2', when: 'c6_mines', main: true },
         sickcamp: { x: 74, y: 80, zone: 'guard', kind: 'npc', name: 'Sick Camp', seat: 'anselm', when: 'c6_mines' },
         foreman: { x: 84, y: 40, zone: 'guard', kind: 'boss', name: 'Smelter Yard', group: 'b_mineroad_boss', sets: 'c6_done', main: true },
         landroad: { x: 97, y: 50, zone: 'guard', kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'mines' } },
         back: { x: 3, y: 84, zone: 'road', kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'mines' } }
       },
       edges: [['roadfoot', 'back'], ['roadfoot', 'carts'], ['roadfoot', 'escort'], ['carts', 'guard1'], ['escort', 'guard1'], ['escort', 'horne'],
-        ['guard1', 'guard2'], ['guard1', 'minemouth'], ['horne', 'minemouth'], ['guard2', 'minemouth'], ['minemouth', 'sickcamp'],
+        ['guard1', 'guard2'], ['guard1', 'minemouth'], ['horne', 'minemouth'], ['guard2', 'minemouth'], ['minemouth', 'sickcamp'], ['guard2', 'chainwalk'], ['chainwalk', 'foreman'],
         ['minemouth', 'foreman', { need: { flag: 'c6_mines', hint: 'The Foreman waits for the Smelter. Clear the mines.', who: 'aled' } }],
         ['foreman', 'landroad']],
       looks: [['c6_mines', 'miners'], ['c6_done', 'free']] }

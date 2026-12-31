@@ -19,6 +19,7 @@
         patrol: { x: 64, y: 46, kind: 'fight', name: 'Clasp Patrol', group: 'lowferry_g2' },
         willow: { x: 30, y: 34, kind: 'shrine', name: 'Willow Stone', loot: { items: ['salve'] } },
         brask: { x: 52, y: 24, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask', sets: 'c1_brask', main: true },
+        oldroot: { x: 8, y: 22, kind: 'chest', name: 'Old Oak Root', hidden: true, loot: { items: ['seedlamp'], gold: 50 } },
         fenroad: { x: 50, y: 8, kind: 'edge', name: 'Fen Edge', to: { board: 'b_fenedge', stop: 'reedgate' }, main: true },
         // later visits
         hammering: { x: 10, y: 70, kind: 'npc', name: 'Hammering', seat: 'wat', when: 'c3_causeway' },
@@ -26,7 +27,7 @@
         dock: { x: 70, y: 96, kind: 'edge', name: 'Ferry Dock', when: 'c3_causeway', to: { board: 'b_fencauseway', stop: 'ferrypost' } }
       },
       edges: [['landing', 'ferryhouse'], ['landing', 'reeds'], ['ferryhouse', 'lane'], ['reeds', 'lane'], ['reeds', 'traps'],
-        ['lane', 'reedbank'], ['lane', 'patrol'], ['reedbank', 'willow'], ['patrol', 'brask'], ['willow', 'brask'],
+        ['lane', 'reedbank'], ['lane', 'patrol'], ['reedbank', 'willow'], ['patrol', 'brask'], ['willow', 'brask'], ['willow', 'oldroot', { hidden: true }],
         ['brask', 'fenroad', { need: { flag: 'c1_seed', hint: 'Find what glows in the reeds first.', who: 'hedda' } }],
         ['ferryhouse', 'hammering'], ['landing', 'deserters'], ['landing', 'dock']],
       looks: [['c1_brask', 'burnt'], ['c3_causeway', 'rebuilding'], [{ seat: 'wat' }, 'rebuilt']] },

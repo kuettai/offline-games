@@ -16,7 +16,7 @@
     var n = rooms.length;
     rooms.push({ name: name[name.length - 1], floor: 1, start: [4, 9], tiles: R.boss, doors: D2(n, true), camp: [2, 7],
       foes: [{ id: p + '5', group: p + '_g2', route: row(6, 3, 7), sight: 1 }],
-      boss: { at: [4, 1], group: p + '_boss', scene: opts.scene || null, sets: opts.sets || null, forms: opts.forms || null } });
+      boss: { at: [4, 1], group: p + '_boss', scene: opts.scene || null, sets: opts.sets || null, forms: opts.forms || null, duel: opts.duel || null } });
     return { name: opts.title, chapter: chapter, boss: boss, floors: 1, bg: bg, rooms: rooms };
   }
 
@@ -32,7 +32,7 @@
     d_cragcaves: short(['Wolf Cave', 'Ice Gate', 'Iron Den'], 'ch8', 'ironwolves', 'cave', 'd_cragcaves', true,
       { title: 'Crag Caves', scene: 'ch8_wolves', sets: 'c8_wolves', loot1: ['tonic', 'eyewash'], secret: ['cape'], swText: 'The ice cracks. The gate is free.' }),
     d_gallowkeep: short(['Keep Gate', 'Chain Hall', 'Throne of Chains'], 'ch9', 'boundmarshal', 'keep', 'd_gallowkeep', true,
-      { title: 'Gallow Keep', scene: 'ch9_marshal', sets: 'c9_done', forms: ['d_gallowkeep_boss', 'd_gallowkeep_boss2'], loot1: ['downfeather', 'tonic'], secret: ['kite'] }),
+      { title: 'Gallow Keep', scene: 'ch9_marshal', sets: 'c9_done', duel: 'du_odrec', forms: ['d_gallowkeep_boss', 'd_gallowkeep_boss2'], loot1: ['downfeather', 'tonic'], secret: ['kite'] }),
     d_voidedge: short(['Grey Gate', 'Edge of the Page'], 'void', 'corve', 'void', 'd_voidedge', false,
       { title: 'Void Edge', scene: 'v_corve', sets: 'v_done', loot1: ['eyewash'], gold: 0 })
   });

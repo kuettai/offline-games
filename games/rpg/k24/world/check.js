@@ -93,6 +93,8 @@ function checkIds(D, bad) {
     if (G.boss && !I.bosses.includes(G.boss)) bad.push('group ' + g + ': boss ' + G.boss + ' not in ids');
   });
   I.bosses.forEach((b) => { if (!Object.values(D.groups).some((G) => G.boss === b)) bad.push('boss ' + b + ' is in no group'); });
+  const duels = [].concat(...Object.values(D.boards).map((B) => Object.values(B.stops).map((S) => S.duel))).concat(...Object.values(D.dungeons).map((G) => G.rooms.map((R) => R.boss && R.boss.duel)));
+  I.duels.forEach((d) => { if (!duels.includes(d)) bad.push('duel ' + d + ' has no stop'); });
   const loot = (where, L) => {
     if (!L) return;
     list(L.items).forEach((i) => { if (!things.includes(i)) bad.push(where + ': loot ' + i + ' not in ids'); });

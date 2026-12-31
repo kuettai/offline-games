@@ -18,6 +18,7 @@
         f1b: { x: 32, y: 36, zone: 'fog1', kind: 'fight', name: 'Wisp Reeds', group: 'mistfen_g2', sets: 'c2_fen1', scene: 'ch2_glow1' },
         tracks: { x: 26, y: 14, zone: 'fog1', kind: 'chest', name: 'Hidden Tracks', loot: { items: ['downfeather'], gold: 60 } },
         hollow: { x: 40, y: 14, zone: 'fog1', kind: 'edge', name: 'Fog Hollow', to: { board: 'b_foghollow', stop: 'hollowmouth' }, when: 'c2_done' },
+        sunkchapel: { x: 36, y: 90, zone: 'fog1', kind: 'shrine', name: 'Sunk Chapel', hidden: true, loot: { runes: ['brook'] } },
         fish1: { x: 46, y: 62, zone: 'fog2', kind: 'job', name: 'Fish Spot', job: 'tansy', loot: { items: ['fenbread'] } },
         f2a: { x: 52, y: 44, zone: 'fog2', kind: 'fight', name: 'Eel Pools', group: 'mistfen_g3' },
         fish2: { x: 58, y: 78, zone: 'fog2', kind: 'job', name: 'Fish Spot', job: 'tansy', loot: { items: ['fenbread'] } },
@@ -29,7 +30,7 @@
         f3b: { x: 88, y: 30, zone: 'fog3', kind: 'fight', name: 'Drowned Road', group: 'mistfen_g6' },
         ruingate: { x: 97, y: 46, zone: 'fog3', kind: 'edge', name: 'Ringmoot', to: { board: 'b_ringmoot', stop: 'gatehouse' }, main: true }
       },
-      edges: [['fenmouth', 'mistcamp'], ['fenmouth', 'f1a'], ['mistcamp', 'tansycamp'], ['f1a', 'f1b'], ['tansycamp', 'f1b'],
+      edges: [['fenmouth', 'mistcamp'], ['fenmouth', 'f1a'], ['mistcamp', 'tansycamp'], ['tansycamp', 'sunkchapel', { hidden: true }], ['f1a', 'f1b'], ['tansycamp', 'f1b'],
         ['f1b', 'tracks', { need: { hero: 'wyn', hint: 'Wyn sees tracks here.', who: 'wyn' } }], ['f1b', 'hollow'],
         ['f1b', 'f2a', { need: { flag: 'c2_fen1', hint: FOG, who: 'aled' } }], ['tansycamp', 'fish1', { need: { flag: 'c2_fen1', hint: FOG, who: 'aled' } }],
         ['fish1', 'f2a'], ['f2a', 'fish2'], ['f2a', 'rookden'], ['f2a', 'f2b'], ['fish2', 'fish3'], ['f2b', 'fish3'],

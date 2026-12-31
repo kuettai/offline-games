@@ -21,6 +21,7 @@
         feast: { x: 34, y: 80, zone: 'mill', kind: 'npc', name: 'Harvest Feast', seat: 'iolo', when: 'c5_done' },
         cross: { x: 40, y: 46, zone: 'mill', kind: 'event', name: 'Crossroads', seat: 'dunstan', duel: 'du_dunstan' },
         swordmaster: { x: 46, y: 22, zone: 'mill', kind: 'npc', name: 'Old Sword Master', people: 'swordmaster', when: 'c7_siege', scene: 'ch7_master' },
+        linnetbridge: { x: 46, y: 70, zone: 'mill', kind: 'event', name: 'Mill Bridge', duel: 'du_linnet1', sets: 'c4_linnet1', main: true },
         h1: { x: 52, y: 64, zone: 'hive', kind: 'fight', name: 'Wasp Hedge', group: 'milldowns_g3' },
         bramblewick: { x: 58, y: 86, zone: 'hive', kind: 'town', name: 'Bramblewick', place: 'bramblewick', seat: 'bee' },
         smokehives: { x: 66, y: 72, zone: 'hive', kind: 'npc', name: 'Smoke Hives', seat: 'bee', when: 'c4_done' },
@@ -33,7 +34,7 @@
       },
       edges: [['downsroad', 'millgate'], ['downsroad', 'ledger'], ['downsroad', 'm1'], ['millgate', 'millrace'], ['m1', 'millrace'],
         ['millrace', 'wheelpit', { need: { seat: 'marta', hint: "Marta can read the ledger's riddle.", who: 'marta' } }],
-        ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'h1'], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'],
+        ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'linnetbridge'], ['linnetbridge', 'h1'], ['cross', 'h1', { need: { flag: 'c4_linnet1', hint: 'A rider in a long coat blocks the bridge road.', who: 'linnet' } }], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'],
         ['h1', 'w1'], ['w1', 'lostflock'], ['w1', 'wolfcamp'], ['wolfcamp', 'lostflock'], ['w1', 'w2'], ['w2', 'wolfden'], ['w1', 'wolfden'],
         ['wolfden', 'landroad'], ['downsroad', 'landroad', { when: 'c4_done' }]],
       looks: [['c4_done', 'freed'], ['c5_done', 'feast']] }
