@@ -6,7 +6,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('../k24.js') : root.RPG;
   var S = RPG.k24SK.S;
   RPG.k24Add('chapters', { ch2: { title: 'The Drowned Gate', lv: [5, 9], start: 'ch2_open', boards: ['b_mistfen', 'b_ringmoot'], end: 'c2_done',
-    scenes: ['ch2_open', 'ch2_camp', 'ch2_rook', 'ch2_rook_won', 'ch2_fog2', 'ch2_wyrm', 'ch2_fog3', 'ch2_gate', 'ch2_ruin', 'ch2_hulk', 'ch2_oak', 'ch2_ink', 'ch2_end'],
+    scenes: ['ch2_open', 'ch2_camp', 'ch2_tansy_join', 'ch2_rook', 'ch2_rook_won', 'ch2_fog2', 'ch2_wyrm', 'ch2_fog3', 'ch2_gate', 'ch2_ruin', 'ch2_hulk', 'ch2_oak', 'ch2_ink', 'ch2_end'],
     seats: ['tansy', 'rook', 'ewan'], bosses: ['mirewyrm', 'gatehulk'], duels: ['du_rook'], dungeon: 'd_ringmootruin',
     beats: ['The fog lifts only where the seed glows.', 'A camp of burned-out families.', 'A thief wants the seed.', 'The drowned gate, and the split oak.'] } });
   RPG.k24Add('jobs', { j_tansyfish: { name: 'Feed the camp', client: 'tansy', text: 'Three fish spots in the eel zone. Bring what they give.',

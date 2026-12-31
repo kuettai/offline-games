@@ -39,7 +39,7 @@
       ['say', 'The docks. Clasp guards on every boat. One old captain, tied to her mast.'],
       ['mags', 'Feet wet, heads up! Untie me, crew, and I\'ll show you a fight!', 'angry'],
       ['say', 'The guards run. Mags shakes rope off her coat.'],
-      ['mags', 'Mags. Captain of the Saltbiscuit. Best boat on the coast.'],
+      ['mags', 'Mags. Captain of the Kettle. Best boat on the coast.'],
       ['mags', 'You lot have a castle in a fen? It needs a dock. And a boat.'],
       ['say', 'Mags joins! Seat 13. The Docks open: boat trips to the islands.']], { seats: ['mags'], flags: ['c5_docks'] }),
     ch5_guild: S('The guild hall', 'tallowmarket', [

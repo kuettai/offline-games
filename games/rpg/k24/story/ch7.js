@@ -96,7 +96,7 @@
   RPG.k24Add('talk', {
     t7_kit: { board: 'b_ringmoot', stop: 'courtyard', who: 'kit', when: 'c7_siege', lines: [['kit', 'Sheep everywhere on the Downs! A big man asks for the castle.']] },
     t7_inn: { board: 'b_ringmoot', stop: 'inn', who: 'innkeep', when: 'c7_done', lines: [['innkeep', 'That bard plays here now. Pay his debt, and he stays.']] },
-    t7_wyn: { board: 'b_coppersteps', stop: 'inn', who: 'innkeep', when: 'c7_siege', lines: [['innkeep', 'A quiet hunter came up from burnt Reedwick. Sits by my fire.']] }
+    t7_wyn: { board: 'b_coppersteps', stop: 'inn', who: 'innkeep', when: 'c7_siege', lines: [['innkeep', 'A quiet hunter came up from the burnt Stilt Houses. Sits by my fire.']] }
   });
   RPG.k24Add('bossLines', {
     siegetower: { intro: 'CREAK. CREAK. Up the ladders!', low: 'It\'s on fire! It\'s on FIRE!', down: 'The tower tips over into the moat. Splash.' },

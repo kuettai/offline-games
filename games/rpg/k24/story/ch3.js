@@ -1,5 +1,5 @@
 // Pip Knights24 ch3 story (K3): First Fires. Copper Steps (A), the Fen Causeway (B), Fog Hollow (side). Lv 9-14.
-// Seats: Ottilie (job: 5 Blue Ore), Wyn (job boss: the Fog Stag; lives in Reedwick, moves to Copper Steps if Reedwick falls),
+// Seats: Ottilie (job: 5 Blue Ore), Wyn (job boss: the Fog Stag; lives in the Stilt Houses (id reedwick), moves to Copper Steps when they fall),
 // Clem (item: the bell tongue in the Ringmoot cellar), Wat (back-visit at Low Ferry after the Causeway).
 // Duel: Capt. Banwick (du_banwick). Army battle: ab_causeway (army.beats below). Bosses: Fog Stag (side), Brass Ram (end).
 (function (root) {
@@ -53,8 +53,8 @@
       ['say', 'The sound rolls over the whole fen. Far away, people look up.'],
       ['clem', 'There. Now everyone knows we\'re HOME!', 'smile'],
       ['say', 'Clem joins! Seat 8. The Bell Tower rings for open seats.']], { seats: ['clem'], flags: ['c3_bell'], take: { bellTongue: 1 } }, { cut: 'bell' }),
-    ch3_reedwick: S('Reedwick', 'fencauseway', [
-      ['say', 'Reedwick. A hamlet on stilts, by the Fen Causeway.'],
+    ch3_reedwick: S('The Stilt Houses', 'fencauseway', [
+      ['say', 'The Stilt Houses. A hamlet on stilts, by the Fen Causeway.'],
       ['say', 'A hunter sits on a roof, bow on her knees. She does not look down.'],
       ['wyn', '...Hm.'],
       ['hedda', 'Hello! I\'m Hedda! This is Aled, that\'s Ewan, and we need a hunter, and...'],
@@ -77,7 +77,7 @@
       ['say', 'Wyn joins! Seat 7.']], { seats: ['wyn'], flags: ['c3_fogstag', 'job_j_fogstag'] }),
     ch3_wyn_moved: S('By the inn fire', 'coppersteps', [
       ['say', 'The Copper Steps inn. A quiet hunter by the fire.'],
-      ['wyn', 'Reedwick burned. Stag\'s still out there.'],
+      ['wyn', 'The Stilt Houses burned. Stag\'s still out there.'],
       ['wyn', '...Hunt it with me?']], { then: { board: 'b_foghollow' } }),
     ch3_march: S('The Clasp march', 'fencauseway', [
       ['say', 'A drum. Then a hundred drums. Grey coats on the causeway.'],

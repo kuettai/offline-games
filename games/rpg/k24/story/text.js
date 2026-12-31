@@ -50,7 +50,7 @@
     },
     places: {
       lowferry: 'Low Ferry', fenedge: 'the Fen Edge', mistfen: 'the Mist Fen', ringmoot: 'Ringmoot', ringmoot_ruin: 'Ringmoot Ruin',
-      coppersteps: 'Copper Steps', fencauseway: 'the Fen Causeway', foghollow: 'Fog Hollow', reedwick: 'Reedwick',
+      coppersteps: 'Copper Steps', fencauseway: 'the Fen Causeway', foghollow: 'Fog Hollow', reedwick: 'the Stilt Houses',
       millwhistle: 'Millwhistle', milldowns: 'Millwhistle Downs', tallowmarket: 'Tallowmarket', harbourroad: 'Harbour Road',
       gullrocks: 'the Gull Rocks', sealskerry: 'Seal Skerry', mineroad: 'the Mine Road', bindmines: 'the Bind Mines',
       smelteryard: 'the Smelter Yard', northroad: 'the North Road', cragpass: 'the Crag Pass', gallowcrag: 'Gallowcrag',
