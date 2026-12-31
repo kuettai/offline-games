@@ -159,6 +159,11 @@
     },
     gust: function (x, y, d) { return line(gustD(x, y, d), 12) + line(gustD(x, y, d), 7, '#fff') + line('M' + (x + d * 30) + ' ' + (y + 40) + ' q' + d * 60 + ' -50 ' + d * 140 + ' -14', 5, '#fff'); },
     spark: function (x, y, d) { return circ(x + d * 90, y - 20, 40, P.orange, { ex: 3 }) + circ(x + d * 90, y - 20, 20, P.lemon, { ex: 0, w: 2 }) + star(x + d * 90, y - 20, 58, 5) + star(x + d * 180, y - 80, 12); },
+    // chapter 4 parts (integrate-ch4): Scan, Overload, Cannon, Lull
+    scan: function (x, y, d) { var s = ''; for (var i = 0; i < 4; i++) s += line('M' + x + ' ' + (y - 40 + i * 26) + ' h' + d * (150 + i * 20), 5, i % 2 ? '#fff' : P.aqua); return s + circ(x + d * 200, y, 30, 'none', { ex: 0, w: 4 }) + star(x + d * 200, y, 14); },
+    overload: function (x, y, d) { return line(zig(x, y - 30, d), 12) + line(zig(x, y - 30, d), 6, P.orange) + line(zig(x, y + 30, d), 12) + line(zig(x, y + 30, d), 6, P.lemon) + star(x + d * 210, y - 70, 16); },
+    cannon: function (x, y, d) { var p = 'M' + x + ' ' + y + ' L' + (x + d * 250) + ' ' + (y - 40); return tube(p, '#fff', 34) + tube(p, P.peri, 18) + circ(x + d * 250, y - 40, 30, P.lemon, { ex: 3 }) + star(x + d * 250, y - 40, 44, 5); },
+    lull: function (x, y, d) { var s = ''; for (var i = 0; i < 3; i++) { var nx = x + d * (60 + i * 60), ny = y - 20 - i * 30; s += circ(nx, ny, 11, '#fff', { ex: 2 }) + line('M' + (nx + 10) + ' ' + ny + ' v-34 h' + d * 16, 4); } return s + line('M' + (x + d * 220) + ' ' + (y - 100) + ' h18 l-18 18 h18', 4, '#fff'); },
     clang: function (x, y, d) { return tube('M' + x + ' ' + (y + 30) + ' L' + (x + d * 110) + ' ' + (y - 60), P.stone2, 14) + circ(x + d * 118, y - 66, 20, P.stone, { ex: 3 }) + star(x + d * 150, y - 100, 18, 4); }
   };
   // Each combo's panels: h heroes, pose faces, tech looks, bg panel colours, foe (art id) in panel 3, word and its colour.
@@ -168,7 +173,11 @@
     icegale: { h: ['kip', 'lumo'], pose: ['open', 'mad'], tech: ['frost', 'gust'], bg: [P.sky, P.peri, P.aqua], foe: 'c3_wyrmhead', frozen: 1, word: 'ICE GALE!', wc: P.aqua },
     sunlance: { h: ['lumo', 'bex'], pose: ['mad', 'open'], tech: ['spark', 'charge'], bg: [P.orange, P.red, P.lemon], foe: 'c3_wyrmhead', word: 'SUN LANCE!', wc: P.orange },
     thunderdrop: { h: ['lumo', 'kip'], pose: ['open', 'mad'], tech: ['gust', 'snap'], bg: [P.peri, P.lemon, P.violet], foe: 'queen', word: 'THUNDER DROP!', wc: P.lemon },
-    heathammer: { h: ['lumo', 'oda'], pose: ['mad', 'open'], tech: ['spark', 'clang'], bg: [P.orange, P.mint, P.red], foe: 'golembody', word: 'HEAT HAMMER!', wc: P.orange }
+    heathammer: { h: ['lumo', 'oda'], pose: ['mad', 'open'], tech: ['spark', 'clang'], bg: [P.orange, P.mint, P.red], foe: 'golembody', word: 'HEAT HAMMER!', wc: P.orange },
+    safehaven: { h: ['oda', 'rook'], pose: ['open', 'smile'], tech: ['ward', 'scan'], bg: [P.mint, P.peri, P.lemon], foe: 'c4_wbody', word: 'SAFE HAVEN!', wc: P.mint },
+    rustbreaker: { h: ['kip', 'rook'], pose: ['mad', 'open'], tech: ['snap', 'overload'], bg: [P.lemon, P.orange, P.violet], foe: 'c4_wcore', word: 'RUST BREAKER!', wc: P.orange },
+    cometcannon: { h: ['rook', 'lumo'], pose: ['open', 'mad'], tech: ['cannon', 'spark'], bg: [P.peri, P.orange, P.red], foe: 'c4_knot', word: 'COMET CANNON!', wc: P.lemon },
+    naptime: { h: ['lumo', 'oda'], pose: ['smile', 'open'], tech: ['lull', 'clang'], bg: [P.violet, P.mint, P.peri], foe: 'c4_drone', word: 'NAP TIME!', wc: P.peri }
   };
   C.mgPaper = function () { return K.wrap('0 0 390 693', '<rect width="390" height="693" fill="#fff"/><rect width="390" height="693" fill="url(#d2)" opacity=".25"/>', 'aria-hidden="true" preserveAspectRatio="none"'); };
   C.mg1 = function (c) {   // panel 1: the first hero's tech, face on the left

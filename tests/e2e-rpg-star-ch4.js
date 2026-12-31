@@ -13,6 +13,7 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
+const { skipCuts } = require('./e2e-rpg-nocuts');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/star/index.js').data;
 const Bot = require('../tools/rpg-star-ch4-bot.js');
@@ -69,6 +70,7 @@ function wardenState(lv) {
   async function newPage(w, h, save) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     context.on('request', (r) => requested.add(r.url()));
+    await skipCuts(context);   // cut-scenes end at once (tests/e2e-rpg-star-cuts.js covers them)
     if (save) await context.addInitScript(([k, v]) => { if (!sessionStorage.getItem('e2e-set')) { localStorage.setItem(k, v); sessionStorage.setItem('e2e-set', '1'); } }, [KEY, save]);
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
