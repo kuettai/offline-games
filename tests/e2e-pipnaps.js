@@ -1,5 +1,5 @@
-// Browser test for Cat Naps. Dev-only, not shipped.
-// Run: NODE_PATH=<dir with node_modules/playwright> E2E_PORTS=8600-8624 node tests/e2e-catnaps.js [outDir] [shotsDir]
+// Browser test for Pip Naps. Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> E2E_PORTS=8600-8624 node tests/e2e-pipnaps.js [outDir] [shotsDir]
 // Plays through: menu card, a board code = the rules' board, tap X -> clear (hearts kept), double-tap a cat,
 // a wrong cat (heart, red X), Hint, Clear X, Pause, reload + Continue, a win (the answer), a loss (3 wrong cats),
 // Same board again, Medium / Hard sizes, Daily (+ ?daily), a bad code, keys, 390 and 320 px, offline, 0 outside requests, no errors.
@@ -12,10 +12,10 @@ const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-catnaps');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipnaps');
 const SHOTS = process.argv[3] || '';
 const SUB = '/' + path.basename(ROOT) + '/';
-const C = require('../games/catnaps/logic/catnaps.js');
+const C = require('../games/pipnaps/logic/pipnaps.js');
 
 let failures = 0;
 function check(ok, msg) {
@@ -44,7 +44,7 @@ const notAnswer = (code) => { const a = new Set(answer(code)), b = C.create(code
   fs.mkdirSync(OUT, { recursive: true });
   const PORT = await pickPort();
   const BASE = `http://127.0.0.1:${PORT}${SUB}`;
-  const GAME = BASE + 'games/catnaps/';
+  const GAME = BASE + 'games/pipnaps/';
   const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1',
     '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
@@ -61,8 +61,8 @@ const notAnswer = (code) => { const a = new Set(answer(code)), b = C.create(code
 
   const attr = async (a) => page.getAttribute('#board', a);
   const mark = async (i) => Number(await page.getAttribute(`rect.cell[data-i="${i}"]`, 'data-mark'));
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.catnaps.v1')));
-  const stats = () => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('og.stats.v1') || 'null'); return a && a.games.catnaps || null; });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.pipnaps.v1')));
+  const stats = () => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('og.stats.v1') || 'null'); return a && a.games.pipnaps || null; });
   const tap = async (i) => { await page.click(`rect.cell[data-i="${i}"]`, { force: true }); await page.waitForTimeout(400); };
   const doubleTap = async (i) => { await page.dblclick(`rect.cell[data-i="${i}"]`, { force: true }); await page.waitForTimeout(400); };
   const cat = async (i) => { await doubleTap(i); };
@@ -76,7 +76,7 @@ const notAnswer = (code) => { const a = new Set(answer(code)), b = C.create(code
   }
   await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
   await page.goto(BASE + '#categories');   // a new game's card is in Categories, not on the front page
-  check(await page.isVisible('#g-grids a.card[href="games/catnaps/"]') && (await page.textContent('a.card[href="games/catnaps/"]')).includes('Cat Naps'), 'menu: Cat Naps card in Categories (Number grids)');
+  check(await page.isVisible('#g-grids a.card[href="games/pipnaps/"]') && (await page.textContent('a.card[href="games/pipnaps/"]')).includes('Pip Naps'), 'menu: Pip Naps card in Categories (Number grids)');
   await page.goto(GAME + 'index.html');
   await page.waitForSelector('rect.cell');
   await page.goto(GAME);
@@ -174,11 +174,11 @@ const notAnswer = (code) => { const a = new Set(answer(code)), b = C.create(code
   check(await page.isVisible('#panel') && (await saved()).marks === marksBefore && (await attr('data-mistakes')) === '1', 'reload: the game is back, paused, hearts kept');
   await page.click('#resume');
 
-  // ---- Exit: the menu shows Continue for Cat Naps ----
+  // ---- Exit: the menu shows Continue for Pip Naps ----
   await page.click('a[data-exit]');
   await page.waitForURL((u) => u.href === BASE);
   await page.waitForSelector('#mine');
-  check((await page.textContent('#continue').catch(() => '')).includes('Cat Naps'), 'menu: Continue row for Cat Naps');
+  check((await page.textContent('#continue').catch(() => '')).includes('Pip Naps'), 'menu: Continue row for Pip Naps');
   await page.goto(GAME); await page.waitForSelector('rect.cell');
   if (await page.isVisible('#panel')) await page.click('#resume');
 
@@ -290,7 +290,7 @@ const notAnswer = (code) => { const a = new Set(answer(code)), b = C.create(code
           await pg.goto(BASE + 'whatsnew/');  // not the game: its pagehide save would win
           await pg.evaluate(([t, o]) => {
             localStorage.setItem('og.theme.v1', t);
-            localStorage.setItem('og.catnaps.v1', JSON.stringify(o));
+            localStorage.setItem('og.pipnaps.v1', JSON.stringify(o));
           }, [theme, Object.assign(C.encode(st || C.create(code)), { result: st ? st.result : null, recorded: true })]);
           await pg.goto(GAME); await pg.waitForSelector('rect.cell');
           if (await pg.isVisible('#panel')) await pg.click('#resume');

@@ -1,5 +1,5 @@
-// Cat Naps: drawings only (our own art). A curled-up sleeping cat, the X and the dot, in a 10 x 10 cell.
-// Colours come from css/catnaps.css (patch fills --cn-0 .. --cn-8, ink and pencil tokens).
+// Pip Naps: drawings only (our own art). A curled-up sleeping cat, the X and the dot, in a 10 x 10 cell.
+// Colours come from css/pipnaps.css (patch fills --cn-0 .. --cn-8, ink and pencil tokens).
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -24,5 +24,5 @@
   };
   A.dot = function (x, y) { return el('circle', { 'class': 'mark-dot', cx: x + 5, cy: y + 5, r: 0.7 }); };
   A.heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
-  root.CatNapsArt = A;
+  root.PipNapsArt = A;
 })(window);

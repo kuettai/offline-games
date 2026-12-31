@@ -1,11 +1,11 @@
-// Cat Naps: the page. An SVG grid; tap a cell for an X, again to clear; double-tap or press and hold for a cat.
+// Pip Naps: the page. An SVG grid; tap a cell for an X, again to clear; double-tap or press and hold for a cat.
 // Keyboard: arrows + X / C / Space / Enter. A cat also clears on a tap. Red Xs (proven wrong) stay.
 // Hearts, Hint, Clear X, New / Daily / a board code, Easy / Medium / Hard, Pause (P, and when the page is hidden).
-// Saved after every tap (og.catnaps.v1: code, marks, red Xs, mistakes, hints, time) and reopened paused.
+// Saved after every tap (og.pipnaps.v1: code, marks, red Xs, mistakes, hints, time) and reopened paused.
 (function () {
   'use strict';
-  var C = window.CatNaps, A = window.CatNapsArt;
-  var KEY = 'og.catnaps.v1', SET_KEY = 'og.catnaps.set.v1', BEST_KEY = 'og.catnaps.best.v1';
+  var C = window.PipNaps, A = window.PipNapsArt;
+  var KEY = 'og.pipnaps.v1', SET_KEY = 'og.pipnaps.set.v1', BEST_KEY = 'og.pipnaps.best.v1';
   function $(id) { return document.getElementById(id); }
   var boardEl = $('board'), msgEl = $('msg'), panel = $('panel'), overlay = $('overlay');
   var pauseBtn = $('pause'), hintBtn = $('hint');
@@ -145,7 +145,7 @@
         newBest = b[st.level] == null;   // no best on this level yet: this win is the best yet
         b[st.level] = elapsed; try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch (e) { /* ignore */ }
       }
-      if (window.Stats) Stats.record('catnaps', { result: won ? 'win' : 'loss', timeMs: won ? elapsed : 0, level: st.level, daily: st.daily,
+      if (window.Stats) Stats.record('pipnaps', { result: won ? 'win' : 'loss', timeMs: won ? elapsed : 0, level: st.level, daily: st.daily,
         extra: { mistakes: st.mistakes, hints: st.hints, daily: st.daily ? 1 : 0 } });
       var L = C.LEVELS[st.level], fast = best()[st.level];
       $('ov-title').textContent = won ? 'All asleep!' : 'The nap is over';

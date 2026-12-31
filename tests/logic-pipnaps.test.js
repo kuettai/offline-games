@@ -1,13 +1,13 @@
-// Cat Naps: codes, the rules, the solver, the board draw (one answer, found without guessing), taps, hearts,
-// hints, save / load. Run: node --test tests/logic-catnaps.test.js
+// Pip Naps: codes, the rules, the solver, the board draw (one answer, found without guessing), taps, hearts,
+// hints, save / load. Run: node --test tests/logic-pipnaps.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('../games/catnaps/logic/catnaps.js');
+const C = require('../games/pipnaps/logic/pipnaps.js');
 
 const blank = (n) => new Array(n * n).fill(0);
 const answerCells = (b) => b.sol.map((c, r) => r * b.n + c);
 
-test('catnaps: codes (E- Easy, M- Medium, H- Hard; 5 digits or a yymmdd daily)', () => {
+test('pipnaps: codes (E- Easy, M- Medium, H- Hard; 5 digits or a yymmdd daily)', () => {
   assert.deepEqual(C.parseCode('m-04213'), { code: 'M-04213', level: 'medium', seed: 4213, daily: false });
   assert.deepEqual(C.parseCode(' H 261231 '), { code: 'H-261231', level: 'hard', seed: 261231, daily: true });
   assert.equal(C.parseCode('E-261331'), null, 'month 13');
@@ -18,7 +18,7 @@ test('catnaps: codes (E- Easy, M- Medium, H- Hard; 5 digits or a yymmdd daily)',
   assert.deepEqual(Object.values(C.LEVELS).map((l) => l.n), [5, 7, 9]);
 });
 
-test('catnaps: clashes name every broken rule (row, column, patch, touch, corners too)', () => {
+test('pipnaps: clashes name every broken rule (row, column, patch, touch, corners too)', () => {
   // 4 x 4, patches: top half 0, bottom-left 1, bottom-right 2 (only the check is used here).
   const n = 4, region = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 1, 1, 2, 2];
   const kinds = (cats) => C.clashes(n, region, cats).map((x) => x.kind).sort();
@@ -31,7 +31,7 @@ test('catnaps: clashes name every broken rule (row, column, patch, touch, corner
   assert.equal(C.around(n, 5).length, 8);
 });
 
-test('catnaps: the solver counts answers and stops at the limit', () => {
+test('pipnaps: the solver counts answers and stops at the limit', () => {
   // A 5 x 5 with stripes for patches (one patch a row): many answers.
   const n = 5, stripes = [];
   for (let i = 0; i < 25; i++) stripes.push(Math.floor(i / 5));
@@ -51,7 +51,7 @@ test('catnaps: the solver counts answers and stops at the limit', () => {
   assert.ok(withCat > 0 && withX > 0);
 });
 
-test('catnaps: same code = same board; another code, another board; patches in one piece, one cat each', () => {
+test('pipnaps: same code = same board; another code, another board; patches in one piece, one cat each', () => {
   const a = C.board('medium', 4213), b = C.create('m04213');
   assert.deepEqual(a.region, b.region);
   assert.deepEqual(a.sol, b.sol);
@@ -69,7 +69,7 @@ test('catnaps: same code = same board; another code, another board; patches in o
 const PIN_E = '0011101111213132433324433';
 const PIN_H = '528041736';
 
-test('catnaps: every board has exactly one answer, and deduce() reaches it with no guessing', () => {
+test('pipnaps: every board has exactly one answer, and deduce() reaches it with no guessing', () => {
   const N = { easy: 150, medium: 80, hard: 30 };
   for (const lv of Object.keys(N)) {
     for (let k = 0; k < N[lv]; k++) {
@@ -82,7 +82,7 @@ test('catnaps: every board has exactly one answer, and deduce() reaches it with 
   }
 });
 
-test('catnaps: deduce() steps are always right (a cat step is in the answer, an X step is not)', () => {
+test('pipnaps: deduce() steps are always right (a cat step is in the answer, an X step is not)', () => {
   for (const lv of ['easy', 'medium', 'hard']) {
     const d = C.board(lv, 4242), cells = new Set(answerCells(d)), marks = blank(d.n);
     let step, n = 0;
@@ -96,7 +96,7 @@ test('catnaps: deduce() steps are always right (a cat step is in the answer, an 
   }
 });
 
-test('catnaps: a tap on X clears it with no mistake; a cat clears too; a wrong cat costs a heart', () => {
+test('pipnaps: a tap on X clears it with no mistake; a cat clears too; a wrong cat costs a heart', () => {
   const st = C.create('E-00042'), n = st.n, cells = answerCells(st);
   const right = cells[0], wrong = cells[0] % n === 0 ? right + 1 : right - 1;
   assert.equal(C.tap(st, right).mark, C.X);
@@ -120,7 +120,7 @@ test('catnaps: a tap on X clears it with no mistake; a cat clears too; a wrong c
   assert.equal(C.tap(st, cells[0]).ok, false, 'nothing moves after the end');
 });
 
-test('catnaps: three wrong cats = out of hearts = lose', () => {
+test('pipnaps: three wrong cats = out of hearts = lose', () => {
   const st = C.create('M-01234'), cells = new Set(answerCells(st));
   let made = 0;
   for (let i = 0; i < st.marks.length && made < 3; i++) if (!cells.has(i)) { C.setMark(st, i, C.CAT); made++; }
@@ -128,7 +128,7 @@ test('catnaps: three wrong cats = out of hearts = lose', () => {
   assert.equal(st.result, 'lose');
 });
 
-test('catnaps: hints take off a wrong X first, then give logical steps until the board is solved', () => {
+test('pipnaps: hints take off a wrong X first, then give logical steps until the board is solved', () => {
   const st = C.create('H-05555'), cells = answerCells(st);
   st.marks[cells[3]] = C.X;
   const h = C.hint(st);
@@ -141,7 +141,7 @@ test('catnaps: hints take off a wrong X first, then give logical steps until the
   assert.equal(C.hint(st), null);
 });
 
-test('catnaps: save and load keep the marks, red Xs, hearts and hints; a bad save is refused', () => {
+test('pipnaps: save and load keep the marks, red Xs, hearts and hints; a bad save is refused', () => {
   const st = C.create('E-31415'), cells = answerCells(st), set = new Set(cells);
   const wrong = st.marks.findIndex((_, i) => !set.has(i));
   C.setMark(st, cells[0], C.CAT);

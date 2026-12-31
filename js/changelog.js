@@ -7,7 +7,7 @@
   'use strict';
   var C = [
     { version: 'v1.310.0', date: '2026-12-31', items: [
-      { g: ['catnaps'], h: 'New: Cat Naps', t: 'New in Number grids: Cat Naps. One sleeping cat per row, column and coloured patch, none touching. Tap for X, tap to clear; double-tap or hold for a cat. Easy, Medium, Hard, Daily, codes, 3 hearts.' }
+      { g: ['pipnaps'], h: 'New: Pip Naps', t: 'New in Number grids: Pip Naps. One sleeping cat per row, column and coloured patch, none touching. Tap for X, tap to clear; double-tap or hold for a cat. Easy, Medium, Hard, Daily, codes, 3 hearts.' }
     ] },
     { version: 'v1.309.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 4: Buried Lab', t: 'Pip Star Crew chapter 4: Rook-7 the robot joins. Walk Lab Camp, hold the Pod Hall doors and beat the Hush Warden with Rust Breaker. Kip finds his dad.' }

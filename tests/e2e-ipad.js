@@ -31,7 +31,7 @@ const BOARDS = {
   snake: ['#board', 0, []],
   dotlanes: ['#board', 0, ['#undo', '#more-btn']],
   tiptoe: ['#board', 0, ['#more-btn']],
-  catnaps: ['#board', 0, ['.tools']],
+  pipnaps: ['#board', 0, ['.tools']],
   stacktac: ['#board', 1, ['.tools']],
   carpark: ['#board', 0, ['.tools']],
   fence: ['#board', 0, ['.tools']],

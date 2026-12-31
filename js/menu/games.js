@@ -9,7 +9,7 @@
   var SPOT_LOOKS = { ink: 'Ink Sketch', ht: 'Halftone', fl: 'Flat', oc: 'Cartoon', bp: 'Bold Pop', li: 'Line', fb: 'Flat Black' };
   var TAGS = {
     sudoku: 'numbers logic', calcudoku: 'numbers maths cages', futoshiki: 'numbers logic', skyscrapers: 'numbers logic towers', tiptoe: 'mines minesweeper logic',
-    catnaps: 'cats logic queens star battle regions colours colors no touching',
+    pipnaps: 'cats logic queens star battle regions colours colors no touching',
     nonogram: 'picture logic paint', dotlanes: 'lines pairs paths', spotdiff: 'differences picture find', pippicnic: 'ants colours colors pixel picture food order levels',
     hidden: 'maths math division multiplication long division', letters: 'maths math addition cryptarithm alphametic',
     target: 'maths math arithmetic countdown add subtract multiply divide', barmodels: 'maths math word problems model',
@@ -39,9 +39,9 @@
         var s = get('og.tiptoe.v1');
         return s && s.code && !s.over && s.moves > 0 ? { code: s.code, time: mmss(s.elapsed) } : null;
       } },
-    { id: 'catnaps', name: 'Cat Naps', sub: 'One cat a row, column and patch. No touching.', group: 'grids', daily: true,
+    { id: 'pipnaps', name: 'Pip Naps', sub: 'One cat a row, column and patch. No touching.', group: 'grids', daily: true,
       open: function (get) {
-        var s = get('og.catnaps.v1');
+        var s = get('og.pipnaps.v1');
         return s && s.code && !s.result && s.taps > 0 ? { code: s.code, time: mmss(s.elapsed) } : null;
       } },
     { id: 'nonogram', name: 'Nonogram', sub: 'Paint the hidden picture.', group: 'pics', daily: true, open: timed('og.nonogram.v1') },

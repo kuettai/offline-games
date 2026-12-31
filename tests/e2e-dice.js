@@ -2816,7 +2816,7 @@ async function worker() {
       letters: '#keys', nonogram: '#board', seabattle: '#stage', skyscrapers: '#board', snake: '#wrap', stacktac: '#board', sudoku: '#board', tile: '#map', word: '#board', wordhunt: '#grid', xiangqi: '#board',
       // the games added since (their boards, all no-zoom)
       animalchess: '#board', bugpath: '#wrap', gomoku: '#board', carpark: '#board', chess: '#board', dotlanes: '#board', fence: '#board', golf: '#board', klondike: '#board', gin: '#table', mancala: '#board', pipfarm: '#field', rollbrick: '#wrap', spotdiff: '#wrap', spider: '#board', suitsort: '#board', eights: '#table', pipflip: '#rows', pipswap: '#board', tackwheel: '#wrap', target: '#tiles', tiptoe: '#board', barmodels: '#board', anglehunt: '#card-wrap', shapearea: '#fig', fractions: '#board', pipdefenders: '#v-game', pipparade: '#v-game', pipswirl: '#main', pipburrow: '#vb', piprails: '#mapbox',
-      pipatlas: '#mapbox', catnaps: '#board', pipdelve: '#board', piphatchery: '#track', pippicnic: '#wrap', pipstarcrew: '#rp', piprows: '#sheet-wrap', porch: '#table' };
+      pipatlas: '#mapbox', pipnaps: '#board', pipdelve: '#board', piphatchery: '#track', pippicnic: '#wrap', pipstarcrew: '#rp', piprows: '#sheet-wrap', porch: '#table' };
     const games = fs.readdirSync(path.join(ROOT, 'games')).filter((g) => fs.existsSync(path.join(ROOT, 'games', g, 'index.html')));
     check(games.every((g) => BOARDS[g]), '#2 boards: every game has a board on the list: ' + games.filter((g) => !BOARDS[g]));
     const bad = [];

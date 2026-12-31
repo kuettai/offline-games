@@ -12,7 +12,7 @@
     // [game id, page, name, glyph on the stamp, stats ids when not just the game id]
     GAMES: [
       ['sudoku', 'grids', 'Sudoku', '9'], ['calcudoku', 'grids', 'CalcuDoku', '+'], ['futoshiki', 'grids', 'Futoshiki', '<'],
-      ['skyscrapers', 'grids', 'Skyscrapers', '\u2302'], ['tiptoe', 'grids', 'Mine Sweep', '\u2691'], ['catnaps', 'grids', 'Cat Naps', '\u263e'],
+      ['skyscrapers', 'grids', 'Skyscrapers', '\u2302'], ['tiptoe', 'grids', 'Mine Sweep', '\u2691'], ['pipnaps', 'grids', 'Pip Naps', '\u263e'],
       ['nonogram', 'pics', 'Nonogram', '\u25a6'], ['dotlanes', 'pics', 'Dot Lanes', '\u2022'], ['spotdiff', 'pics', 'Spot the Difference', '\u25ce'], ['pippicnic', 'pics', 'Pip Picnic', '\u2740'],
       ['hidden', 'maths', 'Hidden Sums', '\u00f7', ['hidden-div', 'hidden-mul']], ['letters', 'maths', 'Letter Sums', 'AB'],
       ['target', 'maths', 'Target Sums', '\u25ce'], ['barmodels', 'maths', 'Bar Models', '\u25ad'], ['anglehunt', 'maths', 'Angle Hunt', '\u2220'],

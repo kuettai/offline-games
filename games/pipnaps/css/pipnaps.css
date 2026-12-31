@@ -1,4 +1,4 @@
-/* Cat Naps: paper cells tinted by patch, thick ink lines between patches (so colour is never the only cue),
+/* Pip Naps: paper cells tinted by patch, thick ink lines between patches (so colour is never the only cue),
    ink cats, pencil Xs, spot red for a wrong cat. */
 .cnp {
   --w: min(calc(100vw - 16px), 460px);

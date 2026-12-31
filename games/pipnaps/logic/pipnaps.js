@@ -1,11 +1,11 @@
-// Cat Naps: rules (no DOM). Our own code, name and art. An n x n grid cut into n coloured patches.
+// Pip Naps: rules (no DOM). Our own code, name and art. An n x n grid cut into n coloured patches.
 // Put one sleeping cat in every row, every column and every patch; no two cats may touch, not even
 // at a corner. Every board has exactly one answer, and it can be found by the steps in deduce().
-//   CatNaps.parseCode('m-04213') -> { code: 'M-04213', level: 'medium', seed: 4213, daily: false }
-//   CatNaps.board(level, seed) -> { n, region: [n*n], sol: [n] (column of the cat in each row) }
-//   CatNaps.count(n, region, limit, marks) -> number of answers (stops at limit)
-//   CatNaps.deduce(n, region, marks) -> the first logical step { i, kind: 'cat' | 'x', why } or null
-//   CatNaps.create(code), CatNaps.tap(st, i), CatNaps.hint(st), CatNaps.encode(st) / CatNaps.decode(o)
+//   PipNaps.parseCode('m-04213') -> { code: 'M-04213', level: 'medium', seed: 4213, daily: false }
+//   PipNaps.board(level, seed) -> { n, region: [n*n], sol: [n] (column of the cat in each row) }
+//   PipNaps.count(n, region, limit, marks) -> number of answers (stops at limit)
+//   PipNaps.deduce(n, region, marks) -> the first logical step { i, kind: 'cat' | 'x', why } or null
+//   PipNaps.create(code), PipNaps.tap(st, i), PipNaps.hint(st), PipNaps.encode(st) / PipNaps.decode(o)
 // Codes: E- (Easy 5 x 5), M- (Medium 7 x 7) or H- (Hard 9 x 9) + 5 digits; Daily + yymmdd.
 // NEVER change the board draw (stream 1 and the steps in build()) once shipped: same code, same board.
 (function (root) {
@@ -397,5 +397,5 @@
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
-  else root.CatNaps = C;
+  else root.PipNaps = C;
 })(typeof window !== 'undefined' ? window : globalThis);
