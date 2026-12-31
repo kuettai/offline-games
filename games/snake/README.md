@@ -7,7 +7,8 @@ Folder `games/snake/`, menu group **Quick play**. Back to the [main README](../.
 ## How to play and rules
 
 A 17 x 17 board on a canvas. Steer with a swipe (it turns as soon as the
-finger has moved 18 px), the arrow keys or WASD; two quick turns are queued.
+finger has moved 18 px), the arrow keys, WASD or the on-screen pad; two quick turns are queued.
+The on-screen pad under the board (`js/pad.js`, v1.313.0): X-Pad (tap a triangle) or 2x2 (four squares), Off on a mouse screen; one setting for the whole app (`og.pad.v1`).
 **Speed**: Slow (150 ms a step), Normal (100 ms), Fast (65 ms). **Speeds up**:
 each apple makes it 3% faster, down to half the step time. **Edges**: walls end
 the game, or wrap around. Settings are saved (`og.snake.settings`); changing

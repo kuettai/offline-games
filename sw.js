@@ -75,6 +75,8 @@ const PRECACHE = [
   './css/card-backs.css',
   './css/move-tray.css',
   './js/move-tray.js',
+  './css/pad.css',
+  './js/pad.js',
   './css/looks6.css',
   './css/looks8.css',
   './css/wide.css',
