@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.310.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 5: Cold Moon', t: 'Pip Star Crew chapter 5: fly to the cold moon with Joss while Rook-7 keeps the doors. Walk Brindle Base, ride the Drill Cart and beat the Frost Titan with Star Fall.' }
+    ] },
     { version: 'v1.309.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 4: Buried Lab', t: 'Pip Star Crew chapter 4: Rook-7 the robot joins. Walk Lab Camp, hold the Pod Hall doors and beat the Hush Warden with Rust Breaker. Kip finds his dad.' }
     ] },
