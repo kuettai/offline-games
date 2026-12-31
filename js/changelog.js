@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.324.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Malaysia map, rebalanced', t: 'Pip Rails: Malaysia Day and Night have a new, fairer layout. 12 ways into KL Sentral, all 4 shapes next to every start, no more 3 Wau in a row. Old saved games end with a note.' }
+    ] },
     { version: 'v1.323.0', date: '2027-01-01', items: [
       { g: ['piptints'], h: 'Pip Tints: 3 big pictures', t: 'Pip Tints: three big new pictures, Balloon Day (240 spots), Harbour Town (300) and Garden Day (362). Zoom in up to 16x so every tiny spot is easy to tap.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.315.0', date: '2026-12-31', items: [
       { g: ['pipsuds'], h: 'New: Pip Suds', t: 'New in Quick play: Pip Suds. Drag to aim, let go to shoot soap bubbles. Match 3 to pop; bubbles left hanging drop. Misses bring the sponge bar down. 30 levels and Endless.' }
-    ] },
-    { version: 'v1.314.0', date: '2026-12-31', items: [
-      { g: ['piptints'], h: 'New: Pip Tints', t: 'New in Pictures: Pip Tints, colour by number. Pick a number, tap or drag over its grey spots, pinch to zoom. Five pictures of our own, from Easy to Hard. Saved as you go.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

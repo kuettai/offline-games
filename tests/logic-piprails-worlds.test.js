@@ -18,7 +18,7 @@ test('maps: 6 worlds (v1.238.0 + Kite Coast), Malaysia first; R.use switches the
   assert.deepEqual(R.MAP_IDS, ['my', 'wilds', 'shores', 'realms', 'vale', 'kite']);
   const M = R.MAP, D = R.DATA;
   R.use('wilds'); assert.equal(R.MAP_ID, 'wilds'); assert.equal(R.MAP, M); assert.equal(D.name, 'Pebble Wilds'); assert.equal(D.W, 8); assert.equal(D.H, 12);
-  R.use('nope'); assert.equal(R.MAP_ID, 'my'); assert.equal(R.MAP.links.length, 128); assert.equal(R.DATA.names.K, 'KL Sentral');
+  R.use('nope'); assert.equal(R.MAP_ID, 'my'); assert.equal(R.MAP.links.length, 149); assert.equal(R.DATA.names.K, 'KL Sentral');
 });
 
 test('every map: Paris counts (52 stops + the hub, 11 of each shape, 8 landmarks, 8 flyovers each crossable, one-stop corners)', () => {
@@ -206,8 +206,11 @@ test('saves: a map id and version on the sheet; v1.199.0-v1.203.0 sheets (map: 2
   assert.deepEqual(R.sheetMap(old), { id: 'my', ver: 2 });
   // v1.222.0 moved Malaysia's orange start (ver 3): a version 2 sheet gets the 'map was updated' note
   assert.ok(!R.sheetMapOk(old)); assert.equal(R.load(JSON.stringify(old)), null);
-  const now = R.newSheet('blue', []); assert.equal(now.mv, 3);
-  const L = R.load(JSON.stringify(now)); assert.ok(L); assert.equal(L.map, 'my'); assert.equal(L.mv, 3);
+  // ver 4 (the Paris board's balance): a ver 3 sheet's track ids mean other links now, so it gets the note too
+  const v3 = R.newSheet('blue', []); v3.mv = 3; assert.ok(!R.sheetMapOk(v3)); assert.equal(R.load(JSON.stringify(v3)), null);
+  R.use('myb'); const v3b = R.newSheet('blue', []); v3b.mv = 3; assert.ok(!R.sheetMapOk(v3b)); assert.equal(R.load(JSON.stringify(v3b)), null); R.use('my');
+  const now = R.newSheet('blue', []); assert.equal(now.mv, 4);
+  const L = R.load(JSON.stringify(now)); assert.ok(L); assert.equal(L.map, 'my'); assert.equal(L.mv, 4);
   assert.ok(!R.sheetMapOk(Object.assign({}, old, { map: 1 })), 'the v1.197.0 map does not go on');
   R.use('wilds');
   const W = R.newSheet('orange', []); assert.equal(W.map, 'wilds'); assert.equal(W.mv, 2);

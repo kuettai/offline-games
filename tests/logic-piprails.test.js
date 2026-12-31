@@ -58,41 +58,41 @@ test('corners: each corner district is one grid point with one stop (one shape),
 });
 
 test('gaps: a stretch runs straight through empty points to the next stop, never past a stop', () => {
-  // Wau (3,2) to Durian (5,2): straight through the gap (4,2).
-  const l = MAP.links[link([3, 2], [5, 2])];
-  assert.deepEqual(l.via, [[4, 2]]);
-  assert.equal(R.stopAt(4, 2), -1, '(4,2) is a gap');
-  // A long one: Twin Towers (3,4) down to the Ketupat stop (3,8), through 3 gaps.
-  assert.deepEqual(MAP.links[link([3, 4], [3, 8])].via, [[3, 5], [3, 6], [3, 7]]);
+  // Ketupat (2,2) to Bunga Raya (4,2): straight through the gap (3,2) (map ver 4).
+  const l = MAP.links[link([2, 2], [4, 2])];
+  assert.deepEqual(l.via, [[3, 2]]);
+  assert.equal(R.stopAt(3, 2), -1, '(3,2) is a gap');
+  // A long one: the Durian (6,1) down to the Ketupat stop (6,4), through 2 gaps.
+  assert.deepEqual(MAP.links[link([6, 1], [6, 4])].via, [[6, 2], [6, 3]]);
   // Never past a stop: Langkawi (0,0) links to (2,0), not on to (4,0).
   link([0, 0], [2, 0]);
   assert.ok(!MAP.links.some((x) => (x.a === at(0, 0) && x.b === at(4, 0)) || (x.b === at(0, 0) && x.a === at(4, 0))));
-  // The sea stops a guide: no link east of Bunga Raya (8,2) (the sea at (9,2)).
-  assert.ok(MAP.adj[at(8, 2)].every((id) => { const t = MAP.stops[R.other(MAP.links[id], at(8, 2))]; return !(t.r === 2 && t.c > 8); }));
-  // KL Sentral links out through a gap too: to Durian (5,2) through (5,3).
-  assert.deepEqual(MAP.links[link('K', [5, 2])].via, [[5, 3]]);
+  // The sea stops a guide: no link east of Bunga Raya (8,3) (the sea at (9,3)).
+  assert.ok(MAP.adj[at(8, 3)].every((id) => { const t = MAP.stops[R.other(MAP.links[id], at(8, 3))]; return !(t.r === 3 && t.c > 8); }));
+  // KL Sentral links out through a gap too: to Durian (2,4) through (3,4).
+  assert.deepEqual(MAP.links[link('K', [2, 4])].via, [[3, 4]]);
   // Every link: the points it passes are gaps, in a straight line.
   MAP.links.forEach((x) => x.via.forEach((p) => assert.equal(R.stopAt(p[0], p[1]), -1)));
 });
 
 test('gaps: two tracks may not cross at a gap; at a flyover gap they may', () => {
-  // (3,2)-(3,4) and (2,3)-(4,3) both pass the gap (3,3).
-  const T = { lines: [[link([3, 2], [3, 4])], [link([2, 3], [4, 3])]] };
+  // (3,0)-(3,3) and (2,2)-(4,2) both pass the gap (3,2).
+  const T = { lines: [[link([3, 0], [3, 3])], [link([2, 2], [4, 2])]] };
   assert.ok(MAP.links[T.lines[0][0]].no.includes(T.lines[1][0]), 'they block each other');
-  // the gap (2,2) is a flyover: (2,0)-(2,3) and (1,2)-(3,2) may both be drawn
-  const a = link([2, 0], [2, 3]), b = link([1, 2], [3, 2]);
+  // the gap (2,3) is a flyover: (2,2)-(2,4) and (1,3)-(3,3) may both be drawn
+  const a = link([2, 2], [2, 4]), b = link([1, 3], [3, 3]);
   assert.ok(!MAP.links[a].no.includes(b));
   assert.deepEqual(R.flyovers([[a], [b]]), { once: 0, twice: 1, pts: 6 });
-  // in play: line 1 drew (1,2)-(3,2); line 2 from (2,0) may still go down through the flyover gap
+  // in play: line 1 drew (1,3)-(3,3); line 2 from (2,2) may still go down through the flyover gap
   const P = R.newSheet('blue'); P.round = 1; P.order = ['blue', 'green', 'orange', 'purple'];
-  P.lines[0] = [b]; P.lines[1] = [link([0, 0], [2, 0])];
-  R.pick(P, 'Lk');
+  P.lines[0] = [b]; P.lines[1] = [link([1, 1], [2, 2])];
+  R.pick(P, 'Ld');
   assert.ok(R.moves(P).some((m) => m.link === a), 'through the flyover gap');
-  // while a plain gap blocks: line 1 drew (2,3)-(4,3); line 2 at (3,2) cannot go down through (3,3)
+  // while a plain gap blocks: line 1 drew (2,2)-(4,2); line 2 at (3,3) cannot go up through (3,2)
   const Q = R.newSheet('blue'); Q.round = 1; Q.order = ['blue', 'blue', 'orange', 'purple'];
-  Q.lines[0] = [link([2, 3], [4, 3])]; Q.lines[1] = [link([3, 1], [3, 2])];
+  Q.lines[0] = [link([2, 2], [4, 2])]; Q.lines[1] = [link([3, 3], [3, 5])];
   R.pick(Q, 'Lj');
-  assert.ok(R.moves(Q).every((m) => m.link !== link([3, 2], [3, 4])), 'blocked at the gap (3,3)');
+  assert.ok(R.moves(Q).every((m) => m.link !== link([3, 0], [3, 3])), 'blocked at the gap (3,2)');
 });
 
 test('cards: 11, 6 Local (4 shapes, Jalan-Jalan, Simpang) and 5 Express (4 shapes, Jalan-Jalan)', () => {
@@ -126,55 +126,55 @@ test('legal moves: first segment from the start, to the card shape, a landmark o
 });
 
 test('legal moves: from either end only, no loops, no link twice', () => {
-  const S = R.newSheet('blue');           // start (3,2)
-  S.lines[0] = path([[3, 2], [5, 2], [7, 2]]);
+  const S = R.newSheet('blue');           // start (6,7)
+  S.lines[0] = path([[6, 7], [4, 7], [2, 7]]);
   S.spent = ['Lw']; R.pick(S, 'Lj');       // Jalan-Jalan: any stop
   const from = new Set(R.moves(S).map((m) => m.from));
-  assert.deepEqual([...from].sort(), [at(3, 2), at(7, 2)].sort(), 'only the two ends');
-  assert.ok(R.moves(S).every((m) => m.to !== at(5, 2)), 'no loop back onto the line');
+  assert.deepEqual([...from].sort(), [at(6, 7), at(2, 7)].sort(), 'only the two ends');
+  assert.ok(R.moves(S).every((m) => m.to !== at(4, 7)), 'no loop back onto the line');
   // A later line may not draw a link an earlier line drew.
-  const T = R.newSheet('blue'); T.round = 1; T.lines[0] = path([[6, 1], [6, 3]]);
+  const T = R.newSheet('blue'); T.round = 1; T.lines[0] = path([[6, 1], [6, 4]]);
   R.pick(T, 'Lj');
   assert.ok(R.moves(T).every((m) => m.link !== T.lines[0][0]));
 });
 
 test('no crossing: a flyover cell lets its two diagonals cross', () => {
   const F = R.newSheet('blue'); F.round = 1;
-  F.lines[0] = [link([2, 6], [0, 8])];          // cell (1,6) is a flyover
-  F.lines[1] = [link([1, 4], [1, 6])];
+  F.lines[0] = [link([2, 6], [4, 8])];          // cell (3,7) is a flyover
+  F.lines[1] = [link([4, 7], [6, 7])];
   R.pick(F, 'Lj');
-  assert.ok(R.moves(F).some((m) => m.link === link([1, 6], [2, 7])), 'flyover: the other diagonal may cross');
-  // A diagonal never crosses a track through a gap: (2,5)-(4,7) crosses (2,6)-(4,6) at the gap (3,6).
-  assert.ok(MAP.links[link([2, 5], [4, 7])].no.includes(link([2, 6], [4, 6])));
+  assert.ok(R.moves(F).some((m) => m.link === link([4, 7], [3, 8])), 'flyover: the other diagonal may cross');
+  // A diagonal never crosses a track through a gap: (6,6)-(4,8) crosses (4,7)-(6,7) at the gap (5,7).
+  assert.ok(MAP.links[link([6, 6], [4, 8])].no.includes(link([4, 7], [6, 7])));
 });
 
 test('KL Sentral: any card reaches it; in once and out once; a Simpang may leave a second way', () => {
   const S = R.newSheet('blue');
-  S.lines[0] = path([[3, 2], [4, 3], 'K']);
+  S.lines[0] = path([[6, 7], [6, 6], 'K']);
   for (const sym of R.SHAPES) {
     const T = R.load(JSON.parse(JSON.stringify(S))); R.pick(T, 'E' + sym);
     assert.ok(R.moves(T).some((m) => m.from === MAP.hub), 'out of KL Sentral with ' + sym);
   }
-  S.lines[0] = path([[3, 2], [4, 3], 'K', [6, 6]]);
+  S.lines[0] = path([[6, 7], [6, 6], 'K', [3, 3]]);
   R.pick(S, 'Lj');
   assert.ok(R.moves(S).every((m) => m.from !== MAP.hub), 'KL Sentral is not an end now');
-  const B = R.newSheet('blue'); B.lines[0] = path([[3, 2], [4, 3], 'K', [6, 6]]);
+  const B = R.newSheet('blue'); B.lines[0] = path([[6, 7], [6, 6], 'K', [3, 3]]);
   R.pick(B, 'Ls'); R.pick(B, 'Lj');
   assert.ok(R.moves(B).some((m) => m.from === MAP.hub), 'a Simpang leaves KL Sentral a second way');
-  B.lines[0].push(link('K', [6, 3]));
+  B.lines[0].push(link('K', [5, 3]));
   B.branch = true;
   assert.ok(R.moves(B).every((m) => m.from !== MAP.hub), 'never a fourth way');
 });
 
 test('Simpang: the next card may start from any stop of the line; then 3 ends', () => {
   const S = R.newSheet('blue');
-  S.lines[0] = path([[3, 2], [5, 2], [7, 2]]);
+  S.lines[0] = path([[6, 7], [4, 7], [2, 7]]);
   R.pick(S, 'Ls');
   assert.equal(S.card, null);
   assert.ok(S.branch);
   assert.ok(!R.canPick(S, 'Ls'));
   R.pick(S, 'Lj');
-  const m = R.moves(S).find((x) => x.from === at(5, 2) && MAP.stops[x.to].mon < 0);
+  const m = R.moves(S).find((x) => x.from === at(4, 7) && MAP.stops[x.to].mon < 0);
   assert.ok(m, 'branch from the middle');
   R.draw(S, m.link);
   assert.equal(R.ends(S).length, 3);
@@ -182,30 +182,30 @@ test('Simpang: the next card may start from any stop of the line; then 3 ends', 
 });
 
 test('Jalan-Jalan (Paris Free Entry / Guided Tour): any stop; or to a landmark, then one more stretch from it to any stop', () => {
-  // Worked example 1. Blue line: Wau (3,2) - Ketupat (3,1). Jalan-Jalan: Ketupat -> Kellie's Castle (4,1), then
-  // Castle -> the Wau stop (5,1): 2 stretches from one card.
+  // Worked example 1 (map ver 4). Blue line: Bunga Raya (6,7) - Durian (7,6). Jalan-Jalan: Durian -> Gunung Ledang
+  // (8,6), then Gunung Ledang -> the Wau stop (9,5): 2 stretches from one card.
   const S = R.newSheet('blue');
-  S.lines[0] = path([[3, 2], [3, 1]]);
+  S.lines[0] = path([[6, 7], [7, 6]]);
   R.pick(S, 'Ej');
-  const toCastle = R.moves(S).find((m) => m.to === at(4, 1));
-  assert.ok(toCastle, 'Kellie\'s Castle reachable');
-  R.draw(S, toCastle.link);
+  const toPeak = R.moves(S).find((m) => m.to === at(8, 6));
+  assert.ok(toPeak, 'Gunung Ledang reachable');
+  R.draw(S, toPeak.link);
   assert.equal(S.step, 1, 'one more stretch');
   assert.equal(S.card, 'Ej', 'the same card');
-  assert.deepEqual(R.ends(S), [at(4, 1)], 'it must leave the landmark');
+  assert.deepEqual(R.ends(S), [at(8, 6)], 'it must leave the landmark');
   const nx = R.moves(S);
-  assert.ok(nx.length > 0 && nx.every((m) => m.from === at(4, 1)));
-  // the second stretch ignores shapes: a Wau, a Bunga Raya... any stop next along a guide
+  assert.ok(nx.length > 0 && nx.every((m) => m.from === at(8, 6)));
+  // the second stretch ignores shapes: a Wau, a Ketupat... any stop next along a guide
   assert.ok(new Set(nx.map((m) => MAP.stops[m.to].sym)).size >= 2);
-  R.draw(S, nx.find((m) => m.to === at(5, 1)).link);
+  R.draw(S, nx.find((m) => m.to === at(9, 5)).link);
   assert.equal(S.card, null);
-  assert.deepEqual(R.lineStops(S, 0).sort((a, b) => a - b), [at(3, 2), at(3, 1), at(4, 1), at(5, 1)].sort((a, b) => a - b));
-  // Worked example 2. Blue's first card is Jalan-Jalan: Wau (3,2) -> Twin Towers (3,4) (through the gap (3,3)), then
-  // Twin Towers -> Batu Caves (1,4): the second stretch reaching a landmark gives no third one.
-  const T = R.newSheet('blue'); R.pick(T, 'Lj');
-  R.draw(T, link([3, 2], [3, 4]));
+  assert.deepEqual(R.lineStops(S, 0).sort((a, b) => a - b), [at(6, 7), at(7, 6), at(8, 6), at(9, 5)].sort((a, b) => a - b));
+  // Worked example 2. The same line, Jalan-Jalan: Durian (7,6) -> Gunung Ledang (8,6), then Gunung Ledang -> Taman
+  // Negara (8,5): the second stretch reaching a landmark gives no third one.
+  const T = R.newSheet('blue'); T.lines[0] = path([[6, 7], [7, 6]]); R.pick(T, 'Lj');
+  R.draw(T, link([7, 6], [8, 6]));
   assert.equal(T.step, 1);
-  R.draw(T, link([3, 4], [1, 4]));
+  R.draw(T, link([8, 6], [8, 5]));
   assert.equal(T.card, null, 'done after 2');
   assert.equal(R.lineScore(T.lines[0]).mons, 2);
   // Go anywhere: to a plain stop, done after one.
@@ -214,11 +214,11 @@ test('Jalan-Jalan (Paris Free Entry / Guided Tour): any stop; or to a landmark, 
   assert.ok(MAP.stops[plain.to].sym, 'a shape stop');
   R.draw(P, plain.link); assert.equal(P.card, null);
   // A shape card may reach a landmark (any card goes there) but gives no extra stretch.
-  const K = R.newSheet('blue'); K.lines[0] = path([[3, 2], [3, 1]]); R.pick(K, 'Lb');
-  R.draw(K, link([3, 1], [4, 1])); assert.equal(K.card, null); assert.equal(K.step, 0);
+  const K = R.newSheet('blue'); K.lines[0] = path([[6, 7], [7, 6]]); R.pick(K, 'Lb');
+  R.draw(K, link([7, 6], [8, 6])); assert.equal(K.card, null); assert.equal(K.step, 0);
   // The extra stretch is optional: Skip ends the card.
-  const O = R.newSheet('blue'); R.pick(O, 'Lj'); R.draw(O, link([3, 2], [3, 4])); assert.ok(R.skip(O)); assert.equal(O.card, null);
-  assert.equal(O.lines[0].length, 1);
+  const O = R.newSheet('blue'); O.lines[0] = path([[6, 7], [7, 6]]); R.pick(O, 'Lj'); R.draw(O, link([7, 6], [8, 6])); assert.ok(R.skip(O)); assert.equal(O.card, null);
+  assert.equal(O.lines[0].length, 2);
 });
 
 test('round end: the 5th Express card, after its segment; Local cards never end it', () => {
@@ -252,17 +252,18 @@ test('tiles: a spent card cannot be tapped again; Undo gives it back', () => {
   assert.ok(!R.undo(S));
 });
 
-// A long line: Penang Hill, Langkawi, along the top, Kota Bharu, Crystal Mosque, down to KL Sentral.
-const TOUR = () => path([[1, 2], [1, 1], [0, 0], [2, 0], [4, 0], [6, 0], [7, 0], [9, 0], [9, 1], [8, 1], [6, 1], [6, 3], 'K']);
+// A long line (map ver 4): Penang, Langkawi, along the top past Penang Hill and the Crystal Mosque, Kota Bharu, back
+// west through Terengganu, down to KL Sentral.
+const TOUR = () => path([[0, 1], [0, 0], [2, 0], [3, 0], [4, 0], [7, 0], [9, 0], [9, 1], [8, 1], [6, 1], [6, 4], 'K']);
 
-test('line score worked example: 7 districts x 5 + 2 landmarks = 39', () => {
+test('line score worked example: 7 districts x 4 + 2 landmarks = 32', () => {
   const s = R.lineScore(TOUR());
-  // Langkawi, Penang, Perak, Terengganu (5 stops: the most), Kota Bharu, Pahang, KL Sentral; Penang Hill, Crystal Mosque
-  assert.deepEqual([s.districts, s.most, s.mons, s.total], [7, 5, 2, 39]);
-  // second example: Batu Caves, Twin Towers, KL Sentral, a Ketupat and Taman Negara in Pahang, a Durian in Tioman:
-  // 4 districts x 2 + 3 landmarks x 2 = 14
-  const s2 = R.lineScore(path([[1, 4], [3, 4], 'K', [6, 5], [7, 5], [9, 5]]));
-  assert.deepEqual([s2.districts, s2.most, s2.mons, s2.total], [4, 2, 3, 14]);
+  // Penang, Langkawi, Perak, Terengganu (4 stops: the most), Kota Bharu, Pahang, KL Sentral; Penang Hill, Crystal Mosque
+  assert.deepEqual([s.districts, s.most, s.mons, s.total], [7, 4, 2, 32]);
+  // second example: Batu Caves and a Ketupat in Selangor, a Bunga Raya in Negeri Sembilan, KL Sentral, a Ketupat in
+  // Pahang, Gunung Ledang and a Wau in Tioman: 5 districts x 2 + 2 landmarks x 2 = 14
+  const s2 = R.lineScore(path([[0, 5], [1, 5], [3, 5], 'K', [6, 4], [8, 6], [9, 5]]));
+  assert.deepEqual([s2.districts, s2.most, s2.mons, s2.total], [5, 2, 2, 14]);
   assert.equal(R.lineScore([]).total, 0);
 });
 
@@ -289,12 +290,12 @@ test('goals: each of the 5, met and not met', () => {
   const tour = TOUR();
   assert.ok(R.goalMet('tour', [tour]));
   assert.ok(!R.goalMet('tour', [tour.slice(0, 5)]));
-  const sl = path([[1, 4], [3, 4]]), nj = path([[2, 6], [4, 6], [4, 7]]), ti = path([[9, 5], [9, 6]]);
+  const sl = path([[0, 5], [1, 5]]), nj = path([[3, 6], [5, 6]]), ti = path([[8, 7], [8, 8]]);
   assert.ok(R.goalMet('whole', [tour, sl, nj, ti]));
   assert.ok(!R.goalMet('whole', [tour, sl, nj]), 'no line in Tioman');
-  const sights = [tour, sl, [link([6, 5], [7, 5])], [link([4, 7], [5, 8])]];   // hill, mosque, caves, towers, forest, peak
+  const sights = [tour, sl, [link([4, 3], [3, 3])], [link([8, 5], [8, 6])]];   // hill, mosque, caves, castle, forest, peak
   assert.ok(R.goalMet('sights', sights));
-  assert.ok(!R.goalMet('sights', sights.slice(0, 3)));   // 5 landmarks
+  assert.ok(!R.goalMet('sights', sights.slice(0, 3)));   // 4 landmarks
   assert.ok(R.goalMet('fly', [fl(0), fl(1)]));
   assert.ok(!R.goalMet('fly', [fl(0), [fl(1)[0]]]));
   const hubs = [[], [], []];
@@ -307,30 +308,30 @@ test('goals: each of the 5, met and not met', () => {
 
 test('final score: lines + flyovers + junctions + 10 a goal; solo -10 with goals', () => {
   const S = R.newSheet('blue', ['tour', 'fly']);
-  S.lines[0] = TOUR();                                   // 39
-  S.lines[1] = [link([8, 1], [7, 2])];                  // Crystal Mosque - Ketupat: one way of the flyover in cell (7,1)
+  S.lines[0] = TOUR();                                   // 32; it passes the flyover gap (7,1) east-west
+  S.lines[1] = [link([7, 0], [7, 2])];                  // Crystal Mosque - Durian: the flyover gap (7,1) north-south
   const F = R.finalScore(S, false);
   const l1 = R.lineScore(S.lines[1]);
   assert.deepEqual([l1.districts, l1.most, l1.mons, l1.total], [1, 2, 1, 4]);
-  assert.equal(F.fly.pts, 2);
+  assert.equal(F.fly.pts, 6);             // one flyover used both ways
   assert.equal(F.junc.pts, 2);            // Crystal Mosque is on both lines
   assert.deepEqual(F.goals.map((g) => g.met), [true, false]);
-  assert.equal(F.total, 39 + 4 + 2 + 2 + 10);
+  assert.equal(F.total, 32 + 4 + 6 + 2 + 10);
   assert.equal(R.finalScore(S, true).total, F.total - 10);
-  assert.equal(F.best, 39);
+  assert.equal(F.best, 32);
   assert.equal(R.band(100).name, 'Last stop'); assert.equal(R.band(101).name, 'Back on track'); assert.equal(R.band(181).name, 'Rail master');
 });
 
 test('score highlight: a line shows its districts, its top district with the count, and its landmarks', () => {
   const S = R.newSheet('blue', ['tour', 'sights', 'whole', 'hubs', 'fly']);
   S.lines[0] = TOUR();
-  S.lines[1] = [link([8, 1], [7, 2])];
+  S.lines[1] = [link([7, 0], [7, 2])];
   const H = R.highlight(S, { k: 'line', i: 0 });
   assert.deepEqual(H.lines, [0]);
   assert.deepEqual(H.districts.slice().sort(), ['A', 'B', 'H', 'K', 'P', 'R', 'T']);
-  assert.equal(H.top.d, 'T'); assert.equal(H.top.n, 5); assert.equal(H.top.stops.length, 5);
+  assert.equal(H.top.d, 'T'); assert.equal(H.top.n, 4); assert.equal(H.top.stops.length, 4);
   assert.deepEqual(H.stops.map((x) => R.stopName(x.id)).sort(), ['Crystal Mosque', 'Penang Hill']);
-  assert.match(H.say, /^Line 1: 7 districts .*most stops 5 in Terengganu, 2 landmarks/);
+  assert.match(H.say, /^Line 1: 7 districts .*most stops 4 in Terengganu, 2 landmarks/);
   // round-end rows: one part each
   assert.equal(R.highlight(S, { k: 'line', i: 0, part: 'districts' }).top, null);
   assert.deepEqual(R.highlight(S, { k: 'line', i: 0, part: 'top' }).districts, ['T']);
@@ -344,18 +345,20 @@ test('score highlight: a line shows its districts, its top district with the cou
 test('score highlight: junctions with their line counts, flyovers used, and each goal', () => {
   const S = R.newSheet('blue', ['tour', 'sights', 'whole', 'hubs', 'fly']);
   S.lines[0] = TOUR();
-  S.lines[1] = [link([8, 1], [7, 2])];
-  S.lines[2] = [link([8, 1], [9, 1])];
+  S.lines[1] = [link([7, 0], [8, 1])];   // Crystal Mosque - the Wau (8,1) of the tour, no flyover
+  S.lines[2] = [link([7, 0], [7, 2])];   // Crystal Mosque - Durian: the flyover gap (7,1) north-south
   const J = R.highlight(S, { k: 'junc' });
-  assert.deepEqual(J.stops.map((x) => [R.stopName(x.id), x.n]).sort(), [['Crystal Mosque', 3], ['Durian stop, Terengganu', 2]]);
+  assert.deepEqual(J.stops.map((x) => [R.stopName(x.id), x.n]).sort(), [['Crystal Mosque', 3], ['Wau stop, Terengganu', 2]]);
   assert.deepEqual(J.lines, [0, 1, 2]);
   assert.match(J.say, /Crystal Mosque on 3 lines/);
+  const f4 = MAP.flys.findIndex((f) => f.gap && f.c === 7 && f.r === 1);
+  S.lines[2] = [];
   const F = R.highlight(S, { k: 'fly' });
-  assert.deepEqual(F.flys, [{ id: 0, n: 1 }]);
-  assert.deepEqual(F.lines, [1]);
-  S.lines[3] = [fl(0).find((id) => id !== S.lines[1][0])];
-  assert.deepEqual(R.highlight(S, { k: 'fly' }).flys, [{ id: 0, n: 2 }]);
-  assert.deepEqual(R.highlight(S, { k: 'goal', id: 'fly' }).flys, [{ id: 0, n: 2 }]);
+  assert.deepEqual(F.flys, [{ id: f4, n: 1 }]);
+  assert.deepEqual(F.lines, [0]);
+  S.lines[2] = [link([7, 0], [7, 2])];
+  assert.deepEqual(R.highlight(S, { k: 'fly' }).flys, [{ id: f4, n: 2 }]);
+  assert.deepEqual(R.highlight(S, { k: 'goal', id: 'fly' }).flys, [{ id: f4, n: 2 }]);
   const T = R.highlight(S, { k: 'goal', id: 'tour' });
   assert.deepEqual(T.lines, [0]); assert.equal(T.districts.length, 7); assert.match(T.say, /met/);
   const W = R.highlight(S, { k: 'goal', id: 'whole' });
@@ -425,11 +428,14 @@ test('map: every start reaches a stop of each shape on its first stretch, or a l
       assert.ok(ms.length > 0, col + ' start cannot reach a ' + t + ' stop or a landmark on the first stretch');
     });
   });
-  // orange (4,7 since v1.222.0; 2,6 before) reaches all 4 shapes itself (2,6 had no Ketupat and no landmark before v1.201.1)
-  const S = R.newSheet('orange');
-  const shapes = new Set();
-  R.SHAPES.forEach((t) => { S.card = 'L' + t; R.moves(S).forEach((m) => { const s = MAP.stops[m.to]; if (s.sym === t) shapes.add(t); }); });
-  assert.equal(shapes.size, 4);
+  // map ver 4 (the owner: 'every starting point must reach all 4 shape options in its first moves, landmarks don't
+  // count'): as on the Paris board, every start has a stop of each shape one stretch away
+  R.COLORS.forEach((col) => {
+    const S = R.newSheet(col);
+    const shapes = new Set();
+    R.SHAPES.forEach((t) => { S.card = 'L' + t; R.moves(S).forEach((m) => { const s = MAP.stops[m.to]; if (s.sym === t) shapes.add(t); }); });
+    assert.equal(shapes.size, 4, col);
+  });
 });
 
 test('host: cards left this round (flipped, still to come, Express count)', () => {
