@@ -9,6 +9,27 @@ in the menu footer):
 
 
 
+## v1.314.0
+
+- New game: Pip Tints (`games/piptints`, Pictures; it_386c572d). Colour by number with our own name, words and art.
+  - Name: Pip Tints (no app or game of that name found; "Pip Paints" and "Pip Palette" are taken).
+  - Rules: `logic/piptints.js` (pure): shape helpers (`PipTints.S`), the layout (each shape painted on a 1-unit grid by
+    scanlines; a chamfer distance gives each region's widest spot for its number and its size; a region under
+    `MIN_AREA` cells on top would be free), fill only with the matching number, hints (the smallest spot left of the
+    chosen number), save as the fill order, done.
+  - Pictures (`data/pictures-1.js`, `data/pictures-2.js`): Red Apple 19 spots, Sail Away 37, Nap Time 64, Dusk Light 85,
+    Reef Day 120; drawn in code from polygons, no images, about 15 KB for all five.
+  - Page: `ui/view.js` (one SVG, zoom and pan by viewBox so lines stay sharp; tap fills, drag from a grey spot paints,
+    other drags pan, two fingers zoom, wheel zooms; numbers too small to read hide until you zoom; the colour pours out
+    from your finger), `ui/picker.js` (cards with the picture so far), `ui/play.js` (palette pots with a progress ring,
+    Hint, Start over, the done replay in fill order, confetti, Next picture). Light only.
+  - Save `og.piptints.v1` after every fill; a picture in progress opens again; the menu's Continue shows it.
+  - App hooks: menu (Pictures, icon, tags, Continue), aliases (color by number, paint by number, coloring book), Stats
+    `piptints` (pictures done, best time per level, new pictures, hints), Passport stamp (link-data GAMES, pics page),
+    What's new v1.314.0, poster strip (icon only), README, sw.js precache, sw-files.json.
+  - Tests: `logic-piptints` (pictures, layout, fill, hint, save, done); `e2e-piptints` (390 + 320, pick, fill, drag
+    paint, zoom, hint, reload, finish, 0 outside requests, no errors).
+
 ## v1.313.0
 
 - New game: Pip Bricks (`games/pipbricks`, Quick play; it_43151de0; report:

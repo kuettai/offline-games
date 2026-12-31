@@ -71,6 +71,7 @@ test('pennies: 3 dailies on one page +3, a full page +15 once', () => {
   const st = mem();
   for (const id of ['nonogram', 'dotlanes']) L.note(st, id, win(true), at(D1));
   L.note(st, 'pippicnic', win(false), at(D1));   // v1.265.0: Pip Picnic is on the page too (no daily)
+  L.note(st, 'piptints', win(false), at(D1));    // v1.313.0: Pip Tints too (no daily)
   const c = L.note(st, 'spotdiff', win(true), at(D1));
   assert.equal(c.page, 'pics');
   assert.equal(c.coins, 5 + 15 + 1 + 1 + 3);
