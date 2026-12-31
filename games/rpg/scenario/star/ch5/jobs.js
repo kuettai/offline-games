@@ -9,7 +9,7 @@
     jobs: {
       c5_seedcount: { name: 'Seed Count', client: 'Pim, the vault keeper-bot', text: 'Five seed pods froze in the Ice Vents. Please count them home.',
         need: { items: { c5_seedpod: 5 } }, reward: { gold: 700, exp: 5000, items: ['c5_gsscroll', 'c5_moongel'], book: ['greenshield'] },
-        wait: 'Two pods sit behind a gate. Look for a switch.', thanks: 'Five! The keeper would be glad. A scroll, for when Rook-7 is back.',
+        wait: 'Two pods sit behind a gate. Look for a switch.', thanks: 'Five! Here is a scroll, for when Rook-7 is back.',
         after: 'The pods are safe. Thank you, seed friends.' },
       c5_choir: { name: 'Frozen Choir', client: 'Mirri, the base singer', text: 'The ice sings at three echo spots. Can Lumo play each note?',
         need: { flags: ['c5_echo1', 'c5_echo2', 'c5_echo3'] }, reward: { gold: 600, exp: 4000, items: ['c5_echostaff'] },
