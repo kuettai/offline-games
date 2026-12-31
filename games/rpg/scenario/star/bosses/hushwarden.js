@@ -4,7 +4,8 @@
 // `shield: true` on the damage-cut part, with the boss's `shield: { part, guards, cut, breakBy }`; `regrow`;
 // `survive: { rounds, noLose }`. machine: true on every part (Rust Breaker and Overload hit them all).
 //
-// Boss fight (Root Heart, Lab 1): Body 4,000 (core) + Shield Core 800 (shield) + 2 Root Arms 500 each = 5,800.
+// Boss fight (Root Heart, Lab 1): Body 4,600 (core) + Shield Core 800 (shield) + 2 Root Arms 500 each = 6,400
+// (integrate-ch4 tune: Body 4,000 -> 4,600 HP, ATK 54 -> 58; a Lv 18 crew wins about 3 in 4 on the first try).
 // While the Shield Core is up the Body takes 10%. Rust Breaker (Snap + Overload, x4 on every machine) breaks the
 // Core in about two goes, or the Caretaker Pass (a key item found in Lab 1) drops it at once. At 40% the Body
 // regrows both Root Arms, once. Quiet Pulse on round 5, then every 5: all heroes lose 30% max HP and get Hush
@@ -19,7 +20,7 @@
   var T = {
     file: 'bosses/hushwarden.js',
     foes: {
-      c4_wbody: { name: 'Hush Warden', lv: 18, hp: 4000, atk: 54, def: 26, aim: 21, dodge: 6, will: 8, part: true, core: true, boss: true, machine: true,
+      c4_wbody: { name: 'Hush Warden', lv: 18, hp: 4600, atk: 58, def: 26, aim: 21, dodge: 6, will: 8, part: true, core: true, boss: true, machine: true,
         gold: 1200, drop: ['c4_wardenplate'], el: { snap: 1.5, frost: 0.5 },
         moves: [{ name: 'Root Stomp', power: 1.1, target: 'front', look: 'bonk' }, { name: 'Hush Wave', power: 0.6, target: 'all', look: 'burst' },
           { name: 'Grip', power: 1.3, target: 'lowest', look: 'slash' }] },
@@ -36,10 +37,10 @@
       c4_hwarden: { name: 'Hush Warden', lv: 18, hp: 9999, atk: 50, def: 99, aim: 20, dodge: 0, will: 99, part: true, boss: true, machine: true,
         untouchable: true, exp: 0, gold: 0,
         moves: [{ name: 'Door Bash', power: 0.8, target: 'all', look: 'burst' }, { name: 'Grip', power: 1.2, target: 'front', look: 'slash' }] },
-      c4_htip1: { name: 'Root Tip', lv: 17, hp: 300, atk: 40, def: 16, aim: 19, dodge: 8, will: 5, part: true, machine: true, exp: 1500, gold: 60,
+      c4_htip1: { name: 'Root Tip', lv: 17, hp: 300, atk: 40, def: 16, aim: 19, dodge: 8, will: 5, part: true, machine: true, exp: 700, gold: 60,
         el: { snap: 1.5, frost: 0.5 }, drop: ['c4_rootbit'],
         moves: [{ name: 'Poke', power: 1, target: 'lowest', look: 'slash' }] },
-      c4_htip2: { name: 'Root Tip', lv: 17, hp: 300, atk: 40, def: 16, aim: 19, dodge: 8, will: 5, part: true, machine: true, exp: 1500, gold: 60,
+      c4_htip2: { name: 'Root Tip', lv: 17, hp: 300, atk: 40, def: 16, aim: 19, dodge: 8, will: 5, part: true, machine: true, exp: 700, gold: 60,
         el: { snap: 1.5, frost: 0.5 }, drop: ['c4_rootbit'],
         moves: [{ name: 'Shh', power: 0.5, target: 'front', status: 'hush', base: 30, look: 'burst' }] }
     },

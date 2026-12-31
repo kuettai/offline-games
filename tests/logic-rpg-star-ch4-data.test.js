@@ -134,13 +134,13 @@ test('ch4 side jobs: three, each with a client, a map place and a reward; all ca
   assert.ok(D.foes.c4_sentry.elite && D.foes.c4_sentry.machine, 'Old Sentry is a machine job boss');
 });
 
-test('ch4 boss sheet: Hush Warden Lv 18, 5,800 HP in 4 parts, shield core (not core), regrow, Quiet Pulse, teaches Rust Breaker', () => {
+test('ch4 boss sheet: Hush Warden Lv 18, 6,400 HP (tuned) in 4 parts, shield core (not core), regrow, Quiet Pulse, teaches Rust Breaker', () => {
   const B = D.bosses.hushwarden, G = D.groups.c4_g_warden;
   assert.strictEqual(B.lv, 18);
   assert.strictEqual(G.boss, 'hushwarden');
   const parts = G.foes.map((f) => D.foes[f]);
-  assert.strictEqual(parts.reduce((s, F) => s + F.hp, 0), 5800);
-  assert.deepStrictEqual(parts.filter((F) => F.core).map((F) => F.hp), [4000], 'core = the body only');
+  assert.strictEqual(parts.reduce((s, F) => s + F.hp, 0), 6400);
+  assert.deepStrictEqual(parts.filter((F) => F.core).map((F) => F.hp), [4600], 'core = the body only');
   assert.ok(D.foes[B.shield.part].shield && !D.foes[B.shield.part].core);
   assert.strictEqual(D.foes[B.shield.part].hp, 800);
   assert.strictEqual(B.shield.guards, 'c4_wbody');
@@ -209,20 +209,20 @@ test('ch4 story: bubbles under 12 words, kid-safe, Old Orla, Rook joins and stay
   assert.ok(D.scenes.c4_arm.lines.some((l) => /joke/i.test(l.text)), 'the funny scene');
 });
 
-test('ch4 bands and levels: shop gear in band; party about Lv 19 at the Warden with no farming (EXP-CURVE 4)', () => {
+test('ch4 bands and levels: shop gear in band; party about Lv 18 at the Warden with no farming (from Lv 15, where ch3 ends)', () => {
   const shopGear = new Set(mine.shops.flatMap((s) => D.shops[s].stock).filter((g) => D.gear[g]));
   for (const g of shopGear) { const G = D.gear[g]; assert.ok(G.price >= 400 && G.price <= 1000, g + ' price'); if (G.slot === 'weapon') assert.ok(G.atk >= 15 && G.atk <= 20, g + ' atk'); }
   // EXP on the leanest and the fullest main path: map fights on it + every walker in Lab 0 and Lab 1 + Root Tips + boss
   const fe = (g) => D.groups[g].foes.reduce((s, f) => s + (D.foes[f].exp != null ? D.foes[f].exp : RPG.foeExp(D, D.foes[f].lv)), 0);
   const dg = ['c4_lab0', 'c4_lab1'].reduce((s, g) => s + D.dungeons[g].rooms.reduce((a, R) => a + (R.foes || []).reduce((b, f) => b + fe(f.group), 0), 0), 0);
   const boss = RPG.foeExp(D, 18, true);
-  const lvAt = (exp) => { let lv = 14, need = 0; while (need + RPG.need(D, lv) <= exp) { need += RPG.need(D, lv); lv++; } return lv; };
+  const lvAt = (exp) => { let lv = 15, need = 0; while (need + RPG.need(D, lv) <= exp) { need += RPG.need(D, lv); lv++; } return lv; };
   const per = RPG.mapPaths(M).map((p) => p.filter((q) => M.places[q].kind === 'fight' && q !== 'c4_p18').reduce((s, q) => s + fe(M.places[q].group), 0));
   const lo = lvAt(Math.min(...per) + dg), hi = lvAt(Math.max(...per) + dg), after = lvAt(Math.max(...per) + dg + boss);
   const fights = Math.max(...RPG.mapPaths(M).map((p) => p.filter((q) => M.places[q].kind === 'fight').length)) +
     ['c4_lab0', 'c4_lab1'].reduce((s, g) => s + D.dungeons[g].rooms.reduce((a, R) => a + (R.foes || []).length, 0), 0);
-  console.log('ch4 level at the Warden (from Lv 14, no farming): ' + lo + '-' + hi + '; after it ' + after + '; fights on the fullest path ' + fights);
-  assert.ok(lo >= 18 && hi <= 20, 'level ' + lo + '-' + hi);
+  console.log('ch4 level at the Warden (from Lv 15, no farming): ' + lo + '-' + hi + '; after it ' + after + '; fights on the fullest path ' + fights);
+  assert.ok(lo >= 17 && hi <= 19, 'level ' + lo + '-' + hi);
 });
 
 test('ch4 smoke: the Warden and the hold-out start and play rounds on the current engine without errors', () => {

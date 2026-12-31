@@ -178,7 +178,7 @@ test('hold-out: the Warden takes no damage, heroes never drop below 1 HP, won af
   assert.ok(tip.down);
   assert.strictEqual(RPG.bigCountdown(D, c), null);
   for (let i = 0; i < 3; i++) RPG.playRound(D, st2, c, guard(st2));
-  assert.ok(c.held && RPG.fightRewards(D, c).exp === 1500);
+  assert.ok(c.held && RPG.fightRewards(D, c).exp === D.foes.c4_htip1.exp);
 });
 
 test('npc when / gives, job opens, Lamp on the map', () => {
