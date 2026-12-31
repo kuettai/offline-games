@@ -1,7 +1,7 @@
 // Pip Ember & Ribbon chapter 4 (The Shade Wood, Soren's road) data tests, the ch1 test shape: the route map on every path,
 // every place can be walked to, the start party and Bram's join, the camp, the yard and both dungeons can be walked, town
 // moves resolve (CONTRACT.md 5; the locked Lila move on c4_shrinemaid), jobs can be finished and the drill answers are in
-// camp talk, the Hollow Stag and The Shade sheets, the band table (CONTRACT.md 7), the no-farm level at both bosses, the
+// camp talk, the Lantern Stag and The Shade sheets, the band table (CONTRACT.md 7), the no-farm level at both bosses, the
 // cut-scene data, and every ch4 art id draws an SVG with no outside URL.
 'use strict';
 const test = require('node:test');
@@ -97,7 +97,7 @@ test('ch4 jobs: each can be finished, the client stands in the camp, drill answe
   assert.deepStrictEqual(asks.map((a) => a.opts[a.right]), ['Bram', 'Shield', 'The Old Ferry']);
 });
 
-test('ch4 bosses: the Hollow Stag (Blue Fire needs the Lanterns) and The Shade (mirror, feed, calm cuts, a calmed win)', () => {
+test('ch4 bosses: the Lantern Stag (Blue Fire needs the Lanterns) and The Shade (mirror, feed, calm cuts, a calmed win)', () => {
   const H = D.bosses.c4_hollowstag, G = D.groups.c4_g_stag;
   assert.deepStrictEqual(G.foes, ['c4_stag', 'c4_lanterns']);
   assert.ok(D.foes.c4_stag.core && D.foes.c4_stag.boss && H.lv === 13);

@@ -1,5 +1,5 @@
 // Pip Ember & Ribbon: the chapter 6 mid dungeon, Thornfield (a trampled wheat field with siege lines). 2 rooms:
-// the Wheat Maze and the Siege Lines (the Siege Tortoise, the mid boss). Beating it does not end the chapter: only the
+// the Wheat Maze and the Siege Lines (the War Tortoise, the mid boss). Beating it does not end the chapter: only the
 // boss place's dungeon does (engine/party.js chapterDone). Tiles as SCENARIO-KIT 3 ('X' cracked wall: press A next to it).
 // The boss hint stands at the way in (Ivy the scout), on a floor tile next to the start.
 (function (root) {
@@ -16,7 +16,7 @@
             { id: 'f2', group: 'c6_g_maw2', route: row(6, 1, 7), sight: 1 },
             { id: 'f3', group: 'c6_g_wasp3', route: row(1, 1, 7), sight: 1 }],
           chests: { c1: { at: [1, 9], items: ['bigsalve', 'tea'], gold: 300 } },
-          npcs: { ivy: { at: [6, 9], who: 'c6_ivy', lines: ['The Siege Tortoise is up ahead. Huge!', 'Its Catapult throws stones at your back row.',
+          npcs: { ivy: { at: [6, 9], who: 'c6_ivy', lines: ['The War Tortoise is up ahead. Huge!', 'Its Catapult throws stones at your back row.',
             'Break the Catapult, and the stones stop.', 'Drum and Frost cut the Shell\'s Knots.', 'Half hurt, it hides its head: four more Knots.'] } } },
         { name: 'The Siege Lines', start: [4, 9],
           tiles: ['#########', '#.......#', '#.......#', '#.......#', '##.....##', '#.X.....#', '#.#.....#', '###.....#', '#.......#', '#.......#', '####D####'],

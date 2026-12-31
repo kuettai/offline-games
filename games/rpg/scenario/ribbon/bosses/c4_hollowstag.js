@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon: the chapter 4 mid boss, the Hollow Stag (Shade Wood glade). Lv 13, Soren and Bram.
+// Pip Ember & Ribbon: the chapter 4 mid boss, the Lantern Stag (Shade Wood glade). Lv 13, Soren and Bram.
 //   Stag (core, 1900 HP, 7 Knots, weak Ember + Shield) and its Antler Lanterns (part, 300 HP, 3 Knots, weak Sword):
 //   band mid boss 2200 / 30, part 3-4 Knots (CONTRACT.md 7).
 //   Blue Fire: round 3, then every 4 (2 rounds of warning), 40% max HP to all. It needs the Lanterns: cut them down
@@ -10,7 +10,7 @@
   var T = {
     file: 'bosses/c4_hollowstag.js',
     foes: {
-      c4_stag: { name: 'Hollow Stag', lv: 13, hp: 1900, atk: 30, def: 14, aim: 22, dodge: 6, will: 8, part: true, core: true, boss: true,
+      c4_stag: { name: 'Lantern Stag', lv: 13, hp: 1900, atk: 30, def: 14, aim: 22, dodge: 6, will: 8, part: true, core: true, boss: true,
         gold: 400, drop: ['c4_stagantler'], knots: 7, weak: ['ember', 'shield'],
         moves: [{ name: 'Antler Sweep', power: 0.8, target: 'all', look: 'slash' }, { name: 'Hollow Call', power: 0.5, target: 'front', shade: 2, look: 'burst' },
           { name: 'Stamp', power: 1.2, target: 'front', look: 'bonk' }] },
@@ -20,9 +20,9 @@
     },
     groups: { c4_g_stag: { foes: ['c4_stag', 'c4_lanterns'], boss: 'c4_hollowstag' } },
     bosses: {
-      c4_hollowstag: { name: 'Hollow Stag', lv: 13,
+      c4_hollowstag: { name: 'Lantern Stag', lv: 13,
         big: { name: 'Blue Fire', at: 3, every: 4, warn: 2, pct: 40, target: 'all', needs: 'c4_lanterns', hint: 'cut down the Lanterns, or Undo the Stag first' },
-        phases: [{ below: 50, knot: 2, text: 'The Hollow Stag bolts to the back of the glade: +2 Knots.' }] }
+        phases: [{ below: 50, knot: 2, text: 'The Lantern Stag bolts to the back of the glade: +2 Knots.' }] }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

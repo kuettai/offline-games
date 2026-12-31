@@ -14,7 +14,7 @@
           foes: [{ id: 'f1', group: 'c4_g_hog2', route: row(4, 1, 7), sight: 1 },
             { id: 'f2', group: 'c4_g_snarehog', route: row(1, 1, 7), sight: 1 }],
           chests: { c1: { at: [1, 8], items: ['bigsalve', 'tea'], gold: 250 } },
-          npcs: { lark: { at: [6, 9], who: 'c4_lark', lines: ['Prince! The Hollow Stag lives in the glade.', 'Its antler lanterns throw Blue Fire at everyone.',
+          npcs: { lark: { at: [6, 9], who: 'c4_lark', lines: ['Prince! The Lantern Stag lives in the glade.', 'Its antler lanterns throw Blue Fire at everyone.',
             'Cut the Lanterns down with swords, and it stops.', 'Or cut all seven Knots before it throws.', 'Ember and Shield cut the Stag. Save your Steps.',
             'Its call feeds your Shade. Bram can calm you.'] } } },
         { name: 'The Glade', start: [4, 9],

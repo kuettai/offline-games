@@ -56,12 +56,12 @@
           { who: 'bram', pose: 'flat', text: 'The old shrine knows. The answers are there.' }
         ],
         gives: { flags: ['c4_song'], items: ['tea', 'tea'] } },
-      c4_stag: { cut: 'c4Stag', bg: 'c4glade', main: true, title: 'The Hollow Stag',
+      c4_stag: { cut: 'c4Stag', bg: 'c4glade', main: true, title: 'The Lantern Stag',
         actors: { soren: { at: 0.28, enter: 'slide-l' }, bram: { at: 0.48, enter: 'slide-l' } },
         lines: [
           { who: 'say', text: 'Blue lanterns float in the glade. They are antlers.' },
           { who: 'say', text: 'A huge stag steps out. Its chest is empty.' },
-          { who: 'bram', pose: 'flat', text: 'The Hollow Stag. It eats lost anger in the wood.' },
+          { who: 'bram', pose: 'flat', text: 'The Lantern Stag. It eats lost anger in the wood.' },
           { who: 'soren', pose: 'mad', text: 'Then it will find plenty of mine.' },
           { who: 'say', text: 'Tip: cut the Lanterns, or Undo the Stag before Blue Fire.' }
         ] },

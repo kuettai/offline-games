@@ -2,7 +2,7 @@
 // boss between two main scenes), every place can be walked to, the chapter follows ch2 (from, open, Soren + Lila at
 // Lv 6, Dob joins, Soren away at the end: CONTRACT.md 6), Bellmarch and Stage Alley can be walked, all four town moves
 // resolve (CONTRACT.md 5) and the cheer is a guest cheer, jobs can be finished and the riddle answers are in town talk,
-// the Big Moss and Hunter Grell sheets, the band table (CONTRACT.md 7), the no-farm levels at both bosses, the cut-scene
+// the Big Moss and Hunter Thorne sheets, the band table (CONTRACT.md 7), the no-farm levels at both bosses, the cut-scene
 // data, and every ch3 art id draws an SVG with no outside URL.
 'use strict';
 const test = require('node:test');
@@ -118,7 +118,7 @@ test('ch3 jobs: each can be finished, the client stands in Bellmarch, riddle ans
   assert.deepStrictEqual(asks.map((a) => a.opts[a.right]), ['Your Steps', 'Calm Step', 'Madame Ostra']);
 });
 
-test('ch3 bosses: Big Moss (spawns bandits, +2 Knots, needs two heroes) and Hunter Grell (Pack Hunt needs a hound)', () => {
+test('ch3 bosses: Big Moss (spawns bandits, +2 Knots, needs two heroes) and Hunter Thorne (Pack Hunt needs a hound)', () => {
   const B = D.bosses.c3_bigmoss, Mo = D.foes.c3_moss, step = D.rules.step.spend;
   assert.ok(Mo.core && Mo.boss && B.lv === 8 && D.groups.c3_g_moss.foes.length === 1);
   assert.ok(B.spawn.part === 'c3_moss' && D.foes[B.spawn.foe] && B.spawn.max === 2 && B.phases[0].knot === 2);
@@ -153,7 +153,7 @@ test('ch3 bands (CONTRACT.md 7): gear and prices, foe HP, ATK, Knots and gold, m
   assert.ok(Gr.hp === 1400 && Gr.atk === 26 && Gr.knots === 6 && D.foes.c3_fang.hp === 260 && D.foes.c3_snap.hp === 260 && D.foes.c3_fang.knots === 3);
 });
 
-test('ch3 level: the no-farm path reaches Lv 7 at Big Moss (Lv 8) and Lv 9-10 at Hunter Grell (Lv 10)', () => {
+test('ch3 level: the no-farm path reaches Lv 7 at Big Moss (Lv 8) and Lv 9-10 at Hunter Thorne (Lv 10)', () => {
   const walk = D.dungeons.c3_alley.rooms.reduce((s, R) => s + (R.foes || []).reduce((t, f) => t + gx(f.group), 0), 0);
   const lvOf = (e) => { let lv = 6; while (e >= RPG.need(D, lv)) { e -= RPG.need(D, lv); lv++; } return lv; };
   const atMoss = [], atGrell = [];
@@ -163,7 +163,7 @@ test('ch3 level: the no-farm path reaches Lv 7 at Big Moss (Lv 8) and Lv 9-10 at
     atMoss.push(lvOf(pre)); atGrell.push(lvOf(pre + gx(M.places[MID].group) + post + walk));
   }
   assert.ok(Math.min(...atMoss) >= 7 && Math.max(...atMoss) <= 8, 'Moss Lv ' + Math.min(...atMoss) + '-' + Math.max(...atMoss));
-  assert.ok(Math.min(...atGrell) >= 9 && Math.max(...atGrell) <= 10, 'Grell Lv ' + Math.min(...atGrell) + '-' + Math.max(...atGrell));
+  assert.ok(Math.min(...atGrell) >= 9 && Math.max(...atGrell) <= 10, 'Thorne Lv ' + Math.min(...atGrell) + '-' + Math.max(...atGrell));
 });
 
 test('ch3 cut-scenes and art: shot data is well formed and every art id the scenes, places and foes ask for draws', () => {

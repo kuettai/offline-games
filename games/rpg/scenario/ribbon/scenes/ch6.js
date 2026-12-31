@@ -31,13 +31,13 @@
           { who: 'soren', pose: 'flat', text: 'Varek\'s general? You know him?' },
           { who: 'bram', pose: 'sad', text: 'Once he was my shield brother. My best friend.' },
           { who: 'dob', pose: 'open', text: 'And what is that? A hill with legs?' },
-          { who: 'say', text: 'A Siege Tortoise lumbers into the field, a catapult on its back.' },
+          { who: 'say', text: 'A War Tortoise lumbers into the field, a catapult on its back.' },
           { who: 'lila', pose: 'flat', text: 'First the camp. Then we stop that thing.' }
         ] },
-      c6_tortoise: { bg: 'field', main: true, title: 'The Siege Tortoise',
+      c6_tortoise: { bg: 'field', main: true, title: 'The War Tortoise',
         actors: { dob: { at: 0.25, enter: 'slide-l' }, bram: { at: 0.5, enter: 'slide-l', from: 1 } },
         lines: [
-          { who: 'say', text: 'The ground shakes. The Siege Tortoise turns its huge head.' },
+          { who: 'say', text: 'The ground shakes. The War Tortoise turns its huge head.' },
           { who: 'dob', pose: 'open', text: 'Its shell is as big as a house!' },
           { who: 'bram', pose: 'flat', text: 'The Catapult first. Then crack the Shell.' },
           { who: 'say', text: 'Tip: Drum and Frost cut the Shell. Ember and Gale, the Catapult.' }

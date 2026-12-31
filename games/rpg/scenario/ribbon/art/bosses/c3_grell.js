@@ -1,7 +1,7 @@
-// Pip Ember & Ribbon art: the chapter 3 end boss, Hunter Grell (bosses/c3_grell.js), drawn big (viewBox 0 0 220 200), and
+// Pip Ember & Ribbon art: the chapter 3 end boss, Hunter Thorne (bosses/c3_grell.js), drawn big (viewBox 0 0 220 200), and
 // his two Hunting Hounds Fang and Snap (foe size, viewBox 0 0 120 96; Snap is a darker coat). From the foes mock
-// (foes/src/art-bosses-a.js, grell + hound): long coat, pointed hat, crossbow, a net on his belt. The hounds stand as
-// their own parts in the fight, so Grell is drawn here without them. Takes { flash, frozen, undone } (and 'flash').
+// (foes/src/art-bosses-a.js, the hunter + hound drawings): long coat, pointed hat, crossbow, a net on his belt. The hounds stand as
+// their own parts in the fight, so Thorne is drawn here without them. Takes { flash, frozen, undone } (and 'flash').
 // Palette: kit + iron #9aa3c7, wood #c98a52, hunter blue #6c6aa8 / #4b3f8f.
 (function (root) {
   'use strict';

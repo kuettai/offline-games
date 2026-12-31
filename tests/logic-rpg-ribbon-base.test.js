@@ -112,6 +112,20 @@ test('story words: under 12 words a bubble, kid-safe, no source-series names, ne
   assert.ok(/Cinder Vale/.test(JSON.stringify(D.scenes)) && /Cinder Vale/.test(D.text.blurb));
 });
 
+test('old names: no scenario file or ribbon test says Grell, Hollow Stag or Siege Tortoise (renamed; ids stay frozen)', () => {
+  // Grell is a D&D monster: Hunter Thorne. Hollow Stag: Lantern Stag. Siege Tortoise: War Tortoise. Ids such as
+  // c3_grell, c4_hollowstag and c6_tortoise are frozen (CONTRACT.md) and do not match: "_" and a digit join the word.
+  const OLD = /\bgrell\b|hollow\s+stag|siege\s+tortoise/i;
+  const all = [];
+  (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else all.push(p); } })(dir);
+  const tdir = path.join(__dirname);
+  for (const f of fs.readdirSync(tdir)) if (/^logic-rpg-ribbon-.*\.test\.js$/.test(f) && f !== path.basename(__filename)) all.push(path.join(tdir, f));
+  for (const p of all) { const m = OLD.exec(fs.readFileSync(p, 'utf8')); assert.ok(!m, path.basename(p) + ' says ' + (m && m[0])); }
+  assert.strictEqual(D.bosses.c3_grell.name, 'Hunter Thorne');
+  assert.strictEqual(D.bosses.c4_hollowstag.name, 'Lantern Stag');
+  assert.strictEqual(D.bosses.c6_tortoise.name, 'War Tortoise');
+});
+
 test('code size: every scenario code file is under 40 KB', () => {
   const all = [];
   (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else all.push(p); } })(dir);

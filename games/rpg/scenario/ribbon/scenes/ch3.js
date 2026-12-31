@@ -69,7 +69,7 @@
           { who: 'ostra', pose: 'flat', text: 'Sign here, dear. We open in seven days.' }
         ],
         gives: { flags: ['c3_audition'], gold: 200 } },
-      c3_grell: { cut: 'c3Grell', bg: 'c3roof', main: true, title: 'Hunter Grell',
+      c3_grell: { cut: 'c3Grell', bg: 'c3roof', main: true, title: 'Hunter Thorne',
         actors: { soren: { at: 0.25, enter: 'slide-l' }, lila: { at: 0.5, enter: 'slide-l' } },
         lines: [
           { who: 'say', text: 'Night. A crossbow clicks on the rooftop.' },
@@ -81,7 +81,7 @@
       c3_split: { bg: 'c3inn', main: true, title: 'The note',
         actors: { soren: { at: 0.3, enter: 'fade' }, lila: { at: 0.7, enter: 'fade', to: 3 } },
         lines: [
-          { who: 'say', text: 'Grell limps off over the roofs. "There will be more of us."' },
+          { who: 'say', text: 'Thorne limps off over the roofs. "There will be more of us."' },
           { who: 'say', text: 'Late that night, at the Gull Inn.' },
           { who: 'soren', pose: 'sad', text: 'More hunters will come. They will find her too.' },
           { who: 'soren', pose: 'flat', text: 'She has her stage now. I will not spoil it.' },

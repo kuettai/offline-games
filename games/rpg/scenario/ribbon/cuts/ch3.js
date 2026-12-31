@@ -80,19 +80,19 @@
     say: [{ at: 6.2, name: 'Big Moss', col: '#6f8a43', text: 'This road is mine. Pay the toll!' }]
   };
   // ---- c3Grell ----
-  // Shots: 1 wide: night roofs, the moon, a hunter's hat on a chimney, hold (0-2.6) | 2 EXPENSIVE, on ones: Grell swings
+  // Shots: 1 wide: night roofs, the moon, a hunter's hat on a chimney, hold (0-2.6) | 2 EXPENSIVE, on ones: Thorne swings
   // the crossbow round (anticipation), 2 smear frames, the bolt flies, speed lines (2.6-5.2) | ember dip |
   // 3 his two hounds leap in, left and right, on twos (5.2-7.0) | 4 Soren, calm then mad; the line, end on ink (7.0-9.0).
   // Palette: NIGHT bands, the moon, hunter blue; accent: ember (the dip, Soren's sparks).
   var S3 = {
     id: 'c3Grell', style: 'anime', w: 390, h: 693, len: 9.0, out: F(8), stills: [2.0, 4.6, 6.4, 8.4],
-    aria: 'On the night roofs of Bellmarch the hunter Grell swings up his crossbow and shoots, two hounds leap in, and Soren draws his sword.',
+    aria: 'On the night roofs of Bellmarch the hunter Thorne swings up his crossbow and shoots, two hounds leap in, and Soren draws his sword.',
     cam: [[0, 195, 560, 0.8], [2.6, 195, 420, 1.1, 1], [5.2, 195, 346, 1]],
     dips: [[5.2, EMB]],
     shake: [[F(98), F(5), 3]],
     layers: [
       { id: 'roofs', flat: 1, art: 'cut.c3Roofs', x: 0, y: 0, w: 390, h: 900, keys: [[0, {}], [7.0, { o: 0 }]] },
-      { id: 'grell', art: 'foe.c3_grell', x: 85, y: 300, w: 240, h: 218, ox: 120, oy: 109, ones: 1,
+      { id: 'hunter', art: 'foe.c3_grell', x: 85, y: 300, w: 240, h: 218, ox: 120, oy: 109, ones: 1,
         keys: [[0, { o: 0.9, dim: 1, y: 20 }], [2.6, { dim: 0, y: 0, r: 0 }], [F(90), { r: 8 }], [F(94), { r: 14, x: 6 }],   // turns away (anticipation)
           [F(96), { r: -10, x: -4, smear: [24, 0] }], [F(97), { r: -16, smear: [12, 0] }],   // 2 smear frames
           [F(98), { r: -18, smear: null }], [F(100), { r: -14 }], [F(102), { r: -15 }], [5.2, { o: 0 }]] },

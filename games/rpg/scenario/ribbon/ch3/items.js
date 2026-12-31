@@ -1,6 +1,6 @@
 // Pip Ember & Ribbon chapter 3: drops, key items and gear (CONTRACT.md band ch3: weapon ATK 8-12, prices 180-450).
 // Three heroes now: Soren (sword), Lila (fan), Dob (drum). Boss drops: the Moss Club (Big Moss) and the Hunter Cloak
-// (Hunter Grell). Soren's Note is the key item the split scene leaves with Lila (c3_split): ch5 may read it.
+// (Hunter Thorne). Soren's Note is the key item the split scene leaves with Lila (c3_split): ch5 may read it.
 (function (root) {
   'use strict';
   var T = {

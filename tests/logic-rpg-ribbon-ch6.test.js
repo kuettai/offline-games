@@ -1,7 +1,7 @@
 // Pip Ember & Ribbon chapter 6 (War Drums) data tests: the route map on every path (both main scenes, the camp town and
 // the Thornfield dungeon), every place can be walked to, all four heroes at Lv 16, the camp town and both dungeons can
 // be walked, all four town moves resolve (CONTRACT.md 5) and the crossover people wait for c5done, jobs can be finished
-// and the riddle answers are in camp talk, both boss sheets (Siege Tortoise, General Hask, a calmed win), the band table
+// and the riddle answers are in camp talk, both boss sheets (War Tortoise, General Hask, a calmed win), the band table
 // (CONTRACT.md 7), the level the no-farm path gives at Hask, the cut data, and every ch6 art id draws an SVG.
 'use strict';
 const test = require('node:test');
@@ -95,7 +95,7 @@ test('ch6 jobs: each can be finished, the client stands in the camp, riddle answ
   assert.deepStrictEqual(asks.map((a) => a.opts[a.right]), ['Drum and Frost', 'Bram', 'Ties a Knot on every foe']);
 });
 
-test('ch6 bosses: the Siege Tortoise (Catapult needs the part, Shell In +4) and General Hask (Charge!, a calmed win)', () => {
+test('ch6 bosses: the War Tortoise (Catapult needs the part, Shell In +4) and General Hask (Charge!, a calmed win)', () => {
   const T = D.bosses.c6_tortoise, G = D.groups.c6_g_tortoise;
   assert.deepStrictEqual(G.foes.slice().sort(), ['c6_catapult', 'c6_shell']);
   assert.ok(D.foes.c6_shell.core && D.foes.c6_shell.boss && !D.foes.c6_catapult.core && T.lv === 17);

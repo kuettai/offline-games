@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon art: the chapter 4 mid boss, the Hollow Stag (bosses/c4_hollowstag.js), drawn big (viewBox 0 0 220 200).
+// Pip Ember & Ribbon art: the chapter 4 mid boss, the Lantern Stag (bosses/c4_hollowstag.js), drawn big (viewBox 0 0 220 200).
 // From the foes mock (foes/src/art-bosses-a.js hollowstag): a huge stag with an empty ribcage, blue fire in its antlers.
 // The Antler Lanterns part is its own small drawing (0 0 120 96). Both take { flash, frozen, undone } (a cut rope when Undone).
 // Palette: kit + bone #f3ead2, hollow violet #5a4f9e; the blue fire is kit sky.

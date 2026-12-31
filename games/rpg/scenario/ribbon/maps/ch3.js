@@ -2,7 +2,7 @@
 // Today's one-board map (REVIEW B5): row 0 = bottom, x 0..1 across; the road first, then the city rows from Bellmarch up.
 // Main scenes on every path, in order: c3_dob (Dob catches up and joins), c3_moss (the bandit camp), c3_gates (after the
 // mid boss), c3_audition (the Grand Stage). The mid boss Big Moss is a boss group on a map fight place (s11), between
-// two main scenes (bosses/c3_bigmoss.js says why). The end boss, Hunter Grell, is in the Stage Alley dungeon.
+// two main scenes (bosses/c3_bigmoss.js says why). The end boss, Hunter Thorne, is in the Stage Alley dungeon.
 // Party (CONTRACT.md 6): Soren and Lila, both at least Lv 6; Dob joins at Lv 6 in c3_dob. Scenery: art/ch3/places.js.
 (function (root) {
   'use strict';

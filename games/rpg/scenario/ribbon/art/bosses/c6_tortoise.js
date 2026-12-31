@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon art: the chapter 6 mid boss, the Siege Tortoise (bosses/c6_tortoise.js). From the foes mock's
+// Pip Ember & Ribbon art: the chapter 6 mid boss, the War Tortoise (bosses/c6_tortoise.js). From the foes mock's
 // siegetortoise (foes/src/art-bosses-b.js), split in two parts: the Shell (the war tortoise, viewBox 0 0 220 200) and
 // the Catapult (the tower on its shell, its own small drawing, viewBox 0 0 120 96). Palette: kit + shell #6fbf8f,
 // wood #c98a52, iron #9aa3c7.

@@ -1,7 +1,7 @@
 // Pip Ember & Ribbon: the chapter 6 route map, the Thornfield valley (the Old Ferry up to the Valley Front). Today's
 // one-board map (REVIEW B5; DESIGN 3 wants a long bottom-up strip, ENGINE-NEEDS). row 0 = bottom, x 0..1 across.
 // Main scenes on every path, in order: c6_drums (Drum hill: the two armies), c6_bram (Bram's tale of Hask). Every path
-// passes Thornfield Camp (the town) and the Thornfield dungeon (the Siege Tortoise, the mid boss). Max 3 fights in a row.
+// passes Thornfield Camp (the town) and the Thornfield dungeon (the War Tortoise, the mid boss). Max 3 fights in a row.
 // All four heroes from the start (CONTRACT.md 6: only all four, Lv 16). Opens with c6_intro (the reunion at the Old Ferry).
 (function (root) {
   'use strict';
