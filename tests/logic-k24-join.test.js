@@ -71,3 +71,12 @@ test('every boss sits in the K4 group its data names', () => {
     assert.ok(G && G.foes.some((f) => f.id === b), b + ' in ' + B.group);
   }
 });
+
+test('every file play.html loads is in the sw.js precache list', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'games/pipknights24/play.html'), 'utf8'), sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const refs = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => './' + path.posix.normalize('games/pipknights24/' + m[1]));
+  const css = fs.readdirSync(path.join(root, 'games/rpg/k24/css')).map((f) => './games/rpg/k24/css/' + f);
+  assert.ok(refs.length > 100);
+  for (const f of refs.concat(css, ['./games/pipknights24/play.html'])) assert.ok(sw.includes("'" + f + "'"), f);
+});
