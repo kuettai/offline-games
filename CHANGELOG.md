@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.325.0
+
+- Pip Ember & Ribbon chapter 7, The Last Stage, the last chapter (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
+  Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
+  - Chapter 6's end leads on to chapter 7: all four at Lv 21, Cinder Vale, the Twin Gate Knights in the low keep (a
+    mid-boss dungeon, linked: one Undone, the other ties Knots; the last one standing shuts the gate), the high keep,
+    Varek and then the Shade Storm (form 2: its scene plays mid-fight and the Queen joins). Then the ending scenes, The
+    End and the credits. Keep playing goes back to the chapter 7 map: Grandmother Shoal and the Old Kiln stay open.
+  - Tuned with `tools/rpg-ribbon-chapters-sim.js`: both Twin Knights ATK 36 (42), Cross Cut 40% (45%), Gate Shut 55%
+    (70%); Varek HP 4400 (5200), ATK 39 (46); the Shade Storm HP 4200 (5000), ATK 43 (50), Storm Wing 50% (55%).
+  - Tests: `e2e-rpg-ribbon` through the credits, the page test for 7 chapters, ch7 band test with the tuned sizes.
+
 ## v1.324.0
 
 - Pip Rails: Malaysia map ver 4, the Paris board's balance (it_a6cfd849; report:

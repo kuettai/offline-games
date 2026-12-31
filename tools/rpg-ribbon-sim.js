@@ -12,7 +12,8 @@ const Bot = require('./rpg-ribbon-bot.js');
 const BOSSES = [
   [1, 'c1_g_hound', 5, []], [2, 'c2_g_lantern', 5, []], [3, 'c3_g_moss', 7, ['dob']], [3, 'c3_g_grell', 10, ['dob']],
   [4, 'c4_g_stag', 12, ['bram']], [4, 'c4_g_shade', 14, ['bram']], [5, 'c5_g_stagehand', 12, []], [5, 'c5_g_puppet', 14, []],
-  [6, 'c6_g_tortoise', 17, []], [6, 'c6_g_hask', 20, []], [7, 'c7_g_twins', 22, []], [7, 'c7_g_varek', 24, []]
+  [6, 'c6_g_tortoise', 17, []], [6, 'c6_g_hask', 20, []], [7, 'c7_g_twins', 22, []], [7, 'c7_g_varek', 24, []],
+  [7, 'c7_g_shoal', 24, []], [7, 'c7_g_kiln', 27, []]   // the optional bosses, open after the credits
 ];
 function gearPool(ch) {
   const pool = new Set(), mine = (id) => { const m = /^c(\d)_/.exec(id); return !m || +m[1] <= ch; };

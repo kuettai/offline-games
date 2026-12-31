@@ -109,7 +109,8 @@ test('ch7 bosses: Twin Gate Knights (linked, no core) and Varek -> Shade Storm o
   assert.ok(D.scenes[ST.between] && D.scenes[ST.between].cut === 'c7Storm');
   assert.ok(ST.join === 'queen' && D.heroes.queen.guest && ST.calm === true);
   assert.ok(V.noCheer === true && ST.noCheer === true, 'CONTRACT 6: no cheer in the last fight');
-  assert.ok(D.foes.c7_varekf.hp === 5200 && D.foes.c7_storm.hp === 5000 && D.foes.c7_wingl.hp === 500 && D.foes.c7_wingr.hp === 500);
+  // tuned in 4c (tools/rpg-ribbon-chapters-sim.js): Varek 4400 and the Storm 4200, under the band guess 5200 / 5000
+  assert.ok(D.foes.c7_varekf.hp >= 4000 && D.foes.c7_varekf.hp <= 5200 && D.foes.c7_storm.hp >= 3800 && D.foes.c7_storm.hp <= 5000 && D.foes.c7_wingl.hp === 500 && D.foes.c7_wingr.hp === 500);
   assert.ok(D.foes.c7_varekf.exp === 0 && D.foes.c7_varekf.gold === 0, 'only the last form pays');
   assert.ok(D.foes.c7_varekf.moves.some((m) => m.shade === 2), 'Black Ember: +2 Shade');
   assert.deepStrictEqual(ST.big.needs, ['c7_wingl', 'c7_wingr']);
