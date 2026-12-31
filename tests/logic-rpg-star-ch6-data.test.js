@@ -224,3 +224,18 @@ test('ch6 levels: from Lv 23-24 (REVIEW A12) the main path reaches about Lv 28 a
   assert.ok(a >= 27 && b <= 29, 'Lv ' + a + ' / ' + b + ' from ' + exp + ' EXP');
   console.log('# ch6 main path EXP ' + exp + ': Lv 23 -> ' + a + ', Lv 24 -> ' + b + '; stubbed ' + L.stubbed.join(' '));
 });
+
+test('ch6 art: every ch6 foe, person, scene and fight background, town tile set and map prop draws an SVG', () => {
+  globalThis.RPGArt = require('../games/rpg/art/kit.js');
+  globalThis.RPGStarArt = { hero: {}, face: {}, foe: {}, place: {}, bg: {} };
+  C6.ART.forEach((f) => require(path.join(dir, f)));
+  const A = globalThis.RPGStarArt, svg = (s) => typeof s === 'string' && s.startsWith('<svg') && !/https?:\/\//.test(s.replace('http://www.w3.org/2000/svg', ''));
+  for (const id of ids6.foes) { assert.ok(svg(A.foe[id]({})) && svg(A.foe[id]({ frozen: true })) && svg(A.foe[id]({ flash: true })), 'foe ' + id); }
+  for (const id of ids6.people) { assert.ok(svg(A.npc[id]()), 'npc ' + id); for (const p of ['flat', 'smile', 'sad', 'open']) assert.ok(svg(A.face[id](p)), 'face ' + id); }
+  const mine = new Set(['drift', 'post', 'window', 'deck', 'core', 'dock', 'pump', 'garden', 'launch']);
+  for (const id of ids6.scenes) { const bg = D.scenes[id].bg; assert.ok(mine.has(bg) ? svg(A.bg[bg]()) : bg === 'wagon', id + ' bg ' + bg); }
+  for (const k of ['fightDrift', 'fightRing']) assert.ok(svg(A.bg[k]()), k);
+  assert.strictEqual('fight' + M.bg[0].toUpperCase() + M.bg.slice(1), 'fightDrift');
+  assert.ok(A.tileSets.dock && A.mapBg.drift(390, 900, (r) => 900 - r * 80).includes('<rect'));
+  for (const [k] of M.scenery.deco) assert.ok(A.mapDeco[k] && A.mapDeco[k]().includes('<path'), 'deco ' + k);
+});
