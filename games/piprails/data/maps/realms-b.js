@@ -4,25 +4,25 @@
 // v1.222.0 (ver 3): orange start 0,4 -> 1,4 (its start area had 2 stops); purple stays north of the Rimewall, the gates rule's own start (tools/piprails-starts.js).
 // ver 4 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 4 small
 // moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
-// stop moves to a gap, S a start moves): G 3,1 k->2,3; N 4,6 b->3,11; W 6,9 d<->0,0 k; N 5,3 k->5,0.
+// stop moves to a gap, S a start moves): G 3,1 k->2,3; N 4,6 b->3,11; W 7,11 d<->7,8 k; N 4,10 k->4,0.
 (function (root) {
   'use strict';
   var M = {
     id: 'realmsb', base: 'realms', ver: 4, name: 'Banner Realms B', night: true,
     bands: [85, 105, 125, 145, 165],   // tuned by sim: bot mean 135 (A 140)
     shapes: [
-      'd--d-kwd',
+      'k--dk-wd',
       'Mb---k-d',
       '.M....M.',
-      '-wkww-d-',
+      '-wkwwkd-',
       'bw-##-kM',
       '.Md##-bb',
       '.------d',
       'kkb-bkw-',
-      'bdb-bM-k',
-      '-kd---k-',
-      '--wMkww-',
-      'dbwbwM-d'
+      'bdb-bM-d',
+      '-kd---d-',
+      '--wM-ww-',
+      'dbwbwM-k'
     ],
     diagonals: [
       '//\\.x/.',

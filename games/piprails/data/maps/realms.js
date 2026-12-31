@@ -4,8 +4,8 @@
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-startfix.js): swap 6,0 k <-> 0,8 b.
 // ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 5 small
 // moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
-// stop moves to a gap, S a start moves): G 6,5 d->2,3; W 6,3 b<->4,10 k; W 1,4 d<->1,8 b; S green 5,3->5,1; N 1,1
-// d->4,0.
+// stop moves to a gap, S a start moves): G 6,5 d->2,3; W 6,9 d<->2,8 b; W 5,11 k<->6,10 w; S green 5,3->5,1; N 7,6
+// d->5,0.
 (function (root) {
   'use strict';
   var M = {
@@ -28,18 +28,18 @@
       'CIIIIIIE'
     ],
     shapes: [
-      'k--Md-bw',
-      'd--w-b-k',
+      'k--M-dbw',
+      'dd-w-b-k',
       '.M....M.',
-      '-Mddwwk-',
-      'bb-##-Mb',
+      '-Mddwwb-',
+      'bd-##-Mb',
       '.wk##--d',
-      '.---w--d',
+      '.---w---',
       'wkk-wMd-',
-      'kdb-kd-w',
-      '-kM---d-',
-      '--bkbbw-',
-      'bwb-Mk-d'
+      'kbd-kd-w',
+      '-kM---b-',
+      '--bkkbk-',
+      'bwb-Mw-d'
     ],
     diagonals: [
       '//\\.x/.',

@@ -1,27 +1,27 @@
 // Pip Rails: Hollowmere Vale B, the night map of Hollowmere Vale (v1.212.0). Tables only; the rest (districts, names, rule) is
 // Hollowmere Vale's (data/maps/vale.js). Drafted by tools/piprails-mapb.js (seed 11, draft 6): the landmarks, starts, shapes and flyovers moved.
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-starts.js): blue 6,6 -> 5,9, orange 1,1 -> 1,4, purple 2,11 -> 0,8 (the set with the smallest pencil spread in the sim, tools/piprails-startpick.js).
-// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 8 small
+// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 6 small
 // moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
-// stop moves to a gap, S a start moves): W 3,0 d<->6,1 k; W 6,6 w<->4,8 k; W 6,2 k<->1,8 w; W 1,4 d<->2,4 b; D 1,3
-// .->x; G 7,1 b->5,0; D 6,7 .->x; S blue 5,9->6,7.
+// stop moves to a gap, S a start moves): W 6,3 b<->3,0 d; W 2,9 k<->2,10 w; G 6,6 w->5,0; N 2,1 d->2,3; W 1,4 d<->6,8
+// w; D 5,8 .->x.
 (function (root) {
   'use strict';
   var M = {
     id: 'valeb', base: 'vale', ver: 3, name: 'Hollowmere Vale B', night: true,
     bands: [90, 110, 130, 150, 170],   // v1.222.0: +5 (the new starts lift the bot mean 137 -> 143; A 141)
     shapes: [
-      'w-Mkdb-k',
-      '-kd##wd-',
-      'd--##-wM',
-      '---wbkb-',
-      'wbdbM-k-',
+      'w-Mbdw-k',
+      '-k-##wkb',
+      'd--##-kM',
+      '--dwbkd-',
+      'wwbbM-k-',
       'Mb....d-',
-      '-w....kM',
+      '-w....-M',
       '-b....w-',
-      'kk-wwMwd',
-      'd-k--kb-',
-      '--w--Mkb',
+      'kw-wkMdd',
+      'd-w--kb-',
+      '--k--Mkb',
       'dbbMd--d'
     ],
     diagonals: [
@@ -32,8 +32,8 @@
       'O\\.x///',
       'xx.xxxx',
       'xx//\\x.',
-      '/xx\\/xx',
-      'O\\.\\\\..',
+      '/xx\\/x.',
+      'O\\.\\\\x.',
       '.x\\.O/.',
       'x.\\x./x'
     ],
@@ -48,7 +48,7 @@
       { c: 5, r: 8, id: 'wandshop', name: 'Wand Shop' },
       { c: 5, r: 10, id: 'stones', name: 'Ring Stones' }
     ],
-    starts: { blue: [6, 7], green: [6, 2], orange: [1, 4], purple: [0, 8] }
+    starts: { blue: [5, 9], green: [6, 2], orange: [1, 4], purple: [0, 8] }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   else (root.RailsMaps = root.RailsMaps || {})[M.id] = M;
