@@ -1,8 +1,8 @@
 /* Pip Bricks: toy blocks on a pale sky (light mode only, html[data-theme-only="light"]). */
 .pb {
   /* The board is 2 wide by 3 tall. */
-  --bw: min(94vw, 390px, calc((100vh - 230px) * 2 / 3));
-  --bw: min(94vw, 390px, calc((100dvh - 230px) * 2 / 3));
+  --bw: min(94vw, 390px, calc((100vh - 200px) * 2 / 3));
+  --bw: min(94vw, 390px, calc((100dvh - 200px) * 2 / 3));
   --ink: #3b3542;
   max-width: 560px;
   margin: 0 auto;
