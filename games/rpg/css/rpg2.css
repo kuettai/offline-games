@@ -15,7 +15,7 @@ html.rpg2 body { background-color: #efdcc4;
     linear-gradient(45deg, rgba(61, 34, 51, .045) 25%, transparent 25%, transparent 75%, rgba(61, 34, 51, .045) 75%),
     linear-gradient(45deg, rgba(61, 34, 51, .045) 25%, transparent 25%, transparent 75%, rgba(61, 34, 51, .045) 75%);
   background-size: auto, 18px 18px, 18px 18px; background-position: 0 0, 0 0, 9px 9px; }
-html.rpg2 h1, html.rpg2 .lab-h h1, html.rpg2 .rp-title, html.rpg2 .gr-stats h3, html.rpg2 .rp-top { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; }
+html.rpg2 .rp h1, html.rpg2 .rp-title, html.rpg2 .gr-stats h3, html.rpg2 .rp-top { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; }
 html.rpg2 .rp { border-width: 2px; border-radius: 0 0 var(--r) var(--r); box-shadow: 0 0 0 4px #f7ead6, 0 0 0 5.5px var(--gold); }
 html.rpg2 .rp-top { border-bottom: 2px solid var(--n); background: linear-gradient(#fffaf2, #fbefdc); position: relative; }
 html.rpg2 .rp-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; background: var(--gold); opacity: .55; }
@@ -49,3 +49,6 @@ html.rpg2 .fc-cell, html.rpg2 .gr-lay, html.rpg2 .pal-art {
 html.rpg2 .gr-art::after { content: ''; position: absolute; inset: 4px; border: 1.5px solid rgba(255, 245, 225, .8); border-radius: 5px; pointer-events: none; z-index: 1; }
 html.rpg2 .fc-cell { border-width: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { html.rpg2 * { scroll-behavior: auto; } }
+/* The page title is long ("Pip Ember & Ribbon"): one line in the shared header, so Exit stays where it is in every game. */
+html.rpg2 .bar h1 { font-size: 1.25rem; white-space: nowrap; }
+@media (max-width: 360px) { html.rpg2 .bar h1 { font-size: 1.05rem; } }
