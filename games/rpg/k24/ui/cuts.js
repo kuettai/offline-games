@@ -112,7 +112,7 @@
     root.document.addEventListener('keydown', V.onKey);
   }
   function face(id) {
-    var f = K24UI.face && K24UI.face(id);
+    var f = K24UI.face && K24UI.face(id, 48);
     if (typeof f === 'string' && f) return K24UI.h('span', { class: 'k24c-face', 'aria-hidden': 'true', html: f });
     if (f && f.nodeType) return f;
     var n = K24UI.who(id) || '?';

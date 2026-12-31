@@ -61,7 +61,7 @@
   var V = null;
   function $(sel) { return V.host.querySelector(sel); }
   function token(id, tic) {
-    var f = K24UI.face && K24UI.face(id, { tic: tic });
+    var f = K24UI.face && K24UI.face(id, 56, { tic: tic });
     if (typeof f === 'string' && f) return K24UI.h('span', { class: 'k24d-face', 'aria-hidden': 'true', html: f });
     if (f && f.nodeType) return f;
     var n = K24UI.who(id) || id, hue = { aled: '#3f6b45', brask: '#8e2a20', rook: '#5a4a3a' }[id] || '#4b6b8c';
