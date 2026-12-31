@@ -102,8 +102,8 @@
       { id: 'chain', art: 'foe.c1_chain', x: 230, y: 470, w: 150, h: 90, ox: 10, oy: 45, ones: 1,
         keys: [[0, { o: 0 }], [5.0, { o: 1, r: 0 }], [F(124), { r: 12 }], [F(126), { r: -30, sx: 1.4, smear: [30, 0] }], [F(127), { r: -48, sx: 1.6 }],
           [F(128), { r: -54, sx: 1.7, smear: null }], [F(132), { r: -50, sx: 1.6 }], [7.2, { o: 0 }]] },
-      { id: 'soren', art: 'hero.soren', x: 95, y: 260, w: 200, h: 240,
-        keys: [[0, { o: 0 }], [7.2, { o: 1, y: 8 }], [7.5, { y: 0 }], [7.7, { art: 'hero.soren:draw' }], [8.2, { sy: 1.01 }], [8.6, { sy: 1 }]] },
+      { id: 'soren', art: 'portrait.soren:flat', x: 95, y: 260, w: 200, h: 240,
+        keys: [[0, { o: 0 }], [7.2, { o: 1, y: 8 }], [7.5, { y: 0 }], [7.7, { art: 'portrait.soren:mad' }], [8.2, { sy: 1.01 }], [8.6, { sy: 1 }]] },
       { id: 'glow', fx: [{ type: 'sparks', from: 7.8, to: 9.6, n: 14, x: 150, y: 420, still: 8.6 }] }
     ],
     say: [{ at: 8.3, name: 'Soren', col: '#ff7a3c', text: 'Out of my way.' }]

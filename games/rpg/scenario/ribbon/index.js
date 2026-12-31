@@ -9,7 +9,10 @@ const CHAPTERS = [1, 2, 3, 4, 5, 6, 7].map((n) => 'ch' + n).filter((c) => fs.exi
   .map((c) => require('./' + c + '/files.js'));
 const IDS = ['ids.js'].concat(CHAPTERS.map((C) => C.IDS));
 const FILES = BASE.concat(...CHAPTERS.map((C) => C.FILES));
-const ART = [].concat(...CHAPTERS.map((C) => C.ART || []));
+// Art in page order: the look theme first (after games/rpg/art/kit.js + portrait.js), then the cast, then chapters.
+const BASE_ART = ['art/theme.js', 'art/cast.js', 'art/heroes.js', 'art/places.js', 'art/cuts.js'];
+const ART = BASE_ART.concat(...CHAPTERS.map((C) => C.ART || []));
+const CUTS = [].concat(...CHAPTERS.map((C) => C.CUTS || []));
 const ribbon = require('./ribbon.js');
 const ids = ribbon.mergeIds(IDS.map((f) => require('./' + f)));
 const parts = FILES.map((f) => require('./' + f));
@@ -17,3 +20,4 @@ module.exports = ribbon.build(parts, ids);
 Object.defineProperty(module.exports, 'FILES', { value: FILES });
 Object.defineProperty(module.exports, 'IDS', { value: IDS });
 Object.defineProperty(module.exports, 'ART', { value: ART });
+Object.defineProperty(module.exports, 'CUTS', { value: CUTS });
