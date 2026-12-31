@@ -70,7 +70,7 @@ id that `ids.js` does not list).
 | `bonds[uniteId]` (K3, from cast `bonds.json`) | `{ heroes: [ids], room, flag, night: bool, scene }`; lit = `st.flags['bond_' + id]` |
 | `unites[id]` (K5) | `{ heroes, rows: { hero: 'front'\|'back'\|'any' }, reach, mult, cd: rounds\|'once', effect, down: null\|'skip'\|'open'\|'once'\|{ cast: hero } }` |
 | `duels[id]` (K3) | `{ grit, script: [move], tells: { cut, guard, lunge }, bluff: { from, tic }\|null, rounds, win: 'grit'\|'points'\|'guard' }` |
-| `chapters[chN]` (K3) | `{ title, lv: [lo, hi], start: sceneId, boards: [boardIds], end: flag }`; `scenes[id] = { steps: [...] }` (engine story step shape) |
+| `chapters[chN]` (K3) | `{ title, lv: [lo, hi], start: sceneId, boards: [boardIds], end: flag }`; `scenes[id] = { bg, title, actors, lines: [{ who, text, pose }], gives: { flags, seats, items, take, gold, then }, steps }`. Settled at the join: `lines` + `gives` are the source; `story.js` builds `steps` from them once (read-only, for screens that want the step shape) |
 | `boards[id]` (K4) | engine `route.js` board + `{ style: 'A'\|'B'\|'C', place, chapter, stops, edges, looks: [[flag, scenery]] }`; stops / edges may carry `when`, `gone`, `night: true`, `need: { hero, hint }` |
 | `dungeons[id]` (K4) | engine `dungeon.js` shape + `{ chapter, boss }` |
 | `groups[place_gN]` (K4 places, K5 stats via `foes`) | `{ foes: [{ id, row: 'front'\|'back' }], boss? }` |
@@ -84,6 +84,8 @@ id that `ids.js` does not list).
 Save state (`st`, plain JSON): `heroes[id] = { lv, exp, hp, wlv, gear: { slot: id }, runes: { head, rhand, lhand, weapon } }`,
 `party`, `formation: { front: [3], back: [2] }`, `split: [[ids]...]`, `seats: { id: true }`, `flags`, `bag`, `gold`, `smithTier`,
 `army`, `armyPrep`, `duelBook: { duelId: { line: move } }`.
+`bag` is one table `{ id: count }` for items, armor, accessories, materials and loose runes (ids never clash). Join adds:
+`seen: { sceneId: true }`, `jobs: { jobId: 'done' }`, `world` (K4 `k24World`), `dg: { dungeonId: { won, chest, boss } }`, `ch` (from flags, `K24UI.flow.sync`).
 
 ## 5. Frozen API (all on `RPG`, pure, node-testable)
 
@@ -91,11 +93,11 @@ Save state (`st`, plain JSON): `heroes[id] = { lv, exp, hp, wlv, gear: { slot: i
 |---|---|
 | K1 | `k24Damage(att, def, opts)`, `k24Reach(reach, fromRow, targetRow, foeFrontAlive)`, `k24Rows`, `k24StepUp`, `k24RuneSlots(D, st, hero)`, `k24Attach(D, st, hero, slot, runeId)`, `k24RuneUses(lv)`, `k24SpellOpen(lv)`, `k24UniteState(D, st, b, id, byHero)`, `k24UniteCd(mult)`, `k24UniteCast(D, st, b, id, target, ev)`, `k24DuelStart(D, st, id, opts)`, `k24DuelTell(D, s)`, `k24DuelRound(D, s, move)`, `k24DuelGrit(lv)`, `k24Party(st)`, `k24SetParty(D, st, front, back)`, `k24Split(D, st, groups)`, `k24Rejoin(st)`, `k24CatchUp(st, hero)`, `k24SmithCost(D, st, hero)`, `k24SmithUp(D, st, hero)`, `k24GearSlots(D, hero)`, `k24Equip(D, st, hero, slot, id)`, `k24HeroStats(D, st, hero)`, `k24StartFight(D, st, groupId, opts)`, `k24PlayRound(D, st, b, orders)` |
 | K2 | `k24ArmyStart(D, st, battleId, prep)`, `k24ArmySquadInfo(D, st, members)`, `k24ArmyNearPowers(D, st, prep)`, `k24ArmyReach(D, A, sq)`, `k24ArmyTargets(D, A, sq)`, `k24ArmyPreview(D, A, sq, tgt)`, `k24ArmyMove(D, A, sq, col, row)`, `k24ArmyAttack(D, A, sq, tgt)`, `k24ArmyCast(D, A, sq, power, tgt)`, `k24ArmyFoePhase(D, A)`, `k24ArmyPlan(D, A)`, `k24ArmyEnd(D, st)`; ui: `K24UI.screens.army`, `K24UI.screens.armyPrep` |
-| K3 | `k24CanJoin(D, st, seat) -> { ok, why }`, `k24SeatHint(D, st, seat, layer)`, `k24SeatCount(st)`, `k24BondsLit(D, st)` |
-| K4 | `k24IsNight(date)`, `k24StopShown(D, st, board, stop, date)`, `k24PlaceGone(D, st, place)`, `k24BackVisits(D, st)` |
+| K3 | `k24CanJoin(D, st, seat) -> { ok, why }`, `k24SeatHint(D, st, seat, layer)`, `k24SeatCount(st)`, `k24BondsLit(D, st)`; `k24SeatWhere(D, st, seat)` is THE seat rule (state, board, stop, hint) |
+| K4 | `k24IsNight(date)`, `k24StopShown(D, st, board, stop, date)`, `k24PlaceGone(D, st, place)`, `k24BackVisits(D, st)`; `k24SeatStopsNow(D, st, seat, date)` is the board lookup (renamed at the join from K4's clashing `k24SeatWhere`) |
 | K5 | data only (tables above) |
 | K6 | `K24UI.open(name, host, args)`; `K24UI.screens.<name> = { open(host, args), close() }` for castle, rooms, smithy, runehall, seatboard, muster, fight5, duel, board, menus |
-| KI | `k24Add(table, entries)`, `k24IdsMore(list, ids)`, `k24Ids`, `k24Tune`, `k24D` |
+| KI | `k24Add(table, entries)`, `k24IdsMore(list, ids)`, `k24Ids`, `k24Tune`, `k24D`; ui `K24UI.flow` (stop, back, sceneNext, join, sync), `K24UI.screens.dungeon`, `K24UI.screens.choice`; story table `armyScenes[battle] = { win }` |
 
 Orders for `k24PlayRound`: `[{ hero, act: { type: 'attack'|'rune'|'item'|'defend'|'shift'|'run'|'unite', rune, spellLv, item, unite, target, withHero } }]`.
 Returns an event list like `engine/battle.js` (`{ t: 'hit'|'spell'|'heal'|'unite'|'stepup'|'shift'|..., ... }`). The fight
@@ -161,7 +163,8 @@ k24 touches no shared engine file. Any edit under `games/rpg/{engine,ui,css,art}
 
 ## 10. Known open points
 
-- Cast work (`rpg3-knights/cast/`) is not there yet: `story/bonds.js` is a slot; the cast may rename people.
-- Corvane (night knight, 15.11) and Corve (Odrec's rune-mage, 15.14) have close names; the cast work should settle that.
-- Corvane is listed as an extra hero, not one of the 24 seats, until the cast rules otherwise.
-- `play.html` is not in `sw-files.json` yet (KI adds it at ship time with every other new file).
+- Settled at the join (2027-01-01): one id set (cast names: `gloamwell`, `banwick`, `hask`, `harl`, `du_banwick`, `du_hask`,
+  `n_gloamcrypt`; every `ids-more.js` folded into `ids.js`); boss ids keep `hask` for Warden Hask (boss and person share it).
+- Weapon ATK has one knob: K5's `weapons[h].lv[n].atk` (whole ATK at level n). `tune.weaponLvPct` is 0.
+- Duel bluffs: the engine reads K3's `bluff.at` (exchange numbers) and pose-only tells itself.
+- `play.html` and every k24 file are in the sw.js precache list (`node tools/sw-files.js` re-run at ship time after the version bump).
