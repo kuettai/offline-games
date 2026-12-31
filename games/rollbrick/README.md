@@ -14,7 +14,7 @@ name stays.
 - **The brick** stands on one tile or lies on two. Swipe on the board, tap the on-screen pad (hold to tip again every 260 ms), or use the arrow
   keys / WASD to tip it one way. A standing brick lies down beside itself; a lying brick stands up past its
   end, or rolls on its side.
-  The pad (`js/pad.js`, v1.313.0) replaced the old 4 arrow buttons; Undo and Reset sit under it.
+  The pad (`js/pad.js`, v1.314.0) replaced the old 4 arrow buttons; Undo and Reset sit under it.
 - **Falls**: if any part of the brick is over a gap, it falls. The move does not count; **Undo** puts it
   back, **Reset** starts the level again.
 - **Finish**: stand the brick up on the hole. Lying over it does not count.
