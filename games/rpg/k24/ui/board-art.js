@@ -13,7 +13,7 @@
   var INK = ' stroke="' + C.ink + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
 
   // Stop badge fills by kind, and the small icon inside (drawn round 0,0, about 14 px across).
-  var FILL = { town: '#f0d9b0', castle: '#f6e3c0', fight: '#e8c3b8', boss: '#d98f80', chest: '#f3dc96', story: '#fffaf0', duel: '#cfdbe6',
+  var FILL = { road: '#efe2bf', shrine: '#e6dcbc', npc: '#e3ecd2', job: '#f3e6c9', army: '#ecc9b8', shop: '#f3dc96', wake: '#fff', land: '#e3ecd2', crypt: '#c9c3de', town: '#f0d9b0', castle: '#f6e3c0', fight: '#e8c3b8', boss: '#d98f80', chest: '#f3dc96', story: '#fffaf0', duel: '#cfdbe6',
     dungeon: '#cfc6b4', camp: '#e6dcbc', inn: '#f3dc96', edge: '#c3d2de', night: '#c9c3de', ruin: '#d6cbb2', locked: '#ddd4c2' };
   var ICON = {
     town: '<path d="M-7 6V-1L0-7 7-1V6Z" fill="' + C.red + '"' + INK + '/><rect x="-2" y="1" width="4" height="5" fill="' + C.ink + '"/>',
@@ -28,6 +28,15 @@
     inn: '<rect x="-6" y="-4" width="10" height="10" rx="2" fill="' + C.wheat + '"' + INK + '/><path d="M4-1Q8 1 4 4" fill="none"' + INK + '/><path d="M-6-4Q-6-8-1-8Q4-8 4-4Z" fill="#fff"' + INK + '/>',
     edge: '<path d="M-7 0H5M1-5 6 0 1 5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
     night: '<path d="M3-8A8 8 0 1 0 8 3 6 6 0 1 1 3-8Z" fill="' + C.wheat + '"' + INK + '/>',
+    road: '<circle r="3" fill="' + C.ink + '"/>',
+    shrine: '<path d="M-6 7V-2Q0-11 6-2V7Z" fill="' + C.stone + '"' + INK + '/><path d="M0-3 3 1 0 5-3 1Z" fill="' + C.blue + '"/>',
+    npc: '<circle cy="-4" r="4.5" fill="' + C.skin + '"' + INK + '/><path d="M-7 8Q-7 1 0 1Q7 1 7 8Z" fill="' + C.moss + '"' + INK + '/>',
+    job: '<rect x="-7" y="-8" width="14" height="15" rx="1.5" fill="#fff"' + INK + '/><path d="M-4-4H4M-4-1H4M-4 2H2" stroke="' + C.ink + '" stroke-width="1.2"/><circle cx="5" cy="-7" r="2.4" fill="' + C.red + '"/>',
+    army: '<path d="M-6 8V-9" stroke="' + C.ink + '" stroke-width="2"/><path d="M-6-9H7L4-4 7 1H-6Z" fill="' + C.red + '"' + INK + '/>',
+    shop: '<path d="M-8-2H8L6-7H-6Z" fill="' + C.red + '"' + INK + '/><rect x="-7" y="-2" width="14" height="9" fill="' + C.wheat + '"' + INK + '/>',
+    wake: '<circle r="7" fill="none" stroke="#b8392b" stroke-width="3"/><circle r="2.4" fill="#b8392b"/>',
+    land: '<path d="M-8 6-3-6 1 1 4-3 8 6Z" fill="' + C.moss2 + '"' + INK + '/>',
+    crypt: '<path d="M-7 7V-1Q0-10 7-1V7Z" fill="' + C.stone + '"' + INK + '/><rect x="-2.5" y="1" width="5" height="6" fill="' + C.ink + '"/>',
     ruin: '<path d="M-7 6V0L-3-4-1 0 1-3 7 1V6Z" fill="' + C.stoneD + '"' + INK + '/><path d="M-4 6V3M2 6V2" stroke="' + C.ink + '" stroke-width="1.4"/>'
   };
   var LOCK = '<rect x="-5" y="-1" width="10" height="8" rx="2" fill="' + C.ink + '"/><path d="M-3-1V-3.5A3 3 0 0 1 3-3.5V-1" fill="none" stroke="' + C.ink + '" stroke-width="1.8"/>';
@@ -93,13 +102,11 @@
     }
     s += '<rect width="' + W + '" height="' + H + '" fill="' + C.paper + '"/>';
     for (i = 0; i < 140; i++) s += '<path d="M' + f1(rnd(i + 9) * W) + ' ' + f1(rnd(i + 77) * H) + 'l' + f1(6 + rnd(i + 3) * 8) + ' ' + f1(rnd(i + 5) * 3 - 1.5) + '" stroke="#8a5a3b" stroke-opacity=".1" stroke-width="1"/>';
-    if (style === 'B') {
-      var bands = o.zones || [], bh = H / Math.max(1, bands.length);
-      bands.forEach(function (z, n) {
-        var y0 = H - (n + 1) * bh;
-        s += '<rect x="0" y="' + f1(y0) + '" width="' + W + '" height="' + f1(bh) + '" fill="' + (n % 2 ? '#dfe6c9' : '#e9e0c2') + '"/>' +
-          '<path d="M0 ' + f1(y0) + 'H' + W + '" stroke="' + C.ink + '" stroke-width="1.4" stroke-dasharray="6 5"/>' +
-          '<text x="8" y="' + f1(y0 + 16) + '" class="k24b-zone">' + z + '</text>';
+    if (style === 'B') {   // zones: [{ name, a, b }] along the board's run (x for side strips, y for up strips)
+      (o.zones || []).forEach(function (z, n) {
+        var a = Math.max(0, z.a), w = Math.min(o.side ? W : H, z.b) - a;
+        s += o.side ? '<rect x="' + f1(a) + '" y="0" width="' + f1(w) + '" height="' + H + '" fill="' + (n % 2 ? '#dfe6c9' : '#e9e0c2') + '"/><path d="M' + f1(a) + ' 0V' + H + '" stroke="' + C.ink + '" stroke-width="1.4" stroke-dasharray="6 5"/><text x="' + f1(a + 8) + '" y="18" class="k24b-zone">' + z.name + '</text>'
+          : '<rect x="0" y="' + f1(a) + '" width="' + W + '" height="' + f1(w) + '" fill="' + (n % 2 ? '#dfe6c9' : '#e9e0c2') + '"/><path d="M0 ' + f1(a) + 'H' + W + '" stroke="' + C.ink + '" stroke-width="1.4" stroke-dasharray="6 5"/><text x="8" y="' + f1(a + 16) + '" class="k24b-zone">' + z.name + '</text>';
       });
     } else {
       [[0.15, 0.85, 60, 30, -8], [0.8, 0.9, 64, 30, 6], [0.1, 0.45, 44, 28, 5]].forEach(function (f, n) {
@@ -116,7 +123,7 @@
   }
   // Night: a dark wash over the board art only, and a few stars near the top.
   function nightWash(W, H) {
-    var s = '<rect width="' + W + '" height="' + H + '" fill="' + C.night + '" opacity=".5"/>';
+    var s = '<rect width="' + W + '" height="' + H + '" fill="' + C.night + '" opacity=".62" style="mix-blend-mode:multiply"/>';
     for (var i = 0; i < 18; i++) s += '<circle cx="' + f1(rnd(i + 300) * W) + '" cy="' + f1(rnd(i + 400) * H * 0.35) + '" r="' + f1(0.8 + rnd(i + 500) * 1.2) + '" fill="#fff6d8"/>';
     return s;
   }
