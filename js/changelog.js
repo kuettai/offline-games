@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.322.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'Chapter 6: War Drums', t: 'Pip Ember & Ribbon chapter 6: Soren, Bram, Lila and Dob meet again at the Old Ferry. Break the War Tortoise at Thornfield, then stand before General Hask, Bram\'s old friend.' }
+    ] },
     { version: 'v1.321.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 5: Star of Bellmarch', t: 'Pip Ember & Ribbon chapter 5: Lila\'s road. Lila is the star of Bellmarch, but Madame Ostra uses her shows for the war. Stop the runaway Stagehand, then the Gilded Puppet on the Grand Stage.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.313.0', date: '2026-12-31', items: [
       { g: ['pipbricks'], h: 'New: Pip Bricks', t: 'New in Quick play: Pip Bricks. Drag the bat, bounce Pip the ball and break the toy blocks. 30 levels with stars, or Rising: new rows slide down, keep them off the red line. Six power-ups. Light mode.' }
-    ] },
-    { version: 'v1.312.0', date: '2026-12-31', items: [
-      { g: ['pipstarcrew'], h: 'Chapter 6: The Drift, the end', t: 'Pip Star Crew chapter 6, the last one: fly to the Ring Station and calm the Hush Core in three forms. Rook-7 comes back mid-fight. Then the ending and credits.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

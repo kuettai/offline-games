@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.322.0
+
+- Pip Ember & Ribbon chapter 6, War Drums (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
+  Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
+  - Chapter 5's end leads on to chapter 6: all four together at Lv 16, Thornfield Camp, the War Tortoise at
+    Thornfield (a mid-boss dungeon: winning goes back to the map), the Valley Front and General Hask (a calmed win).
+    Chapter 6's end says "More chapters soon!".
+  - Tuned with `tools/rpg-ribbon-chapters-sim.js` (both bosses were too easy): War Tortoise Shell HP 4300 (3000), ATK 48
+    (36), Catapult HP 950 (600), ATK 38 (30), its shot 43% (40%); General Hask HP 4300 (4000), ATK 41 (40).
+  - Tests: `e2e-rpg-ribbon` through chapter 6, the page test for 6 chapters, ch6 band test with the tuned sizes.
+
 ## v1.321.0
 
 - Pip Ember & Ribbon chapter 5, Star of Bellmarch (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
