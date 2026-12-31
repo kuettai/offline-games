@@ -20,7 +20,7 @@
     bosses: {
       c3_bigmoss: { name: 'Big Moss', lv: 8,
         big: { name: 'Tree Swing', at: 3, every: 4, warn: 2, pct: 35, hint: 'Undo Big Moss before his pin' },
-        spawn: { part: 'c3_moss', below: 70, foe: 'c3_bandit', max: 2, text: 'Big Moss whistles: "Boys! Get them!"', hint: 'Undo Big Moss to keep his boys away' },
+        spawn: { part: 'c3_moss', below: 70, foe: 'c3_bandit', max: 2, text: 'Big Moss whistles: "Boys! Get them!"', hint: 'under 70% HP he whistles for two bandits' },
         phases: [{ below: 50, knot: 2, text: 'Moss grows over his coat: +2 Knots.' }] }
     }
   };
