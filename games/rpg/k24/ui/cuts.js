@@ -71,15 +71,25 @@
     ((S && S.steps) || []).forEach(function (x) { if (x.set) st.flags[x.set] = true; });
     st.cuts = st.cuts || {}; st.cuts[sid] = true;
   };
-  C.speaker = function (x) { return x.say && x.say !== 'narrator' ? K24UI.who(x.say) : ''; };
+  C.speaker = function (x) { return x.say && x.say !== 'say' && x.say !== 'narrator' ? K24UI.who(x.say) : ''; };
 
   // ---- the screen ----
   var V = null;
+  // Where a scene goes next: its gives.then (K3: scene | duel | boss | fight | board), else the caller's `then`.
+  C.next = function (D, sid, then, has) {
+    var S = D.scenes && D.scenes[sid], g = S && S.gives && S.gives.then;
+    then = then || { screen: 'board', args: {} }; if (typeof then === 'string') then = { screen: then, args: {} };
+    if (g && g.scene && D.scenes[g.scene]) return { screen: 'cut', args: { scene: g.scene, then: then } };
+    if (g && g.duel && has('duel')) return { screen: 'duel', args: { duel: g.duel, back: then } };
+    if (g && (g.boss || g.fight) && has('fight5')) return { screen: 'fight5', args: { group: g.group || g.fight || (D.bosses && D.bosses[g.boss] && D.bosses[g.boss].group), boss: g.boss, back: then } };
+    if (g && g.board) return { screen: 'board', args: { board: g.board } };
+    return then;
+  };
   function done() {
     if (!V) return;
-    var then = V.then || { screen: 'board', args: {} }; if (typeof then === 'string') then = { screen: then, args: {} };
+    var nx = C.next(V.D, V.sid, V.then, K24UI.has);
     C.finish(V.D, K24UI.st, V.sid); K24UI.save();
-    K24UI.go(then.screen, then.args || {});
+    K24UI.go(nx.screen, nx.args || {});
   }
   function stopPlayer() { if (V && V.P) { V.P.stop(); V.P = null; } }
   function playCut(S, t) {
@@ -114,7 +124,7 @@
     var lines = C.talk(V.D, V.sid), h = K24UI.h, host = V.host;
     if (i >= lines.length) { done(); return; }
     K24UI.clear(host); host.classList.add('k24c');
-    K24UI.top(host, K24UI.chapterTitle(V.D, K24UI.st.ch), null, K24UI.btn('Skip', done, 'k24-ghost k24c-skipall'));
+    K24UI.top(host, (V.D.scenes[V.sid] && V.D.scenes[V.sid].title) || K24UI.chapterTitle(V.D, K24UI.st.ch), null, K24UI.btn('Skip', done, 'k24-ghost k24c-skipall'));
     var x = lines[i], who = C.speaker(x);
     var box = h('button', { type: 'button', class: 'k24c-talk', 'aria-label': (who ? who + ': ' : '') + x.text + '. Tap to go on.', on: { click: function () { talk(i + 1); } } }, [
       who ? face(x.say) : null, h('span', { class: 'k24c-tb' }, [who ? h('b', { text: who }) : null, h('span', { class: 'k24c-tx', text: x.text }),
@@ -127,9 +137,10 @@
   K24UI.screens.cut = {
     open: function (host, args) {
       var D = K24UI.D();
-      V = { host: host, D: D, sid: args.scene, then: args.then };
+      var sid = RPG.k24ScenePick ? RPG.k24ScenePick(D, K24UI.st, args.scene) : args.scene;
+      V = { host: host, D: D, sid: sid, then: args.then };
       if (!K24UI.set().cuts) { root.setTimeout(done, 0); return; }
-      var S = C.cutFor(D, args.scene);
+      var S = C.cutFor(D, sid);
       host.classList.add('k24c');
       if (S && root.RPGCut && !args.talk) playCut(S, args.t);
       else talk(0);

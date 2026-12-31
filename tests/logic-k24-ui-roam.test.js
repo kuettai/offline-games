@@ -53,14 +53,16 @@ test('board: Go maps stops to screens', () => {
   assert.match(R.lootLine({ items: ['herb'], gold: 20 }), /20 gold/);
 });
 
-test('duel: K1 rounds are real (preview resolver stays off), stand-in data only for a missing id', () => {
+test('duel: K1 rounds are real (preview resolver stays off); K3 bluff.at becomes a visible tic', () => {
   const st = K24UI.demo(D, 'ch2'), s = RPG.k24DuelStart(D, st, 'du_brask', { bluffs: false });
   const r = RPG.k24DuelRound(D, s, 'lunge');
   assert.strictEqual(DK.stub(r), false);
   assert.strictEqual(DK.dFor(D, 'du_brask').stand, false);
-  const g = DK.dFor(D, 'du_rook'); assert.strictEqual(g.stand, true);
-  const s2 = RPG.k24DuelStart(g.D, st, 'du_rook', { bluffs: true }); RPG.k24DuelRound(g.D, s2, 'cut'); RPG.k24DuelRound(g.D, s2, 'guard');
+  const g = DK.dFor(D, 'du_sedge', true), Q = D.duels.du_sedge;
+  const s2 = RPG.k24DuelStart(g.D, st, 'du_sedge', { bluffs: true }); RPG.k24DuelRound(g.D, s2, 'cut'); RPG.k24DuelRound(g.D, s2, 'guard');
   const T = RPG.k24DuelTell(g.D, s2); assert.strictEqual(T.tic, true); assert.strictEqual(DK.hint(T, s2).tag, 'Tic');
+  const r3 = RPG.k24DuelRound(g.D, s2, 'guard'); assert.strictEqual(r3.foeMove, Q.script[2], 'the true move is kept');
+  assert.strictEqual(DK.dFor(D, 'du_sedge', false).D, D, 'bluffs off: real data as written');
 });
 
 test('duel: preview resolver plays the triangle to an end', () => {

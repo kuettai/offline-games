@@ -17,12 +17,23 @@
       rounds: 0, win: 'grit', hint: 'Rook always says "Come on, then." before he guards.', bluffHint: 'When Rook winks, his line lies: he plays the move it beats.' }
   };
   var DK = K24UI.duelKit = { STAND: STAND, NAME: NAME };
-  DK.dFor = function (D, id) {
+  var LOSES = { lunge: 'cut', cut: 'guard', guard: 'lunge' };   // LOSES[x] = the move that beats x
+  // shortcut: K3 writes bluffs as bluff.at (exchange numbers, script = the true moves) but K1 reads { say, tic } script
+  // steps, so with real data no tic would ever show. Until K1/K3 agree, a shadow copy turns each listed exchange into
+  // { say: the line that lies, tic: true }; the true move stays the same. Drop once the engine reads bluff.at.
+  DK.ticScript = function (Q) {
+    var at = Q && Q.bluff && Q.bluff.at;
+    if (!at || !at.length || (Q.script || []).some(function (x) { return x && x.tic; })) return null;
+    return Q.script.map(function (m, i) { return at.indexOf(i + 1) >= 0 && typeof m === 'string' ? { say: LOSES[m], tic: true } : m; });
+  };
+  DK.dFor = function (D, id, bluffs) {
+    var T = bluffs && D.duels[id] && DK.ticScript(D.duels[id]);   // bluffs off: the script plays true, as written
+    if (T) { var SD = Object.create(D); SD.duels = Object.assign({}, D.duels); SD.duels[id] = Object.assign({}, D.duels[id], { script: T }); return { D: SD, stand: false, tics: true }; }
     if (D.duels[id] || !STAND[id]) return { D: D, stand: false };
     var PD = Object.create(D); PD.duels = Object.assign({}, D.duels); PD.duels[id] = STAND[id];
     return { D: PD, stand: true };
   };
-  DK.foeId = function (D, id) { var Q = D.duels[id] || {}; return Q.foe || Q.people || String(id).replace(/^du_/, '').replace(/\d+$/, ''); };
+  DK.foeId = function (D, id) { var Q = D.duels[id] || {}; return Q.who || Q.foe || Q.people || String(id).replace(/^du_/, '').replace(/\d+$/, ''); };
   // shortcut: a preview resolver ONLY for a stub k24DuelRound (a clash with no events). It reads the duel's script
   // and the triangle so a stub preview still plays to an end card; real engine results (ev filled) switch it off.
   DK.stub = function (r) { return !r || !r.ev || !r.ev.length; };
@@ -115,7 +126,8 @@
     var s = V.s, h = K24UI.h, win = s.over === 'win', end = $('.k24d-end');
     end.textContent = ''; end.hidden = false;
     end.appendChild(h('h2', { text: win ? V.foeName + ' yields' : 'Aled yields' }));
-    end.appendChild(h('p', { text: win ? 'You read every tell you needed. The Duel Book keeps them.' : hint ? 'Hint: ' + hint : 'No game over: try again at full Grit. Your Duel Book keeps what you learned.' }));
+    if (hint && typeof hint === 'object') hint = (hint.who ? K24UI.who(hint.who) + ': ' : '') + (hint.text || '');
+    end.appendChild(h('p', { text: win ? 'You read every tell you needed. The Duel Book keeps them.' : hint ? hint : 'No game over: try again at full Grit. Your Duel Book keeps what you learned.' }));
     var row = h('div', { class: 'k24d-endrow' });
     if (win) row.appendChild(K24UI.btn('Continue', function () { leave('win'); }, 'k24-go'));
     else {
@@ -170,8 +182,8 @@
     lunge: '<path d="M2 12H18" stroke="#3b2617" stroke-width="4" stroke-linecap="round"/><path d="M2 12H18" stroke="#dfe5ea" stroke-width="1.8"/><path d="M17 7 23 12 17 17Z" fill="#b8392c" stroke="#3b2617" stroke-width="1.6"/>' };
   K24UI.screens.duel = {
     open: function (host, args) {
-      var h = K24UI.h, id = args.duel || 'du_brask', got = DK.dFor(K24UI.D(), id), D = got.D, st = K24UI.st;
       var bluffs = args.bluffs != null && args.bluffs !== '' ? args.bluffs === '1' || args.bluffs === true : !!K24UI.set().bluffs;
+      var h = K24UI.h, id = args.duel || 'du_brask', got = DK.dFor(K24UI.D(), id, bluffs), D = got.D, st = K24UI.st;
       V = { host: host, D: D, id: id, stand: got.stand, back: args.back, bluffs: bluffs, fx: [], T: 0, raf: 0, anim: null };
       V.s = RPG.k24DuelStart(D, st, id, { bluffs: bluffs });
       V.foe = DK.foeId(D, id); V.foeName = K24UI.who(V.foe);
