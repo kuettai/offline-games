@@ -21,7 +21,7 @@
     if (screen === 'cut') {
       const sid = RPG.k24ScenePick(D, st, args.scene);
       const nx = C.next(D, sid, args.then, has);
-      C.finish(D, st, sid); if (args.join) K24UI.flow.join(D, st, args.join); K24UI.flow.sync(D, st);
+      C.finish(D, st, sid); K24UI.flow.afterScene(D, st, sid, args.join);
       log.push('cut ' + sid); return nx;
     }
     if (screen === 'duel') { log.push('duel ' + args.duel); const b = args.back; return { screen: b.screen, args: Object.assign({}, b.args, { result: 'win', duel: args.duel }) }; }

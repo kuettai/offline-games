@@ -30,10 +30,10 @@
 .f5-foe.back { z-index: 1; } .f5-foe.front { z-index: 2; }
 .f5-foe.tgt { box-shadow: 0 0 0 2.5px var(--gold), 0 0 0 5px rgba(216, 164, 58, .35); background: rgba(240, 212, 138, .2); }
 .f5-foe[disabled] { cursor: default; }
-.f5-fl { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; max-width: calc(100% + 20px); background: var(--white); border: 1.5px solid var(--ink);
+.f5-fl { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; max-width: max(calc(100% + 20px), 112px); background: var(--white); border: 1.5px solid var(--ink);
   border-radius: 6px; padding: 1px 5px 3px; font-size: 12px; line-height: 1.15; text-align: center; }
 .f5-foe.lab-top .f5-fl { top: 0; bottom: auto; }
-.f5-fl b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f5-fl b { display: block; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }   /* KI fix round 1: long names wrap, never cut */
 .f5-foe.no .f5-fl { opacity: .6; } .f5-foe.down .f5-fl { opacity: 0; }
 .f5-bar { display: block; height: 6px; border: 1.2px solid var(--ink); border-radius: 4px; background: var(--sand); overflow: hidden; position: relative; margin-top: 2px; min-width: 50px; }
 .f5-bar i { position: absolute; inset: 0 auto 0 0; background: var(--red); display: block; transition: width .35s; }
@@ -75,7 +75,7 @@
   border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 6px; line-height: 14px; white-space: nowrap; }
 .f5-hero.strip-top .f5-badge { transform: translate(-50%, -85%); }
 .f5-badge.def { background: var(--soft); } .f5-badge.dn { background: var(--ink); }
-.f5-strip { display: block; width: 100%; height: 41px; background: var(--white); border: 1.8px solid var(--ink); border-radius: 7px; padding: 2px 4px 3px;
+.f5-strip { display: block; width: 100%; height: 45px; background: var(--white); border: 1.8px solid var(--ink); border-radius: 7px; padding: 2px 4px 3px;
   box-shadow: 2px 2px 0 rgba(59, 38, 23, .25); text-align: left; min-width: 0; }
 .f5-hero.act .f5-strip { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 2px 2px 0 rgba(59, 38, 23, .28); }
 .f5-hero.down .f5-strip { background: var(--sand); opacity: .7; }
@@ -86,7 +86,7 @@
 .f5-rg.M u { background: var(--pine); } .f5-rg.L u { background: var(--moss); }
 .f5-strip .f5-bar { margin-top: 2px; min-width: 0; }
 .f5-strip .f5-bar i { background: var(--moss); } .f5-strip .f5-bar.low i { background: var(--red); }
-.f5-pips { display: flex; gap: 4px; align-items: center; margin-top: 4px; height: 9px; }
+.f5-pips { display: flex; gap: 4px; align-items: center; margin-top: 3px; min-height: 13px; line-height: 13px; }
 .f5-pips span { display: flex; gap: 1.5px; }
 .f5-pips u { display: block; width: 6px; height: 6px; border: 1.2px solid var(--ink); transform: rotate(45deg); text-decoration: none; background: var(--white); }
 .f5-pips u.on { background: var(--gold); }

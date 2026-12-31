@@ -71,6 +71,7 @@
     while (el.children.length !== max) { if (el.children.length < max) el.appendChild(root.document.createElement('u')); else el.removeChild(el.lastChild); }
     for (var i = 0; i < max; i++) el.children[i].classList.toggle('off', i >= n);
     el.setAttribute('aria-label', who + ' Grit ' + n + ' of ' + max);
+    var num = el.parentNode && el.parentNode.querySelector('.k24d-gn'); if (num) num.textContent = 'Grit ' + n + ' / ' + max;   // KI fix round 1
   }
   function hud() {
     var s = V.s, T = RPG.k24DuelTell(V.D, s), hn = DK.hint(T, s);
@@ -191,10 +192,10 @@
       K24UI.top(host, 'Duel: ' + V.foeName, function () { leave('left'); }, h('span', { class: 'k24d-book', 'aria-label': 'Lines in your Duel Book' }));
       host.appendChild(h('div', { class: 'k24d-sub' }, [h('span', { class: 'k24d-ex' }), h('span', { text: ' · Bluffs ' + (bluffs ? 'on' : 'off') }), got.stand ? h('span', { class: 'k24b-chip pv', text: 'Stand-in duel' }) : null]));
       host.appendChild(h('section', { class: 'k24-card k24d-hud' }, [
-        h('div', { class: 'k24d-side' }, [token('aled'), h('div', { class: 'k24d-who' }, [h('b', { text: 'Aled' }), h('div', { class: 'k24d-grit me' }),
+        h('div', { class: 'k24d-side' }, [token('aled'), h('div', { class: 'k24d-who' }, [h('b', { text: 'Aled' }), h('div', { class: 'k24d-grit me' }), h('div', { class: 'k24d-sm k24d-gn', 'aria-hidden': 'true' }),
           h('div', { class: 'k24d-sm' }, ['Focus ', h('span', { class: 'k24d-focus' }, [h('u'), h('u'), h('u')]), h('span', { class: 'k24d-flashon', text: ' Flash ready', hidden: true })])])]),
         h('div', { class: 'k24d-vs', text: 'VS' }),
-        h('div', { class: 'k24d-side foe' }, [h('div', { class: 'k24d-who' }, [h('b', { text: V.foeName }), h('div', { class: 'k24d-grit foe' }), h('div', { class: 'k24d-sm', text: 'Grit ' + V.s.max.foe })]), token(V.foe)])]));
+        h('div', { class: 'k24d-side foe' }, [h('div', { class: 'k24d-who' }, [h('b', { text: V.foeName }), h('div', { class: 'k24d-grit foe' }), h('div', { class: 'k24d-sm k24d-gn', 'aria-hidden': 'true' })]), token(V.foe)])]));
       V.stage = h('div', { class: 'k24d-stage', on: { click: skip } }, [h('canvas', { 'aria-hidden': 'true' }), h('div', { class: 'k24d-skip', text: 'Tap to skip', hidden: true }), h('div', { class: 'k24d-banner', hidden: true })]);
       host.appendChild(V.stage);
       host.appendChild(h('div', { class: 'k24-card k24d-say' }, [token(V.foe), h('p', {}, [h('span', { class: 'k24d-sayw', text: V.foeName }), h('q', { class: 'k24d-line' }), h('em', { class: 'k24d-hint' })])]));

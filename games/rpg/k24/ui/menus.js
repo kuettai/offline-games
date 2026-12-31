@@ -96,9 +96,13 @@
         ['Save', 'saves', { mode: 'save' }], ['Settings', 'settings', { back: 'menus' }]];
       var col = h('div', { class: 'k24-col' });
       items.forEach(function (it) { if (S[it[1]]) col.appendChild(btn(it[0], function () { K24UI.go(it[1], it[2]); })); });
-      col.appendChild(h('div', { class: 'k24-bag' }, [h('h2', { text: 'Bag' })].concat(Object.keys(st.bag).filter(function (k) { return st.bag[k] > 0; }).map(function (k) {
-        return h('span', { class: 'k24-chip', text: K24UI.name('items', k) + ' x' + st.bag[k] });
-      }))));
+      // KI fix round 1: a list with one item per line for readers, chips that wrap with a gap; items, then materials
+      var have = Object.keys(st.bag).filter(function (k) { return st.bag[k] > 0; });
+      var kind = function (k) { var D0 = D(); return D0.mats && D0.mats[k] ? 'mats' : D0.armor && D0.armor[k] ? 'armor' : D0.accs && D0.accs[k] ? 'accs' : D0.runes && D0.runes[k] ? 'runes' : 'items'; };
+      have.sort(function (a, b) { return (kind(a) === 'mats') - (kind(b) === 'mats'); });
+      col.appendChild(h('div', { class: 'k24-bag' }, [h('h2', { text: 'Bag' }), h('ul', { class: 'k24-chips k24-baglist' }, have.map(function (k) {
+        return h('li', { class: 'k24-chip', text: (K24UI.thing ? K24UI.thing(kind(k), k) : K24UI.name(kind(k), k)) + ' \u00d7 ' + st.bag[k] });
+      }))]));
       col.appendChild(btn('Back to title', function () { K24UI.save(); K24UI.go('title'); }, 'k24-ghost'));
       host.appendChild(col);
     },

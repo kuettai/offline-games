@@ -8,7 +8,7 @@
   var K24UI = root.K24UI = root.K24UI || { screens: {} };
   var P = K24UI.fight5Plan = K24UI.fight5Plan || {};
   var FAR = P.FAR = 0.2, NEAR = P.NEAR = 0.3;
-  P.STRIP = 41;            // hero strip height (px)
+  P.STRIP = 45;            // hero strip height (px)
   P.RATIO = 144 / 98;      // hero body svg height / width
 
   // ---------- pure layout ----------

@@ -42,6 +42,18 @@
     if (L.dungeon && D.dungeons[L.dungeon]) { st.inDungeon = L.dungeon; return { screen: 'dungeon', args: { dungeon: L.dungeon, back: { screen: 'board', args: { board: st.at.board, stop: st.at.stop } }, lost: true } }; }
     return { screen: 'board', args: { board: st.at.board, stop: st.at.stop, lost: true } };
   };
+  // Where a new party member stands (KI fix round 1): front-row heroes (data row 'front') first; a Short hero whose data
+  // row is 'back' (Hedda, Tansy) also stands in front while there is room, since Short weapons need the front row, and
+  // steps back when a front-row hero needs the place; Long reach and the rest stand in the back.
+  F.place = function (D, st, who) {
+    var P = RPG(), Fm = st.formation = st.formation || { front: [], back: [] }, H = D.heroes[who] || {}, n = P.k24Tune.frontSize;
+    var flex = function (h) { var X = D.heroes[h] || {}; return X.reach === 'S' && X.row === 'back'; };
+    if (H.row === 'front') {
+      if (Fm.front.length >= n) { var f = Fm.front.filter(flex).pop(); if (f) { Fm.front.splice(Fm.front.indexOf(f), 1); Fm.back.push(f); } }
+      if (Fm.front.length < n) Fm.front.push(who); else Fm.back.push(who);
+    } else if (flex(who) && Fm.front.length < n) Fm.front.push(who);
+    else Fm.back.push(who);
+  };
   // Is the party able to fight? (no fight starts with every hero at 0 HP)
   F.canFight = function (D, st) { return (st.party || []).some(function (h) { return st.heroes[h] && st.heroes[h].hp > 0; }); };
 
@@ -69,8 +81,7 @@
       if ((st.party || []).length < P.k24Tune.partySize && P.k24Ids.fighters.indexOf(who) >= 0) {
         st.party.push(who);
         st.formation = st.formation || { front: [], back: [] };
-        var back = H.row === 'back' || H.reach === 'L';
-        if (!back && st.formation.front.length < P.k24Tune.frontSize) st.formation.front.push(who); else st.formation.back.push(who);
+        F.place(D, st, who);
       }
     }
   };
@@ -84,6 +95,13 @@
     if (j.why !== 'flag' || !j.need) return false;
     var s = F.recruitScene(D, st, who), g = s && D.scenes[s].gives;
     return !!(g && (g.flags || []).indexOf(j.need) >= 0);
+  };
+  // After a scene's gives are applied (k24SceneEnd): every seat it gives joins for real (a fighter gets a hero record
+  // and a party place), plus the recruit the caller named. Then the chapter follows the flags.
+  F.afterScene = function (D, st, sid, who) {
+    var g = (D.scenes[sid] && D.scenes[sid].gives) || {};
+    (g.seats || []).concat(who ? [who] : []).forEach(function (s) { F.join(D, st, s); });
+    F.sync(D, st);
   };
   // Which K3 join scene plays for a seat now (its late, moved or Last Call scene when that is where it waits).
   F.recruitScene = function (D, st, who) {

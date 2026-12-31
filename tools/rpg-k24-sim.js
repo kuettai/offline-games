@@ -11,6 +11,8 @@
 const cp = require('node:child_process');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RPG = require('../games/rpg/k24/index.js'), D = RPG.k24D, T = RPG.k24Tune;
+const K24UI = require('../games/rpg/k24/ui/screens.js');
+for (const f of require('../games/rpg/k24/ui/files.js')) require('../games/rpg/k24/ui/' + f);
 
 // Who a main-path player has and how far their Smithy got, per chapter (K5 curve sheet; party = first 5 listed).
 const PLAN = {
@@ -79,11 +81,10 @@ function makeSave(ch, lv, seed) {
     if (!B.night && c && ORDER.indexOf(c) <= idx && B.heroes.every((x) => st.heroes[x] || st.seats[x])) st.flags['bond_' + id] = true;
   });
   st.party = party.slice();
-  const back = party.filter((h) => D.heroes[h].row === 'back' || D.heroes[h].reach === 'L');
-  const front = party.filter((h) => back.indexOf(h) < 0);
-  while (front.length > T.frontSize) back.unshift(front.pop());
-  while (back.length > T.partySize - T.frontSize) front.push(back.shift());
-  st.formation = { front, back };
+  // rows as a player gets them by joining in this order (ui/flow.js K24UI.flow.place)
+  st.formation = { front: [], back: [] };
+  party.forEach((h) => K24UI.flow.place(D, st, h));
+  while (st.formation.back.length > T.partySize - T.frontSize) st.formation.front.push(st.formation.back.shift());
   party.forEach((h) => { st.heroes[h].hp = RPG.k24HeroStats(D, st, h).hp; });
   return st;
 }

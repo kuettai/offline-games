@@ -90,8 +90,7 @@
     if (!V) return;
     var nx = C.next(V.D, V.sid, V.then, K24UI.has);
     C.finish(V.D, K24UI.st, V.sid);
-    if (V.join && K24UI.flow) K24UI.flow.join(V.D, K24UI.st, V.join);   // KI join: a recruit scene seats its recruit
-    if (K24UI.flow) K24UI.flow.sync(V.D, K24UI.st);
+    if (K24UI.flow) K24UI.flow.afterScene(V.D, K24UI.st, V.sid, V.join);   // KI join: seats given here join for real
     K24UI.save();
     K24UI.go(nx.screen, nx.args || {});
   }
