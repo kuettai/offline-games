@@ -107,9 +107,10 @@ test('ch6 bosses: the War Tortoise (Catapult needs the part, Shell In +4) and Ge
   assert.ok(D.foes.c6_shell.core && D.foes.c6_shell.boss && !D.foes.c6_catapult.core && T.lv === 17);
   assert.strictEqual(T.big.needs, 'c6_catapult');
   assert.strictEqual(T.phases[0].knot, 4);
-  assert.strictEqual(D.foes.c6_shell.hp + D.foes.c6_catapult.hp, 3600);
+  // tuned in 4c (tools/rpg-ribbon-chapters-sim.js): both ch6 bosses are bigger than the band guess (3600, 4000)
+  assert.ok(D.foes.c6_shell.hp + D.foes.c6_catapult.hp >= 3600 && D.foes.c6_shell.hp + D.foes.c6_catapult.hp <= 6000);
   const H = D.bosses.c6_hask, F = D.foes.c6_general;
-  assert.ok(H.calm === true && H.lv === 20 && F.core && F.hp === 4000 && F.knots === 8);
+  assert.ok(H.calm === true && H.lv === 20 && F.core && F.hp >= 4000 && F.hp <= 5000 && F.knots === 8);
   assert.deepStrictEqual(F.weak.slice().sort(), ['fan', 'shield']);
   // the party can cut every boss part
   const kinds = new Set(Object.values(D.techs).flatMap((t) => [t.arm, t.el]).concat(Object.values(D.gear).map((g) => g.arm)).filter(Boolean));

@@ -4,12 +4,13 @@
 //   before his pin (Bram's Shield Bash and Oath Strike, Lila's Fan Flurry with Steps), or Wall Up / Last Wall.
 //   Old Guard: he ties 2 Knots back on. Below 30% Bram lowers his shield and Hask's spear shakes (phase text).
 //   A calmed win (`calm: true`, the Star ch6 field): he is spared, not beaten (scene c6_spare; DESIGN 3 "spared").
+// Tuned in 4c (tools/rpg-ribbon-chapters-sim.js): HP 4300 (was 4000), ATK 41 (40).
 (function (root) {
   'use strict';
   var T = {
     file: 'bosses/c6_hask.js',
     foes: {
-      c6_general: { name: 'General Hask', lv: 20, hp: 4000, atk: 40, def: 30, aim: 32, dodge: 10, will: 12, part: true, core: true, boss: true,
+      c6_general: { name: 'General Hask', lv: 20, hp: 4300, atk: 41, def: 30, aim: 32, dodge: 10, will: 12, part: true, core: true, boss: true,
         gold: 900, drop: ['c6_badge'], knots: 8, weak: ['shield', 'fan'],
         moves: [{ name: 'Banner Spear', power: 1.2, target: 'front', look: 'slash' }, { name: 'Sweep', power: 0.7, target: 'all', look: 'slash' },
           { name: 'Old Guard', wait: true, knot: 2 }] }
