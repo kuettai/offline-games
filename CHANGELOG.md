@@ -9,6 +9,22 @@ in the menu footer):
 
 
 
+## v1.309.0
+
+- Pip Star Crew chapter 4, Buried Lab (it_b73207ed; report: offline-apps-design/new-ideas/star-rpg/integrate-ch4/REPORT.md).
+  Game-only (`games/rpg/`, `games/pipstarcrew/index.html`) plus tests, tools and release files.
+  - Chapter 3's end leads on to chapter 4 (old saves too). Rook-7 joins (5 heroes); Lab Camp (2 rooms, 3 jobs), Lab 0,
+    the hold-out at the Pod Hall doors (it cannot be lost), Lab 1 and the Hush Warden (shield core, regrowing arms,
+    Quiet Pulse + Hush). Kip finds his dad. "More chapters are coming" moves to the end of ch4.
+  - Engine: machine targets; Hush (no techs); Scan, Shutdown, Shield Wall; Safe Haven, Nap Time, Rust Breaker and
+    Comet Cannon combo effects; boss shield / regrow / survive and untouchable parts (`engine/parts.js`); a fight key
+    item (the Caretaker Pass); Lamp on the route map; people who appear on a flag or give once; jobs that open on a flag.
+  - Ui: Hushed Tech button, Shielded tag, hold-out countdown and scene, scanned HP, 5 heroes at 320, field techs no
+    longer in the fight menu; boss hint people at the Lab 0 and Lab 1 doors (Fay, Bram) and a Warden tip from Gil.
+  - Combo bursts (v1.308.0 cut-scenes) for Safe Haven, Rust Breaker, Comet Cannon and Nap Time (`A.cutCombos`).
+  - Balance (ch4 only): ch4 foe EXP set to about 70% of the curve (Lv 18 at the Warden), Hush Warden Body 4,600 HP,
+    ATK 58; Root Tips 700 EXP, Gate Guard 2,500 EXP.
+
 ## v1.308.0
 
 - Pip Star Crew visuals (it_e2be7cee; report: offline-apps-design/new-ideas/star-rpg/visuals-build/REPORT.md).
