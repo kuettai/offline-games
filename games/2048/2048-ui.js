@@ -233,6 +233,8 @@
     else doMove(dy > 0 ? 'down' : 'up');
   });
   boardEl.addEventListener('pointercancel', function () { start = null; });
+  // The on-screen pad under the board (js/pad.js): a tap moves like an arrow key.
+  if (window.Pad) Pad.mount($('pad'), { onDir: doMove, name: 'Move tiles' });
 
   function confirmNew() {
     if (over || score === 0 || window.confirm('Start a new game? Your current game will be lost.')) newGame();

@@ -6,8 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
-    { version: 'v1.316.0', date: '2026-12-31', items: [
+    { version: 'v1.317.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'New: Pip Ember & Ribbon', t: 'New in Adventure: Pip Ember & Ribbon, a story RPG. Prince Soren flees, Lila dances in Pell. Cut foes\' Knots with the kind they are weak to, save Steps for big hits. Chapters 1 and 2.' }
+    ] },
+    { version: 'v1.316.0', date: '2026-12-31', items: [
+      { g: ['snake', 'rollbrick', '2048', 'pipburrow'], h: 'A big on-screen pad', t: 'Snake, Roll Brick, 2048 and Pip Burrow get a big pad under the board. X-Pad: tap anywhere in a triangle to move that way. 2x2: four big squares. Pad Off hides it. Swipes and keys still work.' }
     ] },
     { version: 'v1.315.0', date: '2026-12-31', items: [
       { g: ['pipsuds'], h: 'New: Pip Suds', t: 'New in Quick play: Pip Suds. Drag to aim, let go to shoot soap bubbles. Match 3 to pop; bubbles left hanging drop. Misses bring the sponge bar down. 30 levels and Endless.' }
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.308.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Cut-scenes and new hero portraits', t: 'Pip Star Crew: bosses get animated reveals, two memories play as paper theatre and ink wash, and combos play a manga burst. Sharper hero portraits. Book: Combo scenes setting.' }
-    ] },
-    { version: 'v1.307.0', date: '2026-12-31', items: [
-      { g: ['pipstarcrew'], h: 'Chapter 3: Salt Sea', t: 'Pip Star Crew chapter 3: Lumo the Sage joins. Walk Saltmarket, explore the Wreck of the Gull and beat the Salt Wyrm with Ice Gale. Shops show what gear does on each hero, and fights play in.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
