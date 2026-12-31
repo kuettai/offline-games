@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.298.0', date: '2026-12-31', items: [
+      { g: ['dice'], np: 1, h: 'Tower Shield and Oak Well tuned', t: 'Pip Climb: Bulwark blocks 2 more, Fortress keeps up to 14. Tower Shield ++ now just takes a 3 too. At level 3, Oak Well- gives 2 less mana a die.' }
+    ] },
     { version: 'v1.297.0', date: '2026-12-30', items: [
       { g: ['dice'], np: 1, h: 'Acid Bow: Dissolve changed', t: 'Pip Climb: the Acid Bow box Dissolve now lets Corrode go up to 8 (was: the first shot each turn gave Corrode +1 more). The Acid Bow won too often with a full tree.' }
     ] },

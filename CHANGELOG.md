@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.308.0
+
+- Pip Star Crew visuals (it_e2be7cee; report: offline-apps-design/new-ideas/star-rpg/visuals-build/REPORT.md).
+  Game-only (`games/rpg/`, `games/pipstarcrew/index.html`) plus tests and release files. No engine change.
+  - Cut-scenes: `ui/cut-player.js` (the rpg-cutscenes skill's player, 8.9 KB) and `ui/cuts.js` (navy overlay, skip by
+    tap / Enter / Space / Escape, reduced motion = stills, seen flag `S.cuts`). A story scene's `cut:` plays first:
+    Pump Golem, Dust Queen and Salt Wyrm reveals (anime), the goggles flashback (paper theatre), Old Orla's drawing
+    (ink wash). Each combo has a manga burst (`combo_<id>`): on unlock and, by default, on every use; Book > Settings >
+    Combo scenes: Always / First time only (a preference, `<save key>.prefs`).
+  - Portraits: Kip, Oda, Bex, Lumo and Rook-7 in the Sharp style (`art/portrait.js` + `scenario/star/art/portraits.js`,
+    `RPGStarArt.portrait`), on a bigger Gear card and as story actors; new face `mad`. Guests, people, walk and fight
+    sprites unchanged.
+
 ## v1.307.0
 
 - Pip Star Crew chapter 3, Salt Sea (it_532c3723; report: offline-apps-design/new-ideas/star-rpg/integrate-ch3/REPORT.md).
