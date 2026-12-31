@@ -14,7 +14,8 @@ const Bot = require('./rpg-ribbon-bot.js');
 const PATH = {   // main path per chapter: route places in order, the end dungeon (its walking foes, chests, camp, boss)
   ch1: { route: ['p1', 'p2', 'p4', 'p7', 'p8', 'p11', 'p12', 'p15', 'p16', 'p17'], dg: 'c1_bridge', boss: 'c1_g_hound' },
   ch2: { route: ['q1', 'q2', 'q3', 'q6', 'q9', 'q10', 'q13', 'q15', 'q16', 'q17'], dg: 'c2_seacave', boss: 'c2_g_lantern' },
-  ch3: { route: ['s1', 's2', 's4', 's7', 's9', 's23', 's10', 's11', 's12', 's13', 's14', 's17', 's18', 's21', 's22'], dg: 'c3_alley', boss: 'c3_g_grell' }
+  ch3: { route: ['s1', 's2', 's4', 's7', 's9', 's23', 's10', 's11', 's12', 's13', 's14', 's17', 's18', 's21', 's22'], dg: 'c3_alley', boss: 'c3_g_grell' },
+  ch4: { route: ['c4_p1', 'c4_p3', 'c4_p4', 'c4_p6', 'c4_p8', 'c4_p10', 'c4_p11', 'c4_p13', 'c4_p14', 'c4_p16', 'c4_p18', 'c4_p20', 'c4_p22', 'c4_p21'], dg: 'c4_shrine', boss: 'c4_g_shade' }
 };
 const OPTS = process.env.SLOPPY ? { slip: 0.25, early: 0.35 } : { slip: 0.1, early: 0.15 };   // SLOPPY=1: a first-timer
 const val = (g) => (g.atk || 0) * 1.2 + (g.def || 0) + (g.hp || 0) / 3;
@@ -48,7 +49,7 @@ function go(st, g, rnd, out, tries) {
 // Play one chapter from the save st (already on its map). Returns { clear, lvBoss, bossTries, losses }.
 function chapter(st, ch, rnd) {
   const P = PATH[ch], M = D.maps[ch], out = { clear: false, losses: 0, lvBoss: 0, bossTries: 0, midTries: null, lvMid: 0, lost: {} };
-  for (const p of P.route) {
+  for (const p of P.route.filter((q) => q !== M.boss)) {
     RPG.walk(D, st, p);
     const X = M.places[p];
     if (X.kind === 'scene') scene(st, X.scene);
@@ -62,23 +63,27 @@ function chapter(st, ch, rnd) {
     if (X.kind === 'camp') RPG.rest(D, st);
     if (X.kind === 'town') { RPG.innRest(D, st); shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
     if (X.kind === 'trader') shop(st, X.shop);
+    if (X.kind === 'dungeon' && p !== M.boss && !dungeon(st, X.dungeon, rnd, out, false)) return out;   // a mid-boss dungeon
   }
-  const G = D.dungeons[P.dg];
-  for (const R of G.rooms) {
-    for (const f of R.foes || []) if (!go(st, f.group, rnd, out)) return out;
+  return dungeon(st, P.dg, rnd, out, true) ? out : out;
+}
+// Walk a dungeon: its foes, chests, camp, then its boss. end: the chapter's end boss (else a mid boss: out.midTries).
+function dungeon(st, dg, rnd, out, end) {
+  for (const R of D.dungeons[dg].rooms) {
+    for (const f of R.foes || []) if (!go(st, f.group, rnd, out)) return false;
     Object.values(R.chests || {}).forEach((c) => { RPG.takeLoot(D, st, c); equipBest(st); });
     if (R.camp) RPG.rest(D, st);
     if (R.boss) {
       scene(st, R.boss.scene);
-      out.lvBoss = st.heroes[st.party[0]].lv;
-      out.bossTries = go(st, P.boss, rnd, out, 3);
-      if (!out.bossTries) return out;
+      const lv = st.heroes[st.party[0]].lv, tries = go(st, R.boss.group, rnd, out, 3);
+      if (end) { out.lvBoss = lv; out.bossTries = tries; } else { out.lvMid = lv; out.midTries = tries; }
+      if (!tries) return false;
       scene(st, R.boss.after);
-      out.clear = true;
-      st.dgs[P.dg] = { boss: true };
+      st.dgs[dg] = { boss: true };
+      if (end) out.clear = true;
     }
   }
-  return out;
+  return true;
 }
 function main(n, last) {
   const chs = Object.keys(PATH).slice(0, last || Object.keys(PATH).length), res = {};
