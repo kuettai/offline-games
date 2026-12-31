@@ -11,7 +11,7 @@
       c5_bandleader: { name: 'Bandleader Rook', color: '#d9a441' }, // the Parade Panic job
       c5_patron: { name: 'Lord Pembry', color: '#8a6fc4' },     // a rich patron; Show rank 4 (a big tip)
       c5_doorman: { name: 'Gus the doorman', color: '#7a8aa6' }, // Ostra's stage door; Show rank 3 (he leaves his post)
-      c5_clerk: { name: 'Harbor clerk Ivy', color: '#5fa8a0' }, // Charm rank 2: opens her back stall
+      c5_clerk: { name: 'Harbor clerk Posy', color: '#5fa8a0' }, // Charm rank 2: opens her back stall
       c5_oldsailor: { name: 'Old sailor Bask', color: '#6b8fb3' }, // Read rank 3 (Soren's): locked until ch6
       c5_nell: { name: 'Nell the stage girl', color: '#f0a050' }, // the Stagehand hint, backstage
       c5_marlo: { name: 'Marlo', color: '#b5835a' },             // the dock market (shop)

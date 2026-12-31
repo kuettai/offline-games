@@ -12,7 +12,7 @@
       c4_tamm: { name: 'Tamm the cook', color: '#e08a4f' },  // the mess tent (rest)
       c4_wren: { name: 'Wren', color: '#8fb85a' },           // a camp girl, a healer's helper (Moon Herbs job)
       c4_corin: { name: 'Corin', color: '#c9a25b' },         // a young guard (The Lost Scout job; Read rank 2)
-      c4_lark: { name: 'Lark the scout', color: '#7aa37a' }, // Corin's sister; the Lantern Stag hint at the glade
+      c4_lark: { name: 'Linnet the scout', color: '#7aa37a' }, // Corin's sister; the Lantern Stag hint at the glade
       c4_keeper: { name: 'The shrine keeper', color: '#9c8fb5' }, // the shrine yard (rest; Read rank 4)
       c4_tilly: { name: 'Tilly', color: '#e3a93f' },         // the bell girl: the shrine yard shop
       c4_ansel: { name: 'Brother Ansel', color: '#7d6b9e' }, // the Shade hint at the shrine door

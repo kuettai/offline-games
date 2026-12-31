@@ -10,7 +10,7 @@
       c7_lostbells: { name: 'The Lost Bell', client: 'Jory, the bell-ringer boy', text: 'The smallest bell fell out of the tower. Find it?',
         need: { flag: 'c7_bells' }, reward: { gold: 1500, exp: 2000, items: ['c7_mooncharm'] }, thanks: 'Ding! The tower sings again. Take this charm.',
         wait: 'The bell tower stands in the keep yard.', after: 'I will ring every bell for the festival!' },
-      c7_oldbanner: { name: 'The Orchard Banner', client: 'Tilly, a flower girl', text: 'Husk Knights stand in my orchard. They trample the flowers!',
+      c7_oldbanner: { name: 'The Orchard Banner', client: 'Hettie, a flower girl', text: 'Husk Knights stand in my orchard. They trample the flowers!',
         need: { won: 'c7_p5' }, reward: { gold: 1800, exp: 2000, items: ['bigsalve', 'bigsalve', 'tea'] }, thanks: 'My flowers can grow again! Thank you!',
         wait: 'The old orchard is just past the town.', after: 'I will bring the best flowers to the festival.' },
       c7_riddle: { name: "Old Maud's Vale Quiz", client: 'Old Maud, the teacher', text: 'I taught you letters, prince. Now, three questions.',

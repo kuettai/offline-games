@@ -1,6 +1,6 @@
 // Pip Ember & Ribbon: Bellmarch, the chapter 5 town, the stage city on the bay. Three walkable rooms.
 // The Square (way in and out) has doors to the troupe house (rest, Fenn) and the harbor gate. Tiles as SCENARIO-KIT 3.
-// Town moves (CONTRACT.md 5): Lila's only this chapter. Charm: Juno (rank 3, a cheer helper), Ivy (rank 2, her back
+// Town moves (CONTRACT.md 5): Lila's only this chapter. Charm: Juno (rank 3, a cheer helper), Posy (rank 2, her back
 // stall). Show: Tessa (rank 2, a tip), Gus (rank 3, leaves his post), Lord Pembry (rank 4, a big tip).
 // Locked: old sailor Bask, Read rank 3 (Soren's, frozen id c5_oldsailor). No main spot or job needs any move.
 // Teaching: Bea (Pass the Beat), Marlo (Drum), Bask (the Old Ferry, said in plain talk so Fenn's Quiz needs no Read).
@@ -40,7 +40,7 @@
           npcs: {
             marlo: { at: [2, 3], who: 'c5_marlo', does: 'shop', shop: 'c5_dock', lines: ['A drum hit counts as Drum, little drummer.', 'Drums and coats, fresh off the boats!'] },
             ivy: { at: [8, 3], who: 'c5_clerk', lines: ['Ships, ships, ships. All going north for Varek.', 'I keep a little stall too. Not for strangers.'],
-              moves: { charm: { rank: 2, text: 'Ivy laughs. "Fine, star. Come see my back stall."', gives: { shop: 'c5_backstall', flags: ['c5_clerkcharm'] } } } },
+              moves: { charm: { rank: 2, text: 'Posy laughs. "Fine, star. Come see my back stall."', gives: { shop: 'c5_backstall', flags: ['c5_clerkcharm'] } } } },
             bask: { at: [5, 5], who: 'c5_oldsailor', lines: ['The north boats meet at the Old Ferry, at dawn.', 'I know more. But I only talk to a sharp eye.'],
               moves: { read: { rank: 3, text: 'His tattoo is the Queen\'s crest. He knows the river ways.', gives: { flags: ['c5_sailorread'], items: ['bigsalve', 'bigsalve'] } } } }
           } }

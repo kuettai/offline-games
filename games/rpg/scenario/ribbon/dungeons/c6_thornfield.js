@@ -1,7 +1,7 @@
 // Pip Ember & Ribbon: the chapter 6 mid dungeon, Thornfield (a trampled wheat field with siege lines). 2 rooms:
 // the Wheat Maze and the Siege Lines (the War Tortoise, the mid boss). Beating it does not end the chapter: only the
 // boss place's dungeon does (engine/party.js chapterDone). Tiles as SCENARIO-KIT 3 ('X' cracked wall: press A next to it).
-// The boss hint stands at the way in (Ivy the scout), on a floor tile next to the start.
+// The boss hint stands at the way in (Kit the scout), on a floor tile next to the start.
 (function (root) {
   'use strict';
   function row(y, x0, x1) { var out = []; for (var x = x0; x <= x1; x++) out.push([x, y]); for (x = x1 - 1; x > x0; x--) out.push([x, y]); return out; }

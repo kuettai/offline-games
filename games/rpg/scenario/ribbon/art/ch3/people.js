@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon art: chapter 3 people (Ada, Otto, Kell, Wes, Rollo, Mira, Lark), the town sprites of the shared
+// Pip Ember & Ribbon art: chapter 3 people (Ada, Otto, Kell, Wes, Rollo, Petra, Lark), the town sprites of the shared
 // Fenn and Madame Ostra (their talk faces are portraits, art/cast.js), and the cheer helper Wes as a hero (portrait,
 // walk, back view). npc[id]() = town sprite (viewBox 0 0 40 48); face[id](pose) = talk face (0 0 96 120).
 // Fenn's and Ostra's sprites are set only when no other chapter's art set them first (ch5 shows them too).

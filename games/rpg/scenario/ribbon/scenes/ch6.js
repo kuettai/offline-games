@@ -104,7 +104,7 @@
           { who: 'say', text: 'A post wagon sits in the mud, one wheel stuck.' },
           { who: 'bram', pose: 'smile', text: 'Stand back, prince. This is a job for a shield arm.' },
           { who: 'say', text: 'Bram lifts. The wheel pops free. A sack of letters falls out.' },
-          { who: 'soren', pose: 'smile', text: 'Letters for the camp. Ivy will want these.' }
+          { who: 'soren', pose: 'smile', text: 'Letters for the camp. Kit will want these.' }
         ],
         gives: { items: ['c6_letters'], flags: ['c6_letters'] } },
       c6_banner: { bg: 'hill', title: 'Torn banner',

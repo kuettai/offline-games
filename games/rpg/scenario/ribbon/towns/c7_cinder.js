@@ -18,7 +18,7 @@
               moves: { read: { rank: 5, text: 'He wears the old vault key on his belt.', gives: { shop: 'c7_vault', flags: ['c7_rowanread'] } } } },
             jory: { at: [1, 4], who: 'c7_jory', job: 'c7_lostbells', lines: ['I ring the bells. Well, I did. Before.'] },
             tilly: { at: [2, 6], who: 'c7_tilly', job: 'c7_oldbanner', lines: ['Flowers for the dancer? Every colour!'],
-              moves: { charm: { rank: 4, text: 'Tilly giggles and hands Lila her whole basket.', gives: { items: ['bigsalve', 'tea', 'tea', 'wakeup'], flags: ['c7_tilly'] } } } },
+              moves: { charm: { rank: 4, text: 'Hettie giggles and hands Lila her whole basket.', gives: { items: ['bigsalve', 'tea', 'tea', 'wakeup'], flags: ['c7_tilly'] } } } },
             maud: { at: [6, 6], who: 'c7_maud', job: 'c7_riddle', lines: ['The Shade is an old guard spirit of your family.', 'Anger feeds it. Calm holds it.'],
               moves: { show: { rank: 4, text: 'Old Maud taps her stick in time and drops a coin purse.', gives: { gold: 2000 } } } },
             garrick: { at: [8, 8], who: 'c7_garrick', lines: ['Two knights guard the great gate, linked by one chain.', 'Prove you are the prince. Spar with old Garrick.'],

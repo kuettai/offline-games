@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon art: chapter 6 people (General Hask, Quill, Corporal Tull, Ivy, Bess, Ada, Corin).
+// Pip Ember & Ribbon art: chapter 6 people (General Hask, Quill, Corporal Tull, Kit, Bess, Dora, Jem).
 // npc[id]() = the town sprite (front view, viewBox 0 0 40 48); face[id](pose) = the talk-panel face (0 0 96 120), the kit
 // face in each person's colours, as art/ch1/people.js. Pose: flat | smile | sad | open | mad.
 (function (root) {

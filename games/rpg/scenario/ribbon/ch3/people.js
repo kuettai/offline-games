@@ -11,7 +11,7 @@
       c3_kell: { name: 'Kell the juggler', color: '#9a86c4' }, // Challenge rank 2: a duel for the Juggler's Pin
       c3_wes: { name: 'Wes', color: '#f3bf55' },               // the lamp boy; Lamp Oil job; Charm rank 2 (cheer helper)
       c3_rollo: { name: 'Rollo the busker', color: '#5fb8a0' },// Show rank 2: the crowd tips
-      c3_mira: { name: 'Mira', color: '#e45c7c' },             // the Gull Inn (rest)
+      c3_mira: { name: 'Petra', color: '#e45c7c' },             // the Gull Inn (rest)
       c3_lark: { name: 'Lark the stagehand', color: '#8fb3d4' }// the boss hint in Stage Alley
     }
   };

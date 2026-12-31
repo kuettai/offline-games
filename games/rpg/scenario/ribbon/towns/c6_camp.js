@@ -39,7 +39,7 @@
               moves: { read: { rank: 4, text: 'She guards an old wagon round the back.', gives: { shop: 'c6_wagon' } } } },
             corin: { at: [1, 4], who: 'c6_corin', job: 'c6_lostskin', lines: ['Dob! You play the drum too? Teach me!'] },
             ivy: { at: [2, 6], who: 'c6_ivy', job: 'c6_post', lines: ['I scout the hills. I know every goat path.'],
-              moves: { charm: { rank: 3, text: 'Ivy grins. She shows you her secret cache of supplies.', gives: { items: ['bigsalve', 'bigsalve', 'tea'], flags: ['c6_ivy'] } } } },
+              moves: { charm: { rank: 3, text: 'Kit grins. She shows you her secret cache of supplies.', gives: { items: ['bigsalve', 'bigsalve', 'tea'], flags: ['c6_ivy'] } } } },
             quill: { at: [6, 6], who: 'c6_quill', job: 'c6_riddle', lines: ['Count your Knots and count your Steps.', 'One shield wall wins more than ten swords.'],
               moves: { show: { rank: 5, text: 'Quill forgets his ledger and claps along. He tips you.', gives: { gold: 1200, flags: ['c6_quill'] } } } },
             tull: { at: [8, 8], who: 'c6_tull', lines: ['Their captains Rally. That ties a Knot on every foe.', 'Spar with me, prince? I want to learn.'],

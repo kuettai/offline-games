@@ -1,4 +1,4 @@
-// Pip Ember & Ribbon art: chapter 7 people of Cinder Vale (Old Garrick, Tilly, Rowan, Bettany, Jory, Maud), same shape
+// Pip Ember & Ribbon art: chapter 7 people of Cinder Vale (Old Garrick, Hettie, Rowan, Bettany, Jory, Maud), same shape
 // as art/ch1/people.js. npc[id]() = the town sprite (front view, viewBox 0 0 40 48); face[id](pose) = the talk-panel
 // face (0 0 96 120), the kit face in each person's colours, with one prop each. Palette: kit names + LOOK.X.
 (function (root) {

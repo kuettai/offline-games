@@ -1,6 +1,6 @@
 // Pip Ember & Ribbon: the chapter 4 mid-boss dungeon, the Stag glade. 2 rooms: the Thorn Path and the Glade (boss).
 // Tiles as SCENARIO-KIT 3 ('X' cracked wall: press A next to it). foes: a fixed route, one step per party step.
-// The boss hint stands at the way in (Lark the scout, on a floor tile next to the start).
+// The boss hint stands at the way in (Linnet the scout, on a floor tile next to the start).
 (function (root) {
   'use strict';
   function row(y, x0, x1) { var out = []; for (var x = x0; x <= x1; x++) out.push([x, y]); for (x = x1 - 1; x > x0; x--) out.push([x, y]); return out; }

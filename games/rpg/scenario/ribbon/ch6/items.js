@@ -11,7 +11,7 @@
       c6_claw: { name: 'Mole Claw', price: 70, text: 'A big digging claw.' },
       c6_plume: { name: 'Captain Plume', price: 150, text: 'A red plume off a tall helm.' },
       c6_pikehead: { name: 'Pike Head', price: 65, text: 'The iron tip of a long pike.' },
-      c6_drumskin: { name: 'Drum Skin', key: true, price: 0, text: "Corin's spare drum skin. A mole dug it up." },
+      c6_drumskin: { name: 'Drum Skin', key: true, price: 0, text: "Jem's spare drum skin. A mole dug it up." },
       c6_letters: { name: 'Camp Letters', key: true, price: 0, text: 'A bundle of letters for the soldiers at the camp.' }
     },
     gear: {

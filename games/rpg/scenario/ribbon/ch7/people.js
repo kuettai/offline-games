@@ -7,7 +7,7 @@
     file: 'ch7/people.js',
     people: {
       c7_garrick: { name: 'Old Garrick', color: '#7d8a99' },   // the old gate guard (Challenge rank 5: a duel)
-      c7_tilly: { name: 'Tilly', color: '#e58fb0' },            // a flower girl (Charm rank 4: a basket of gifts)
+      c7_tilly: { name: 'Hettie', color: '#e58fb0' },            // a flower girl (Charm rank 4: a basket of gifts)
       c7_rowan: { name: 'Rowan the smith', color: '#c0602f' },  // the town forge (Read rank 5: the keep vault stock)
       c7_bettany: { name: 'Bettany', color: '#d9a05b' },        // the Ember Inn (rest)
       c7_jory: { name: 'Jory', color: '#a3b45a' },              // the bell-ringer boy (Lost Bells job)

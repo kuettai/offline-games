@@ -1,7 +1,7 @@
 // Pip Ember & Ribbon chapter 3: Job Board side jobs and the shops. need: { flag } | { won: placeId } | { items } | { asks }.
 // Every job pays (CONTRACT.md band ch3: 200-400 gold); none costs money, and none needs a town move. Lamp Oil drops
 // from every Wickling (fixed drops), and won fights can be fought again, so it can always be finished. Riddle answers
-// are in Bellmarch talk: Mira (Pass the Beat), Rollo (Calm Step), Madame Ostra in her Stage Hall.
+// are in Bellmarch talk: Petra (Pass the Beat), Rollo (Calm Step), Madame Ostra in her Stage Hall.
 (function (root) {
   'use strict';
   var T = {

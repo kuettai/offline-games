@@ -25,7 +25,7 @@
       c5_square: { name: 'Square stalls', stock: ['salve', 'bigsalve', 'tea', 'wakeup', 'c5_silkfan', 'c5_stagedress'] },
       c5_dock: { name: "Marlo's dock market", stock: ['bigsalve', 'tea', 'wakeup', 'c5_paradedrum', 'c5_bandcoat'] },
       c5_trader: { name: 'Street peddler', stock: ['bigsalve', 'tea', 'wakeup', 'c5_lanterncharm'] },
-      c5_backstall: { name: "Ivy's back stall", stock: ['c5_starfan', 'c5_gullcharm'] }   // opened by Charm on Ivy (rank 2)
+      c5_backstall: { name: "Posy's back stall", stock: ['c5_starfan', 'c5_gullcharm'] }   // opened by Charm on Posy (rank 2)
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

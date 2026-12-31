@@ -2,7 +2,7 @@
 // walkable rooms: the Market Square (way in and out), the Gull Inn and Madame Ostra's Stage Hall. Tiles as SCENARIO-KIT 3.
 // npcs: { at, who, lines (under 12 words a bubble), does, shop, job, moves } (moves: CONTRACT.md 5). Both leads are in
 // the party, so all four moves show: Read and Challenge (Soren), Charm and Show (Lila). Ranks 2-3 (Lv 6-10).
-// No job and no main scene needs a move. Teaching: Mira (Pass the Beat), Rollo (Calm Step), Otto (gear), Ostra (the stage).
+// No job and no main scene needs a move. Teaching: Petra (Pass the Beat), Rollo (Calm Step), Otto (gear), Ostra (the stage).
 (function (root) {
   'use strict';
   var T = {

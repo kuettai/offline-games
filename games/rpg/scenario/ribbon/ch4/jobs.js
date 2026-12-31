@@ -6,9 +6,9 @@
   var T = {
     file: 'ch4/jobs.js',
     jobs: {
-      c4_lostscout: { name: 'The Lost Scout', client: 'Corin, a young guard', text: 'My sister Lark went to Root hollow. Roots grabbed her path!',
-        need: { won: 'c4_p9' }, reward: { gold: 600, exp: 600, items: ['bigsalve', 'tea'] }, thanks: 'Lark sent a gull: she is safe! Thank you.',
-        wait: 'Root hollow is past the Thorn path.', after: 'Lark waits at the Stag glade. She knows the way.' },
+      c4_lostscout: { name: 'The Lost Scout', client: 'Corin, a young guard', text: 'My sister Linnet went to Root hollow. Roots grabbed her path!',
+        need: { won: 'c4_p9' }, reward: { gold: 600, exp: 600, items: ['bigsalve', 'tea'] }, thanks: 'Linnet sent a gull: she is safe! Thank you.',
+        wait: 'Root hollow is past the Thorn path.', after: 'Linnet waits at the Stag glade. She knows the way.' },
       c4_herbs: { name: 'Moon Herbs', client: 'Wren, a healer girl', text: 'I need Moon Herbs. They grow under the fallen oak.',
         need: { flag: 'c4_herbs' }, reward: { gold: 500, exp: 400, items: ['c4_locket'] }, thanks: 'They glow! Here, my mum gave me this locket.',
         wait: 'The fallen oak lies past the hunters blind.', after: 'The sick ones sleep well now. Thank you, sir.' },

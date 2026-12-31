@@ -126,6 +126,16 @@ test('old names: no scenario file or ribbon test says Grell, Hollow Stag or Sieg
   assert.strictEqual(D.bosses.c6_tortoise.name, 'War Tortoise');
 });
 
+test('people names: two people in different chapters never share a given name (the data lines were written apart)', () => {
+  const TITLE = ['The', 'Old', 'Nana', 'Madame', 'Harbor', 'Lord', 'Captain', 'Corporal', 'General', 'Queen', 'Job', 'Board'];
+  const seen = {};
+  for (const [id, P] of Object.entries(D.people)) for (const w of P.name.match(/\b[A-Z][a-z]+\b/g) || []) {
+    if (TITLE.includes(w)) continue;
+    assert.ok(!seen[w], w + ': ' + seen[w] + ' and ' + id);
+    seen[w] = id;
+  }
+});
+
 test('code size: every scenario code file is under 40 KB', () => {
   const all = [];
   (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else all.push(p); } })(dir);
