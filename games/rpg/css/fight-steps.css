@@ -4,7 +4,7 @@
 .fg-knot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--n); background: transparent; }
 .fg-knot.on { background: #c8873f; }
 .fg-weaks { display: inline-flex; gap: 2px; }
-.fg-weak { font: 900 10px system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; padding: 0 3px; background: #fff; }
+.fg-weak { font: 900 var(--fs-min, 12px) system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; padding: 0 3px; background: #fff; }
 .fg-weak.q { background: #eee; }
 .fg-steps { align-items: center; gap: 4px; flex-wrap: wrap; }
 .fg-steps-k { font: 900 12px system-ui, sans-serif; }
