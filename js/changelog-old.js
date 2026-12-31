@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.311.0', date: '2026-12-31', items: [
+      { g: ['pipnaps'], h: 'New: Pip Naps', t: 'New in Number grids: Pip Naps. One sleeping cat per row, column and coloured patch, none touching. Tap for X, tap to clear; double-tap or hold for a cat. Easy, Medium, Hard, Daily, codes, 3 hearts.' }
+    ] },
     { version: 'v1.310.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 5: Cold Moon', t: 'Pip Star Crew chapter 5: fly to the cold moon with Joss while Rook-7 keeps the doors. Walk Brindle Base, ride the Drill Cart and beat the Frost Titan with Star Fall.' }
     ] },
