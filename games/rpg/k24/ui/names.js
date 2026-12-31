@@ -1,6 +1,6 @@
 // Pip Knights24 screens (K6): words shown for ids. K3's story/text.js (D.text[kind][id], a string or { name }) wins;
 // this table is the fallback for ids K3 has no word for.
-// Data only. Cast renames from rpg3-knights/cast/CAST.md: corvane = Sir Gloamwell, varn = Captain Banwick, kroll = Warden Hask.
+// Data only. Cast names from rpg3-knights/cast/CAST.md (ids gloamwell, banwick, hask, harl).
 (function (root) {
   'use strict';
   var K24UI = root.K24UI = root.K24UI || { screens: {} };
@@ -8,11 +8,11 @@
     heroes: { aled: 'Aled', hedda: 'Hedda', ewan: 'Ewan', tansy: 'Tansy', rook: 'Rook', ottilie: 'Ottilie', wat: 'Wat', wyn: 'Wyn',
       clem: 'Clem', marta: 'Marta', dunstan: 'Dunstan', bee: 'Bee', kit: 'Kit', mags: 'Mags', iolo: 'Iolo', rosamund: 'Rosamund',
       ned: 'Ned', sorrel: 'Sorrel', nell: 'Nell', anselm: 'Anselm', horne: 'Horne', wilda: 'Wilda', tam: 'Tam', saffi: 'Saffi',
-      linnet: 'Linnet', corvane: 'Sir Gloamwell', gloamwell: 'Sir Gloamwell' },
-    people: { odrec: 'Marshal Odrec', corve: 'Corve', brask: 'Sgt. Brask', varn: 'Captain Banwick', banwick: 'Captain Banwick', hask: 'Warden Hask', harl: 'Foreman Harl', sedge: 'Sedge',
-      kroll: 'Warden Hask', oldsquire: 'The Old Squire', swordmaster: 'The Swordmaster', pedlar: 'The Pedlar',
+      linnet: 'Linnet', gloamwell: 'Sir Gloamwell' },
+    people: { odrec: 'Marshal Odrec', corve: 'Corve', brask: 'Sgt. Brask', banwick: 'Captain Banwick', hask: 'Warden Hask', harl: 'Foreman Harl', sedge: 'Sedge',
+      oldsquire: 'The Old Squire', swordmaster: 'The Swordmaster', pedlar: 'The Pedlar',
       deserters: 'Deserters', ferryfolk: 'Ferry folk', nightwatch: 'The Night Watch' },
-    foes: { kroll: 'Warden Hask', claspforeman: 'Foreman Harl', corve: 'Corve' },
+    foes: { hask: 'Warden Hask', claspforeman: 'Foreman Harl', corve: 'Corve' },
     places: { lowferry: 'Low Ferry', fenedge: 'Fen Edge', mistfen: 'Mistfen', ringmoot: 'Ringmoot', coppersteps: 'Copper Steps',
       fencauseway: 'Fen Causeway', foghollow: 'Fog Hollow', millwhistle: 'Millwhistle', milldowns: 'Mill Downs',
       tallowmarket: 'Tallow Market', harbourroad: 'Harbour Road', gullrocks: 'Gull Rocks', sealskerry: 'Seal Skerry',

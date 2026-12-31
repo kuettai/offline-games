@@ -27,9 +27,9 @@ test('every screen the contract names is registered', () => {
 
 test('names: cast renames and fallbacks', () => {
   // K3's story/text.js words win when present; the cast names must show either way
-  assert.match(K24UI.name('heroes', 'corvane'), /Gloamwell/);
-  assert.match(K24UI.name('people', 'varn'), /Banwick/);
-  assert.match(K24UI.name('people', 'kroll'), /Hask/);
+  assert.match(K24UI.name('heroes', 'gloamwell'), /Gloamwell/);
+  assert.match(K24UI.name('people', 'banwick'), /Banwick/);
+  assert.match(K24UI.name('people', 'hask'), /Hask/);
   assert.match(K24UI.name('foes', 'claspforeman'), /Harl/);
   assert.strictEqual(K24UI.name('places', 'lowferry'), 'Low Ferry');
   assert.strictEqual(K24UI.name('items', 'smokebomb'), 'Smokebomb');

@@ -98,13 +98,13 @@
   });
 
   RPG.k24Add('talk', {
-    t1_goat: { board: 'b_lowferry', stop: 'jetty', who: 'ferryfolk', gone: 'c1_brask', lines: [['ferryfolk', 'The goat wants a refund. Tell the goat no.']] },
-    t1_smoke: { board: 'b_lowferry', stop: 'well', who: 'ferryfolk', gone: 'c1_brask', lines: [['ferryfolk', 'They say the Clasp can\'t say no. Not ever. Brr.']] },
-    t1_ash: { board: 'b_lowferry', stop: 'jetty', who: 'ferryfolk', when: 'c1_brask', lines: [['ferryfolk', 'We\'ll stay till you\'re back. The river is still ours.']] },
+    t1_goat: { board: 'b_lowferry', stop: 'landing', who: 'ferryfolk', gone: 'c1_brask', lines: [['ferryfolk', 'The goat wants a refund. Tell the goat no.']] },
+    t1_smoke: { board: 'b_lowferry', stop: 'ferryhouse', who: 'ferryfolk', gone: 'c1_brask', lines: [['ferryfolk', 'They say the Clasp can\'t say no. Not ever. Brr.']] },
+    t1_ash: { board: 'b_lowferry', stop: 'landing', who: 'ferryfolk', when: 'c1_brask', lines: [['ferryfolk', 'We\'ll stay till you\'re back. The river is still ours.']] },
     t1_reeds: { board: 'b_fenedge', stop: 'reedgate', who: 'ferryfolk', lines: [['ferryfolk', 'Eels in the eel zone bite. Reed rats just squeak.']] },
     t1_crypt: { board: 'b_fenedge', stop: 'reedgate', who: 'ferryfolk', when: 'c2_done',
       lines: [['ferryfolk', 'Lights in the old crypt. Only seen after dark.'], ['ferryfolk', 'A knight, they say. A polite one.']] },
-    t1_deserters: { board: 'b_lowferry', stop: 'well', who: 'deserters', when: 'c6_done', gives: { items: ['stone'] },
+    t1_deserters: { board: 'b_lowferry', stop: 'ferryhouse', who: 'deserters', when: 'c6_done', gives: { items: ['stone'] },
       lines: [['deserters', 'Our clasps broke when the Smelter blew. We ran.'], ['deserters', 'The mines cut grey oak. Old oak. Take this rune.']] }
   });
   RPG.k24Add('bossLines', {

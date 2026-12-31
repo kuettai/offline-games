@@ -4,7 +4,7 @@
 // heavy | light | robe; armor.who lists hero ids from it), knack (rune kinds that give +1 use, DESIGN 5.1).
 // Fixed rune ids keep ids.js names; the cast names them: heartwood = Heartwood (Aled), kilnmark = Kinstone (Hedda),
 // inkmoon = Tide Ink (Saffi), pathmark = Chart Eye (Wilda), oathsteel = Clasp Glove / Free Hand (Linnet),
-// nightblood = Moon Thorn (Sir Gloamwell, id corvane), ironclasp = Clasp Heart (Odrec, foe).
+// nightblood = Moon Thorn (Sir Gloamwell, id gloamwell), ironclasp = Clasp Heart (Odrec, foe).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('../k24.js') : root.RPG;
@@ -77,8 +77,8 @@
     // 24 rival: rapier, fast duelist
     linnet: { hp: 40, atk: 12, def: 5, aim: 9, dodge: 10, will: 6, spd: 12, reach: 'S', shield: false, accs: 2, rune: 'oathsteel',
       grow: { hp: 6.5, atk: 1.85, def: 1.1, spd: 0.45 }, row: 'front', role: 'duelist', fight: true, wear: 'light', knack: ['gust', 'lamp'] },
-    // night recruit Sir Gloamwell (id corvane): sabre, Moon Thorn heals from damage dealt
-    corvane: { hp: 46, atk: 12, def: 6, aim: 7, dodge: 6, will: 6, spd: 9, reach: 'S', shield: false, accs: 1, rune: 'nightblood',
+    // night recruit Sir Gloamwell (id gloamwell): sabre, Moon Thorn heals from damage dealt
+    gloamwell: { hp: 46, atk: 12, def: 6, aim: 7, dodge: 6, will: 6, spd: 9, reach: 'S', shield: false, accs: 1, rune: 'nightblood',
       grow: { hp: 7, atk: 1.85, def: 1.2, spd: 0.3 }, row: 'front', role: 'knight', fight: true, wear: 'heavy', knack: ['thorn'] }
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;

@@ -7,7 +7,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG;
 
   RPG.k24Add('night', {
-    n_corvanecrypt: { board: 'b_fenedge', stop: 'crypt', seat: 'corvane', rumour: 'Only seen after dark.' },
+    n_gloamcrypt: { board: 'b_fenedge', stop: 'crypt', seat: 'gloamwell', rumour: 'Only seen after dark.' },
     n_curemoss: { board: 'b_fenedge', stop: 'curemoss', seat: 'sorrel', rumour: 'The moss glows in the reeds at night.' },
     n_nightmarket: { board: 'b_tallowmarket', stop: 'nightmarket', seat: null, rumour: 'The alley market opens after dark.' }
   });

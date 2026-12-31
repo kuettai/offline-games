@@ -44,16 +44,7 @@
     var side = B.dir === 'side', W = side ? 640 : 360, H = side ? 380 : B.dir === 'map' ? 560 : 660, px = 30, py = 34;
     return { W: W, H: H, side: side, xy: function (s) { return [px + (s.x == null ? 50 : s.x) / 100 * (W - 2 * px), py + (s.y == null ? 50 : s.y) / 100 * (H - 2 * py)]; } };
   };
-  // shortcut: K3 and K4 both define RPG.k24SeatWhere; K4's wins and loops k24StopView -> k24CanJoin -> k24SeatWhere on a
-  // recruit stop whose seat has not joined (stack overflow). Until KI renames one, such a stop retries with seat checks
-  // off: shown as a plain stop. Drop this guard once logic-k24-story/world tests pass on the joined branch.
-  function stopView(D, st, id, sid, date) {
-    try { return RPG.k24StopView(D, st, id, sid, date); } catch (e) {
-      var v = JSON.parse(JSON.stringify(D.boards[id].stops[sid] || {}));
-      v.id = sid; v.isNew = false; v.recruit = null; v.guard = String(e && e.message || e);
-      return v;
-    }
-  }
+  function stopView(D, st, id, sid, date) { return RPG.k24StopView(D, st, id, sid, date); }
   // Every stop shown now, as K4 sees it: [{ id, v (k24StopView), here }]
   R.stops = function (D, st, id, date, at) {
     return Object.keys(D.boards[id].stops).map(function (sid) { return { id: sid, v: stopView(D, st, id, sid, date), here: sid === at }; })

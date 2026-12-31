@@ -1,5 +1,5 @@
 // Pip Knights24 ch7 world (K4): the Siege of Ringmoot (A, the castle under attack). Main path: the walls, the siege
-// battle, the Siege Tower (dungeon) and Warden Kroll at the keep gate (end). Horne's late path walks in here; from the
+// battle, the Siege Tower (dungeon) and Warden Hask at the keep gate (end). Horne's late path walks in here; from the
 // end of ch7 Sorrel's late path waits in the castle garden (no night needed).
 (function (root) {
   'use strict';
@@ -16,7 +16,7 @@
         garden: { x: 14, y: 52, kind: 'npc', name: 'Castle Garden', seat: 'sorrel', when: 'c7_done' },
         tower: { x: 30, y: 36, kind: 'dungeon', name: 'Siege Tower', dungeon: 'd_ringmootwalls', main: true },
         moatcamp: { x: 72, y: 34, kind: 'fight', name: 'Moat Camp', group: 'ringmootsiege_g3', clasp: { kind: 'camp', name: 'Moat Camp', group: null } },
-        keepgate: { x: 50, y: 16, kind: 'boss', name: 'Keep Gate', group: 'b_ringmootsiege_boss', duel: 'du_kroll', sets: 'c7_done', main: true },
+        keepgate: { x: 50, y: 16, kind: 'boss', name: 'Keep Gate', group: 'b_ringmootsiege_boss', duel: 'du_hask', sets: 'c7_done', main: true },
         road: { x: 88, y: 6, kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'ringmoot' } }
       },
       front: [['c7_siege', 4], ['c7_done', 11]],
@@ -31,7 +31,7 @@
     ringmootsiege_g1: G(['siegeram', 'claspknight'], ['claspbow']),
     ringmootsiege_g2: G(['claspknight', 'claspspear'], ['claspgunner', 'claspmage']),
     ringmootsiege_g3: G(['claspknight', 'claspknight'], ['claspgunner']),
-    b_ringmootsiege_boss: G(['kroll', 'claspknight'], ['claspmage'], 'kroll')
+    b_ringmootsiege_boss: G(['hask', 'claspknight'], ['claspmage'], 'hask')
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
 })(typeof window !== 'undefined' ? window : globalThis);

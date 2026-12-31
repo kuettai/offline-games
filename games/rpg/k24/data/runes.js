@@ -48,7 +48,7 @@
       early: { name: 'Clasp Glove', until: 'c8_linnet3', levels: [
         { name: 'Clasp Feint', target: 'foe1', power: 18 }, { name: 'Bind Parry', target: 'self', status: 'counter', turns: 2 },
         { name: 'Chain Lunge', target: 'foeRow', power: 18, status: 'bind', turns: 1 }, { name: 'Iron Oath', target: 'foe1', power: 66 }] } },
-    nightblood: { name: 'Moon Thorn', kind: 'spell', el: 'thorn', fixed: 'corvane', price: 0, levels: [
+    nightblood: { name: 'Moon Thorn', kind: 'spell', el: 'thorn', fixed: 'gloamwell', price: 0, levels: [
       { name: 'Moon Bite', target: 'foe1', power: 17, drain: 0.5 }, { name: 'Night Veil', target: 'self', status: 'dodge', turns: 2 },
       { name: 'Thorn Moon', target: 'foeRow', power: 16, drain: 0.3 }, { name: 'Gloaming', target: 'foeAll', power: 34, drain: 0.3 }] },
     ironclasp: { name: 'Clasp Heart', kind: 'spell', el: 'clasp', fixed: 'odrec', foe: true, price: 0, levels: [

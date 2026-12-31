@@ -1,8 +1,8 @@
 // Pip Knights24: every shared id, in one place (FROZEN by the contract step, 2027-01-01).
 // Each line defines only ids listed here for its tables and refers to others only by these ids.
 // tests/logic-k24-contract.test.js fails on an id that is listed twice, or defined in a table but not listed.
-// A line that needs a NEW id adds it in its own folder's ids-more.js (RPG.k24IdsMore('table', [...])); only the
-// integrator folds those into this file. Never edit this file from a line.
+// The lines' ids-more.js lists were folded in here by the integrator (2027-01-01). A new id goes in this file;
+// RPG.k24IdsMore stays for later lines.
 // Ids a later chapter adds follow a /* chN */ mark. Names (words shown to the player) live in K3's story/text*.js.
 (function (root) {
   'use strict';
@@ -13,16 +13,18 @@
     heroes: ['aled',
       'hedda', 'ewan', 'tansy', 'rook', 'ottilie', 'wat', 'wyn', 'clem', 'marta', 'dunstan', 'bee', 'kit',
       'mags', 'iolo', 'rosamund', 'ned', 'sorrel', 'nell', 'anselm', 'horne', 'wilda', 'tam', 'saffi', 'linnet',
-      'corvane'],
-    // the 24 seats of the Round Oak (seat no = index + 1). Corvane is an extra recruit until the cast work rules.
+      'gloamwell'],
+    // the 24 seats of the Round Oak (seat no = index + 1). Sir Gloamwell (gloamwell) is a guest recruit, not a seat.
     seats: ['hedda', 'ewan', 'tansy', 'rook', 'ottilie', 'wat', 'wyn', 'clem', 'marta', 'dunstan', 'bee', 'kit',
       'mags', 'iolo', 'rosamund', 'ned', 'sorrel', 'nell', 'anselm', 'horne', 'wilda', 'tam', 'saffi', 'linnet'],
     // fighters (can join the party of 5); the rest are castle / army seats only
     fighters: ['aled', 'hedda', 'ewan', 'tansy', 'rook', 'ottilie', 'wyn', 'dunstan', 'iolo', 'ned', 'sorrel', 'nell',
-      'anselm', 'horne', 'tam', 'saffi', 'linnet', 'corvane'],
+      'anselm', 'horne', 'tam', 'saffi', 'linnet', 'gloamwell'],
     // key foes and people who talk (not party members)
-    people: ['odrec', 'corve', 'brask', 'varn', 'sedge', 'kroll', 'oldsquire', 'swordmaster', 'pedlar', 'deserters',
-      'ferryfolk', 'nightwatch'],
+    people: ['odrec', 'corve', 'brask', 'banwick', 'sedge', 'hask', 'oldsquire', 'swordmaster', 'pedlar', 'deserters',
+      'ferryfolk', 'nightwatch',
+      /* folded from ids-more */ 'harl', 'granghost', 'sailor', 'miller', 'innkeep', 'sickminer', 'clasper', 'guildwife',
+      'feastcook'],
     places: [
       /* ch1 */ 'lowferry', 'fenedge',
       /* ch2 */ 'mistfen', 'ringmoot',
@@ -32,7 +34,8 @@
       /* ch6 */ 'mineroad', 'bindmines', 'smelteryard',
       /* ch8 */ 'northroad', 'cragpass',
       /* ch9 */ 'gallowcrag',
-      /* void */ 'voidland'],
+      /* void */ 'voidland',
+      /* folded from ids-more */ 'bramblewick', 'reedwick', 'brindmarch'],
     // route boards: A linked, B strip, C parchment (DESIGN 2.3). Preview: ch4-9 build only the first one listed.
     boards: [
       /* ch1 */ 'b_lowferry', 'b_fenedge',
@@ -49,9 +52,11 @@
     dungeons: ['d_reedden', 'd_ringmootruin', 'd_stepsmine', 'd_millrace', 'd_undermarket', 'd_bindmines', 'd_ringmootwalls',
       'd_cragcaves', 'd_gallowkeep', 'd_voidedge'],
     // stops that exist only by night (15.11: phone clock 20:00-04:00), and towns that fall (15.9)
-    nightStops: ['n_corvanecrypt', 'n_curemoss'],
-    fallen: ['f_lowferry_burnt', 'f_reedwick'],
-    duels: ['du_brask', 'du_rook', 'du_varn', 'du_dunstan', 'du_linnet1', 'du_sedge', 'du_horne', 'du_linnet2', 'du_kroll',
+    nightStops: ['n_gloamcrypt', 'n_curemoss',
+      /* folded from ids-more */ 'n_nightmarket'],
+    fallen: ['f_lowferry_burnt', 'f_reedwick',
+      /* folded from ids-more */ 'f_bramblewick'],
+    duels: ['du_brask', 'du_rook', 'du_banwick', 'du_dunstan', 'du_linnet1', 'du_sedge', 'du_horne', 'du_linnet2', 'du_hask',
       'du_linnet3', 'du_odrec'],
     bosses: [
       /* ch1 */ 'bogwarden',
@@ -60,7 +65,7 @@
       /* ch4 */ 'millgrinder', 'houndpack',
       /* ch5 */ 'tallowgolem', 'sedgegun',
       /* ch6 */ 'runesmelter', 'claspforeman',
-      /* ch7 */ 'siegetower', 'kroll',
+      /* ch7 */ 'siegetower', 'hask',
       /* ch8 */ 'ironwolves', 'chainbell',
       /* ch9 */ 'boundmarshal', 'claspheart',
       /* void */ 'corve'],
@@ -75,17 +80,26 @@
       /* ch7 */ 'siegeram', 'claspknight',
       /* ch8 */ 'ironhound', 'crageagle',
       /* ch9 */ 'chainguard', 'gallowshade',
-      /* void */ 'inkblot', 'greytile'],
+      /* void */ 'inkblot', 'greytile',
+      /* folded from ids-more */ 'mudtoad', 'bogling', 'drownedguard', 'stepsbandit', 'fogdeer', 'brassdrone', 'millhand',
+      'gullraider', 'cartcrusher', 'claspslinger', 'claspwarden', 'bellchainl', 'bellchainr',
+      'claspcaptain', 'speckswarm', 'grainhound'],
     // shared runes (any free slot), fixed runes (one hero, cannot be removed), attached runes (weapon / body, % effects)
     runes: ['ember', 'brook', 'gust', 'stone', 'thorn', 'lamp',
       'heartwood', 'kilnmark', 'inkmoon', 'pathmark', 'oathsteel', 'nightblood', 'ironclasp',
       'counter', 'fury', 'drain', 'swift', 'guard', 'clasp',
-      /* void */ 'inksight'],
+      /* void */ 'inksight',
+      /* folded from ids-more */ 'voidknot', 'burnedge', 'venomedge', 'stunedge', 'wardskin', 'thornskin'],
     items: ['herb', 'salve', 'tonic', 'downfeather', 'antidote', 'eyewash', 'fenbread', 'honeycake', 'smokebomb',
-      'bellTongue', 'lostLedger', 'mineMap', 'seedlamp'],
-    armor: ['cap', 'helm', 'hood', 'tunic', 'mail', 'robe', 'buckler', 'kite'],
-    accs: ['boots', 'gloves', 'cape', 'ring', 'amulet'],
-    mats: ['iron', 'fenwood', 'wyrmscale', 'blueore', 'greyoak', 'claspiron', 'gullfeather', 'honeycomb', 'runeshard'],
+      'bellTongue', 'lostLedger', 'mineMap', 'seedlamp',
+      /* folded from ids-more */ 'oakdew', 'elixir', 'cureall', 'bigsalve', 'mintleaf'],
+    armor: ['cap', 'helm', 'hood', 'tunic', 'mail', 'robe', 'buckler', 'kite',
+      /* folded from ids-more */ 'owlhood', 'barbute', 'crownhelm', 'scalecoat', 'brigandine', 'platecoat', 'starrobe',
+      'towershield', 'oakshield'],
+    accs: ['boots', 'gloves', 'cape', 'ring', 'amulet',
+      /* folded from ids-more */ 'swiftboots', 'ironband', 'luckcharm', 'wardcharm', 'oakring', 'owlfeather'],
+    mats: ['iron', 'fenwood', 'wyrmscale', 'blueore', 'greyoak', 'claspiron', 'gullfeather', 'honeycomb', 'runeshard',
+      /* folded from ids-more */ 'cragsteel', 'oakheart', 'inkstone'],
     // Unite moves (UNITE.md sec 3); a bond has the same id as its Unite
     unites: ['ferry', 'kindled', 'oath', 'snatch', 'orebreak', 'shieldwall', 'downscharge', 'briar', 'hearth', 'ballad',
       'duskvigil', 'twobanners'],

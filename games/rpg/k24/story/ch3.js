@@ -140,11 +140,11 @@
   });
 
   RPG.k24Add('talk', {
-    t3_stairs: { board: 'b_coppersteps', stop: 'square', who: 'innkeep', lines: [['innkeep', 'Three hundred steps. I counted. My knees counted too.']] },
+    t3_stairs: { board: 'b_coppersteps', stop: 'camp', who: 'innkeep', lines: [['innkeep', 'Three hundred steps. I counted. My knees counted too.']] },
     t3_bridge: { board: 'b_coppersteps', stop: 'bridge', who: 'innkeep', gone: 'c3_wat', lines: [['innkeep', 'Bridge to the Upper Steps is broken. Need a carpenter.']] },
     t3_bridge2: { board: 'b_coppersteps', stop: 'bridge', who: 'wat', when: 'c3_wat', lines: [['wat', 'New bridge. Oak pegs. Ottilie wanted nails.']] },
     t3_beetles: { board: 'b_coppersteps', stop: 'smithy', who: 'ottilie', gone: 'job_j_blueore', lines: [['ottilie', 'Upper zone beetles. Blue backs. Hit them, nicely.']] },
-    t3_wyn: { board: 'b_fencauseway', stop: 'reedwick', who: 'ferryfolk', lines: [['ferryfolk', 'The hunter on the roof? She said four words last year.']] }
+    t3_wyn: { board: 'b_foghollow', stop: 'huntcamp', who: 'ferryfolk', lines: [['ferryfolk', 'The hunter on the roof? She said four words last year.']] }
   });
   RPG.k24Add('bossLines', {
     fogstag: { intro: '*a deep bellow that shakes the reeds*', low: '*it stamps, breath like steam*', down: 'The stag bounds away into the hills.' },

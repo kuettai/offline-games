@@ -224,8 +224,8 @@
     });
     return out;
   };
-  // Where a seat waits NOW (a fallen place sends it on to its new stop): [{ board, stop }]
-  RPG.k24SeatWhere = function (D, st, seat, date) {
+  // Where a seat waits NOW on the boards (a fallen place sends it on): [{ board, stop }]. Not k24SeatWhere: that is K3's seat rule.
+  RPG.k24SeatStopsNow = function (D, st, seat, date) {
     return RPG.k24SeatStops(D, seat).filter(function (p) {
       var V = RPG.k24StopView(D, st, p.board, p.stop, date);
       return V && V.seat === seat;

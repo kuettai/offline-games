@@ -48,7 +48,7 @@
         curemoss: { x: 46, y: 80, zone: 'reed', kind: 'npc', name: 'Cure Moss', seat: 'sorrel', night: true, when: 'c6_mines' },
         eel1: { x: 56, y: 54, zone: 'eel', kind: 'fight', name: 'Eel Pool', group: 'fenedge_g3' },
         eel2: { x: 70, y: 40, zone: 'eel', kind: 'fight', name: 'Deep Pool', group: 'fenedge_g4', nightGroup: 'fenedge_gn2' },
-        crypt: { x: 72, y: 14, zone: 'eel', kind: 'crypt', name: 'Old Crypt', seat: 'corvane', night: true, when: 'c2_done', hours: '20:00-04:00' },
+        crypt: { x: 72, y: 14, zone: 'eel', kind: 'crypt', name: 'Old Crypt', seat: 'gloamwell', night: true, when: 'c2_done', hours: '20:00-04:00' },
         mistroad: { x: 96, y: 82, zone: 'eel', kind: 'edge', name: 'Mist Fen', when: 'c1_done', to: { board: 'b_mistfen', stop: 'fenmouth' } },
         mudbank: { x: 82, y: 66, zone: 'eel', kind: 'road', name: 'Mud Bank' },
         denmouth: { x: 94, y: 50, zone: 'eel', kind: 'dungeon', name: 'Reed Den', dungeon: 'd_reedden', main: true }

@@ -8,7 +8,7 @@ const CH = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'void
 // DESIGN 3.1 fallbacks until K3's seats table has every seat (D.seats[id].chapter / .main win when present).
 const SEAT_CH = { hedda: 'ch1', ewan: 'ch2', tansy: 'ch2', rook: 'ch2', ottilie: 'ch3', wat: 'ch3', wyn: 'ch3', clem: 'ch3', marta: 'ch4',
   dunstan: 'ch4', bee: 'ch4', kit: 'ch4', mags: 'ch5', iolo: 'ch5', rosamund: 'ch5', ned: 'ch5', sorrel: 'ch6', nell: 'ch6', anselm: 'ch6',
-  horne: 'ch6', wilda: 'ch6', tam: 'ch7', saffi: 'ch6', linnet: 'ch8', corvane: 'ch2' };
+  horne: 'ch6', wilda: 'ch6', tam: 'ch7', saffi: 'ch6', linnet: 'ch8', gloamwell: 'ch2' };
 const MAIN = ['hedda', 'ewan', 'tansy', 'clem', 'saffi', 'linnet'];
 const DAY = new Date(2027, 0, 1, 12, 0), NIGHT = new Date(2027, 0, 1, 22, 0);
 const chNo = (c) => CH.indexOf(c);
@@ -248,7 +248,7 @@ RPG.k24WorldCheck = function (D) {
   checkIds(D, bad);
   checkDungeons(D, bad);
   // every board reachable once everything is done (all flags, seats, heroes, the Mapmaker's rune), day or night
-  const all = freshState(I.flags.concat(...Object.values(D.boards).map((B) => [].concat(...Object.values(B.stops).map((S) => setsOf(D, S))))), I.seats.concat(['corvane']));
+  const all = freshState(I.flags.concat(...Object.values(D.boards).map((B) => [].concat(...Object.values(B.stops).map((S) => setsOf(D, S))))), I.seats.concat(['gloamwell']));
   const R1 = worldReach(D, all, DAY), R2 = worldReach(D, all, NIGHT);
   Object.keys(D.boards).forEach((b) => { if (!R1[b] && !R2[b]) bad.push(b + ': no way to reach this board'); });
   // no soft-locks: each chapter's main path, played from the end of the one before with story seats only, by day

@@ -99,11 +99,11 @@ test('night: the Old Crypt and the night foes show only by the real clock', () =
   const s = st(['c2_done']);
   assert.strictEqual(RPG.k24StopShown(D, s, 'b_fenedge', 'crypt', DAY), false);
   assert.strictEqual(RPG.k24StopShown(D, s, 'b_fenedge', 'crypt', NIGHT), true);
-  assert.strictEqual(RPG.k24StopView(D, s, 'b_fenedge', 'crypt', NIGHT).seat, 'corvane');
+  assert.strictEqual(RPG.k24StopView(D, s, 'b_fenedge', 'crypt', NIGHT).seat, 'gloamwell');
   assert.strictEqual(RPG.k24StopGroup(D, s, 'b_fenedge', 'reed1', DAY), 'fenedge_g1');
   assert.strictEqual(RPG.k24StopGroup(D, s, 'b_fenedge', 'reed1', NIGHT), 'fenedge_gn1');
   assert.deepStrictEqual(RPG.k24NightStops(D, s, DAY), []);
-  assert.ok(RPG.k24NightStops(D, s, NIGHT).some((n) => n.id === 'n_corvanecrypt'));
+  assert.ok(RPG.k24NightStops(D, s, NIGHT).some((n) => n.id === 'n_gloamcrypt'));
   assert.ok(/night/.test(RPG.k24BoardLook(D, s, 'b_fenedge', NIGHT)));
 });
 
@@ -114,8 +114,8 @@ test('a town falls and stays gone: Bramblewick burns, Bee moves to the Smoke Hiv
   assert.ok(G && G.to === 'milldowns' && G.stop === 'smokehives' && G.rumour);
   const V = RPG.k24StopView(D, after, 'b_milldowns', 'bramblewick', DAY);
   assert.ok(V.ruin && V.kind === 'ruin' && V.seat === null && /Smoke Hives/.test(V.sign));
-  assert.deepStrictEqual(RPG.k24SeatWhere(D, after, 'bee', DAY), [{ board: 'b_milldowns', stop: 'smokehives' }]);
-  assert.deepStrictEqual(RPG.k24SeatWhere(D, before, 'bee', DAY), [{ board: 'b_milldowns', stop: 'bramblewick' }]);
+  assert.deepStrictEqual(RPG.k24SeatStopsNow(D, after, 'bee', DAY), [{ board: 'b_milldowns', stop: 'smokehives' }]);
+  assert.deepStrictEqual(RPG.k24SeatStopsNow(D, before, 'bee', DAY), [{ board: 'b_milldowns', stop: 'bramblewick' }]);
   // the ruin is still a stop you can walk to: no dead end
   assert.ok(RPG.k24Next(D, after, 'b_milldowns', 'h1', DAY).includes('bramblewick'));
   // the burnt ferry house: one stop falls, the board stays

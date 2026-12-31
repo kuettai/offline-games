@@ -38,7 +38,7 @@
     sedgegun: { before: 'ch5_sedge_won', after: 'ch5_gate', freed: { foe: 'sedge', scene: 'ch5_sedge_freed' } },
     corve: { before: 'v_corve', after: 'v_corve_down' }, runesmelter: { before: 'ch6_smelter', after: null },
     claspforeman: { before: 'ch6_harl', after: 'ch6_harl_down', freed: { foe: 'harl', scene: 'ch6_harl_freed' } },
-    siegetower: { before: 'ch7_tower', after: null }, kroll: { before: 'ch7_hask_won', after: 'ch7_siege_won' },
+    siegetower: { before: 'ch7_tower', after: null }, hask: { before: 'ch7_hask_won', after: 'ch7_siege_won' },
     ironwolves: { before: 'ch8_wolves', after: null }, chainbell: { before: 'ch8_bell', after: 'ch8_bell_down' },
     boundmarshal: { before: 'ch9_marshal', after: 'ch9_heart' }, claspheart: { before: 'ch9_heart', after: 'ch9_heart_down' }
   });

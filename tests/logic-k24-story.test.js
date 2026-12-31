@@ -173,7 +173,7 @@ test('Last Call and endings: the Full Table is always in reach (3.2, 8)', () => 
   const L = RPG.k24LastCall(D, st, { night: false });
   assert.strictEqual(L.length, 22);
   const W = RPG.k24SeatWhere(D, st, 'wyn');
-  assert.deepStrictEqual([W.state, W.board, W.stop], ['lastcall', 'b_ringmoot', 'courtyard']);
+  assert.deepStrictEqual([W.state, W.board, W.stop], ['lastcall', 'b_ringmoot', 'court']);
   assert.strictEqual(L.find((x) => x.seat === 'wyn').ok, true, 'a talk is enough');
   assert.strictEqual(L.find((x) => x.seat === 'rook').ok, false, 'Rook wants his duel');
   assert.strictEqual(L.find((x) => x.seat === 'sorrel').ok, true, 'no night needed at Last Call');
@@ -206,7 +206,7 @@ test('kin frees foes; banter by cue; scene alts; scene ends', () => {
   assert.strictEqual(RPG.k24Freed(D, st0(), 'banwick', ['dunstan', 'ewan']), 'dunstan');
   assert.strictEqual(RPG.k24Freed(D, st0({ party: ['mags'] }), 'sedge'), 'mags');
   assert.strictEqual(RPG.k24Freed(D, st0({ party: ['linnet'] }), 'odrec'), 'linnet');
-  assert.strictEqual(RPG.k24Freed(D, st0({ party: ['dunstan'] }), 'varn'), 'dunstan', 'old id alias');
+  assert.strictEqual(RPG.k24Freed(D, st0({ party: ['dunstan'] }), 'banwick'), 'dunstan', 'old id alias');
   assert.ok(RPG.k24Banter(D, st0(), ['aled', 'rook'], 'steal').length === 1);
   assert.ok(RPG.k24Banter(D, st0(), ['tansy', 'rook']).length >= 1);
   assert.deepStrictEqual(RPG.k24BanterPick(D, st0(), ['aled', 'rook'], 'steal', 7), RPG.k24BanterPick(D, st0(), ['aled', 'rook'], 'steal', 7));

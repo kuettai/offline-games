@@ -30,8 +30,8 @@
       effect: { healPct: 0.4, cure: 'all' }, down: 'skip' },
     ballad: { name: "Hunter's Ballad", heroes: ['iolo', 'wyn'], rows: { iolo: 'any', wyn: 'any' }, reach: 'party', mult: 0, cd: 2,
       effect: { first: 1, atkPct: 20, turns: 2 }, down: null },
-    duskvigil: { name: 'Dusk Vigil', heroes: ['corvane', 'anselm'], rows: { corvane: 'front', anselm: 'any' }, reach: 'S1', mult: 2.0, cd: 3,
-      atkOf: ['corvane'], effect: { partyDrain: 0.5 }, down: 'skip', downWho: ['corvane'] },
+    duskvigil: { name: 'Dusk Vigil', heroes: ['gloamwell', 'anselm'], rows: { gloamwell: 'front', anselm: 'any' }, reach: 'S1', mult: 2.0, cd: 3,
+      atkOf: ['gloamwell'], effect: { partyDrain: 0.5 }, down: 'skip', downWho: ['gloamwell'] },
     twobanners: { name: 'Two Banners', heroes: ['aled', 'linnet'], rows: { aled: 'front', linnet: 'front' }, reach: 'any1', mult: 2.5, cd: 'once',
       effect: { ignoreGuard: true, breakClasp: true }, down: 'once' }
   });

@@ -1,5 +1,5 @@
 // Pip Knights24 ch7 story (K3): Siege of Ringmoot. Main path (preview): the besieged castle board (b_ringmootsiege), the
-// walls dungeon, Warden Hask (end boss, boss id 'kroll' in ids.js; cast rename). Mid boss: the Siege Tower (not in preview).
+// walls dungeon, Warden Hask (end boss, boss id 'hask' in ids.js; cast rename). Mid boss: the Siege Tower (not in preview).
 // A split-party leg: walls team and gate team (splits.sp_siege). Army battle: ab_siege (hold 12 turns), with the Hask duel
 // inside it (du_hask; Tam in the party marks one more tell). Seats: Tam (back-visit after the siege: the Lost Flock on the
 // Downs), Horne (late path: walks in at the gate), Iolo (also plays in the castle inn from c7_done).
@@ -10,7 +10,7 @@
   RPG.k24Add('chapters', { ch7: { title: 'Siege of Ringmoot', lv: [29, 34], start: 'ch7_open', boards: ['b_ringmootsiege'], end: 'c7_done',
     scenes: ['ch7_open', 'ch7_march', 'ch7_split', 'ch7_walls', 'ch7_gate', 'ch7_tower', 'ch7_siege', 'ch7_hask', 'ch7_hask_won',
       'ch7_siege_won', 'ch7_horne_late', 'ch7_tam', 'ch7_sword', 'ch7_end'],
-    seats: ['tam'], bosses: ['siegetower', 'kroll'], preview: { boss: 'kroll' }, duels: ['du_hask'], army: ['ab_siege'], dungeon: 'd_ringmootwalls',
+    seats: ['tam'], bosses: ['siegetower', 'hask'], preview: { boss: 'hask' }, duels: ['du_hask'], army: ['ab_siege'], dungeon: 'd_ringmootwalls',
     beats: ['Odrec\'s arrows crawl across the map.', 'Two teams: walls and gate.', 'Hold twelve turns.', 'The walls hold at dawn.'] } });
   RPG.k24Add('splits', { sp_siege: { chapter: 'ch7', at: 'ch7_split', rejoin: 'ch7_siege',
     groups: [{ name: 'Walls team', must: ['ewan'], size: 3, board: 'b_ringmootsiege', start: 'walls', goal: 'c7_walls' },
@@ -54,7 +54,7 @@
       ['say', 'His squad stops while you duel. The battle waits.']], { then: { duel: 'du_hask' } }),
     ch7_hask_won: S('Enough', 'ringmoot', [
       ['hask', 'Enough. I keep my hounds. You keep your walls.', 'sad'],
-      ['say', 'Hask whistles. His hounds trot after him. Mostly.']], { flags: ['du_hask'], then: { boss: 'kroll' } }),
+      ['say', 'Hask whistles. His hounds trot after him. Mostly.']], { flags: ['du_hask'], then: { boss: 'hask' } }),
     ch7_siege_won: S('Dawn', 'ringmoot', [
       ['say', 'Dawn. The walls still stand. The grey coats fall back across the fen.'],
       ['say', 'A cheer from every tower.'],
@@ -94,13 +94,13 @@
       ['say', 'Ringmoot, stage 4: Restored, once 20 seats are lit. End of Chapter 7.']], { flags: ['c7_done'], then: { board: 'b_northroad' } })
   });
   RPG.k24Add('talk', {
-    t7_kit: { board: 'b_ringmoot', stop: 'courtyard', who: 'kit', when: 'c7_siege', lines: [['kit', 'Sheep everywhere on the Downs! A big man asks for the castle.']] },
-    t7_inn: { board: 'b_ringmoot', stop: 'inn', who: 'innkeep', when: 'c7_done', lines: [['innkeep', 'That bard plays here now. Pay his debt, and he stays.']] },
+    t7_kit: { board: 'b_ringmoot', stop: 'court', who: 'kit', when: 'c7_siege', lines: [['kit', 'Sheep everywhere on the Downs! A big man asks for the castle.']] },
+    t7_inn: { board: 'b_ringmoot', stop: 'hall', who: 'innkeep', when: 'c7_done', lines: [['innkeep', 'That bard plays here now. Pay his debt, and he stays.']] },
     t7_wyn: { board: 'b_coppersteps', stop: 'inn', who: 'innkeep', when: 'c7_siege', lines: [['innkeep', 'A quiet hunter came up from the burnt Stilt Houses. Sits by my fire.']] }
   });
   RPG.k24Add('bossLines', {
     siegetower: { intro: 'CREAK. CREAK. Up the ladders!', low: 'It\'s on fire! It\'s on FIRE!', down: 'The tower tips over into the moat. Splash.' },
-    kroll: { intro: 'Heel! All of you, HEEL!', low: 'Why are you all wagging?', down: 'Fine! Keep your walls!' }
+    hask: { intro: 'Heel! All of you, HEEL!', low: 'Why are you all wagging?', down: 'Fine! Keep your walls!' }
   });
   RPG.k24Add('armyBeats', {
     ab_siege: { intro: 'ch7_siege', win: 'ch7_siege_won', lose: null, duel: { turn: 6, scene: 'ch7_hask' },

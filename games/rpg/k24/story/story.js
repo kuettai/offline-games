@@ -6,7 +6,7 @@
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('../k24.js') : root.RPG;
   var BASE_ROOMS = ['roundoak', 'inn', 'market', 'storeroom'];   // built with the castle (15.12), no seat needed
-  var COURTYARD = { board: 'b_ringmoot', stop: 'courtyard' };    // Last Call: every open seat waits here (DESIGN 3.2)
+  var COURTYARD = { board: 'b_ringmoot', stop: 'court' };    // Last Call: every open seat waits here (DESIGN 3.2)
   var flags = function (st) { return st.flags || {}; };
   var isNight = function (opts) {
     if (opts && typeof opts.night === 'boolean') return opts.night;

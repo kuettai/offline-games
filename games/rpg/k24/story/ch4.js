@@ -128,9 +128,9 @@
       ['say', 'Kit joins! Seat 12. The Post Room opens: letters and jobs.']], { seats: ['kit'] })
   });
   RPG.k24Add('talk', {
-    t4_whistle: { board: 'b_milldowns', stop: 'millhouse', who: 'miller', gone: 'c4_done', lines: [['miller', 'The whistle used to mean lunch. Now it means "work harder".']] },
+    t4_whistle: { board: 'b_milldowns', stop: 'millgate', who: 'miller', gone: 'c4_done', lines: [['miller', 'The whistle used to mean lunch. Now it means "work harder".']] },
     t4_feast: { board: 'b_milldowns', stop: 'feast', who: 'feastcook', when: 'c5_done', lines: [['feastcook', 'The bard ate for three and paid for none. 300 gold.']] },
-    t4_sword: { board: 'b_milldowns', stop: 'crossroads', who: 'swordmaster', when: 'c7_siege',
+    t4_sword: { board: 'b_milldowns', stop: 'cross', who: 'swordmaster', when: 'c7_siege',
       lines: [['swordmaster', 'I taught a boy here once. Odrec. He cried at every goodbye.'],
         ['swordmaster', 'Watch his helm when he duels. A tilt, then the Lunge.']] }
   });

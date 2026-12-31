@@ -16,7 +16,7 @@ const CH = [
   ['ch6', 27, 10, ['aled', 'ewan', 'ottilie', 'wyn', 'dunstan', 'ned', 'nell', 'horne', 'saffi', 'sorrel']],
   ['ch7', 32, 12, ['aled', 'ewan', 'ottilie', 'wyn', 'dunstan', 'ned', 'nell', 'horne', 'saffi', 'tam']],
   ['ch8', 37, 14, ['aled', 'ewan', 'ottilie', 'wyn', 'dunstan', 'ned', 'nell', 'horne', 'saffi', 'tam', 'linnet']],
-  ['ch9', 42, 16, ['aled', 'ewan', 'ottilie', 'wyn', 'dunstan', 'ned', 'nell', 'horne', 'saffi', 'tam', 'linnet', 'corvane']]
+  ['ch9', 42, 16, ['aled', 'ewan', 'ottilie', 'wyn', 'dunstan', 'ned', 'nell', 'horne', 'saffi', 'tam', 'linnet', 'gloamwell']]
 ];
 const KILLS = 60; // plain foes beaten per chapter on the main path (about 20 fights of 3)
 const stat = (h, s, L) => h[s] + (h.grow[s] || 0) * (L - 1);

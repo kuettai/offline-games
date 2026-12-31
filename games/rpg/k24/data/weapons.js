@@ -40,7 +40,7 @@
     tam: w('Shepherd Crook', 'M', 'wood', 11, 2.2),
     saffi: w('Ink Brush', 'L', 'wood', 8, 1.9),
     linnet: w('Linnet Rapier', 'S', 'metal', 14, 2.9),
-    corvane: w('Dusk Sabre', 'S', 'metal', 14, 2.9)
+    gloamwell: w('Dusk Sabre', 'S', 'metal', 14, 2.9)
   });
   // Smith tiers (index = st.smithTier; cap = tune.js smithCap[tier]). seat / flag: what raises the tier.
   RPG.k24Add('smiths', {

@@ -42,7 +42,7 @@
     harl: ["#c98d68","#2c2018","lamp","beard","#5a4a6a",1,"the Clasp Foreman of the Bind Mines","Dig. Dig. ...Nell?",6]
   };
   // old ids still in ids.js (story/ids-more.js renames them)
-  var ALIAS = { corvane: 'gloamwell', varn: 'banwick', kroll: 'hask', claspforeman: 'harl' };
+  var ALIAS = { claspforeman: 'harl' };
   var N = '#3b2617', W = 1.6;
   function p(d, f, w) { return '<path d="' + d + '" fill="' + f + '" stroke="' + N + '" stroke-width="' + (w || W) + '" stroke-linejoin="round" stroke-linecap="round"/>'; }
   function ln(d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || N) + '" stroke-width="' + (w || W) + '" stroke-linecap="round"/>'; }
@@ -137,7 +137,7 @@
     [25, 35].forEach(function (x) { s += '<ellipse cx="' + x + '" cy="33" rx="1.7" ry="2.2" fill="' + N + '"/><circle cx="' + (x + 0.6) + '" cy="32.2" r=".6" fill="#fff"/>'; });
     s += ln('M22.5 29 L27 28.3', 1.2) + ln('M33 28.3 L37.5 29', 1.2);
     s += '<ellipse cx="22.5" cy="37.2" rx="1.8" ry="1" fill="#e07a6a" opacity=".45"/><ellipse cx="37.5" cy="37.2" rx="1.8" ry="1" fill="#e07a6a" opacity=".45"/>';
-    s += foe && id !== 'harl' && id !== 'hask' && id !== 'claspforeman' && id !== 'kroll' ? ln('M27.5 40.4 Q30 39.6 32.5 40.4', 1.2) : ln('M27 39.4 Q30 42 33 39.4', 1.3);
+    s += foe && id !== 'harl' && id !== 'hask' && id !== 'claspforeman' ? ln('M27.5 40.4 Q30 39.6 32.5 40.4', 1.2) : ln('M27 39.4 Q30 42 33 39.4', 1.3);
     s += extra(L.extra, L) + top(L.top, L.hair, L.col);
     if (L.extra === 'goggles') s += '<g fill="#a7bccf" stroke="' + N + '" stroke-width="1.1"><circle cx="25" cy="21" r="2.6"/><circle cx="35" cy="21" r="2.6"/></g>' + ln('M18 22 h4.4 M27.6 21 h4.8 M37.6 22 h4.4', 1.1);
     if (foe) s += c(30, 54, 2.4, '#d8a43a', 1.1);

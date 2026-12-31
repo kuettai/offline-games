@@ -127,10 +127,10 @@
   });
 
   RPG.k24Add('talk', {
-    t2_fogkid: { board: 'b_mistfen', stop: 'camp', who: 'ferryfolk', lines: [['ferryfolk', 'The fog ate my shoe. Then it gave it back. Wet.']] },
-    t2_fish: { board: 'b_mistfen', stop: 'camp', who: 'tansy', gone: 'job_j_tansyfish', lines: [['tansy', 'Eel zone, love. Three spots. The eels bite, so bite back.']] },
+    t2_fogkid: { board: 'b_mistfen', stop: 'tansycamp', who: 'ferryfolk', lines: [['ferryfolk', 'The fog ate my shoe. Then it gave it back. Wet.']] },
+    t2_fish: { board: 'b_mistfen', stop: 'tansycamp', who: 'tansy', gone: 'job_j_tansyfish', lines: [['tansy', 'Eel zone, love. Three spots. The eels bite, so bite back.']] },
     t2_seatboard: { board: 'b_ringmoot', stop: 'hall', who: 'ewan', when: 'c2_done', lines: [['ewan', 'Read the Seat Board, lad. Every dark seat gives a hint.']] },
-    t2_cellar: { board: 'b_ringmoot', stop: 'courtyard', who: 'ewan', when: 'c2_done', lines: [['ewan', 'The cellar floods at night. Grandad kept a chest down there.']] }
+    t2_cellar: { board: 'b_ringmoot', stop: 'court', who: 'ewan', when: 'c2_done', lines: [['ewan', 'The cellar floods at night. Grandad kept a chest down there.']] }
   });
   RPG.k24Add('bossLines', {
     mirewyrm: { intro: 'Hssss... warm thing... glowing thing...', low: 'Hss... too bright...', down: 'It slinks off into the deep water.' },

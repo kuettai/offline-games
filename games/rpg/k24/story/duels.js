@@ -4,7 +4,7 @@
 //   the line said is the tell of the move that the real move BEATS, plus the drawn tic), guards (win 'guard': blocked Lunges
 //   to win), late (a rematch: { bluff }), hint ({ who, text } after 2 losses), kin ({ hero, tell }: with that hero in the
 //   party one more line is marked in the Duel Book), lines: { intro, win, lose, yield } (one bubble each), either (story goes
-//   on win or lose). The script repeats from the start. Renames (cast): du_banwick (was du_varn), du_hask (was du_kroll).
+//   on win or lose). The script repeats from the start. Renames (cast): du_banwick (was du_banwick), du_hask (was du_hask).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('../k24.js') : root.RPG;

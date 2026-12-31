@@ -12,7 +12,7 @@
   // shortcut: fake numbers for the preview screens; drop each entry once data/heroes*.js and data/foes*.js fill it.
   var DEMO_HERO = { hp: 34, atk: 8, def: 4, aim: 5, dodge: 4, will: 3, spd: 7, reach: 'S', shield: false, accs: 1, rune: null, row: 'front' };
   var DEMO_REACH = { ewan: 'M', hedda: 'S', wyn: 'L', saffi: 'M', tansy: 'S', rook: 'S', ottilie: 'L', dunstan: 'S', iolo: 'L',
-    ned: 'S', sorrel: 'M', nell: 'S', anselm: 'L', horne: 'M', tam: 'S', linnet: 'M', corvane: 'M' };
+    ned: 'S', sorrel: 'M', nell: 'S', anselm: 'L', horne: 'M', tam: 'S', linnet: 'M', gloamwell: 'M' };
   var DEMO_ROW = { wyn: 'back', saffi: 'back', ottilie: 'back', iolo: 'back', anselm: 'back', sorrel: 'back' };
   var DEMO_FOE = { lv: 1, hp: 20, atk: 6, def: 2, aim: 4, dodge: 3, will: 0, spd: 5, row: 'front', reach: 'S', el: {}, gold: 4, exp: 5,
     drop: [], moves: [{ name: 'Strike', power: 1, target: 'hero' }], rune: null };
@@ -65,7 +65,7 @@
       board: 'b_coppersteps', gold: 900, bench: ['tansy', 'rook', 'ottilie', 'dunstan'] },
     full: { ch: 'ch9', lv: 34, party: ['aled', 'ewan', 'hedda', 'wyn', 'saffi'], front: ['aled', 'ewan', 'hedda'], back: ['wyn', 'saffi'],
       seats: 'all', flags: ['c9_lastcall'], board: 'b_gallowcrag', gold: 8000,
-      bench: ['tansy', 'rook', 'ottilie', 'dunstan', 'iolo', 'ned', 'sorrel', 'nell', 'anselm', 'horne', 'tam', 'linnet', 'corvane'] }
+      bench: ['tansy', 'rook', 'ottilie', 'dunstan', 'iolo', 'ned', 'sorrel', 'nell', 'anselm', 'horne', 'tam', 'linnet', 'gloamwell'] }
   };
   K24UI.DEMO_TAGS = Object.keys(DEMO);
   K24UI.demo = function (D, tag) {

@@ -20,7 +20,7 @@ test('faces: an SVG for every hero and person, a plain token for unknown ids, un
   assert.notStrictEqual(a.match(/clipPath id="([^"]+)"/)[1], b.match(/clipPath id="([^"]+)"/)[1]);
   assert.match(K24UI.face('nobody', 30), />N<\/text>/);
   assert.match(K24UI.faceDark(30), /stroke-dasharray/);
-  assert.strictEqual(K24UI.castInfo('corvane').ch, 5);
+  assert.strictEqual(K24UI.castInfo('gloamwell').ch, 5);
   assert.ok(!/<script|on\w+=/i.test(K24UI.face('rook', 40)));
 });
 

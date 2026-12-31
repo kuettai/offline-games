@@ -1,6 +1,5 @@
 // Pip Knights24 words (K3): every name the player sees, by id. Ids are frozen in ids.js; names may change here.
-// Cast renames (rpg3-knights/cast/CAST.md): new ids gloamwell / banwick / hask / harl (story/ids-more.js). The old ids
-// (corvane, varn, kroll) keep a name here too, so other lines' data shows the right name until the integrator renames.
+// Cast names (rpg3-knights/cast/CAST.md): ids gloamwell / banwick / hask / harl are the one id set (ids.js).
 // D.text: { title, heroes: { id: { name, role, catch, gag } }, people, places, boards, chapters, rooms, stages, unites, duels, ui }
 (function (root) {
   'use strict';
@@ -37,13 +36,13 @@
       linnet: H('Linnet', 'duelist', 'Again. Properly, this time.', 'Keeps a notebook of every score.'),
       gloamwell: H('Sir Gloamwell', 'night knight', 'Good evening. For me it is always evening.', 'Asks chairs if he may sit.')
     },
-    heroAlias: { corvane: 'gloamwell' },
+    heroAlias: {},
     // fixed-rune names (cast): keyed by the rune ids in ids.js (K5 owns the rune numbers)
     runes: { heartwood: 'Heartwood', kilnmark: 'Kinstone', inkmoon: 'Tide Ink', pathmark: 'Chart Eye', oathsteel: 'Clasp Glove',
       oathsteel_free: 'Free Hand', ironclasp: 'Clasp Heart', voidknot: 'Void Knot', nightblood: 'Moon Thorn', inksight: 'Ink Sight' },
     people: {
-      odrec: 'Marshal Odrec', corve: 'Corve', brask: 'Sgt Brask', varn: 'Capt. Banwick', banwick: 'Capt. Banwick', sedge: 'Capt. Sedge',
-      kroll: 'Warden Hask', hask: 'Warden Hask', harl: 'Foreman Harl', oldsquire: 'Old Squire Ewan', granghost: 'Grandad\'s ghost',
+      odrec: 'Marshal Odrec', corve: 'Corve', brask: 'Sgt Brask', banwick: 'Capt. Banwick', sedge: 'Capt. Sedge',
+      hask: 'Warden Hask', harl: 'Foreman Harl', oldsquire: 'Old Squire Ewan', granghost: 'Grandad\'s ghost',
       swordmaster: 'the old sword master', pedlar: 'the pedlar', deserters: 'a deserter family', ferryfolk: 'Low Ferry folk',
       nightwatch: 'the night watch', sailor: 'a sailor', miller: 'the miller', innkeep: 'the innkeeper',
       sickminer: 'a sick miner', clasper: 'a Clasp soldier', guildwife: 'the guild wife', feastcook: 'the feast cook'
