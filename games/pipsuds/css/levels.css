@@ -1,0 +1,22 @@
+/* Pip Suds start screen: two mode buttons, Continue, and the level grid by band (bubble tiles, stars, locks). */
+.sds-start { display: flex; flex-direction: column; gap: 10px; }
+.sds .modes { display: flex; gap: 8px; }
+.sds .modes .btn { flex: 1 1 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 1.05rem; font-weight: 700; }
+.sds .modes .btn small { font-size: var(--fs-sm); font-weight: 400; opacity: .85; }
+.sds .cont { min-height: 48px; font-weight: 700; }
+.sds .cont[hidden] { display: none; }
+.sds .lead { margin: 0; color: var(--muted); font-size: var(--fs-play); }
+.lv-grid .band { margin: 6px 0 4px; font-size: var(--fs-sm); color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.lv-grid .band span { font-weight: 400; }
+.lv-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.lv { aspect-ratio: 1; border-radius: 50%; border: 2px solid #8cc5e4; background: radial-gradient(circle at 27% 22%, #fff 0 8%, #cfeaf8 9% 100%);
+  color: #24353d; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; min-height: 44px; }
+.lv b { font-size: 1.1rem; line-height: 1; }
+.lv:focus-visible { outline: 3px solid var(--sds-accent); outline-offset: 2px; }
+.lv.now { border-color: var(--sds-accent); box-shadow: 0 0 0 3px rgba(47, 127, 193, .25); }
+.lv.lock { background: #e3ecef; border-color: #cbd9de; color: #8ea6ae; cursor: default; }
+.lv.lock svg { width: 40%; height: 40%; }
+.lv-stars { display: flex; gap: 1px; }
+.lv-stars i { width: 9px; height: 9px; background: #c9d6da;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.lv-stars i.on { background: #e8a91c; }

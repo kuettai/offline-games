@@ -26,6 +26,7 @@
       ['carpark', 'quick', 'Car Park', 'P'], ['rollbrick', 'quick', 'Roll Brick', '\u25a0'], ['pipswap', 'quick', 'Pip Swap', '\u25c9'], ['pipfarm', 'quick', 'Pip Farm', '\u2698'], ['piprows', 'quick', 'Pip Rows', '\u2716'],
       ['piphatchery', 'quick', 'Pip Hatchery', '\u2b2e'],
       ['pipbricks', 'quick', 'Pip Bricks', '\u25ac'],
+      ['pipsuds', 'quick', 'Pip Suds', '\u25cb'],
       ['chess', 'two', 'Chess', '\u265e', ['chess', 'chess-puzzle']], ['xiangqi', 'two', 'Chinese Chess', '\u5e25', ['xiangqi', 'xiangqi-puzzle']], ['animalchess', 'two', 'Animal Chess', '\u2740'],
       ['stacktac', 'two', 'Cup Cover', '\u00d7'], ['fivemoves', 'two', 'Five Moves', '5'], ['seabattle', 'two', 'Sea Battle', '\u2693'],
       ['kingdoms', 'two', 'Map Rivals', '\u2691'], ['mancala', 'two', 'Mancala', '\u2237'], ['gomoku', 'two', 'Gomoku', '\u25cf'],
