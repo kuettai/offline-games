@@ -131,6 +131,13 @@
     canvas();
     if (!raf) raf = requestAnimationFrame(frame);
   }
+  // clear: drop the particles at once (a new game after a win leaves no confetti over it).
+  function clear() {
+    parts.length = 0;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    last = 0;
+    if (cv) { cv.remove(); cv = null; ctx = null; }
+  }
   function center(el) {
     var r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -232,5 +239,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 
   window.FX = { on: on, reduced: reduced, pop: pop, glow: glow, flash: flash, sweep: sweep, flip: flip, bounce: bounce,
-    pulse: pulse, burst: burst, confetti: confetti, badge: badge, dismiss: dismiss, vibrate: vibrate, bind: bind };
+    pulse: pulse, burst: burst, confetti: confetti, clear: clear, badge: badge, dismiss: dismiss, vibrate: vibrate, bind: bind };
 })();
