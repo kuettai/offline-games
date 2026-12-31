@@ -1,5 +1,5 @@
 /* Shared on-screen pad (js/pad.js). Sits under a game's board, never over it. A game sets the width on its host. */
-.gpad { width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.gpad { width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
 .gpad-face {
   position: relative; height: 132px; background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden;

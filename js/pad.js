@@ -46,10 +46,10 @@
   P.save = function (m) { try { localStorage.setItem(P.KEY, m); } catch (e) { /* ignore */ } };
 
   var pads = [];
-  // mount(host, { onDir(dir), labels: { up: 'Go' ... }, repeat: ms, name: 'Moves' }) fills host and returns { mode, set(m), el }.
+  // mount(host, { onDir(dir), labels: { up: 'Go forward' } (screen readers), texts: { up: 'Go' } (2x2 words), repeat: ms, name }) fills host and returns { mode, set(m), el }.
   P.mount = function (host, opts) {
     opts = opts || {};
-    var labels = opts.labels || {};
+    var labels = opts.labels || {}, texts = opts.texts || {};
     var el = document.createElement('div');
     el.className = 'gpad';
     var face = '<div class="gpad-face" role="group" aria-label="' + (opts.name || 'Moves') + '">' +
@@ -58,7 +58,7 @@
     P.DIRS.forEach(function (d) {
       var name = labels[d] || ('Move ' + d);
       face += '<button class="gpad-z" type="button" data-dir="' + d + '" aria-label="' + name + '">' + icon(ARROW[d]) +
-        '<span class="gpad-t" aria-hidden="true">' + (labels[d] ? labels[d] : d.charAt(0).toUpperCase() + d.slice(1)) + '</span></button>';
+        '<span class="gpad-t" aria-hidden="true">' + (texts[d] || d.charAt(0).toUpperCase() + d.slice(1)) + '</span></button>';
     });
     face += '</div><div class="gpad-modes" role="group" aria-label="On-screen pad"><span class="gpad-k" aria-hidden="true">Pad</span>';
     P.MODES.forEach(function (m) {
