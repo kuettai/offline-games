@@ -11,6 +11,7 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
+const { skipCuts } = require('./e2e-rpg-nocuts');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/star/index.js').data;
 const Bot = require('../tools/rpg-star-ch2-bot.js');
@@ -42,6 +43,7 @@ function ch1Save() {
   const requested = new Set(), errors = [];
   async function newPage(w, h, save) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await skipCuts(context);   // cut-scenes have their own suite
     context.on('request', (r) => requested.add(r.url()));
     if (save) await context.addInitScript(([k, v]) => { if (!sessionStorage.getItem('e2e-set')) { localStorage.setItem(k, v); sessionStorage.setItem('e2e-set', '1'); } }, [KEY, save]);
     const page = await context.newPage();

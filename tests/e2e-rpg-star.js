@@ -10,6 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
+const { skipCuts } = require('./e2e-rpg-nocuts');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/star/index.js').data;
 const D_TECH_KIND = Object.fromEntries(Object.entries(D.techs).map(([k, v]) => [k, v.kind]));
@@ -35,6 +36,7 @@ function check(ok, msg) {
   const requested = new Set(), errors = [];
   async function newPage(w, h, opts) {
     const context = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: false }, opts || {}));
+    await skipCuts(context);   // cut-scenes have their own suite
     context.on('request', (r) => requested.add(r.url()));
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
