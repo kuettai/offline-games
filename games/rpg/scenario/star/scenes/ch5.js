@@ -11,7 +11,7 @@
     file: 'scenes/ch5.js',
     scenes: {
       c5_door: { bg: 'podhall', main: true, title: 'Chapter 5: Cold Moon',
-        actors: { rook: { at: 0.5, enter: 'fade' }, kip: { at: 0.2, enter: 'slide-l', from: 2 }, oda: { at: 0.8, enter: 'slide-r', from: 4 },
+        actors: { rook: { at: 0.5, enter: 'fade' }, kip: { at: 0.2, enter: 'slide-l', from: 2 }, oda: { at: 0.8, enter: 'slide-r', from: 4, to: 6 },
           joss: { at: 0.8, enter: 'slide-r', from: 7 } },
         lines: [
           { who: 'say', text: 'The lab shakes. Roots push on the pod hall doors.' },
