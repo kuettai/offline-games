@@ -1,0 +1,6 @@
+/* Pip Knights24 (KI join): the dungeon room list and the story choice. Light mode only. */
+.k24-dungeon .k24-dgroom, .k24-choice .k24-card { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 10px 0; }
+.k24-dungeon .k24-dgroom h3 { margin: 0; font-size: 1.05rem; }
+.k24-dungeon .k24-dgroom.shut { opacity: .6; }
+.k24-dungeon .k24-dgroom button, .k24-dungeon > button, .k24-choice > button { min-height: 44px; width: 100%; margin: 6px 0; }
+.k24-dungeon .k24-mute { margin: 0; color: #6b5440; }

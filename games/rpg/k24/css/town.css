@@ -1,0 +1,31 @@
+/* Pip Knights24 town screen (K6-B): talk box, shop rows, and the tabs the castle rooms share. Light mode only. */
+.k24-h2 { font-size: 17px; margin: 14px 0 6px; }
+.k24-h3 { font-size: 14px; margin: 12px 0 4px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+.k24-wide { width: 100%; margin-top: 12px; }
+.k24-tabs { display: flex; gap: 6px; margin: 10px 0; }
+.k24-tab { flex: 1 1 0; min-height: 44px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink);
+  font: inherit; font-weight: 700; cursor: pointer; }
+.k24-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.k24-tab:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.k24-talk { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: 96px; padding: 12px; text-align: left; font: inherit; color: var(--ink);
+  background: var(--card); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+.k24-talk:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24-talk-face { flex: none; }
+.k24-talk-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.k24-talk-n { font-family: Georgia, "Times New Roman", serif; font-size: 16px; color: var(--red); }
+.k24-talk-l { font-size: 15px; }
+.k24-talk-go { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.k24-person { justify-content: flex-start; }
+.k24-chipface { flex: none; display: inline-flex; }
+.k24-face.dim { opacity: .4; }
+
+.k24-shop-row .k24-card-t span { font-size: 13px; }
+.k24-shop-row .k24-have { color: var(--moss); font-weight: 600; }
+.k24-shop-row .k24-btn { flex: none; white-space: nowrap; }
+.k24-btn.k24-poor { opacity: .6; box-shadow: none; }
+.k24-shop-gold { font-weight: 700; color: var(--ink); }
+.k24-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.k24-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); font-size: 13.5px; }
+.k24-tag { display: inline-block; margin-top: 4px; padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 6px; font-size: 12.5px; font-weight: 700; background: var(--card); }
+.k24-tag.gold { background: var(--wheat); }

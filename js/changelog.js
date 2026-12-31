@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.328.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Knights24 test build', t: 'Pip Knights24 is still Coming soon. A test build of chapters 1 to 9 now sits behind it, so the story, fights, duels and army battles can be tried before launch.' }
+    ] },
     { version: 'v1.327.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Coming soon: Pip Knights24', t: 'Coming soon in Adventure: Pip Knights24, a story RPG. Gather 24 knights at the Round Oak and raise the lost castle Ringmoot. Chapter 1 is on its way.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.319.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 3: The Coast Road', t: 'Pip Ember & Ribbon chapter 3: Soren guards Lila on the road to Bellmarch and Dob runs after them with his drum. Beat Big Moss and his bandits, then Hunter Thorne on audition night.' }
-    ] },
-    { version: 'v1.318.0', date: '2026-12-31', items: [
-      { g: ['pipribbon'], h: 'New: Pip Ember & Ribbon', t: 'New in Adventure: Pip Ember & Ribbon, a story RPG. Prince Soren flees, Lila dances in Pell. Cut foes\' Knots with the kind they are weak to, save Steps for big hits. Chapters 1 and 2.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

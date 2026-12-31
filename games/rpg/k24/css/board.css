@@ -1,0 +1,28 @@
+/* Pip Knights24 board screen styles (K6-C). Light mode only. Loaded by @import from ../k24.css. */
+.k24b-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; color: var(--mute); margin: -2px 0 8px; }
+.k24b-sub b { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+.k24b-chip { display: inline-block; padding: 1px 9px; border: 2px solid var(--ink); border-radius: 10px; background: var(--night); color: #fff6d8; font-size: 12px; font-weight: 700; }
+.k24b-chip.pv { background: var(--card); color: var(--mute); }
+.k24b-box { border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: 3px 4px 0 rgba(59, 38, 23, .25); }
+.k24b-box.side { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.k24b-svg { display: block; width: 100%; height: auto; }
+.k24b-box.side .k24b-svg { width: 640px; max-width: none; height: 380px; }
+.k24b-stop { cursor: pointer; outline: none; }
+.k24b-stop:focus-visible circle:first-child { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 4 3; }
+.k24b-lbl { font: 700 12.5px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink); paint-order: stroke; stroke: #fffaf0; stroke-width: 3.5px; stroke-linejoin: round; }
+.k24b-lbl.nt { fill: #fff6d8; stroke: #2b3350; }
+.k24b-zone { font: 800 11px system-ui, sans-serif; fill: var(--mute); letter-spacing: .04em; text-transform: uppercase; } /* fs-ok: SVG map label, scales with the board */
+.k24b-pin { font: 800 9px system-ui, sans-serif; fill: var(--red); } /* fs-ok: SVG map pin */
+.k24b-pin.y { fill: #ffd877; }
+.k24b-new { font: 800 8.5px system-ui, sans-serif; fill: var(--ink); } /* fs-ok: SVG map badge */
+.k24b-hero { transition: transform .6s cubic-bezier(.45, 0, .3, 1); pointer-events: none; }
+.k24-card.k24b-card { margin-top: 8px; }
+.k24b-card:not(.on) .k24b-hint { color: var(--mute); font-size: 14px; }
+.k24b-k { font: 800 12px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); align-self: flex-start; min-width: 34px; }
+.k24b-tip p { margin: 6px 0; }
+.k24b-who { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.k24b-lock { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--stone); flex: none; }
+.k24b-mute { color: var(--mute); font-size: 14px; }
+.k24b-night .k24b-box { box-shadow: 3px 4px 0 rgba(43, 51, 80, .45); }
+.k24b-V .k24b-box { background: #fbfaf5; border-color: #111; }
+@media (prefers-reduced-motion: reduce) { .k24b-hero { transition: none; } }

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.318.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'New: Pip Ember & Ribbon', t: 'New in Adventure: Pip Ember & Ribbon, a story RPG. Prince Soren flees, Lila dances in Pell. Cut foes\' Knots with the kind they are weak to, save Steps for big hits. Chapters 1 and 2.' }
+    ] },
     { version: 'v1.317.0', date: '2026-12-31', items: [
       { g: ['reversi'], h: 'New game: Reversi', t: 'New in Two players: Reversi. Trap a line of the other colour to flip it; most discs wins. Dots show where you can play. Play a friend on one phone, or the computer: Easy, Medium, Hard.' }
     ] },

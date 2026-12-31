@@ -1,0 +1,63 @@
+/* Pip Knights24 castle hub, room screens, Smithy and Rune Hall (K6-B). Light mode only. */
+.k24-menu-btn { padding: 6px 10px; font-size: 14px; }
+.k24-castle-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.k24-stage { font-family: Georgia, serif; font-weight: 700; color: var(--red); margin-right: auto; font-size: 16px; }
+.k24-pill { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: 13px; background: var(--card); }
+.k24-pill.gold { background: var(--wheat); }
+.k24-castle-board { border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: #dbe6e4; }
+.k24-castle-cv { display: block; width: 100%; height: auto; aspect-ratio: 360 / 320; cursor: pointer; }
+.k24-castle-tip { min-height: 2.8em; }
+.k24-roomgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.k24-roomcard { display: flex; gap: 8px; align-items: center; min-height: 76px; padding: 8px; text-align: left; font: inherit; color: var(--ink);
+  background: var(--card); border: 2px solid var(--ink); border-left: 6px solid var(--moss); border-radius: 12px; cursor: pointer; min-width: 0; }
+.k24-roomcard:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24-roomcard.camp { border-left-color: var(--wheat); }
+.k24-roomcard.rubble { border: 2px dashed var(--stoneD); border-left-width: 2px; color: var(--mute);
+  background: repeating-linear-gradient(135deg, #f1ebde 0 8px, #e9e2d3 8px 16px); }
+.k24-rc-face { flex: none; display: inline-flex; }
+.k24-rc-t { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.25; }
+.k24-rc-t b { font-family: Georgia, serif; font-size: 15px; overflow-wrap: anywhere; }
+.k24-rc-g { color: var(--mute); }
+.k24-rc-need { color: var(--red); font-weight: 600; }
+@media (max-width: 340px) { .k24-roomcard { flex-direction: column; align-items: flex-start; } .k24-rc-face svg { width: 36px; height: 36px; } }
+
+.k24-room-intro { display: flex; gap: 10px; align-items: center; padding: 8px 10px; margin: 10px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; }
+.k24-room-intro p { margin: 0; font-size: 14px; }
+.k24-hprow { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--stoneD); }
+.k24-hprow b { margin-left: auto; }
+.k24-squad .k24-faces { display: flex; flex: none; }
+.k24-squad .k24-faces svg { margin-left: -6px; }
+
+.k24-smith-row { align-items: flex-start; }
+.k24-smith-row .k24-card-t { flex: 1; }
+.k24-smith-row .k24-btn { flex: none; align-self: center; }
+.k24-smith-row.no .k24-btn { opacity: .55; box-shadow: none; }
+.k24-cost { color: var(--ink) !important; font-weight: 600; }
+.k24-why { color: var(--red) !important; }
+
+.k24-heropick { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 8px; }
+.k24-herochip { flex: none; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 10px 4px 6px; font: inherit; font-weight: 700; color: var(--ink);
+  background: var(--card); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
+.k24-herochip[aria-pressed="true"] { background: var(--red); color: #fff8ec; }
+.k24-runehead { display: flex; gap: 10px; align-items: center; }
+.k24-runehead .k24-h2 { margin: 0; }
+.k24-runehead .k24-note { margin: 2px 0; }
+.k24-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+@media (max-width: 380px) { .k24-slots { grid-template-columns: 1fr 1fr; } }
+.k24-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 112px; padding: 6px 4px; font: inherit; color: var(--ink);
+  background: var(--card); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; text-align: center; min-width: 0; }
+.k24-slot.locked { background: #e9e2d3; color: var(--mute); border-style: dashed; }
+.k24-slot.fixed { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--wheat); }
+.k24-slot-w { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+.k24-slot-n { font-size: 13.5px; overflow-wrap: anywhere; }
+.k24-slot-k { font-size: 12px; color: var(--mute); }
+.k24-inbattle { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 4px 12px 10px; }
+.k24-ib-row { padding: 6px 0; border-top: 1px solid var(--stoneD); font-size: 14px; }
+.k24-ib-row.att { display: flex; flex-direction: column; background: #f6e6b4; margin: 6px -6px 0; padding: 6px; border-radius: 8px; border: 0; }
+.k24-levels { margin: 4px 0 0; padding-left: 16px; }
+.k24-levels li { margin: 2px 0; }
+.k24-levels li.shut { color: var(--mute); }
+.k24-uses { color: var(--red); font-weight: 600; }
+.k24-levels li.shut .k24-uses { color: var(--mute); }
+.k24-runepick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 6px 0; padding: 6px 10px; text-align: left; font: inherit; color: var(--ink);
+  background: var(--card); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
