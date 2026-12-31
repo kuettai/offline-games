@@ -143,7 +143,7 @@ test('ch2 story: bubbles under 12 words, kid-safe, the scenes give the joins, th
   assert.ok(D.scenes.queen.gives.book.includes('arcrush'));
   assert.strictEqual(D.bosses.dustqueen.teach, 'arcrush');
   assert.ok(D.scenes.horn.gives.flags.includes('ch2done'));
-  assert.ok(/Salt Sea is next/.test(M.end.text) && /More chapters/.test(D.maps.ch3.end.text), 'the more-chapters words moved to the end of chapter 3');
+  assert.ok(/Salt Sea is next/.test(M.end.text) && /More chapters/.test(D.maps.ch4.end.text) && !/More chapters/.test(D.maps.ch3.end.text), 'the more-chapters words moved to the end of chapter 4');
 });
 
 test('ch2 party: guests are in no combo and have fixed gear; Bex has the Arc Rush part', () => {
