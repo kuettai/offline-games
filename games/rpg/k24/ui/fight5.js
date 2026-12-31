@@ -11,7 +11,6 @@
   // shortcut: the preview group (no group arg); built here, never in D. ids from RPG.k24Ids.foes ch1-ch3.
   var PREVIEW = [{ id: 'claspfoot', row: 'front' }, { id: 'reedrat', row: 'front' }, { id: 'claspspear', row: 'front' },
     { id: 'claspbow', row: 'back' }, { id: 'claspmage', row: 'back' }, { id: 'fogwisp', row: 'back' }];
-  var WORDS = { claspfoot: 'Clasp Foot', claspbow: 'Clasp Bow', claspspear: 'Clasp Spear', claspmage: 'Clasp Hexer', fogwisp: 'Fog Wisp', reedrat: 'Reed Rat' };
   var REACH = { S: 'Short', M: 'Mid', L: 'Long' };
   var F = null;   // the open fight: { D, st, b, args, root, u, A, fx, vis, busy }
 
@@ -19,11 +18,9 @@
   function calm() { return K24UI.calm(); }
   function wait(ms) { return new Promise(function (r) { root.setTimeout(r, calm() ? Math.min(ms, 60) : ms); }); }
   function hname(id) { return K24UI.name('heroes', id); }
-  function fname(id) {
-    var D = F.D, F0 = D.foes[id];
-    if (F0 && F0.name) return F0.name;
-    return (K24UI.NAMES.foes || {})[id] || WORDS[id] || K24UI.name('foes', id);
-  }
+  function fname(id) { return K24UI.name('foes', id); }   // K24UI.name reads D.text (K3) first
+  function uname(id) { return K24UI.name('unites', id); }
+  function iname(id) { var D = F.D, T = D.items[id] || (D.mats || {})[id] || (D.armor || {})[id] || (D.accs || {})[id] || (D.runes || {})[id]; return (T && T.name) || K24UI.name('items', id); }
 
   // ---------- start ----------
   function addFoes(b, list, boss) {
@@ -80,7 +77,7 @@
     var umax = RPG.k24RuneUses(lv), openLv = RPG.k24SpellOpen(lv), T = RPG.k24Tune || {};
     RPG.k24RuneSlots(D, F.st, h).forEach(function (s) {
       var R = s.rune && D.runes[s.rune]; if (!R) return;
-      if (R.kind !== 'spell') { out.push({ id: s.rune, name: R.name || K24UI.name('items', s.rune), kind: R.kind, text: R.text }); return; }
+      if (R.kind !== 'spell') { out.push({ id: s.rune, name: K24UI.name('runes', s.rune), kind: R.kind, text: R.text }); return; }
       var mine = spells.filter(function (x) { return x.rune === s.rune; }), open = mine.length ? mine.length : openLv;
       var left = [0, 1, 2, 3].map(function (i) { var m = mine.filter(function (x) { return x.n === i + 1; })[0]; return m ? m.left : null; });
       var max = umax.map(function (n, i) { var m = mine.filter(function (x) { return x.n === i + 1; })[0]; return m ? m.uses : n; });
@@ -88,7 +85,7 @@
       var L = P.levels(max, open, left, at);
       L.forEach(function (x, i) { var sp = (R.levels || [])[i] || {}; x.name = sp.name || 'Level ' + (i + 1); x.target = sp.target || 'foe1';
         x.words = (P.TWORDS[x.target] || x.target) + (sp.power ? ' \u00b7 ' + sp.power : sp.heal ? ' \u00b7 +' + sp.heal : sp.status ? ' \u00b7 ' + sp.status : ''); });
-      out.push({ id: s.rune, name: R.name || s.rune, kind: 'spell', fixed: s.fixed, levels: L, line: P.pipText(L), el: R.el });
+      out.push({ id: s.rune, name: K24UI.name('runes', s.rune), kind: 'spell', fixed: s.fixed, levels: L, line: P.pipText(L), el: R.el });
     });
     return out;
   }
@@ -98,7 +95,7 @@
     return Object.keys(bag).filter(function (id) { return D.items[id] && D.items[id].battle && bag[id] > 0; }).map(function (id) {
       var I = D.items[id], t = I.target === 'party' ? 'the party' : I.target === 'none' ? '' : 'one friend';
       var w = I.heal ? (I.heal === 'full' ? 'full HP' : '+' + I.heal + ' HP') : I.cure ? 'cures ' + [].concat(I.cure).join(', ') : I.raise ? 'raises a fallen friend' : I.run ? 'escape the fight' : '';
-      return { id: id, name: I.name || K24UI.name('items', id), n: bag[id] - (used[id] || 0), words: [t, w].filter(Boolean).join(' \u00b7 '), target: I.target, raise: !!I.raise };
+      return { id: id, name: iname(id), n: bag[id] - (used[id] || 0), words: [t, w].filter(Boolean).join(' \u00b7 '), target: I.target, raise: !!I.raise };
     });
   }
   function unites(h) {
@@ -106,7 +103,7 @@
     F.b.picks = F.u.picks;
     return Object.keys(D.unites || {}).filter(function (id) { return (D.unites[id].heroes || []).indexOf(h) >= 0; }).map(function (id) {
       var U = D.unites[id], s = RPG.k24UniteState(D, F.st, F.b, id, h);
-      return { id: id, name: U.name || id, with: U.heroes.filter(function (x) { return x !== h; }).map(hname).join(' + '), state: s, reach: U.reach };
+      return { id: id, name: uname(id), with: U.heroes.filter(function (x) { return x !== h; }).map(hname).join(' + '), state: s, reach: U.reach };
     }).filter(function (x) { return x.state.why !== 'not lit' || F.u.showAll; });
   }
   function reachOf(uniteReach) { var m = /^([SML])1$/.exec(uniteReach || ''); return m ? m[1] : uniteReach === 'any1' ? 'L' : null; }
@@ -298,7 +295,7 @@
     if (F.busy) return 'The round plays out\u2026';
     if (F.b.over) return '';
     if (u.need === 'foe') return nm + ' \u00b7 Attack \u00b7 tap a lit foe. ' + E(REACH[stats(h).reach] || '') + ' reach.';
-    if (u.need === 'unite') return nm + ' \u00b7 ' + E(F.D.unites[u.unite].name || 'Unite') + ' \u00b7 tap a lit foe.';
+    if (u.need === 'unite') return nm + ' \u00b7 ' + E(uname(u.unite)) + ' \u00b7 tap a lit foe.';
     if (u.need === 'foe1') return nm + ' \u00b7 ' + E(u.spell.name) + ' \u00b7 tap any foe. Spells reach every row.';
     if (u.need === 'foeRow') return nm + ' \u00b7 ' + E(u.spell.name) + ' \u00b7 tap a foe row.';
     if (u.need === 'ally1') return nm + ' \u00b7 ' + E(u.item ? u.item.name : u.spell.name) + ' \u00b7 tap a friend.';
@@ -417,7 +414,7 @@
       await wait(420);
       (e.hits || []).forEach(function (x) { impact(x.foe, x.dmg); });
       render(); await wait(420);
-      return t === 'unite' ? (F.D.unites[e.id] || {}).name + '! ' + who.map(hname).join(' + ') + ' strike together.' : hname(e.hero) + ': ' + (e.name || 'Rune') + '.';
+      return t === 'unite' ? uname(e.id) + '! ' + who.map(hname).join(' + ') + ' strike together.' : hname(e.hero) + ': ' + (e.name || 'Rune') + '.';
     }
     if (t === 'heal') { var p = at(e.hero); F.fx.push('glow', p.x, p.y, 0.8, {}); num(e.hero, '+' + e.n, C.moss, 18); F.vis.hp[e.hero] = (F.vis.hp[e.hero] || 0) + e.n; render(); await wait(380); return hname(e.hero) + ' +' + e.n + ' HP.'; }
     if (t === 'dot') { var ref = e.foe != null ? e.foe : e.hero; num(ref, '-' + e.dmg, C.redD, 16); if (e.foe != null) F.vis.fhp[ref] -= e.dmg; else F.vis.hp[ref] -= e.dmg; render(); await wait(300); return nameOf(ref) + ' takes ' + e.dmg + ' (' + e.st + ').'; }
@@ -443,7 +440,7 @@
     var W = {
       defend: function () { return hname(e.hero) + ' defends.'; }, cover: function () { return hname(e.hero) + ' covers ' + hname(e.of) + '.'; },
       rune: function () { return hname(e.hero) + "'s rune: " + e.what + '.'; }, status: function () { return nameOf(e.foe != null ? e.foe : e.hero) + ': ' + e.st + '.'; },
-      item: function () { return hname(e.hero) + ' uses ' + ((F.D.items[e.item] || {}).name || e.item) + '.'; }, noitem: function () { return 'No ' + e.item + ' left.'; },
+      item: function () { return hname(e.hero) + ' uses ' + iname(e.item) + '.'; }, noitem: function () { return 'No ' + e.item + ' left.'; },
       noreach: function () { return hname(e.hero) + ': ' + e.why + '.'; }, noshift: function () { return hname(e.hero) + ' cannot shift: ' + e.why + '.'; },
       fizzle: function () { return hname(e.hero) + "'s rune fizzles."; }, wait: function () { return nameOf(e.foe) + ' waits.'; },
       skip: function () { return nameOf(e.foe != null ? e.foe : e.hero) + ' cannot act.'; }, norun: function () { return 'No running from this fight.'; },
@@ -481,7 +478,7 @@
     if (w) {
       var drops = {}; (w.items || []).forEach(function (id) { drops[id] = (drops[id] || 0) + 1; });
       lines = '<ul class="f5-spoils"><li><b>' + w.gold + '</b> gold</li><li><b>' + w.exp + '</b> EXP each</li>' +
-        Object.keys(drops).map(function (id) { return '<li>' + E(K24UI.name('items', id)) + (drops[id] > 1 ? ' x' + drops[id] : '') + '</li>'; }).join('') + '</ul>' +
+        Object.keys(drops).map(function (id) { return '<li>' + E(iname(id)) + (drops[id] > 1 ? ' x' + drops[id] : '') + '</li>'; }).join('') + '</ul>' +
         ((w.ups || []).length ? '<p>' + w.ups.map(function (x) { return E(hname(x.hero)) + ' Lv ' + x.to; }).join(' \u00b7 ') + '</p>' : '');
     } else lines = '<p>' + (over === 'lose' ? 'Back to the last Inn. Nothing is lost.' : 'No spoils this time.') + '</p>';
     q('end').innerHTML = '<div class="f5-end f5-sub ' + over + '" role="dialog" aria-label="' + E(T) + '"><h2>' + E(T) + '</h2>' + (b.preview ? '<small>Preview round (no engine)</small>' : '') + lines +
