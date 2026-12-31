@@ -31,15 +31,29 @@ function aimOf(A, B, s) {
   const bs = A.squads.filter((x) => x.banner && !x.out).sort((a, b) => H.dist(a, s) - H.dist(b, s));
   return bs[0] || s;
 }
+// Steps from every square to the goal over passable ground (squads ignored), so walls and rivers are walked round.
+function field(B, goal) {
+  const T = D.army.tune.rules.ground, d = {}, q = [[goal.col, goal.row]];
+  d[goal.col + ',' + goal.row] = 0;
+  while (q.length) {
+    const [c, r] = q.shift(), k = d[c + ',' + r];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = c + dx, y = r + dy; if (x < 0 || y < 0 || x >= B.cols || y >= B.rows) continue;
+      const g = T[B.map[y][x]] || T['.']; if (g.cost >= 99 || d[x + ',' + y] != null) continue;
+      d[x + ',' + y] = k + 1; q.push([x, y]);
+    }
+  }
+  return (c) => { const v = d[c.col + ',' + c.row]; return v == null ? H.dist(c, goal) + 20 : v; };
+}
 function botTurn(A, R, o) {
   const B = D.army.battles[A.battle];
   A.squads.filter((s) => s.side === 0 && !s.out && !s.cart).forEach((s) => {
     if (A.over || s.out || s.done) return;
-    const th = R() < o.look ? threat(A, B) : null, opts = [], home = { col: s.col, row: s.row }, goal = aimOf(A, B, s);
+    const th = R() < o.look ? threat(A, B) : null, opts = [], home = { col: s.col, row: s.row }, goal = aimOf(A, B, s), far = field(B, goal);
     const cells = RPG.k24ArmyReach(D, A, s.id).concat([home]);
     cells.forEach((c) => {
       s.col = c.col; s.row = c.row;
-      const adv = -0.8 * H.dist(c, goal) - (th ? (th[c.col + ',' + c.row] || 0) * (s.troops < 14 ? 3 : 1) : 0);
+      const adv = -0.8 * far(c) - (th ? (th[c.col + ',' + c.row] || 0) * (s.troops < 14 ? 3 : 1) : 0);
       opts.push({ c, v: adv });
       RPG.k24ArmyTargets(D, A, s.id).forEach((t) => { opts.push({ c, t, v: value(A, RPG.k24ArmyPreview(D, A, s.id, t)) + adv * 0.3 }); });
       if (o.powers) s.powers.forEach((pid) => {

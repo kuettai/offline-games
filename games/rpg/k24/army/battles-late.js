@@ -26,12 +26,12 @@
       start: [[1, 3], [1, 5], [2, 2], [2, 6], [0, 4]],
       prep: [['ewan', 'wat', 'tansy'], ['ned', 'ottilie'], ['wyn', 'hedda', 'rook'], ['iolo', 'mags', 'bee']],
       foes: [
-        { id: 'gate', name: 'Market Gate', kind: 'gate', troops: 30, col: 6, row: 4, rule: 'still', guard: true, title: 'Iron-bound gate' },
-        { id: 'sedge', name: 'Capt. Sedge', who: 'sedge', kind: 'bow', troops: 30, col: 10, row: 7, rule: 'hill', banner: true, cmd: true, guard: true, title: 'Iron Ring', kin: 'mags' },
-        { id: 'gun1', name: 'Clasp Gunners', kind: 'bow', troops: 16, col: 9, row: 1, rule: 'hill' },
-        { id: 'cf1', name: 'Clasp Foot', kind: 'foot', troops: 18, col: 8, row: 3, rule: 'bridge' },
-        { id: 'cf2', name: 'Clasp Foot', kind: 'foot', troops: 18, col: 8, row: 5, rule: 'bridge' },
-        { id: 'ch', name: 'Dock Horse', kind: 'horse', troops: 16, col: 10, row: 4, rule: 'rush', wake: 4 }
+        { id: 'gate', name: 'Market Gate', kind: 'gate', troops: 44, col: 6, row: 4, rule: 'still', guard: true, title: 'Iron-bound gate' },
+        { id: 'sedge', name: 'Capt. Sedge', who: 'sedge', kind: 'bow', troops: 56, col: 10, row: 7, rule: 'hill', banner: true, cmd: true, guard: true, title: 'Iron Ring', kin: 'mags' },
+        { id: 'gun1', name: 'Clasp Gunners', kind: 'bow', troops: 22, col: 9, row: 1, rule: 'hill' },
+        { id: 'cf1', name: 'Clasp Foot', kind: 'foot', troops: 26, col: 8, row: 3, rule: 'bridge' },
+        { id: 'cf2', name: 'Clasp Foot', kind: 'foot', troops: 26, col: 8, row: 5, rule: 'bridge' },
+        { id: 'ch', name: 'Dock Horse', kind: 'horse', troops: 22, col: 10, row: 4, rule: 'rush', wake: 4 }
       ],
       hints: ['Ewan: "Put Wat or Mags in a squad at the gate: Sappers hit it x2."', 'Ewan: "Sedge has no weak side. Thunder Charge and Ember Volley still work on her."']
     },
@@ -56,10 +56,10 @@
       start: [[1, 4], [1, 6], [0, 3], [0, 7], [0, 6]],
       prep: [['ewan', 'dunstan', 'marta'], ['ned', 'ottilie'], ['wyn', 'sorrel', 'kit'], ['hedda', 'iolo', 'tansy']],
       foes: [
-        { id: 'harl', name: 'Foreman Harl', who: 'harl', kind: 'foot', troops: 34, col: 10, row: 5, rule: 'hunt', cmd: true, guard: true, title: 'Bound Foreman', kin: 'nell' },
-        { id: 'mb1', name: 'Mine Bound', kind: 'foot', troops: 18, col: 6, row: 1, rule: 'hunt' },
-        { id: 'mb2', name: 'Mine Bound', kind: 'foot', troops: 18, col: 6, row: 8, rule: 'hunt', wake: 2 },
-        { id: 'mh', name: 'Clasp Horse', kind: 'horse', troops: 18, col: 11, row: 2, rule: 'hunt', wake: 3 },
+        { id: 'harl', name: 'Foreman Harl', who: 'harl', kind: 'foot', troops: 37, col: 10, row: 5, rule: 'hunt', cmd: true, guard: true, title: 'Bound Foreman', kin: 'nell' },
+        { id: 'mb1', name: 'Mine Bound', kind: 'foot', troops: 21, col: 6, row: 1, rule: 'hunt' },
+        { id: 'mb2', name: 'Mine Bound', kind: 'foot', troops: 21, col: 6, row: 8, rule: 'hunt', wake: 2 },
+        { id: 'mh', name: 'Clasp Horse', kind: 'horse', troops: 20, col: 11, row: 2, rule: 'hunt', wake: 3 },
         { id: 'mbw', name: 'Clasp Bow', kind: 'bow', troops: 15, col: 8, row: 8, rule: 'shoot' }
       ],
       hints: ['Ewan: "Keep a squad on each side of the cart. They can\'t hit what they can\'t reach."', 'Ewan: "Iron Wall on the squad next to the cart makes the cart take half too."']
@@ -86,8 +86,8 @@
       foes: [
         { id: 'hask', name: 'Warden Hask', who: 'hask', kind: 'horse', troops: 34, col: 10, row: 4, rule: 'siege', cmd: true, guard: true, title: 'Hound Master', wake: 3 },
         { id: 'ram', name: 'Siege Ram', kind: 'foot', troops: 30, col: 9, row: 5, rule: 'siege', cmd: true, title: 'Ram' },
-        { id: 'sk1', name: 'Clasp Knights', kind: 'foot', troops: 20, col: 8, row: 1, rule: 'siege' },
-        { id: 'sk2', name: 'Clasp Knights', kind: 'foot', troops: 20, col: 8, row: 8, rule: 'siege' },
+        { id: 'sk1', name: 'Clasp Knights', kind: 'foot', troops: 24, col: 8, row: 1, rule: 'siege' },
+        { id: 'sk2', name: 'Clasp Knights', kind: 'foot', troops: 24, col: 8, row: 8, rule: 'siege' },
         { id: 'sb1', name: 'Clasp Bow', kind: 'bow', troops: 16, col: 10, row: 2, rule: 'shoot' },
         { id: 'sb2', name: 'Clasp Bow', kind: 'bow', troops: 16, col: 10, row: 7, rule: 'shoot' },
         { id: 'hh', name: 'Hounds', kind: 'horse', troops: 18, col: 11, row: 5, rule: 'rush', wake: 2 }
@@ -114,13 +114,13 @@
       start: [[0, 1], [1, 0], [1, 2], [0, 8], [1, 7], [1, 9]],
       prep: [['ewan', 'tam', 'marta'], ['ned', 'ottilie'], ['wyn', 'sorrel'], ['dunstan', 'nell', 'bee'], ['horne', 'kit'], ['hedda', 'iolo', 'tansy']],
       foes: [
-        { id: 'brask', name: 'Sgt. Brask', who: 'brask', kind: 'horse', troops: 34, col: 10, row: 0, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Banner Guard' },
-        { id: 'linnet', name: 'Linnet', who: 'linnet', kind: 'horse', troops: 34, col: 10, row: 9, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Odrec\'s Champion' },
-        { id: 'iw1', name: 'Iron Wolves', kind: 'horse', troops: 20, col: 7, row: 1, rule: 'rush', wake: 2 },
-        { id: 'iw2', name: 'Iron Wolves', kind: 'horse', troops: 20, col: 7, row: 8, rule: 'rush', wake: 2 },
-        { id: 'cb1', name: 'Crag Bow', kind: 'bow', troops: 18, col: 9, row: 0, rule: 'hill' },
-        { id: 'cb2', name: 'Crag Bow', kind: 'bow', troops: 18, col: 9, row: 9, rule: 'hill' },
-        { id: 'ck1', name: 'Clasp Knights', kind: 'foot', troops: 22, col: 5, row: 4, rule: 'bridge' }
+        { id: 'brask', name: 'Sgt. Brask', who: 'brask', kind: 'horse', troops: 50, col: 10, row: 0, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Banner Guard' },
+        { id: 'linnet', name: 'Linnet', who: 'linnet', kind: 'horse', troops: 50, col: 10, row: 9, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Odrec\'s Champion' },
+        { id: 'iw1', name: 'Iron Wolves', kind: 'horse', troops: 30, col: 7, row: 1, rule: 'rush', wake: 2 },
+        { id: 'iw2', name: 'Iron Wolves', kind: 'horse', troops: 30, col: 7, row: 8, rule: 'rush', wake: 2 },
+        { id: 'cb1', name: 'Crag Bow', kind: 'bow', troops: 24, col: 9, row: 0, rule: 'hill' },
+        { id: 'cb2', name: 'Crag Bow', kind: 'bow', troops: 24, col: 9, row: 9, rule: 'hill' },
+        { id: 'ck1', name: 'Clasp Knights', kind: 'foot', troops: 30, col: 5, row: 4, rule: 'bridge' }
       ],
       hints: ['Ewan: "Split three and three. The middle gap lets one side help the other."', 'Ewan: "Foot beats their Iron Wolves. Put a Foot squad up front on each road."']
     },
@@ -147,14 +147,14 @@
       prep: [['ewan', 'tam', 'marta'], ['ned', 'ottilie', 'clem'], ['wyn', 'sorrel', 'kit'], ['dunstan', 'nell', 'bee'], ['hedda', 'iolo', 'tansy'],
         ['horne', 'wilda'], ['linnet', 'rook'], ['saffi', 'wat'], ['anselm', 'rosamund'], ['mags']],
       foes: [
-        { id: 'odrec', name: 'Marshal Odrec', who: 'odrec', kind: 'foot', troops: 48, col: 10, row: 1, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Clasp Heart' },
-        { id: 'banwick', name: 'Capt. Banwick', who: 'banwick', kind: 'foot', troops: 34, col: 10, row: 8, rule: 'hold', cmd: true, guard: true, title: 'Banner Guard', kin: 'dunstan' },
-        { id: 'bm', name: 'Bound Marshal', kind: 'horse', troops: 28, col: 8, row: 4, rule: 'rush', cmd: true, title: 'Commander', wake: 2 },
-        { id: 'cg1', name: 'Chain Guard', kind: 'foot', troops: 22, col: 7, row: 2, rule: 'bridge', bound: true },
-        { id: 'cg2', name: 'Chain Guard', kind: 'foot', troops: 22, col: 7, row: 7, rule: 'bridge', bound: true },
-        { id: 'gb1', name: 'Gallow Bow', kind: 'bow', troops: 18, col: 11, row: 3, rule: 'shoot', bound: true },
-        { id: 'gb2', name: 'Gallow Bow', kind: 'bow', troops: 18, col: 11, row: 6, rule: 'shoot' },
-        { id: 'gs', name: 'Gallow Shades', kind: 'rune', troops: 18, col: 9, row: 5, rule: 'bridge' }
+        { id: 'odrec', name: 'Marshal Odrec', who: 'odrec', kind: 'foot', troops: 130, col: 10, row: 1, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Clasp Heart' },
+        { id: 'banwick', name: 'Capt. Banwick', who: 'banwick', kind: 'foot', troops: 56, col: 10, row: 8, rule: 'hold', cmd: true, guard: true, title: 'Banner Guard', kin: 'dunstan' },
+        { id: 'bm', name: 'Bound Marshal', kind: 'horse', troops: 48, col: 8, row: 4, rule: 'rush', cmd: true, title: 'Commander', wake: 2 },
+        { id: 'cg1', name: 'Chain Guard', kind: 'foot', troops: 36, col: 7, row: 2, rule: 'bridge', bound: true },
+        { id: 'cg2', name: 'Chain Guard', kind: 'foot', troops: 36, col: 7, row: 7, rule: 'bridge', bound: true },
+        { id: 'gb1', name: 'Gallow Bow', kind: 'bow', troops: 30, col: 11, row: 3, rule: 'shoot', bound: true },
+        { id: 'gb2', name: 'Gallow Bow', kind: 'bow', troops: 30, col: 11, row: 6, rule: 'shoot' },
+        { id: 'gs', name: 'Gallow Shades', kind: 'rune', troops: 30, col: 9, row: 5, rule: 'bridge' }
       ],
       hints: ['Ewan: "Hold back on turns 1-3. The reserves come in on turn 4 from the left edge."', 'Ewan: "Odrec has no weak side. Save Thunder Charge and Ember Volley for his fort."']
     }

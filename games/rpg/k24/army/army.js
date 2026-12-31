@@ -197,7 +197,7 @@
   }
   function hitList(D, A, a, t, area) {
     if (!(area || kind(D, a.kind).area)) return [t];
-    return A.squads.filter(function (x) { return !x.out && x.side !== a.side && dist(x, t) <= 1; });
+    return A.squads.filter(function (x) { return !x.out && x.side !== a.side && dist(x, t) <= 1 && !(area && kind(D, x.kind).noPower); });
   }
   function canHitBack(D, a, t, left) { var r = kind(D, t.kind).range; return left > 0 && !t.cart && dist(a, t) === 1 && r[0] === 1; }
   function hit(x, v, m) { v = Math.max(1, Math.min(x.troops, half(x, v))); return { id: x.id, name: x.name, from: x.troops, to: x.troops - v, mult: m || 1 }; }
@@ -243,7 +243,7 @@
   // Foes a power can aim at from where the squad stands: [squadId] (self powers: []).
   RPG.k24ArmyPowerTargets = function (D, A, sq, pid, pos) {
     var a = get(A, sq), P = AD(D).powers[pid]; if (!a || !P || P.aim !== 'foe') return [];
-    return A.squads.filter(function (t) { return !t.out && t.side !== a.side && inRange(D, A, a, pos || a, t, P.range); }).map(function (t) { return t.id; });
+    return A.squads.filter(function (t) { return !t.out && t.side !== a.side && !kind(D, t.kind).noPower && inRange(D, A, a, pos || a, t, P.range); }).map(function (t) { return t.id; });
   };
 
   // ---------- actions ----------

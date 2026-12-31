@@ -9,7 +9,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('../k24.js') : root.RPG;
   RPG.k24Add('army.battles', {
     ab_causeway: {
-      chapter: 'ch3', place: 'fencauseway', title: 'The Fen Causeway', cols: 12, rows: 10, turns: 12, goal: 'banner', lv: 10, squads: 3,
+      chapter: 'ch3', place: 'fencauseway', title: 'The Fen Causeway', cols: 12, rows: 10, turns: 13, goal: 'banner', lv: 10, squads: 3,
       gold: 400, flag: 'c3_causeway',
       intro: 'Capt. Banwick holds the old fort at the end of the causeway. Break his banner.',
       map: [
@@ -27,12 +27,12 @@
       start: [[1, 3], [1, 5], [2, 7], [0, 4]],
       prep: [['ewan', 'tansy', 'rook'], ['ottilie', 'clem'], ['wyn', 'hedda']],
       foes: [
-        { id: 'banwick', name: 'Capt. Banwick', who: 'banwick', kind: 'foot', troops: 30, col: 10, row: 4, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Banner Guard', kin: 'dunstan' },
-        { id: 'brask', name: 'Sgt. Brask', who: 'brask', kind: 'horse', troops: 18, col: 9, row: 6, rule: 'rush', cmd: true, title: 'Commander', wake: 2 },
-        { id: 'cf1', name: 'Clasp Foot', kind: 'foot', troops: 13, col: 8, row: 2, rule: 'bridge' },
-        { id: 'cf2', name: 'Clasp Foot', kind: 'foot', troops: 13, col: 8, row: 6, rule: 'bridge' },
+        { id: 'banwick', name: 'Capt. Banwick', who: 'banwick', kind: 'foot', troops: 44, col: 10, row: 4, rule: 'hold', banner: true, cmd: true, guard: true, title: 'Banner Guard', kin: 'dunstan' },
+        { id: 'brask', name: 'Sgt. Brask', who: 'brask', kind: 'horse', troops: 22, col: 9, row: 6, rule: 'rush', cmd: true, title: 'Commander', wake: 2 },
+        { id: 'cf1', name: 'Clasp Foot', kind: 'foot', troops: 14, col: 8, row: 2, rule: 'bridge' },
+        { id: 'cf2', name: 'Clasp Foot', kind: 'foot', troops: 14, col: 8, row: 6, rule: 'bridge' },
         { id: 'cb', name: 'Clasp Bow', kind: 'bow', troops: 11, col: 10, row: 1, rule: 'hill' },
-        { id: 'cs', name: 'Clasp Spears', kind: 'foot', troops: 12, col: 9, row: 4, rule: 'hold' }
+        { id: 'cs', name: 'Clasp Spears', kind: 'foot', troops: 14, col: 9, row: 4, rule: 'hold' }
       ],
       hints: [
         'Ewan: "Brask\'s Horse comes over the south bridge on turn 2. Meet him with Foot: Foot beats Horse."',

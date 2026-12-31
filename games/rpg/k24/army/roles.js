@@ -14,9 +14,9 @@
     scout: { name: 'Scout', support: true },
     works: { name: 'Works', support: true },
     bell: { name: 'Bell', support: true },
-    // battle-only kinds (never a seat): the miners' cart (escort) and a gate (Market Gate)
+    // battle-only kinds (never a seat): the miners' cart (escort) and a gate (Market Gate; noPower: powers cannot hit it)
     cart: { name: 'Cart', move: 2, range: [0, 0], beats: null, still: false },
-    gate: { name: 'Gate', move: 0, range: [0, 0], beats: null }
+    gate: { name: 'Gate', move: 0, range: [0, 0], beats: null, noPower: true }
   });
   // What a seat gives when it is NOT the leader. Same feature twice stacks.
   RPG.k24Add('army.feats', {
