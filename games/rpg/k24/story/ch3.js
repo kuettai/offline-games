@@ -88,7 +88,8 @@
     ch3_banwick: S('Duel: Capt. Banwick', 'fencauseway', [
       ['aled', 'Let us pass. We just want to live in our castle.'],
       ['banwick', 'Then win it. One duel. Then the battle.'],
-      ['say', 'Focus grows on a clash, or when you read a tell. Spend 2 to Read his next move.'],
+      ['say', 'Focus grows on a clash, or a tell read right.'],
+      ['say', 'Spend 2 Focus to Read: his next move shows.'],
       ['ewan', 'He tilts his helm before a Lunge. Watch the helm, lad.']], { then: { duel: 'du_banwick' } }),
     ch3_banwick_won: S('The Banner Guard', 'fencauseway', [
       ['banwick', 'Enough. My squad will fall back. Not far.', 'flat'],
@@ -119,7 +120,7 @@
       ['say', 'A rune. A shield. A pot. Two knives. A hammer...'],
       ['hedda', 'Five! Five crests! Little brother, look!', 'open'],
       ['aled', 'Nobody told them to sit. They just... did.'],
-      ['ewan', 'It counts seats, not swords. Told you, lad.', 'smile']], {}, { cut: 'crests' }),
+      ['ewan', 'It counts seats, not swords. Told you, lad.', 'smile']], { then: { scene: 'ch3_end' } }, { cut: 'crests' }),
     ch3_wat: S('Hammering', 'lowferry', [
       ['say', 'Low Ferry. The burned ferry house has new walls. A man measures a door.'],
       ['wat', 'Measure twice. Cut once.', 'flat'],

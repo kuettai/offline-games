@@ -3,4 +3,5 @@
 // ids-more first (new ids); story.js last (it builds each scene's steps once every scene is loaded).
 'use strict';
 module.exports = ['ids-more.js', 'text.js', 'people.js', 'seats.js', 'pairs.js', 'pair-scenes.js', 'bonds.js', 'duels.js',
-  'kit.js', 'ch1.js', 'ch2.js', 'ch3.js', 'ch4.js', 'story.js'];
+  'kit.js', 'ch1.js', 'ch2.js', 'ch3.js', 'ch4.js', 'ch5.js', 'void.js', 'ch6.js', 'ch7.js', 'ch8.js', 'ch9.js', 'epilogue.js',
+  'links.js', 'story.js'];
