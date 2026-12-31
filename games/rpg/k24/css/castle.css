@@ -48,9 +48,9 @@
   background: var(--card); border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; text-align: center; min-width: 0; }
 .k24-slot.locked { background: #e9e2d3; color: var(--mute); border-style: dashed; }
 .k24-slot.fixed { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--wheat); }
-.k24-slot-w { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+.k24-slot-w { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
 .k24-slot-n { font-size: 13.5px; overflow-wrap: anywhere; }
-.k24-slot-k { font-size: 11.5px; color: var(--mute); }
+.k24-slot-k { font-size: 12px; color: var(--mute); }
 .k24-inbattle { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 4px 12px 10px; }
 .k24-ib-row { padding: 6px 0; border-top: 1px solid var(--stoneD); font-size: 14px; }
 .k24-ib-row.att { display: flex; flex-direction: column; background: #f6e6b4; margin: 6px -6px 0; padding: 6px; border-radius: 8px; border: 0; }

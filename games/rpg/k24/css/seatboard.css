@@ -1,7 +1,7 @@
 /* Pip Knights24 Seat Board (Round Oak) and the Bonds tab (K6-B). Light mode only. Every tap target >= 44 px. */
 .k24-ringwrap { max-width: 360px; margin: 0 auto; }
 .k24-ring { display: block; width: 100%; height: auto; }
-.k24-ringno { font-size: 10px; font-weight: 700; fill: #6f5a4a; }
+.k24-ringno { font-size: 10px; font-weight: 700; fill: #6f5a4a; } /* fs-ok: SVG seat number in the ring picture */
 .k24-ringcount { font-family: Georgia, serif; font-size: 26px; font-weight: 700; fill: #3b2617; }
 .k24-seatdetail { display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin: 10px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; }
 .k24-seatdetail.dark { border-style: dashed; }
@@ -30,7 +30,7 @@
 .k24-lg.all { background: var(--ink); color: var(--paper); font-weight: 700; }
 .k24-graphwrap { margin: 8px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; }
 .k24-graph { display: block; width: 100%; height: auto; }
-.k24-gname { font-size: 10px; font-weight: 700; fill: #3b2617; paint-order: stroke; stroke: #fffaf0; stroke-width: 3px; }
+.k24-gname { font-size: 10px; font-weight: 700; fill: #3b2617; paint-order: stroke; stroke: #fffaf0; stroke-width: 3px; } /* fs-ok: SVG name in the bonds graph (the list below has the words) */
 .k24-edge.unite { filter: drop-shadow(0 0 2px #d8a43a); }
 .k24-namechips { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .k24-namechip { display: flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 3px 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);

@@ -24,7 +24,7 @@
 .k24a-big.ink { background: var(--ink); }
 .k24a-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .k24a-chip { display: inline-flex; align-items: center; gap: 3px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 1px 7px;
-  font-size: 11.5px; font-weight: 700; background: var(--paper); white-space: nowrap; }
+  font-size: 12px; font-weight: 700; background: var(--paper); white-space: nowrap; }
 .k24a-chip.feat { background: var(--fog); }
 .k24a-chip.pow { background: var(--gold); border-width: 2px; }
 .k24a-chip.near { background: none; border-style: dashed; color: var(--soft); font-weight: 600; }
@@ -61,7 +61,7 @@
 .k24a-field > canvas.k24a-grab { cursor: grabbing; }
 .k24a-zoom { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 5px; z-index: 3; }
 .k24a-zoom button { width: 36px; height: 36px; border: 2px solid var(--ink); border-radius: 9px; background: var(--white); font: 800 19px/1 system-ui; box-shadow: 2px 2px 0 rgba(59,38,23,.35); padding: 0; }
-.k24a-zoom button.fit { font-size: 11px; }
+.k24a-zoom button.fit { font-size: 12px; }
 .k24a-mini { position: absolute; left: 6px; bottom: 6px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); box-shadow: 2px 2px 0 rgba(59,38,23,.35); z-index: 3; touch-action: none; cursor: pointer; }
 .k24a-skip { position: absolute; right: 50px; bottom: 8px; font-size: 12px; background: rgba(59,38,23,.85); color: var(--white) !important; border: 0; border-radius: 999px; padding: 5px 12px; z-index: 3; }
 .k24a-banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: var(--ink); color: var(--white); font: 800 16px Georgia, serif;
@@ -85,34 +85,34 @@
 .k24a-intel .k24a-card > div { min-width: 0; }
 .k24a-intel .k24a-chip { white-space: normal; }
 .k24a-intel b { font: 700 13px Georgia, serif; display: block; }
-.k24a-intel small { font-size: 11px; display: block; }
+.k24a-intel small { font-size: 12px; display: block; }
 .k24a-intel .k24a-kin { white-space: normal; color: var(--pineD); }
 .k24a-squads { display: flex; flex-direction: column; gap: 9px; }
 .k24a-sqd { padding: 9px 10px; cursor: pointer; }
 .k24a-sqd.on { border-color: var(--pine); box-shadow: 3px 3px 0 var(--pine); outline-color: var(--pine); }
 .k24a-hd { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .k24a-hd b { font: 700 14.5px Georgia, serif; }
-.k24a-hd small { font-size: 11.5px; color: var(--soft); }
+.k24a-hd small { font-size: 12px; color: var(--soft); }
 .k24a-slots { display: flex; gap: 6px; margin: 6px 0 2px; }
 .k24a-slot { flex: 1; min-width: 0; border: 1.5px dashed var(--line); border-radius: 9px; padding: 4px 3px; text-align: center; background: var(--paper);
-  font-size: 11px; color: var(--soft); min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  font-size: 12px; color: var(--soft); min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .k24a-slot.full { border: 1.5px solid var(--ink); background: var(--usBg); color: var(--ink); }
 .k24a-slot.full.lead { background: var(--white); border-width: 2px; }
 .k24a-slot .k24a-pt { width: 34px; height: 34px; }
 .k24a-slot b { font-size: 12px; display: block; line-height: 1.1; }
-.k24a-slot em { font-style: normal; font-size: 10.5px; color: var(--soft); }
+.k24a-slot em { font-style: normal; font-size: 12px; color: var(--soft); }
 .k24a-sum { font-size: 12px; margin-top: 3px; }
 .k24a-near { margin: 8px 2px 0; }
 .k24a-bench { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 5px; overflow-x: auto; margin: 8px -12px 10px; padding: 7px 12px;
   background: var(--sand); border-top: 2px solid var(--ink); scrollbar-width: thin; }
-.k24a-seat { flex: 0 0 66px; border: 1.5px solid var(--ink); border-radius: 9px; background: var(--white); padding: 4px 2px; text-align: center; font-size: 11px; }
+.k24a-seat { flex: 0 0 66px; border: 1.5px solid var(--ink); border-radius: 9px; background: var(--white); padding: 4px 2px; text-align: center; font-size: 12px; }
 .k24a-seat .k24a-pt { width: 32px; height: 32px; margin: 0 auto; }
 .k24a-seat b { display: block; font-size: 12px; }
 .k24a-seat.used { opacity: .35; }
 @media (max-width: 340px) {
-  .k24a { padding: 10px 6px 16px; } .k24a-top h1 { font-size: 16px; } .k24a-pill { font-size: 10.5px; padding: 2px 6px; }
-  .k24a-sides { font-size: 12px; } .k24a-pt { width: 42px; height: 42px; } .k24a-legend { font-size: 11px; }
-  .k24a-bench { margin: 8px -6px 10px; padding: 7px 6px; } .k24a-slot .k24a-pt { width: 28px; height: 28px; } .k24a-chip { font-size: 10.5px; }
+  .k24a { padding: 10px 6px 16px; } .k24a-top h1 { font-size: 16px; } .k24a-pill { font-size: 12px; padding: 2px 6px; }
+  .k24a-sides { font-size: 12px; } .k24a-pt { width: 42px; height: 42px; } .k24a-legend { font-size: 12px; }
+  .k24a-bench { margin: 8px -6px 10px; padding: 7px 6px; } .k24a-slot .k24a-pt { width: 28px; height: 28px; } .k24a-chip { font-size: 12px; }
 }
 /* ---- the power burst overlay (works with or without games/rpg/css/cut.css): walnut ink ---- */
 .k24a-burst.cs-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(59,38,23,.94); display: flex; align-items: center; justify-content: center; }
