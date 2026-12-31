@@ -17,6 +17,26 @@ under way (`og.piprails.learn.v1`; never for `navigator.webdriver`); replay from
 The lesson game has `lesson: true` (`U.save` skips it) and `recorded: true` (no stats). Tests:
 `tests/logic-piprails-learn.test.js`, `tests/e2e-piprails-learn.js` (a part of `tests/e2e-piprails.js`).
 
+## Malaysia ver 4: the Paris board's balance (map check)
+
+The owner's play-test of Malaysia found few ways into KL Sentral (11), starts without all 4 shapes one stretch away
+(3 of 4) and 3 Wau in a row on row 0 with few ways out, while the deck has 2 Wau cards. Ver 4 (Day `my.js`, Night
+`my-b.js`) lays the stop, landmark, flyover and start pattern of the Paris board (read from the owner's photo) on our
+own districts and coast: Day turned and flipped (a photo point x, y goes to 9 - y, x), Night the other way (y, 9 - x);
+6 stops that fell on the sea moved to land next to them; diagonals both ways in every cell (Paris); on Night one
+landmark swapped with a stop next to a start (every Night start has a landmark one stretch away, the worlds' rule).
+Numbers (Day / Night / Paris photo): 149 / 151 / 154 links, 5.5 / 5.58 / 5.69 links a stop, 12 / 12 / 12 hub exits,
+every start 4 of 4 shapes one stretch away, no cluster. A saved game on ver 3 gets the "map was updated" note.
+
+- `tools/piprails-mapcheck.js [--map id] [--file table.js] [--floor 12] [--json]`: a map's numbers (stops a shape,
+  landmarks, flyovers, gaps, sea, links a stop, crossings, same-shape links, hub exits, each start's shapes one and two
+  links away) and 3 fails: a start without a stop of each shape one stretch away; a cluster (a shape stop where half
+  its links or more go to its own shape, as many as the deck has cards of it: 2); hub exits under the floor (12).
+  Exit code 1 on a fail. Test: `tests/logic-piprails-mapcheck.test.js`. Drafts, the photo table and numbers:
+  `offline-apps-design/next-station/malaysia-v4/`.
+- `tools/piprails-sim.js` prints `deadPerGame` (shape cards with no move at all) and plays a draft table from
+  `TABLE=<file.js>`.
+
 ## Kite Coast (v1.238.0, Linked games Phase 7.2)
 
 The 6th world (`data/maps/kite.js`, Night `kite-b.js`, id `kite` / `kiteb`): an 8 x 12 coast with a bay on the east,
@@ -43,7 +63,7 @@ and Player never change (Host only still opens every map).
 
 ## Five maps (v1.206.0)
 
-New game has 3 steps: **This phone is** (a swipe carousel of 4 banners: Player, Host + Play, Solo, Host only; arrows, dots, arrow keys; the last pick is remembered), then the **world** (a carousel with a mini map, its name and rule), then the pencil. The world list: Malaysia (the classic Paris map, unchanged) first, then 4 worlds of our own,
+New game has 3 steps: **This phone is** (a swipe carousel of 4 banners: Player, Host + Play, Solo, Host only; arrows, dots, arrow keys; the last pick is remembered), then the **world** (a carousel with a mini map, its name and rule), then the pencil. The world list: Malaysia (the classic Paris map; ver 4 has the Paris board's balance) first, then 4 worlds of our own,
 each 8 x 12 (held upright) with one or two new rules. Every phone picks the same map; the host's screen shows the map
 in play, and Continue names it. Design: `offline-apps-design/next-station/map2/DESIGN.md`; build notes, sims and the
 IP check: `offline-apps-design/next-station/map2/build/README.md`.
@@ -179,10 +199,10 @@ round Blue, Green, Orange, Purple. Two players may pick the same pencil.
 
 - Cards: 6 Local (Durian, Ketupat, Wau, Bunga Raya, Jalan-Jalan, Simpang), 5 Express (the 4 shapes, Jalan-Jalan).
   The round ends after the 5th Express card (5 to 10 cards).
-- The map (v1.199.0, map 2): 10 x 10 points, 52 stops + KL Sentral, 33 gaps and 11 sea points (44 empty, Paris's
-  density on our own layout). Each corner district is one stop (Langkawi Ketupat, Kota Bharu Wau, Melaka Bunga Raya,
-  Johor Bahru Durian). Every start stop reaches a stop of each of the 4 shapes (or a landmark) on its first stretch
-  (tests/logic-piprails.test.js). 8 flyovers: 4 in a cell (its two diagonals may cross), 4 on a gap (the two guides through it).
+- The map (v1.199.0, map 2; ver 4 the Paris board's pattern): 10 x 10 points, 52 stops + KL Sentral, 33 gaps and 11 sea points (44 empty, Paris's
+  density). Each corner district is one stop (ver 4: Langkawi Wau, Kota Bharu Durian, Melaka Bunga Raya, Johor Bahru
+  Ketupat). Every start stop reaches a stop of each of the 4 shapes on its first stretch (ver 4; landmarks not
+  counted; tests/logic-piprails.test.js). 8 flyovers: 4 in a cell (its two diagonals may cross), 4 on a gap (the two guides through it).
 - A stretch: from an end of this round's line along a dotted guide, in a straight line, to the next stop with the
   card's shape, straight through any gaps (sea stops a guide). Landmarks and KL Sentral take any card. No loop, no link
   twice, no crossing, at a gap too (flyovers excepted). KL Sentral: in once and out once a line.
@@ -233,7 +253,7 @@ each goal's parts.
 | `ui/*.js` | core (state, saves, the stairs state), history (the card history row, sheet and Host only strip; the Simpang banner and Y badges), art-night (the night look), zoom (the board's Zoom, pan and pinch), art, art-worlds, art-setup and art-rules (drawings; art-rules: each rule's banner picture and example turn), mapview, carousel (the banner carousels), worldhelp (each world card's How it works and its (?) help sheet), setup (the 3 New game steps), host, play (active line, bonus panel), sheet (scores), library (the icon key), main (wiring), quests and progress (the world chooser's Solo progress block) |
 | `css/*.css` | base, cards, map, screens, worldhelp, preview, history, progress |
 
-Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/logic-piprails-progress.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-history.js`, `e2e-piprails-progress.js`, `e2e-piprails-worlds.js`, `e2e-piprails-zoom.js`, `e2e-piprails-night.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>` (B: `--map wildsb`); B drafts: `tools/piprails-mapb.js`. Start areas: `tools/piprails-starts.js` (audit), `tools/piprails-startfix.js`, `tools/piprails-startpick.js` (STARTS=... in `piprails-sim.js`).
+Tests: `tests/logic-piprails.test.js`, `tests/logic-piprails-worlds.test.js`, `tests/logic-piprails-mapcheck.test.js`, `tests/logic-piprails-progress.test.js`, `tests/e2e-piprails.js` (+ `e2e-piprails-history.js`, `e2e-piprails-progress.js`, `e2e-piprails-worlds.js`, `e2e-piprails-zoom.js`, `e2e-piprails-night.js`, `e2e-piprails-setup.js`, `e2e-piprails-whelp.js`). Balance: `tools/piprails-sim.js --map <id>` (B: `--map wildsb`); B drafts: `tools/piprails-mapb.js`. Map check: `tools/piprails-mapcheck.js`. Start areas: `tools/piprails-starts.js` (audit), `tools/piprails-startfix.js`, `tools/piprails-startpick.js` (STARTS=... in `piprails-sim.js`).
 
 ## Solo quests -> Linked games (v1.226.0)
 

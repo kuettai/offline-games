@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.324.0
+
+- Pip Rails: Malaysia map ver 4, the Paris board's balance (it_a6cfd849; report:
+  offline-apps-design/next-station/malaysia-v4/REPORT.md). Game-only (`games/piprails/data/maps/my.js`, `my-b.js`,
+  README) plus tests, tools and release files.
+  - The owner's play-test: few ways into KL Sentral, starts without all 4 shapes, 3 Wau in a row on row 0. Day and
+    Night now lay the Paris board's stop, landmark, flyover and start pattern (from the owner's photo, turned and
+    flipped) on our own districts and coast, with diagonals both ways in every cell: 12 hub exits (11), 149 / 151
+    links (128), every start 4 of 4 shapes one stretch away (3 of 4), no cluster. A ver 3 save gets the "map was
+    updated" note.
+  - New `tools/piprails-mapcheck.js` (+ `tests/logic-piprails-mapcheck.test.js`): a map's balance numbers and the 3
+    fails, on all 12 maps. `tools/piprails-sim.js` counts dead ends (`deadPerGame`) and plays a draft (`TABLE=`).
+
 ## v1.323.0
 
 - Pip Tints: three big pictures (it_00cba789; report: offline-apps-design/new-ideas/color-by-number/big-pictures/REPORT.md).
