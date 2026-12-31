@@ -93,7 +93,7 @@
           { who: 'lumo', pose: 'flat', text: 'A song, a comet, a stance, a cannon. Like a dawn.' }
         ],
         gives: { learn: { bex: ['ironstance'] }, flags: ['c6_ironstance'] } },
-      c6_core: { bg: 'core', main: true, title: 'The Hush Core',
+      c6_core: { cut: 'hushReveal', bg: 'core', main: true, title: 'The Hush Core',
         actors: { kip: { at: 0.15, enter: 'slide-l' }, oda: { at: 0.38, enter: 'slide-l' }, bex: { at: 0.62, enter: 'slide-r' }, lumo: { at: 0.85, enter: 'slide-r' } },
         lines: [
           { who: 'say', text: 'The Core Chamber. Roots fill the walls like a huge heart.' },
@@ -129,7 +129,7 @@
           { who: 'oda', pose: 'smile', text: 'And the seed. Proof that shared air grows.' },
           { who: 'kip', pose: 'flat', text: 'Plain hits barely reach it. Use your best moves!' }
         ] },
-      c6_calm: { bg: 'core', main: true, title: 'Quiet',
+      c6_calm: { cut: 'gardenEnding', bg: 'core', main: true, title: 'Quiet',
         actors: { lumo: { at: 0.5, enter: 'fade', to: 3 }, rook: { at: 0.5, enter: 'fade', from: 4, to: 5 }, oda: { at: 0.5, enter: 'fade', from: 6, to: 7 },
           kip: { at: 0.2, enter: 'slide-l', from: 9 }, c6_gardener: { at: 0.75, enter: 'fade', from: 12 } },
         lines: [
