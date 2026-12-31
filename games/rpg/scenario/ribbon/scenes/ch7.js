@@ -45,7 +45,7 @@
           { who: 'say', text: 'Two tall knights stand before the inner gate.' },
           { who: 'say', text: 'One white, one black. One great chain links them.' },
           { who: 'bram', pose: 'flat', text: 'Break one and the Cross Cut stops. Watch the chain.' },
-          { who: 'say', text: 'Tip: White is weak to Sword and Frost, Black to Ember and Fan.' }
+          { who: 'say', text: 'Tip: White fears Sword and Frost. Black fears Ember and Fan.' }
         ] },
       c7_gateopen: { bg: 'keep', main: true, title: 'The way up',
         actors: { dob: { at: 0.3, enter: 'bounce' }, soren: { at: 0.7, enter: 'slide-r' } },
@@ -64,7 +64,7 @@
           { who: 'soren', pose: 'flat', text: 'I came for Mother. And for you, brother.' },
           { who: 'varek', pose: 'sad', text: 'The Shade woke in me that night. I was so scared.' },
           { who: 'varek', pose: 'mad', text: 'If I let go of the crown, it burns everyone!' },
-          { who: 'soren', pose: 'flat', text: 'I have it too. It is a guard spirit. It can be calm.' },
+          { who: 'soren', pose: 'flat', text: 'I have it too. It is a guard spirit. It can rest.' },
           { who: 'varek', pose: 'mad', text: 'Then show me! Show me with your sword!' },
           { who: 'say', text: 'Tip: Sword and Gale cut his Knots. Black Ember fills your Shade.' }
         ] },
@@ -78,7 +78,8 @@
           { who: 'queen', pose: 'open', text: 'Soren! Varek! My boys, where are you?' },
           { who: 'soren', pose: 'open', text: 'Mother? You are awake!' },
           { who: 'queen', pose: 'flat', text: 'I know this storm. Sing it the old lullaby. I will help.' },
-          { who: 'say', text: 'The Queen joins the fight! Tip: Calm Step and Still Dance in one round.' }
+          { who: 'say', text: 'The Queen joins the fight!' },
+          { who: 'say', text: 'Tip: Calm Step and Still Dance in one round quiet it.' }
         ] },
       c7_quiet: { bg: 'roof', main: true, title: 'Quiet',
         actors: { soren: { at: 0.25, enter: 'fade' }, lila: { at: 0.45, enter: 'fade', from: 1 }, varek: { at: 0.75, enter: 'fade', from: 3 } },
@@ -153,7 +154,7 @@
         lines: [
           { who: 'say', text: 'The Old Kiln cools. Its eyes go dim and sleepy.' },
           { who: 'say', text: 'In its heart, a sword glows like a coal.' },
-          { who: 'soren', pose: 'smile', text: 'Warm, but it does not burn. Like the Shade, when it is calm.' }
+          { who: 'soren', pose: 'smile', text: 'Warm, but it does not burn. Like a calm Shade.' }
         ],
         gives: { flags: ['c7_kiln'] } },
       // route-map events (no dead-end costs): a fixed gift, or a fixed choice with one free pick
@@ -178,7 +179,8 @@
         actors: { soren: { at: 0.4, enter: 'fade' } },
         lines: [
           { who: 'say', text: 'Varek\'s old study. A letter sits on the desk.' },
-          { who: 'say', text: '"Dear Soren. I am scared of the dark in me." It was never sent.' },
+          { who: 'say', text: '"Dear Soren. I am scared of the dark in me."' },
+          { who: 'say', text: 'It was never sent.' },
           { who: 'soren', pose: 'sad', text: 'Oh, brother. Why did you not tell me?' }
         ],
         gives: { items: ['bigsalve'], gold: 500 } }
