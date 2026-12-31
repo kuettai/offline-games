@@ -51,7 +51,7 @@
           { who: 'say', text: 'Lumo joins the crew!' }
         ],
         gives: { join: ['lumo'], flags: ['c3_lumojoin'] } },
-      c3_drawing: { bg: 'rail', main: true, title: 'The old drawing',
+      c3_drawing: { cut: 'drawingMemory', bg: 'rail', main: true, title: 'The old drawing',
         actors: { lumo: { at: 0.5, enter: 'fade' }, oda: { at: 0.2, enter: 'slide-l', from: 2 }, kip: { at: 0.8, enter: 'slide-r', from: 5 } },
         lines: [
           { who: 'say', text: 'Dusk at the market rail. Lumo holds an old drawing.' },
@@ -89,7 +89,7 @@
           { label: 'Reach in (-10% HP)', cost: { hp: 10 }, gives: { items: ['c3_pearl', 'c3_seagel'], gold: 60 }, say: 'Bex pulls up a pearl and a gel!' },
           { label: 'Walk round', say: 'You walk round the pool.' }
         ] },
-      c3_wyrm: { bg: 'keel', main: true, title: 'The Salt Wyrm',
+      c3_wyrm: { cut: 'wyrmReveal', bg: 'keel', main: true, title: 'The Salt Wyrm',
         actors: { kip: { at: 0.15, enter: 'slide-l' }, lumo: { at: 0.38, enter: 'slide-l' }, bex: { at: 0.62, enter: 'slide-r' }, oda: { at: 0.85, enter: 'slide-r' } },
         lines: [
           { who: 'say', text: 'The keel shakes. Salt pours down like snow.' },

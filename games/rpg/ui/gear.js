@@ -41,7 +41,7 @@
     var diff = pick != null ? RPG.compare(D, S, hero, S.bag[pick]) : {};
     var h = ui.top('Gear', tab === 'gear' ? 'Tap a bag item to see the change, then Equip' : 'Tap a move to read what it does', 'Lv ' + H.lv) +
       '<div class="rp-tabs">' + S.party.map(function (id) { return '<button class="rp-btn sm' + (id === hero ? ' sel' : '') + '" data-ghero="' + id + '" type="button">' + ui.esc(ui.name(id)) + '</button>'; }).join('') + '</div>' +
-      '<div class="gr-top"><div class="rp-card gr-art" style="background:' + D.heroes[hero].color + '">' + ui.art.face[hero]('smile') + '</div><div class="rp-card gr-stats"><h3>' + ui.esc(ui.name(hero) + ' · ' + D.heroes[hero].role) + '</h3>' +
+      '<div class="gr-top"><div class="rp-card gr-art' + (ui.art.portrait && ui.art.portrait[hero] ? ' pt' : '') + '" style="background-color:' + D.heroes[hero].color + '">' + ui.portrait(hero, 'smile') + '</div><div class="rp-card gr-stats"><h3>' + ui.esc(ui.name(hero) + ' · ' + D.heroes[hero].role) + '</h3>' +
       RPG.STATS.map(function (k) { var d = diff[k]; return '<div class="gr-st"><span>' + LBL[k] + '</span><b>' + st[k] + (d ? ' <em class="' + (d < 0 ? 'dn' : 'up') + '">' + (d > 0 ? '+' : '') + d + '</em>' : '') + '</b></div>'; }).join('') +
       (H.guest ? '<div class="gr-st"><span>Guest</span><b>fixed gear, no EXP</b></div>' : '<div class="gr-st"><span>EXP</span><b>' + H.exp + ' / ' + RPG.need(D, H.lv) + '</b></div>') + '</div></div>' +
       '<div class="rp-tabs gr-tabs" role="tablist" aria-label="' + ui.esc(ui.name(hero)) + '">' + TABS.map(function (t) { return '<button class="rp-btn sm' + (tab === t[0] ? ' sel' : '') + '" data-gtab="' + t[0] + '" role="tab" aria-selected="' + (tab === t[0]) + '" type="button">' + t[1] + '</button>'; }).join('') + '</div>' +
@@ -69,8 +69,9 @@
     }).join('');
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0; }).map(function (i) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(D.items[i].name) + ' x' + S.items[i] + '</b><small>' + ui.esc(D.items[i].text || '') + '</small></div></div>'; }).join('');
     var techs = S.party.map(function (h) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(ui.name(h)) + '</b><small>' + RPG.known(D, S, h).map(function (t) { var T = D.techs[t]; return ui.esc(T.name + (T.cost ? ' (' + T.cost + ' EN)' : ' (' + (S.heroes[h].uses[t] || 0) + '/' + T.uses + ')')); }).join(', ') + '</small></div></div>'; }).join('');
-    el.innerHTML = ui.top('Book', (combos ? 'Combos, items' : 'Items') + ' and techs', ui.gold()) + '<div class="rp-pad">' + (combos ? '<h3 class="rp-h">Combo Book</h3>' + combos : '') + '<h3 class="rp-h">Techs and skills</h3>' + techs + '<h3 class="rp-h">Items</h3>' + (items || '<p class="rp-note">No items.</p>') + '</div>' +
+    el.innerHTML = ui.top('Book', (combos ? 'Combos, items' : 'Items') + ' and techs', ui.gold()) + '<div class="rp-pad">' + (combos ? '<h3 class="rp-h">Combo Book</h3>' + combos : '') + '<h3 class="rp-h">Techs and skills</h3>' + techs + '<h3 class="rp-h">Items</h3>' + (items || '<p class="rp-note">No items.</p>') + (ui.cutSettings ? ui.cutSettings() : '') + '</div>' +
       '<div class="rp-row rp-foot"><button class="rp-btn go" id="bk-back" type="button">Back</button></div>';
     ui.$('bk-back').onclick = goBack;
+    if (ui.cutSettingsWire) ui.cutSettingsWire(el);
   } };
 })(typeof window !== 'undefined' ? window : globalThis);

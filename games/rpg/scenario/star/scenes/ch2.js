@@ -56,7 +56,7 @@
           { label: 'Dig in (-10% HP)', cost: { hp: 10 }, gives: { items: ['cookgel', 'grubshell'], gold: 40 }, say: 'You dig out an old crate!' },
           { label: 'Go round', say: 'You walk round the slide.' }
         ] },
-      queen: { bg: 'cave', main: true, title: 'The Dust Queen',
+      queen: { cut: 'queenReveal', bg: 'cave', main: true, title: 'The Dust Queen',
         actors: { kip: { at: 0.22, enter: 'slide-l' }, bex: { at: 0.5, enter: 'slide-l' }, oda: { at: 0.78, enter: 'slide-r' } },
         lines: [
           { who: 'say', text: 'Deep in the cave, wings as wide as a wagon.' },

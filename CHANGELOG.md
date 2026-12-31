@@ -9,7 +9,7 @@ in the menu footer):
 
 
 
-## v1.308.0
+## v1.309.0
 
 - New game: Cat Naps (`games/catnaps`, Number grids, daily; it_5c7cc37a). A one-star region puzzle (the Star
   Battle / LinkedIn Queens family, as in cat apps like Meowdoku; our own name, art, boards and words). One cat a row,
@@ -24,12 +24,25 @@ in the menu footer):
   - Page: `ui/play.js`, `ui/art.js` (our sleeping-cat drawing), `css/catnaps.css` (9 patch tints, light and dark;
     thick ink walls between patches so colour is never the only cue). Dots on cells a cat already rules out.
   - App hooks: menu (Number grids, icon, tags, Continue), aliases (Meowdoku, Queens, Star Battle), Stats `catnaps`,
-    Passport stamp (link-data GAMES, grids page), What's new v1.308.0, poster strip (catnaps shows its icon),
+    Passport stamp (link-data GAMES, grids page), What's new v1.309.0, poster strip (catnaps shows its icon),
     README row, sw.js precache, sw-files.json. A shared `FX.clear()` stops a won board's confetti when a new one
     starts, and a first win on a level reads "Fastest yet!".
   - Tests: `logic-catnaps` (one answer + no guessing, tap / clear, hearts, hints, save); `e2e-catnaps` (390 + 320,
     tap / double-tap / long-press, keys, offline, 0 errors); logic.test grids list; e2e-dice boards, e2e-ipad,
     e2e-smallscreen lists.
+
+## v1.308.0
+
+- Pip Star Crew visuals (it_e2be7cee; report: offline-apps-design/new-ideas/star-rpg/visuals-build/REPORT.md).
+  Game-only (`games/rpg/`, `games/pipstarcrew/index.html`) plus tests and release files. No engine change.
+  - Cut-scenes: `ui/cut-player.js` (the rpg-cutscenes skill's player, 8.9 KB) and `ui/cuts.js` (navy overlay, skip by
+    tap / Enter / Space / Escape, reduced motion = stills, seen flag `S.cuts`). A story scene's `cut:` plays first:
+    Pump Golem, Dust Queen and Salt Wyrm reveals (anime), the goggles flashback (paper theatre), Old Orla's drawing
+    (ink wash). Each combo has a manga burst (`combo_<id>`): on unlock and, by default, on every use; Book > Settings >
+    Combo scenes: Always / First time only (a preference, `<save key>.prefs`).
+  - Portraits: Kip, Oda, Bex, Lumo and Rook-7 in the Sharp style (`art/portrait.js` + `scenario/star/art/portraits.js`,
+    `RPGStarArt.portrait`), on a bigger Gear card and as story actors; new face `mad`. Guests, people, walk and fight
+    sprites unchanged.
 
 ## v1.307.0
 

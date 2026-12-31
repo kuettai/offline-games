@@ -313,6 +313,6 @@ test('engine, ui, art and css name nothing from a scenario; node entry PARTS mat
   const page = fs.readFileSync(path.join(ROOT, 'games/pipstarcrew/index.html'), 'utf8');
   const tags = [...page.matchAll(/src="\.\.\/rpg\/engine\/([^"]+)"/g)].map((m) => m[1]);
   assert.deepStrictEqual(tags, RPG.PARTS);
-  const data = [...page.matchAll(/src="\.\.\/rpg\/scenario\/star\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !/^art\//.test(f) && f !== 'star.js');
+  const data = [...page.matchAll(/src="\.\.\/rpg\/scenario\/star\/([^"]+)"/g)].map((m) => m[1]).filter((f) => !/^(art|cuts)\//.test(f) && f !== 'star.js');   // art and cut-scenes are page-only
   assert.deepStrictEqual(data, S.FILES);
 });

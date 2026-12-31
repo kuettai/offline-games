@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
+const { skipCuts } = require('./e2e-rpg-nocuts');
 const D = require('../games/rpg/scenario/star/index.js').data;
 
 const ROOT = path.join(__dirname, '..');
@@ -29,6 +30,7 @@ function check(ok, msg) {
   try {
     for (const [w, h] of [[390, 844], [320, 568]]) {
       const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      await skipCuts(context);   // cut-scenes have their own suite
       context.on('request', (r) => { if (!r.url().startsWith(`http://127.0.0.1:${PORT}/`) && !r.url().startsWith('data:')) outside.add(r.url()); });
       const page = await context.newPage();
       page.on('pageerror', (e) => errors.push(String(e)));

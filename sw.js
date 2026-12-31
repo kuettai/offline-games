@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.308.0';
+const CACHE_VERSION = 'v1.309.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -784,6 +784,7 @@ const PRECACHE = [
   './games/pipstarcrew/index.html',
   './games/pipstarcrew/hooks.js',
   './games/rpg/art/kit.js',
+  './games/rpg/art/portrait.js',
   './games/rpg/css/base.css',
   './games/rpg/css/dungeon.css',
   './games/rpg/css/fight-anim.css',
@@ -821,6 +822,15 @@ const PRECACHE = [
   './games/rpg/scenario/star/art/foes.js',
   './games/rpg/scenario/star/art/heroes.js',
   './games/rpg/scenario/star/art/icons.js',
+  './games/rpg/scenario/star/art/portraits.js',
+  './games/rpg/css/cut.css',
+  './games/rpg/ui/cut-player.js',
+  './games/rpg/ui/cuts.js',
+  './games/rpg/scenario/star/art/cuts.js',
+  './games/rpg/scenario/star/cuts/ch1.js',
+  './games/rpg/scenario/star/cuts/ch2.js',
+  './games/rpg/scenario/star/cuts/ch3.js',
+  './games/rpg/scenario/star/cuts/combos.js',
   './games/rpg/scenario/star/art/people.js',
   './games/rpg/scenario/star/art/places.js',
   './games/rpg/scenario/star/bosses/dustqueen.js',

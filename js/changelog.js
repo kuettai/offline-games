@@ -6,8 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
-    { version: 'v1.308.0', date: '2026-12-31', items: [
+    { version: 'v1.309.0', date: '2026-12-31', items: [
       { g: ['catnaps'], h: 'New: Cat Naps', t: 'New in Number grids: Cat Naps. One sleeping cat per row, column and coloured patch, none touching. Tap for X, tap to clear; double-tap or hold for a cat. Easy, Medium, Hard, Daily, codes, 3 hearts.' }
+    ] },
+    { version: 'v1.308.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Cut-scenes and new hero portraits', t: 'Pip Star Crew: bosses get animated reveals, two memories play as paper theatre and ink wash, and combos play a manga burst. Sharper hero portraits. Book: Combo scenes setting.' }
     ] },
     { version: 'v1.307.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 3: Salt Sea', t: 'Pip Star Crew chapter 3: Lumo the Sage joins. Walk Saltmarket, explore the Wreck of the Gull and beat the Salt Wyrm with Ice Gale. Shops show what gear does on each hero, and fights play in.' }
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.300.0', date: '2026-12-31', items: [
       { g: ['dice'], np: 1, h: 'Long Bow and Crossbow on threat runs', t: 'Pip Climb: the Long Bow box Quiver of Four and the Crossbow box Last Bolt also give +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
-    ] },
-    { version: 'v1.299.0', date: '2026-12-31', items: [
-      { g: ['dice'], np: 1, h: 'Short Bow: Calm Shot on threat runs', t: 'Pip Climb: the Short Bow box Calm Shot also gives +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
