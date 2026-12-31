@@ -16,7 +16,7 @@
 .k24b-pin.y { fill: #ffd877; }
 .k24b-new { font: 800 8.5px system-ui, sans-serif; fill: var(--ink); }
 .k24b-hero { transition: transform .6s cubic-bezier(.45, 0, .3, 1); pointer-events: none; }
-.k24b-card { margin-top: 8px; }
+.k24-card.k24b-card { margin-top: 8px; }
 .k24b-card:not(.on) .k24b-hint { color: var(--mute); font-size: 14px; }
 .k24b-k { font: 800 11px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); align-self: flex-start; min-width: 34px; }
 .k24b-tip p { margin: 6px 0; }
