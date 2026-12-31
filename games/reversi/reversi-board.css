@@ -1,0 +1,65 @@
+/* Reversi board: green felt squares on ink grid lines, 4 small star points, ink black and paper white discs.
+   Dots: the squares the side to move can play (Hints). Red dot: the last disc played. The felt is a touch darker
+   at night (js/theme.js sets data-theme on <html>). Flip and drop motion: reversi-fx.js. */
+.rv { --felt: #3f7d5c; --grid: #1f3d2d; --blk: #161616; --wht: #f6f5ef; --hint: rgba(255, 255, 255, .55); --flipped: rgba(255, 214, 90, .8); }
+:root[data-theme="dark"] .rv { --felt: #2a5a41; --grid: #0d1f16; --blk: #0c0c0c; --wht: #e9e7de; --hint: rgba(255, 255, 255, .42); }
+
+.board-wrap { position: relative; width: var(--board); max-width: 100%; }
+.board {
+  position: relative; width: 100%; aspect-ratio: 1; box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 1.5px;
+  background: var(--grid); border: 3px solid var(--grid); border-radius: 6px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sq {
+  position: relative; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: var(--felt); color: inherit; font: inherit; cursor: default; -webkit-tap-highlight-color: transparent;
+}
+.sq.can { cursor: pointer; }
+.sq:focus-visible { outline: 3px solid #ffd65a; outline-offset: -3px; z-index: 1; }
+.hints .sq.can::before {
+  content: ""; position: absolute; left: 39%; top: 39%; width: 22%; height: 22%; border-radius: 50%; background: var(--hint);
+}
+.star { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--grid); pointer-events: none; z-index: 1; }
+
+.disc {
+  position: absolute; inset: 9%; border-radius: 50%; background: var(--blk);
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, .08), 0 2px 2px rgba(0, 0, 0, .4);
+}
+.disc.w { background: var(--wht); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .12), 0 2px 2px rgba(0, 0, 0, .35); }
+:root[data-theme="dark"] .disc { box-shadow: inset 0 -2px 0 rgba(255, 255, 255, .1), 0 0 0 1px rgba(255, 255, 255, .14), 0 2px 2px rgba(0, 0, 0, .5); }
+:root[data-theme="dark"] .disc.w { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14), 0 2px 2px rgba(0, 0, 0, .5); }
+.sq.last .disc::after {
+  content: ""; position: absolute; left: 39%; top: 39%; width: 22%; height: 22%; border-radius: 50%; background: var(--spot);
+}
+/* The discs the last move flipped: a faint gold ring until the next move. */
+.sq.fl .disc { box-shadow: 0 0 0 2px var(--flipped), 0 2px 2px rgba(0, 0, 0, .4); }
+
+/* A short message on the board: a pass, the result. */
+.banner {
+  position: absolute; left: 6%; right: 6%; top: 41%; margin: 0; z-index: 3; text-align: center; pointer-events: none;
+  padding: 10px; border: 2px solid var(--fg); border-radius: 6px; background: var(--card); color: var(--fg);
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
+  opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .16s ease-out, transform .2s ease-out;
+}
+.banner.show { opacity: 1; transform: none; }
+.ftf .banner.p2 { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .banner { transition: none; } }
+
+.panel-ov {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+}
+.panel-ov[hidden] { display: none; }
+.panel-ov h2 { margin: 0; padding-bottom: 6px; font-family: var(--serif); font-size: 1.8rem; border-bottom: 3px double var(--fg); }
+.panel-ov p { margin: 0; color: var(--muted); max-width: 28ch; }
+.panel-ov .btn { min-width: 150px; min-height: 52px; font-size: 1.05rem; }
+
+@media (forced-colors: active) {
+  .board { background: CanvasText; border-color: CanvasText; }
+  .sq { background: Canvas; }
+  .disc { background: CanvasText; forced-color-adjust: none; }
+  .disc.w { background: Canvas; box-shadow: inset 0 0 0 3px CanvasText; }
+  .hints .sq.can::before { background: LinkText; }
+  .sq.last .disc::after { background: Highlight; }
+}

@@ -1,0 +1,123 @@
+/* Reversi: the page shell (turn band, score pills, tools, New game box, How to play). The board: reversi-board.css.
+   Black and White are told apart by the disc itself and the name beside it, never by colour alone. */
+.p1 { --pc: var(--fg); }
+.p2 { --pc: var(--muted); }
+.p0 { --pc: var(--fg); }
+
+.rv {
+  /* The board: the width, or the height left after the bar, band, score, tools and view rows (a 300 px floor, as Gomoku). */
+  --board: min(calc(100vw - 16px), 560px, max(300px, calc(100svh - 330px)));
+  max-width: 580px; margin: 0 auto; padding: 6px 4px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.score, .tools, .view, .bot-turn, .howto, .game-info, .hint { width: var(--board); max-width: 100%; box-sizing: border-box; }
+.howto { min-width: 0; }
+
+/* Turn band (same in all two-player games). */
+.band {
+  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  border-bottom: 3px solid var(--fg);
+}
+.band-in { max-width: 580px; margin: 0 auto; padding: 4px 12px; display: flex; align-items: center; gap: 8px; }
+.turn { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-height: 44px; flex-wrap: wrap;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem; color: var(--fg); }
+.turn .over { font-family: var(--font); font-weight: 400; font-size: .95rem; color: var(--muted); flex-basis: 100%; margin-top: -6px; }
+.turn .over:empty { display: none; }
+.band.ftf .turn { transform: rotate(180deg); }
+.bot-turn { display: none; padding: 0 4px; min-height: 36px; font-size: 1.05rem; }
+.ftf .bot-turn { display: flex; }
+.pause-btn { min-width: 52px; min-height: 44px; padding: 0; flex: none; }
+.pause-btn .ic { width: 18px; height: 18px; }
+
+/* A small disc beside a name: ink black, paper white. */
+.disc-i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: inline-block; box-sizing: border-box; }
+.disc-i.b { background: #161616; box-shadow: 0 0 0 1px var(--muted); }
+.disc-i.w { background: #f6f5ef; box-shadow: inset 0 0 0 1.5px #8a887f; }
+
+/* Score: one pill a side; the side to move gets a ring. */
+.score { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+.pill { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 10px; min-height: 40px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 600; }
+.pill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill b { margin-left: auto; font-family: var(--serif); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.pill.p2 { flex-direction: row-reverse; }
+.pill.p2 b { margin-left: 0; margin-right: auto; }
+.pill.on { border: 2px solid var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 25%, transparent); }
+.mv { flex: none; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ftf .pill.p2 { transform: rotate(180deg); }
+
+.tools, .view { display: flex; gap: 6px; padding: 0 2px; }
+.tools .btn, .view .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; font-size: .9rem; white-space: nowrap; }
+.view .btn { font-size: .85rem; min-height: 40px; }
+.view .btn[aria-pressed="true"] { border-width: 2px; border-color: var(--fg); font-weight: 700; }
+.view .btn[hidden] { display: none; }
+
+#ov-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#ov-title .disc-i { width: 22px; height: 22px; }
+
+.game-info { margin: 0; padding: 0 4px; font-size: .85rem; color: var(--muted); }
+.game-info:empty { display: none; }
+.howto { padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 4px; }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto summary:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.howto-body { padding: 0 0 12px; }
+.howto-body p { margin: 0 0 6px; font-size: .9rem; line-height: 1.4; color: var(--fg); max-width: 60ch; }
+.howto-body p.muted { color: var(--muted); }
+.hint { margin: 0; padding: 0 4px; font-size: .8rem; color: var(--muted); }
+@media (hover: none) { .hint { display: none; } }
+
+/* New game box (like Gomoku's). */
+.overlay .panel.setup { text-align: left; max-width: 340px; padding: 18px; max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+.setup h2 { text-align: center; }
+.su-label { margin: 10px 0 4px !important; font-weight: 600; color: var(--fg) !important; font-size: .9rem; }
+.seg { display: flex; gap: 4px; }
+.seg .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: .9rem; }
+.seg .btn[aria-pressed="true"] { border-width: 2px; border-color: var(--fg); font-weight: 700; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pencil) 20%, transparent); }
+#setup.overlay { padding-top: 64px; padding-bottom: 8px; }
+#su-cpu[hidden] { display: none; }
+.setup .row { margin-top: 16px; }
+.setup .row .btn { min-width: 110px; }
+.bar { position: relative; z-index: 11; background: var(--bg); }
+.tgl {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 6px 2px;
+  border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+}
+.tgl:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; border-radius: 6px; }
+.tgl-l { flex: 1; display: flex; flex-direction: column; font-weight: 600; font-size: .95rem; }
+.tgl-l small { font-weight: 400; font-size: .8rem; color: var(--muted); }
+.tgl-t { position: relative; flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--line); border: 2px solid var(--muted); box-sizing: border-box; transition: background .15s ease-out, border-color .15s ease-out; }
+.tgl-k { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s ease-out; }
+.tgl[aria-checked="true"] .tgl-t { background: var(--pencil); border-color: var(--pencil); }
+.tgl[aria-checked="true"] .tgl-k { transform: translateX(18px); background: #fff; }
+.tgl-v { flex: none; width: 2.2em; font-weight: 700; font-size: .9rem; }
+@media (max-height: 700px) {
+  .overlay .panel.setup { padding: 10px 16px 12px; }
+  .setup h2 { font-size: 1.3rem; margin-bottom: 0; }
+  .setup .su-label { margin: 6px 0 2px !important; }
+  .setup .tgl { margin-top: 6px; min-height: 44px; padding: 2px; }
+  .setup .row { margin-top: 8px; }
+}
+@media (max-height: 600px) { .setup .tgl-l small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tgl-t, .tgl-k, .howto summary .ic { transition: none; } }
+
+@media (max-width: 430px) { .tools .btn .ic { display: none; } }
+@media (max-width: 360px) {
+  .turn { font-size: 1.1rem; }
+  .pill { padding: 4px 8px; gap: 6px; }
+  .pill b { font-size: 1.1rem; }
+  .mv { display: none; }   /* room for both names; the move number is in the pause box and the labels */
+  .tools .btn, .view .btn { font-size: .82rem; padding-left: 3px; padding-right: 3px; }
+}
+@media (forced-colors: active) {
+  .band { border-bottom-color: CanvasText; }
+  .pill.on { border-color: Highlight; }
+  .disc-i.b { background: CanvasText; }
+  .disc-i.w { background: Canvas; box-shadow: inset 0 0 0 2px CanvasText; }
+}
+/* iPad sideways (css/wide.css): the board takes the height; score, tools and the rest go to the side panel. */
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
+  main.rv.wide-2:not(#_) { --board: var(--wide-board); }
+}

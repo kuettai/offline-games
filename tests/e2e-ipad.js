@@ -33,6 +33,7 @@ const BOARDS = {
   tiptoe: ['#board', 0, ['#more-btn']],
   pipnaps: ['#board', 0, ['.tools']],
   pipsuds: ['#cv', 0, ['.tools']],
+  reversi: ['#board', 0, ['.tools']],
   stacktac: ['#board', 1, ['.tools']],
   carpark: ['#board', 0, ['.tools']],
   fence: ['#board', 0, ['.tools']],

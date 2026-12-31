@@ -79,6 +79,7 @@ The home shows the player's own list, **My games**. **Categories** lists every g
 | Sea Battle | Two players | [games/seabattle/README.md](games/seabattle/README.md) | Hide your ships, pass the phone, take turns firing. |
 | Map Rivals | Two players | [games/kingdoms/README.md](games/kingdoms/README.md) | A small turn-based strategy game: grow cities, explore a fogged map, take the other capital. |
 | Mancala | Two players | [games/mancala/README.md](games/mancala/README.md) | Two rows of pits: sow seeds round the board, fill your store; two players on one phone, or vs the computer (Easy, Hard). |
+| Reversi | Two players | [games/reversi/README.md](games/reversi/README.md) | Trap and flip discs on an 8 × 8 board; a friend on one phone or the computer (Easy, Medium, Hard); legal-move dots, flips as a wave, passes, undo. |
 | Gomoku | Two players | [games/gomoku/README.md](games/gomoku/README.md) | Five in a row on a 15 × 15 board; a friend on one phone or the computer (Easy, Medium, Hard); threat marks (Hints On / Off), move numbers, undo. |
 | Pip Porch | Two players | [games/porch/README.md](games/porch/README.md) | Talk cards in three levels (First Look, Open Up, Look Back) and Wild cards: pass the phone (Group: one reads, all answer; or Pairs), face to face, or a solo journal; 601 cards in 13 categories you can turn off (v1.249.0). No scores. |
 
