@@ -2,6 +2,7 @@
 // (HP, EN, statuses and skill uses kept, no Run). When a form's core falls the fight is not won: b.over is 'form'; the ui
 // plays the next sheet's `between` scene and calls RPG.nextForm, which swaps in its group (round 1 again) and lets
 // its `join` hero step in (a hero coming back from away, at max(heroes.X.back, party average - 1), gear kept).
+// A sheet's `en` gives every hero still up that much EN back as its form starts (a breath between forms).
 // Regrow: a part with foes.X.regrow 'allInRound' (or every foe of a group with groups.X.regrow) comes back at full HP
 // at the round's end, unless every such foe is down then (all fell in that one round): then they stay down.
 // Calm: a sheet with `calm` is won by calming, not breaking (the ui says "goes quiet"). Battle.js calls these.
@@ -39,7 +40,11 @@
     G.foes.forEach(function (f) { b.foes.push(RPG._p.foeOf(D, f, ++b.uid)); });
     var joined = null;
     if (B.join && st.party.indexOf(B.join) < 0 && D.heroes[B.join]) { RPG.join(D, st, B.join, false); joined = B.join; }
-    st.party.forEach(function (h) { b.hs[h] = b.hs[h] || {}; });
+    st.party.forEach(function (h) {
+      b.hs[h] = b.hs[h] || {};
+      var H = st.heroes[h];
+      if (B.en && !H.down && h !== joined) H.en = Math.min(RPG.heroStats(D, st, h).en, H.en + B.en);   // a breath between forms: EN +B.en
+    });
     return joined;
   };
 
