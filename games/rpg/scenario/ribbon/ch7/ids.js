@@ -10,10 +10,10 @@
     ids: {
       heroes: ['queen'],
       techs: ['lullaby', 'dawnlight', 'shadeheart', 'stilldance', 'warbeat', 'kingsguard'],
-      foes: ['c7_knight', 'c7_shade', 'c7_lantern', 'c7_mirror', 'c7_garrick', 'c7_white', 'c7_black', 'c7_varekf', 'c7_storm',
+      foes: ['c7_knight', 'c7_shade', 'c7_lantern', 'c7_mirror', 'c7_keepcaptain', 'c7_garrick', 'c7_white', 'c7_black', 'c7_varekf', 'c7_storm',
         'c7_wingl', 'c7_wingr', 'c7_shoalf', 'c7_kilnf'],
       groups: ['c7_g_knight2', 'c7_g_shade2', 'c7_g_lantern2', 'c7_g_mirror', 'c7_g_knightshade', 'c7_g_lanternshade', 'c7_g_mirrorknight',
-        'c7_g_lanternknight', 'c7_g_shade3', 'c7_g_duel', 'c7_g_twins', 'c7_g_varek', 'c7_g_storm', 'c7_g_shoal', 'c7_g_kiln'],
+        'c7_g_lanternknight', 'c7_g_shade3', 'c7_g_captain', 'c7_g_duel', 'c7_g_twins', 'c7_g_varek', 'c7_g_storm', 'c7_g_shoal', 'c7_g_kiln'],
       bosses: ['c7_twinknights', 'c7_varek', 'c7_shadestorm', 'c7_shoal', 'c7_kiln'],
       items: ['c7_crest', 'c7_ash', 'c7_wick', 'c7_shard', 'c7_gatekey', 'c7_crownband', 'c7_bell'],
       gear: ['c7_kingsword', 'c7_kilnheart', 'c7_starfan', 'c7_ribbonfan', 'c7_royaldrum', 'c7_thunderdrum', 'c7_oathsword', 'c7_wardmail',
