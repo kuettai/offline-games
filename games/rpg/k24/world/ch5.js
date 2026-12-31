@@ -21,7 +21,7 @@
         grate: { x: 84, y: 40, kind: 'chest', name: 'Locked Grate', loot: { items: ['smokebomb', 'tonic'], gold: 240 } },
         gunline: { x: 66, y: 24, kind: 'fight', name: 'Gun Line', group: 'tallowmarket_g3' },
         army: { x: 34, y: 18, kind: 'army', name: 'Market Gate', battle: 'ab_marketgate' },
-        docks: { x: 52, y: 6, kind: 'boss', name: 'The Docks', group: 'b_tallowmarket_boss', seat: 'mags', sets: 'c5_docks', main: true }
+        docks: { x: 52, y: 6, kind: 'boss', name: 'The Docks', group: 'b_tallowmarket_boss', seat: 'mags', sets: ['c5_docks', 'c5_done'], main: true }
       },
       edges: [['landgate', 'square'], ['square', 'stables'], ['square', 'guild'], ['square', 'lane1'], ['square', 'lane2'], ['stables', 'lane1'],
         ['guild', 'lane2'], ['lane1', 'alley'], ['alley', 'nightmarket'], ['lane1', 'nightmarket', { night: true }], ['lane1', 'sewer'], ['lane2', 'sewer'],

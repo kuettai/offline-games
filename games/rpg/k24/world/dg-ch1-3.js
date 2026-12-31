@@ -18,7 +18,7 @@
         chests: { k2: { at: [7, 1], items: ['salve'], gold: 40 }, k3: { at: [1, 6], items: ['downfeather'], gold: 0, secret: true } } },
       { name: "Warden's Pool", floor: 1, start: [4, 9], tiles: R.boss, doors: D2(2, true), camp: [2, 7],
         foes: [{ id: 'r5', group: 'd_reedden_g3', route: row(6, 3, 7), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_reedden_boss', scene: 'ch1_warden' } }
+        boss: { at: [4, 1], group: 'd_reedden_boss', scene: 'ch1_warden', sets: 'c1_done' } }
     ] },
 
     // ch2: the Ringmoot ruin under the drowned arch. 2 floors, 4 rooms. The Gate Hulk holds the inner gate.
@@ -26,15 +26,18 @@
       { name: 'Drowned Arch', floor: 1, start: [4, 9], exit: [4, 10], tiles: R.mouth, doors: D2(0),
         foes: [{ id: 'g1', group: 'd_ringmootruin_g1', route: row(6, 1, 7), sight: 1 }, { id: 'g2', group: 'd_ringmootruin_g2', route: row(1, 1, 7), sight: 1 }],
         chests: { k1: { at: [1, 8], items: ['tonic'], gold: 60 } } },
-      { name: 'Flooded Hall', floor: 1, start: [4, 9], tiles: R.hall, doors: D2(1), pad: [7, 9],
-        foes: [{ id: 'g3', group: 'd_ringmootruin_g2', route: row(4, 1, 7), sight: 1 }, { id: 'g4', group: 'd_ringmootruin_g3', route: row(1, 1, 7), sight: 1 }],
-        chests: { k2: { at: [7, 6], items: ['eyewash', 'herb'], gold: 0 } } },
+      { name: 'Flooded Hall', floor: 1, start: [4, 9], tiles: R.gate, doors: D2(1), pad: [1, 9],
+        // three old valves, turned in order (a wrong one resets them), open the hall gate and drain the room
+        sw: [{ at: [1, 8], order: 1, text: 'Water gurgles.' }, { at: [7, 8], order: 2, text: 'The water drops.' }, { at: [7, 4], order: 3, text: 'The gate rises out of the water.' }],
+        wrong: 'The valves stick. Start again.', swScene: 'ch2_valves',
+        foes: [{ id: 'g3', group: 'd_ringmootruin_g2', route: row(6, 3, 6), sight: 1 }, { id: 'g4', group: 'd_ringmootruin_g3', route: row(1, 1, 7), sight: 1 }],
+        chests: { k2: { at: [7, 2], items: ['eyewash', 'herb'], gold: 0 }, k4: { at: [1, 6], items: ['antidote'], mats: { iron: 2 }, gold: 0, secret: true } } },
       { name: 'Old Stair', floor: 2, start: [4, 9], tiles: R.stair, doors: D2(2),
         foes: [{ id: 'g5', group: 'd_ringmootruin_g3', route: row(7, 1, 7), sight: 1 }, { id: 'g6', group: 'd_ringmootruin_g1', route: row(1, 1, 7), sight: 1 }],
         chests: { k3: { at: [7, 4], items: ['downfeather'], mats: { wyrmscale: 1 }, gold: 0, secret: true } } },
       { name: 'Inner Gate', floor: 2, start: [4, 9], tiles: R.boss, doors: D2(3, true), camp: [6, 7],
         foes: [{ id: 'g7', group: 'd_ringmootruin_g3', route: row(3, 2, 6), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_ringmootruin_boss', scene: 'ch2_hulk', after: 'c2_gate' } }
+        boss: { at: [4, 1], group: 'd_ringmootruin_boss', scene: 'ch2_hulk', sets: ['c2_gate', 'c2_done'] } }
     ] },
 
     // ch3: the Steps Mine, where the Clasp build the Brass Ram. 2 floors, 4 rooms, ore beetles and Clasp crews.
@@ -51,7 +54,7 @@
         chests: { k3: { at: [7, 1], items: ['salve', 'salve'], gold: 120 } } },
       { name: 'Ram Works', floor: 2, start: [4, 9], tiles: R.boss, doors: D2(3, true), camp: [2, 7],
         foes: [{ id: 's7', group: 'd_stepsmine_g3', route: row(6, 3, 7), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_stepsmine_boss', scene: 'ch3_ram' } }
+        boss: { at: [4, 1], group: 'd_stepsmine_boss', scene: 'ch3_ram', sets: 'c3_done' } }
     ] }
   });
 

@@ -15,10 +15,10 @@
         reeds: { x: 74, y: 78, kind: 'fight', name: 'Reed Shallows', group: 'lowferry_g1' },
         traps: { x: 86, y: 62, kind: 'chest', name: 'Eel Traps', loot: { items: ['herb', 'herb'], gold: 20 } },
         lane: { x: 46, y: 64, kind: 'road', name: 'Willow Lane' },
-        reedbank: { x: 18, y: 54, kind: 'event', name: 'Reed Bank', scene: 'ch1_seed', seat: 'hedda' },
+        reedbank: { x: 18, y: 54, kind: 'event', name: 'Reed Bank', scene: 'ch1_seed', seat: 'hedda', sets: 'c1_seed', main: true },
         patrol: { x: 64, y: 46, kind: 'fight', name: 'Clasp Patrol', group: 'lowferry_g2' },
         willow: { x: 30, y: 34, kind: 'shrine', name: 'Willow Stone', loot: { items: ['salve'] } },
-        brask: { x: 52, y: 24, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask' },
+        brask: { x: 52, y: 24, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask', sets: 'c1_brask', main: true },
         fenroad: { x: 50, y: 8, kind: 'edge', name: 'Fen Edge', to: { board: 'b_fenedge', stop: 'reedgate' }, main: true },
         // later visits
         hammering: { x: 10, y: 70, kind: 'npc', name: 'Hammering', seat: 'wat', when: 'c3_causeway' },
@@ -48,17 +48,18 @@
         eel1: { x: 56, y: 54, zone: 'eel', kind: 'fight', name: 'Eel Pool', group: 'fenedge_g3' },
         eel2: { x: 70, y: 40, zone: 'eel', kind: 'fight', name: 'Deep Pool', group: 'fenedge_g4', nightGroup: 'fenedge_gn2' },
         crypt: { x: 72, y: 14, zone: 'eel', kind: 'crypt', name: 'Old Crypt', seat: 'corvane', night: true, when: 'c2_done', hours: '20:00-04:00' },
+        mistroad: { x: 96, y: 82, zone: 'eel', kind: 'edge', name: 'Mist Fen', when: 'c1_done', to: { board: 'b_mistfen', stop: 'fenmouth' } },
         mudbank: { x: 82, y: 66, zone: 'eel', kind: 'road', name: 'Mud Bank' },
         denmouth: { x: 94, y: 50, zone: 'eel', kind: 'dungeon', name: 'Reed Den', dungeon: 'd_reedden', main: true }
       },
       edges: [['reedgate', 'reed1'], ['reed1', 'reedcamp'], ['reed1', 'reed2'], ['reedcamp', 'reed2'], ['reed2', 'reedchest'],
         ['reedcamp', 'curemoss'], ['reed2', 'eel1'], ['eel1', 'eel2'], ['eel1', 'mudbank'], ['eel2', 'crypt'], ['eel2', 'denmouth'],
-        ['mudbank', 'denmouth']],
+        ['mudbank', 'denmouth'], ['mudbank', 'mistroad'], ['denmouth', 'mistroad']],
       looks: [['c1_done', 'calm']] }
   });
 
   RPG.k24Add('groups', {
-    lowferry_g1: G(['reedrat', 'reedrat']),
+    lowferry_g1: G(['reedrat'], ['claspbow']),   // as the contract stub had it (K1's stub test reads it)
     lowferry_g2: G(['claspfoot', 'claspfoot'], ['claspbow']),
     fenedge_g1: G(['reedrat', 'reedrat', 'reedrat']),
     fenedge_g2: G(['reedrat', 'fenEel'], ['reedrat']),

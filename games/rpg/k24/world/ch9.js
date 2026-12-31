@@ -8,7 +8,7 @@
     b_gallowcrag: { style: 'A', dir: 'up', place: 'gallowcrag', chapter: 'ch9', name: 'Gallowcrag', start: 'fieldcamp', end: 'keep', boss: 'keep', travel: 'fieldcamp',
       front: [['c9_lastcall', 3], ['c9_done', 11]],
       stops: {
-        fieldcamp: { x: 50, y: 92, kind: 'camp', name: 'Field Camp' },
+        fieldcamp: { x: 50, y: 92, kind: 'camp', name: 'Field Camp', scene: 'ch9_lastcall', sets: 'c9_lastcall' },
         back: { x: 12, y: 94, kind: 'edge', name: 'North Road', to: { board: 'b_northroad', stop: 'passtop' } },
         lastcall: { x: 86, y: 94, kind: 'edge', name: 'Last Call', to: { board: 'b_ringmootsiege', stop: 'hallgate' }, when: 'c9_lastcall' },
         field: { x: 50, y: 74, kind: 'army', name: 'Gallowcrag Field', battle: 'ab_gallowfield', main: true },
