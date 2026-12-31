@@ -30,7 +30,7 @@
         ui.save();
         if (r.duel) {
           var dg = RPG.dgDef(D, S);
-          S.fight = { b: RPG.duelStart(D, S, T.key, T.npc), ctx: { kind: 'duel', npc: T.key }, bg: (dg && dg.bg) || 'sand', log: [] };
+          S.fight = { b: RPG.duelStart(D, S, T.key, T.npc), ctx: { kind: 'duel', npc: T.key }, bg: (dg && dg.bg) || RPG.curMap(D, S).bg || 'sand', log: [] };   // a town has no fight stage: the map's
           ui.fx.logReset(); ui.talkEnd(); ui.save();
           return ui.show('fight');
         }
