@@ -18,10 +18,18 @@
     M.links.forEach(function (l) { if (l[0] === a) out.push(l[1]); else if (l[1] === a) out.push(l[0]); });
     return out;
   };
-  // Places the party can walk to now: linked, and either seen already or further up the map.
+  // A link's key item ({ need: itemId } as its third entry), or null. Such a link is open only while the party holds it.
+  RPG.linkNeed = function (M, a, b) {
+    var L = M.links.filter(function (l) { return (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a); })[0];
+    return (L && L[2] && L[2].need) || null;
+  };
+  // Places the party can walk to now: linked (and the link's key item held), and either seen already or further up.
   RPG.nextPlaces = function (D, st) {
     var M = RPG.curMap(D, st), at = st.map.at, row = M.places[at].row;
-    return RPG.linked(M, at).filter(function (p) { return st.map.seen[p] || M.places[p].row > row; });
+    return RPG.linked(M, at).filter(function (p) {
+      var n = RPG.linkNeed(M, at, p);
+      return !(n && !(st.items[n] > 0)) && (st.map.seen[p] || M.places[p].row > row);
+    });
   };
   RPG.canGo = function (D, st, pid) { return RPG.nextPlaces(D, st).indexOf(pid) >= 0; };
   // Walk to a place. Returns { place, kind, first } where first = never visited before. The UI then runs what it holds

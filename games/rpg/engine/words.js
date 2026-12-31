@@ -41,6 +41,7 @@
       case 'dive': return e.text || F(e.foe) + ' dives out of reach!';
       case 'phase': return e.text || F(e.foe) + ' gets angry!';
       case 'combo':
+        if (e.green) return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ': every hero is healed, gets EN and DEF up.';
         if (e.haven) return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ': every hero is healed and shielded.';
         if (e.sleep != null) return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ': ' + (e.sleep ? e.sleep + ' foe' + (e.sleep > 1 ? 's fall' : ' falls') + ' asleep and leave' + (e.sleep > 1 ? '' : 's') + '.' : 'no foe can sleep here.');
         return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ' on ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
@@ -48,7 +49,8 @@
         return H(e.hero) + ' uses ' + H(e.tech || e.item) + ' on ' + H(e.target) + ': +' + e.n + ' HP.';
       case 'en': return H(e.target) + ' gets +' + e.n + ' EN.';
       case 'cure': return H(e.hero) + ' is free of ' + D.status[e.status].name + '.';
-      case 'buff': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + H(e.target) + (e.buff === 'cover' ? ': ' + H(e.hero) + ' takes the hits.' : e.buff === 'cut' ? ': less damage for ' + e.rounds + ' rounds.' : e.buff === 'quick' ? ': one slot sooner next round.' : e.buff === 'def' ? ': DEF up for ' + e.rounds + ' rounds.' : ': half damage this round.');
+      case 'buff': if (e.combo) return H(e.target) + ': DEF up for ' + e.rounds + ' rounds.';
+        return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + H(e.target) + (e.buff === 'cover' ? ': ' + H(e.hero) + ' takes the hits.' : e.buff === 'cut' ? ': less damage for ' + e.rounds + ' rounds.' : e.buff === 'quick' ? ': one slot sooner next round.' : e.buff === 'def' ? ': DEF up for ' + e.rounds + ' rounds.' : ': half damage this round.');
       case 'cover': return H(e.hero) + ' steps in front of ' + H(e.ally) + '!';
       case 'guard': return H(e.hero) + ' guards.';
       case 'skip':

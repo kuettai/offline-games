@@ -38,6 +38,7 @@
     if (RPG.keys(m).length) t.push('<span class="fg-st low">' + ui.esc(RPG.modWords(m)) + '</span>');
     if (f.st.unshell > 0) t.push('<span class="fg-st low">Shell off</span>');
     if (!f.down && RPG.shieldCut(D, F().b, f) < 1) t.push('<span class="fg-st ice">Shielded</span>');
+    if (!f.down && D.foes[f.id].opens) t.push(RPG.opened(D, F().b, f) ? '<span class="fg-st low">Weak x2</span>' : '<span class="fg-st ice">Sealed</span>');
     return t.length ? '<span class="fg-sts">' + t.join('') + '</span>' : '';
   }
   function foeHtml(f, big) {
@@ -117,7 +118,7 @@
   function actions() {
     var D = ui.D, S = ui.S, b = F().b;
     if (!active) return '';
-    var known = RPG.known(D, S, active).filter(function (t) { return !D.techs[t].field; }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
+    var known = RPG.known(D, S, active).filter(function (t) { return RPG.fightTech(D.techs[t]); }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0 && RPG.itemUsable(D, b, i); });
     var quiet = RPG.hushed(D, b, active);
     var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length && !quiet ? '' : ' disabled') + '>' + (quiet ? 'Hushed' : 'Tech') + '</button>' +

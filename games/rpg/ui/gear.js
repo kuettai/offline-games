@@ -65,7 +65,9 @@
     back = arg || 'route';
     var combos = !RPG.combosOn(D) ? '' : RPG.keys(D.combos).map(function (c) {
       var C = D.combos[c], on = S.book[c];
-      return '<div class="rp-card rp-line"><div><b>' + (on ? ui.esc(C.name) : '???') + '</b><small>' + (on ? ui.esc(C.text) : 'Not found yet.') + '</small></div></div>';
+      var away = on ? RPG.comboAway(D, S, c) : [];   // a part only an away hero knows: locked till they are back
+      return '<div class="rp-card rp-line' + (away.length ? ' off' : '') + '"><div><b>' + (on ? ui.esc(C.name) : '???') + '</b><small>' + (on ? ui.esc(C.text) : 'Not found yet.') + '</small>' +
+        (away.length ? '<small class="rp-lock">Locked: ' + ui.esc(away.map(ui.name).join(', ')) + (away.length > 1 ? ' are' : ' is') + ' away.</small>' : '') + '</div></div>';
     }).join('');
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0; }).map(function (i) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(D.items[i].name) + ' x' + S.items[i] + '</b><small>' + ui.esc(D.items[i].text || '') + '</small></div></div>'; }).join('');
     var techs = S.party.map(function (h) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(ui.name(h)) + '</b><small>' + RPG.known(D, S, h).map(function (t) { var T = D.techs[t]; return ui.esc(T.name + (T.cost ? ' (' + T.cost + ' EN)' : ' (' + (S.heroes[h].uses[t] || 0) + '/' + T.uses + ')')); }).join(', ') + '</small></div></div>'; }).join('');

@@ -106,7 +106,8 @@
 
   // ---- field techs (out of fights) ----
   // The field techs the party can use here now: [{ hero, tech }]. Way Back works inside a dungeon (not a town), away
-  // from the door. Lamp works on the route map: the white circles show what they hold.
+  // from the door. Lamp works on the route map: the white circles show what they hold. Survey works in a dungeon, once
+  // a visit: the floor's hidden spots show. A field tech that also works in fights (Survey, Frost III) is still a fight move.
   RPG.fieldTechs = function (D, st) {
     var out = [];
     st.party.forEach(function (h) {
@@ -114,7 +115,8 @@
       if (H.down) return;
       RPG.known(D, st, h).forEach(function (t) {
         var T = D.techs[t];
-        if (!T.field || (T.cost && H.en < T.cost)) return;
+        if (!T.field || T.field === 'ice' || (T.cost && H.en < T.cost) || (T.uses && !(H.uses[t] > 0))) return;   // ice: press A at the wall
+        if (T.field === 'scout' && !(st.dg && !st.dg.town && !st.dg.scouted)) return;   // scout (Survey): in a dungeon, once a visit
         if (T.field === 'door' && !(st.dg && !st.dg.town && !RPG.dgAtDoor(D, st))) return;
         if (T.field === 'light' && (st.dg || !st.map || st.map.lit)) return;   // light (Lamp): on the route map, once a map
         out.push({ hero: h, tech: t });
@@ -122,6 +124,8 @@
     });
     return out;
   };
+  // Can this tech be picked in a fight? Pure field techs (Way Back, Lamp) cannot; Survey and Frost III can.
+  RPG.fightTech = function (T) { return !T.field || !!(T.power || T.hits || T.heal || T.buff || T.cure || T.debuff); };
   // Is the party standing at the dungeon's way in (room 0, its start tile)?
   RPG.dgAtDoor = function (D, st) {
     var R = D.dungeons[st.dg.id].rooms[0];
@@ -132,6 +136,8 @@
     var T = D.techs[t];
     if (!RPG.fieldTechs(D, st).some(function (x) { return x.hero === h && x.tech === t; })) return false;
     if (T.cost) st.heroes[h].en -= T.cost;
+    if (T.uses) st.heroes[h].uses[t]--;
+    if (T.field === 'scout') st.dg.scouted = true;   // the floor's hidden spots show (RPG.dgHidden) until the party leaves
     if (T.field === 'door') {
       var R = D.dungeons[st.dg.id].rooms[0];
       st.dg.room = 0; st.dg.x = R.start[0]; st.dg.y = R.start[1];

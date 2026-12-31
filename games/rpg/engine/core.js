@@ -61,14 +61,15 @@
         if (P.scene) need('scenes', P.scene, w + '.scene');
         if (P.dungeon) need('dungeons', P.dungeon, w + '.dungeon');
       });
-      M.links.forEach(function (l, i) { if (!M.places[l[0]] || !M.places[l[1]]) bad.push('maps.' + m + '.links.' + i + ': unknown place'); });
+      M.links.forEach(function (l, i) { if (!M.places[l[0]] || !M.places[l[1]]) bad.push('maps.' + m + '.links.' + i + ': unknown place'); if (l[2] && l[2].need) need('items', l[2].need, 'maps.' + m + '.links.' + i + '.need'); });
     });
     function loot(L, w) { (L && L.items || []).forEach(function (it, i) { need(D.items[it] ? 'items' : 'gear', it, w + '.items.' + i); }); }
     RPG.keys(D.dungeons).forEach(function (d) {
       D.dungeons[d].rooms.forEach(function (r, ri) {
         var w = 'dungeons.' + d + '.rooms.' + ri;
         (r.foes || []).forEach(function (f, i) { need('groups', f.group, w + '.foes.' + i); });
-        RPG.keys(r.chests).forEach(function (k) { loot(r.chests[k], w + '.chests.' + k); });
+        RPG.keys(r.chests).forEach(function (k) { loot(r.chests[k], w + '.chests.' + k); RPG.keys(r.chests[k].learn).forEach(function (h) { need('heroes', h, w + '.chests.' + k + '.learn'); need('techs', r.chests[k].learn[h], w + '.chests.' + k + '.learn.' + h); }); });
+        (r.walls || []).forEach(function (x, i) { if (x.needTech) need('techs', x.needTech, w + '.walls.' + i + '.needTech'); });
         if (r.boss) { need('groups', r.boss.group, w + '.boss.group'); need('scenes', r.boss.scene, w + '.boss.scene'); need('scenes', r.boss.after, w + '.boss.after'); }
         (r.doors || []).forEach(function (dr, i) { if (!D.dungeons[d].rooms[dr.to]) bad.push(w + '.doors.' + i + ': no room ' + dr.to); });
       });

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.300.0', date: '2026-12-31', items: [
+      { g: ['dice'], np: 1, h: 'Long Bow and Crossbow on threat runs', t: 'Pip Climb: the Long Bow box Quiver of Four and the Crossbow box Last Bolt also give +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
+    ] },
     { version: 'v1.299.0', date: '2026-12-31', items: [
       { g: ['dice'], np: 1, h: 'Short Bow: Calm Shot on threat runs', t: 'Pip Climb: the Short Bow box Calm Shot also gives +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
     ] },

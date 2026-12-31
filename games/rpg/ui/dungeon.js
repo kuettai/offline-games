@@ -66,6 +66,7 @@
     var D = ui.D, S = ui.S, R = RPG.dgRoom(D, S), W = R.tiles[0].length, H = R.tiles.length, s = '';
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) s += tileSvg(RPG.dgTile(D, S, x, y), x, y, R);
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var t = RPG.dgThing(D, S, x, y); if (t) s += thingSvg(t, x, y); }
+    if (S.dg.scouted) RPG.dgHidden(D, S).forEach(function (p) { s += '<rect class="dg-spot" x="' + (p.x * T + 3) + '" y="' + (p.y * T + 3) + '" width="' + (T - 6) + '" height="' + (T - 6) + '" rx="8"/>'; });   // Survey
     RPG.dgFoes(D, S).forEach(function (f) {
       var r = (f.sight + 0.5) * T;
       s += '<rect class="dg-ring" x="' + (f.x * T + T / 2 - r) + '" y="' + (f.y * T + T / 2 - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="14"/>';
@@ -84,7 +85,7 @@
       var v = RPG.DIRS[d], t = RPG.dgThing(D, S, g.x + v[0], g.y + v[1]);
       if (t && t.kind === 'npc') return RPG.personName(D, t.def.who) + '. Press A to talk.';
       if (t && !(t.done && t.kind !== 'boss')) return words[t.kind] || '';
-      if (RPG.dgTile(D, S, g.x + v[0], g.y + v[1]) === 'X') return 'This wall has a crack. Press A.';
+      if (RPG.dgTile(D, S, g.x + v[0], g.y + v[1]) === 'X') { var Wl = RPG.dgWall(D, S, g.x + v[0], g.y + v[1]); return Wl && Wl.needTech ? 'Thick ice. ' + ui.name(Wl.needTech) + ' could break it. Press A.' : 'This wall has a crack. Press A.'; }
     }
     var R = RPG.dgRoom(D, S);
     if (S.dg.town) return S.dg.room === 0 ? 'Walk up to a person and press A to talk. Doors lead to more of town. The green exit leads out.' : R.name + '. Walk up to a person to talk. The door leads back.';
@@ -117,7 +118,10 @@
     Array.prototype.forEach.call(el().querySelectorAll('[data-field]'), function (b) {
       b.onclick = function () {
         var x = RPG.fieldTechs(D, S)[+b.getAttribute('data-field')];
-        if (x && RPG.fieldUse(D, S, x.hero, x.tech)) { trail = []; faces = []; ui.save(); ui.toast(ui.name(x.tech) + ': back at the door.'); render(); }
+        if (!x || !RPG.fieldUse(D, S, x.hero, x.tech)) return;
+        var scout = D.techs[x.tech].field === 'scout', n = scout ? RPG.dgHidden(D, S).length : 0;
+        if (!scout) { trail = []; faces = []; }
+        ui.save(); ui.toast(ui.name(x.tech) + (scout ? (n ? ': hidden spots glow on this floor.' : ': nothing hidden in this room.') : ': back at the door.')); render();
       };
     });
   }
@@ -164,11 +168,15 @@
   }
   function act() {
     var D = ui.D, S = ui.S, r = RPG.dgAct(D, S);
-    if (r.kind === 'chest') { ui.save(); return ui.loot({ title: 'Chest', loot: r.loot, then: 'dungeon' }); }
+    if (r.kind === 'chest') {
+      var learned = (r.loot.learned || []).map(function (x) { return ui.name(x.hero) + ' learned ' + ui.name(x.tech) + '!'; }).join(' ');   // a chest that teaches
+      ui.save(); return ui.loot({ title: 'Chest', loot: r.loot, then: 'dungeon', note: learned || undefined });
+    }
+    if (r.kind === 'sealed') ui.toast(r.text || 'The wall will not move.');
     if (r.kind === 'switch') { ui.save(); ui.toast(RPG.dgRoom(D, S).sw.text || 'Click!'); }
     if (r.kind === 'camp') { ui.save(); ui.toast('Rested at camp. Full HP and EN. Saved.'); }
     if (r.kind === 'pad') { ui.save(); ui.toast('Refill pad: full HP and EN.'); }
-    if (r.kind === 'wall') { ui.save(); ui.toast('The cracked wall crumbles. A hidden nook!'); }
+    if (r.kind === 'wall') { ui.save(); ui.toast(r.text || 'The cracked wall crumbles. A hidden nook!'); }
     if (r.kind === 'boss') { var B = r.def; if (B.scene && !S.seen[B.scene]) return ui.play(B.scene, 'boss'); return ui.screens.dungeon.bossFight(); }
     if (r.kind === 'npc') { render(); return ui.talk(r.def); }
     if (r.kind === 'none') ui.toast(ui.S.dg.town ? 'Nobody here. Walk up to a person.' : 'Nothing here.');

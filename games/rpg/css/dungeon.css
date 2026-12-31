@@ -16,3 +16,4 @@
 @keyframes dgSoft { from { opacity: .6; } to { opacity: 0; } }
 .dg-meet { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: #fff; animation: dgMeet .5s steps(1, end) both; }
 .dg-meet.soft { background: var(--paper, #fff); animation: dgSoft .4s ease-out both; }
+.dg-spot { fill: rgba(79, 227, 236, .22); stroke: var(--n); stroke-width: 2.4; stroke-dasharray: 6 4; }

@@ -20,6 +20,12 @@
     st.gold += L.gold || 0;
     return { items: (L.items || []).slice(), gold: L.gold || 0 };
   };
+  // Combo damage bonus % from the gear the heroes in a combo wear (gear `combo`).
+  RPG.comboGear = function (D, st, heroes) {
+    var n = 0;
+    heroes.forEach(function (h) { RPG.keys(st.heroes[h].gear).forEach(function (s) { var g = st.heroes[h].gear[s] && D.gear[st.heroes[h].gear[s]]; if (g && g.combo) n += g.combo; }); });
+    return n;
+  };
   RPG.canWear = function (D, hero, id) { var g = D.gear[id]; return !!g && (!g.who || g.who.indexOf(hero) >= 0); };
   // Stat change if the hero wore this gear: { hp: +3, atk: -1, ... } (zeros left out).
   RPG.compare = function (D, st, hero, id) {

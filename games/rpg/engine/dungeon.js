@@ -2,7 +2,9 @@
 // start a fight when the party is inside their sight ring; chests, switches, a hidden cracked wall, a camp, a refill
 // pad, doors between rooms (autosave) and the boss spot. Foes come back when you walk in again; chests stay open.
 // Tiles: '#' wall, '.' floor, 'G' gate (open once its switch is pressed), 'X' cracked wall (opens with A).
-// Any other tile letter is solid (towns draw 'H' houses and 'w' wells).
+// Any other tile letter is solid (towns draw 'H' houses and 'w' wells). A room's `walls: [{ at, needTech, text, hint }]`
+// makes an 'X' that only a hero who knows needTech can break (it costs that tech's EN); a chest's `learn: { hero: tech }`
+// teaches a tech (kept in heroes[h].extra). Survey (a field skill) shows the hidden spots of the floor (RPG.dgHidden).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
@@ -102,7 +104,18 @@
     for (var i = 0; i < dirs.length; i++) {
       var v = RPG.DIRS[dirs[i]], x = g.x + v[0], y = g.y + v[1], t = RPG.dgThing(D, st, x, y);
       if (t && !(t.done && t.kind !== 'sign')) {
-        if (t.kind === 'chest') { st.opened[g.id + ':' + t.key] = true; var got = RPG.takeLoot(D, st, t.def); return { kind: 'chest', key: t.key, loot: got }; }
+        if (t.kind === 'chest') {
+          st.opened[g.id + ':' + t.key] = true;
+          var got = RPG.takeLoot(D, st, t.def);
+          got.learned = RPG.keys(t.def.learn).filter(function (h) { return st.heroes[h]; }).map(function (h) {
+            var tech = t.def.learn[h], H = st.heroes[h];
+            H.extra = H.extra || [];
+            if (H.extra.indexOf(tech) < 0) H.extra.push(tech);
+            if (D.techs[tech].uses) H.uses[tech] = D.techs[tech].uses;
+            return { hero: h, tech: tech };
+          });
+          return { kind: 'chest', key: t.key, loot: got };
+        }
         if (t.kind === 'switch') { m.sw[g.room] = true; return { kind: 'switch' }; }
         if (t.kind === 'camp') { RPG.rest(D, st); st.safe = { dg: RPG.copy(g) }; return { kind: 'camp' }; }
         if (t.kind === 'pad') { g.pads[g.room] = true; RPG.rest(D, st); return { kind: 'pad' }; }
@@ -111,11 +124,26 @@
         if (t.kind === 'npc') return { kind: 'npc', key: t.key, def: t.def };
       }
       if (RPG.dgTile(D, st, x, y) === 'X') {
+        var W = RPG.dgWall(D, st, x, y), by = null;
+        if (W && W.needTech) {
+          by = st.party.filter(function (h) { var H = st.heroes[h], T = D.techs[W.needTech]; return !H.down && RPG.known(D, st, h).indexOf(W.needTech) >= 0 && !(T.cost && H.en < T.cost); })[0];
+          if (!by) return { kind: 'sealed', x: x, y: y, text: W.hint || '' };
+          if (D.techs[W.needTech].cost) st.heroes[by].en -= D.techs[W.needTech].cost;
+        }
         m.wall[g.room + ':' + x + ',' + y] = true;
-        return { kind: 'wall', x: x, y: y };
+        return { kind: 'wall', x: x, y: y, text: (W && W.text) || '', hero: by, tech: W && W.needTech };
       }
     }
     return { kind: 'none' };
+  };
+  // The wall rule at a tile of this room ({ at, needTech, text, hint }), or null.
+  RPG.dgWall = function (D, st, x, y) { return (RPG.dgRoom(D, st).walls || []).filter(function (W) { return eq(W.at, x, y); })[0] || null; };
+  // Hidden spots of this room still to find: unbroken 'X' walls and unopened secret chests ([{ x, y, kind }]).
+  RPG.dgHidden = function (D, st) {
+    var R = RPG.dgRoom(D, st), out = [];
+    R.tiles.forEach(function (row, y) { for (var x = 0; x < row.length; x++) if (RPG.dgTile(D, st, x, y) === 'X') out.push({ x: x, y: y, kind: 'wall' }); });
+    RPG.keys(R.chests).forEach(function (k) { var C = R.chests[k]; if (C.secret && !st.opened[st.dg.id + ':' + k]) out.push({ x: C.at[0], y: C.at[1], kind: 'chest' }); });
+    return out;
   };
   // The fight with a walking foe was won: it stays gone until the party leaves the dungeon.
   RPG.dgBeat = function (D, st, fid) { st.dg.gone[fid] = true; };
