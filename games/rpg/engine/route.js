@@ -11,7 +11,7 @@
   // What the player sees at a place: its kind, or 'unknown' (a white circle).
   RPG.placeLook = function (D, st, pid) {
     var P = RPG.curMap(D, st).places[pid];
-    return st.map.seen[pid] || RPG.SHOWN[P.kind] ? P.kind : 'unknown';
+    return st.map.seen[pid] || st.map.lit || RPG.SHOWN[P.kind] ? P.kind : 'unknown';   // lit: a Lamp was used here
   };
   RPG.linked = function (M, a) {
     var out = [];

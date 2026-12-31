@@ -7,10 +7,10 @@
 .dg-pad .rp-btn { min-height: 0; height: 42px; padding: 0; font-size: 16px; }
 .dg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .dg-hint { padding: 6px 8px; font-size: 13px; background: var(--lemon); }
-.dg-party { display: flex; gap: 6px; }
+.dg-party { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
 .dg-party span { flex: 1; min-width: 0; }
-.dg-party b, .dg-party small { display: block; font-size: 12px; }
-.dg-info .rp-row { margin: 0; }
+.dg-party b, .dg-party small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.dg-info .rp-row { margin: 0; flex-wrap: wrap; }
 /* the encounter flash when a foe is met: three quick flashes, then the fight; reduced motion: one soft fade */
 @keyframes dgMeet { 0%, 34%, 68% { opacity: 0; } 17%, 51%, 85% { opacity: .9; } 100% { opacity: 1; } }
 @keyframes dgSoft { from { opacity: .6; } to { opacity: 0; } }

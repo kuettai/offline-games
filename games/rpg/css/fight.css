@@ -92,4 +92,6 @@
 .fg-side .fg-foe, .fg-foes.parts3 .fg-side .fg-foe, .fg-foes.parts3 .fg-side .fg-foe.big.weak { flex: none; width: 100%; margin-top: 0; }
 .fg-side.two { margin-top: 0; }
 .fg-side.two .fg-foe { width: 88%; }
+.fg-foes.parts3 .fg-side.two .fg-foe, .fg-foes.parts3 .fg-side.two .fg-foe.big.weak { width: 48%; }
+.fg-foes.parts3 .fg-side.two .fg-foe .fg-hp { width: 200%; margin-left: -50%; }
 .fg-tip { margin: 4px 0 0; padding: 3px 8px; font: 800 12px system-ui, sans-serif; background: #e7fbff; border: 2px solid var(--n); border-radius: 8px; }

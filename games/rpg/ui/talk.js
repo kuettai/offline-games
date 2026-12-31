@@ -9,7 +9,17 @@
   function person(id) { return (ui.D.people && ui.D.people[id]) || ui.D.heroes[id] || { name: '', color: '#fff' }; }
   ui.talking = function () { return !!T; };
   ui.talkEnd = function () { T = null; var b = ui.$('dg-talk'); if (b) b.innerHTML = ''; if (ui.screens.dungeon.redraw) ui.screens.dungeon.redraw(); };
-  ui.talk = function (npc) { T = { npc: npc, s: RPG.npcTalk(ui.D, ui.S, npc), i: 0, q: null, end: null }; draw(true); };
+  ui.talk = function (npc) {
+    T = { npc: npc, s: RPG.npcTalk(ui.D, ui.S, npc), i: 0, q: null, end: null };
+    // a person who gives something once (a Combo Book entry): it is theirs now, and the last line says so
+    var g = RPG.npcGift(ui.D, ui.S, npc);
+    if (g) {
+      (g.book || []).forEach(function (c) { T.s.lines.push('New combo! ' + ui.D.combos[c].name + ' is in the Combo Book.'); });
+      (g.items || []).forEach(function (it) { T.s.lines.push('You got ' + ui.name(it) + '.'); });
+      ui.save();
+    }
+    draw(true);
+  };
 
   function btn(id, label, go) { return '<button class="rp-btn' + (go ? ' go' : '') + '" id="' + id + '" type="button">' + ui.esc(label) + '</button>'; }
   function draw(pop) {
