@@ -1,6 +1,8 @@
 // RPG engine part 5: a fight. Start, the order strip (with fast-foe pins, Chill, Haste), one round of actions,
 // support and foe-side effects, combos (one foe or every foe), win / lose / run, and the fixed rewards. Shared
-// effects live in effects.js, boss part rules (shells, counters, dive, phases, big move, spawn) in parts.js. The fight object is plain JSON so it saves mid-fight.
+// effects live in effects.js, boss part rules (shells, counters, dive, phases, big move, spawn, shield, regrow, survive)
+// in parts.js. Targets: 'foe' (the picked one), 'foes' (every foe), 'machines' (every machine foe), 'hero', 'heroes'.
+// The fight object is plain JSON so it saves mid-fight.
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
@@ -47,6 +49,12 @@
 
   // The picked foe, or the first one that can still be picked (none while a boss dives).
   function alive(D, b, uid) { var f = RPG.foeByUid(b, uid); return RPG.targetable(D, b, f) ? f : RPG.targets(D, b)[0] || null; }
+  // The foes a move hits: every foe ('foes'), every machine ('machines'), else the picked one (or the first left).
+  function foeList(D, b, target, pick) {
+    if (target === 'foes') return RPG.targets(D, b);
+    if (target === 'machines') return RPG.targets(D, b).filter(function (f) { return RPG.isMachine(D, f); });
+    return [alive(D, b, pick)].filter(Boolean);
+  }
   function heroTarget(st, h) { return st.heroes[h] && !st.heroes[h].down ? h : RPG.liveHeroes(st)[0]; }
 
   function hurtFoe(D, st, b, f, dmg, ev, by) {
@@ -56,6 +64,7 @@
       f.down = true;
       var F = D.foes[f.id];
       ev.push({ t: F.part ? 'break' : 'ko', foe: f.uid, by: by });
+      if (F.shield) RPG.shieldOff(D, b, ev);
       if (F.core) b.foes.forEach(function (o) { if (!o.down) { o.down = true; o.hp = 0; ev.push({ t: 'ko', foe: o.uid, by: by }); } });
     }
     RPG.partHurt(D, st, b, f, ev);   // ground, dive, phases (engine/parts.js)
@@ -63,25 +72,25 @@
   function hurtHero(D, st, b, h, dmg, ev, pierce) {
     var H = st.heroes[h], s = b.hs[h];
     if (H.down) return 0;
-    if (s.half > 0) dmg = Math.ceil(dmg / 2);
+    if (s.half > 0 || s.haven > 0) dmg = Math.ceil(dmg / 2);
     if (s.guard && !pierce) dmg = Math.ceil(dmg / 2);
     if (s.cut > 0) dmg = Math.ceil(dmg * (100 - (s.cutPct || 0)) / 100);
-    H.hp = Math.max(0, H.hp - dmg);
+    H.hp = Math.max(RPG.noLose(D, b) ? 1 : 0, H.hp - dmg);   // a hold-out: never below 1 HP
     if (H.hp === 0) { H.down = true; s.daze = 0; ev.push({ t: 'down', hero: h }); }
     return dmg;
   }
   function tryStatus(D, r, st, b, h, S, ev, src) {
     var hs = b.hs[h], sd = D.status[S.status];
-    if (!sd || st.heroes[h].down) return;
+    if (!sd || st.heroes[h].down || hs.haven > 0) return;   // Safe Haven: no status
     var will = RPG.heroStats(D, st, h).will;
     if (r() * 100 < RPG.landPct(S.base, will)) { hs[S.status] = sd.rounds; ev.push({ t: 'status', hero: h, status: S.status, from: src }); }
   }
   function foeStatus(D, r, b, f, S, ev, h) {
-    if (f.down || !D.status[S.status] || !(r() * 100 < RPG.landPct(S.base, fs(D, f).will))) return;
+    if (f.down || D.foes[f.id].untouchable || !D.status[S.status] || !(r() * 100 < RPG.landPct(S.base, fs(D, f).will))) return;
     f.st[S.status] = D.status[S.status].rounds; ev.push({ t: 'status', foe: f.uid, status: S.status, from: h });
   }
-  function debuff(b, f, X, ev, h, tech) {
-    if (!X.debuff || f.down) return;
+  function debuff(D, b, f, X, ev, h, tech) {
+    if (!X.debuff || f.down || D.foes[f.id].untouchable) return;
     RPG.addMods(f, X.debuff, X.rounds || 1);
     ev.push({ t: 'debuff', foe: f.uid, hero: h, tech: tech, mods: RPG.copy(X.debuff), rounds: X.rounds || 1 });
   }
@@ -105,17 +114,24 @@
         if (T.buff === 'cover') s.coverBy = h;   // h takes the hits meant for th
         s[T.buff] = T.buff === 'quick' ? (T.rounds || 1) + 1 : T.rounds || 1;   // haste: the next round's strip
         if (T.buff === 'cut') s.cutPct = T.cut;
+        if (T.buff === 'def') s.defPct = T.pct;
         ev.push({ t: 'buff', hero: h, target: th, buff: T.buff, tech: act.tech, rounds: T.rounds || 1 });
       }
     });
   }
   // A foe-side skill with no damage: Lull (a non-boss foe may leave), Old Words (a part's shell off), a debuff.
   function foeEffect(D, st, b, r, h, act, T, ev) {
+    if (T.powerdown) {   // every machine that is not a boss or an elite powers down and leaves (it pays its EXP)
+      var off = foeList(D, b, T.target || 'machines').filter(function (o) { return RPG.canSendOff(D, o); });
+      ev.push({ t: 'powerdown', hero: h, tech: act.tech, n: off.length });
+      off.forEach(function (o) { o.down = true; o.hp = 0; o.left = true; ev.push({ t: 'ko', foe: o.uid, by: h, left: true }); });
+      return;
+    }
     var f = alive(D, b, act.target);
     if (!f) { ev.push({ t: 'skip', hero: h, why: 'dive' }); return; }
-    var F = D.foes[f.id];
+    if (T.peek) { var sc = RPG.scanFoe(D, b, f); ev.push(Object.assign({ t: 'peek', hero: h, foe: f.uid, tech: act.tech }, sc)); return; }
     if (T.leave) {
-      if (F.part || F.boss || F.elite) { ev.push({ t: 'sleep', hero: h, foe: f.uid, tech: act.tech, ok: false, why: 'boss' }); return; }
+      if (!RPG.canSendOff(D, f)) { ev.push({ t: 'sleep', hero: h, foe: f.uid, tech: act.tech, ok: false, why: 'boss' }); return; }
       var ok = r() * 100 < T.leave;
       ev.push({ t: 'sleep', hero: h, foe: f.uid, tech: act.tech, ok: ok });
       if (ok) { f.down = true; f.hp = 0; f.left = true; ev.push({ t: 'ko', foe: f.uid, by: h, left: true }); }
@@ -127,7 +143,7 @@
       ev.push({ t: 'unshell', hero: h, foe: f.uid, tech: act.tech, ok: true, rounds: T.unshell });
       return;
     }
-    debuff(b, f, T, ev, h, act.tech);
+    debuff(D, b, f, T, ev, h, act.tech);
   }
 
   // A hero's one action. Returns nothing; pushes events.
@@ -141,6 +157,10 @@
     if (act.type === 'item') {
       var I = D.items[act.item], tg = act.target && st.heroes[act.target] ? act.target : h;
       if (!I || !(st.items[act.item] > 0)) { ev.push({ t: 'skip', hero: h, why: 'none' }); return; }
+      if (I.breaks) {   // a fight key item (kept): breaks the boss's shield part at once
+        if (!RPG.breakShield(D, b, act.item, ev, h)) ev.push({ t: 'skip', hero: h, why: 'none' });
+        return;
+      }
       st.items[act.item]--;
       var tH = st.heroes[tg];
       if (tH.down && !I.raise) { ev.push({ t: 'skip', hero: h, why: 'down' }); st.items[act.item]++; return; }
@@ -151,30 +171,36 @@
       return;
     }
     if ((act.type === 'tech' || act.type === 'skill') && T) {
+      if (act.type === 'tech' && RPG.quietNow(b, h)) { ev.push({ t: 'skip', hero: h, why: 'quiet' }); return; }
       if (T.cost && H.en < T.cost) { ev.push({ t: 'skip', hero: h, why: 'en' }); return; }
       if (T.uses && !(H.uses[act.tech] > 0)) { ev.push({ t: 'skip', hero: h, why: 'uses' }); return; }
       if (T.cost) { H.en -= T.cost; ev.push({ t: 'spend', hero: h, en: H.en }); }
       if (T.uses) H.uses[act.tech]--;
       if (T.heal || T.cure || T.buff || T.raise || T.en) { support(D, st, b, h, act, T, me, ev); return; }
-      if (T.leave || T.unshell || (T.debuff && !T.power && !T.hits)) { foeEffect(D, st, b, r, h, act, T, ev); return; }
-      if (act.type === 'tech' || T.power) {
-        // tech damage (never misses); target 'foes' = every foe that can be picked
-        var list = T.target === 'foes' ? RPG.targets(D, b) : [alive(D, b, act.target)].filter(Boolean);
-        if (!list.length) { ev.push({ t: 'skip', hero: h, why: 'dive' }); return; }
+      if (T.leave || T.unshell || T.peek || T.powerdown || (T.debuff && !T.power && !T.hits)) { foeEffect(D, st, b, r, h, act, T, ev); return; }
+      if (act.type === 'tech' || (T.power && !T.hits && !T.mult)) {
+        // tech damage (never misses); a skill with power and no hits works the same (Overload). A skill with power AND
+        // hits (Cannon) hits like a skill; its power counts in combos only.
+        var list = foeList(D, b, T.target, act.target);
+        if (!list.length) { ev.push({ t: 'skip', hero: h, why: T.target === 'machines' ? 'nomachine' : 'dive' }); return; }
         list.forEach(function (tf) {
           if (tf.down) return;
-          d = RPG.techDamage(T.power, me.lv, RPG.elemMult(D.foes[tf.id].el, T.el));
+          var cut = RPG.shieldCut(D, b, tf);
+          d = D.foes[tf.id].untouchable ? 0 : Math.max(1, Math.round(RPG.techDamage(T.power, me.lv, RPG.elemMult(D.foes[tf.id].el, T.el)) * cut));
           var te = { t: 'tech', hero: h, foe: tf.uid, tech: act.tech, dmg: d, el: T.el };
+          if (D.foes[tf.id].untouchable) te.immune = true;
+          if (cut < 1) te.shield = true;
           ev.push(te);
           hurtFoe(D, st, b, tf, d, ev, h);
           te.hp = tf.hp;
           if (T.status) foeStatus(D, r, b, tf, T, ev, h);
-          debuff(b, tf, T, ev, h, act.tech);
+          debuff(D, b, tf, T, ev, h, act.tech);
         });
         return;
       }
       // a skill that hits: `hits` plain hits at `mult`, each can miss unless T.sure; target 'foes' hits every foe up
-      var all = T.target === 'foes' ? RPG.targets(D, b) : null;
+      var all = T.target === 'foes' || T.target === 'machines' ? foeList(D, b, T.target) : null;
+      if (all && !all.length) { ev.push({ t: 'skip', hero: h, why: T.target === 'machines' ? 'nomachine' : 'dive' }); return; }
       if (!all && !alive(D, b, act.target)) { ev.push({ t: 'skip', hero: h, why: 'dive' }); return; }
       for (var k = 0; k < (all ? all.length : T.hits || 1); k++) {
         f = all ? all[k] : alive(D, b, act.target);
@@ -182,7 +208,7 @@
         if (f.down) continue;
         plainHit(D, st, b, r, h, me, f, T.mult || 1, ev, act.tech, T.sure);
         if (T.status) foeStatus(D, r, b, f, T, ev, h);
-        debuff(b, f, T, ev, h, act.tech);
+        debuff(D, b, f, T, ev, h, act.tech);
       }
       return;
     }
@@ -192,11 +218,15 @@
   }
   function plainHit(D, st, b, r, h, me, f, mult, ev, tech, sure) {
     var F = D.foes[f.id], ft = fs(D, f), res, sh = RPG.hitShell(D, f, mult, ft.def);
+    if (F.untouchable) { ev.push({ t: 'hit', hero: h, foe: f.uid, dmg: 0, immune: true, tech: tech, hp: f.hp }); return; }
     mult = sh.mult; ft.def = sh.def;
     if (sh.shrug) { ev.push({ t: 'hit', hero: h, foe: f.uid, dmg: 0, shrug: true, tech: tech, hp: f.hp }); RPG.counterHit(D, st, b, r, h, f, ev); return; }
     res = sure ? { hit: true, crit: false, dmg: Math.max(1, Math.round(RPG.hitDamage(me.atk, ft.def, false) * mult)) } : RPG.rollHit(r, me, ft, mult, tech && D.techs[tech] && D.techs[tech].hit);
     if (F.hitMult != null && res.hit) res.dmg = Math.max(1, Math.round(res.dmg * F.hitMult));
+    var cut = RPG.shieldCut(D, b, f);
+    if (res.hit && cut < 1) res.dmg = Math.max(1, Math.round(res.dmg * cut));
     var he = { t: 'hit', hero: h, foe: f.uid, dmg: res.dmg, crit: res.crit, miss: !res.hit, tech: tech };
+    if (res.hit && cut < 1) he.shield = true;
     ev.push(he);
     if (res.hit) hurtFoe(D, st, b, f, res.dmg, ev, h);
     he.hp = f.hp;
@@ -211,23 +241,47 @@
       if (T.power) { power += T.power; lv = Math.max(lv, st.heroes[s.hero].lv); el = el || T.el; if (s.act.target != null && tgt == null) tgt = s.act.target; }
     });
     if (tgt == null) tgt = lead.act.target;
-    var first = !st.book[cid], f = alive(D, b, tgt);
+    var first = !st.book[cid], heroes = run.map(function (x) { return x.hero; });
     st.book[cid] = true;
-    if (!f) { ev.push({ t: 'skip', hero: lead.hero, why: 'dive' }); return; }
-    // area 'all': every foe and part that can be picked, the picked one first
-    var list = C.area === 'all' ? [f].concat(RPG.targets(D, b).filter(function (o) { return o !== f; })) : [f];
+    if (C.effect === 'haven') {   // heal every hero (C.heal at the run's top level), then half damage and no status
+      var top = Math.max.apply(null, run.map(function (x) { return st.heroes[x.hero].lv; }));
+      ev.push({ t: 'combo', id: cid, heroes: heroes, first: first, haven: true });
+      RPG.liveHeroes(st).forEach(function (x) {
+        var mx = RPG.heroStats(D, st, x).hp, H0 = st.heroes[x], h0 = H0.hp;
+        H0.hp = Math.min(mx, h0 + RPG.healAmount(C.heal || 0, top));
+        b.hs[x].haven = (C.rounds || 1) + 1;   // this round and the next C.rounds
+        ev.push({ t: 'heal', hero: lead.hero, target: x, n: H0.hp - h0, combo: cid, hp: H0.hp });
+      });
+      return;
+    }
+    if (C.effect === 'sleep') {   // every foe but a boss, a part or an elite falls asleep and leaves (it pays its EXP)
+      var off = RPG.targets(D, b).filter(function (o) { return RPG.canSendOff(D, o); });
+      ev.push({ t: 'combo', id: cid, heroes: heroes, first: first, sleep: off.length });
+      off.forEach(function (o) { o.down = true; o.hp = 0; o.left = true; ev.push({ t: 'ko', foe: o.uid, by: lead.hero, left: true }); });
+      return;
+    }
+    var f = alive(D, b, tgt);
+    if (C.target === 'machines' && !RPG.isMachine(D, f)) f = foeList(D, b, 'machines')[0] || null;
+    if (!f) { ev.push({ t: 'skip', hero: lead.hero, why: C.target === 'machines' ? 'nomachine' : 'dive' }); return; }
+    // area 'all' / target 'foes': every foe and part that can be picked, the picked one first; 'machines': every machine
+    var wide = C.area === 'all' || C.target === 'foes' || C.target === 'machines';
+    var list = wide ? [f].concat(foeList(D, b, C.target === 'machines' ? 'machines' : 'foes').filter(function (o) { return o !== f; })) : [f];
     list.forEach(function (tf, i) {
       if (tf.down) return;
-      var d = Math.round(RPG.techDamage(power, lv, RPG.elemMult(D.foes[tf.id].el, el)) * (C.mult || 1));
-      var ce = i === 0 ? { t: 'combo', id: cid, heroes: run.map(function (s) { return s.hero; }), foe: tf.uid, dmg: d, first: first } : { t: 'area', id: cid, foe: tf.uid, dmg: d };
+      var cut = RPG.shieldCut(D, b, tf), immune = D.foes[tf.id].untouchable;
+      var d = immune ? 0 : Math.max(1, Math.round(RPG.techDamage(power, lv, RPG.elemMult(D.foes[tf.id].el, el)) * (C.mult || 1) * cut));
+      var ce = i === 0 ? { t: 'combo', id: cid, heroes: heroes, foe: tf.uid, dmg: d, first: first } : { t: 'area', id: cid, foe: tf.uid, dmg: d };
+      if (immune) ce.immune = true;
+      if (cut < 1) ce.shield = true;
       ev.push(ce);
       hurtFoe(D, st, b, tf, d, ev, lead.hero);
       ce.hp = tf.hp;
       if (C.status) foeStatus(D, r, b, tf, C, ev, lead.hero);
-      debuff(b, tf, C, ev, lead.hero, null);
+      debuff(D, b, tf, C, ev, lead.hero, null);
       // frozen for the rest of this round and the next C.rounds rounds
-      if (C.effect === 'freeze' && !tf.down) { tf.st.frozen = (C.rounds || 2) + 1; ev.push({ t: 'status', foe: tf.uid, status: 'frozen', from: lead.hero }); }
+      if (C.effect === 'freeze' && !tf.down && !immune) { tf.st.frozen = (C.rounds || 2) + 1; ev.push({ t: 'status', foe: tf.uid, status: 'frozen', from: lead.hero }); }
     });
+    if (C.breaks === 'shield') RPG.breakShield(D, b, cid, ev, lead.hero);   // Rust Breaker: the shield part falls
   }
   function foeAct(D, st, b, r, f, ev) {
     if (f.down || b.over) return;
@@ -253,7 +307,7 @@
     });
     var ft = fs(D, f);
     tg.forEach(function (h) {
-      var hs = RPG.heroStats(D, st, h), res = RPG.rollHit(r, ft, hs, M.power || 1);
+      var hs = RPG.fightStats(D, st, b, h), res = RPG.rollHit(r, ft, hs, M.power || 1);
       if (!res.hit) { ev.push({ t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, miss: true, dmg: 0 }); return; }
       var dealt = hurtHero(D, st, b, h, res.dmg, ev);
       ev.push({ t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, dmg: dealt, crit: res.crit, hp: st.heroes[h].hp });
@@ -271,10 +325,11 @@
     RPG.tickEnd(D, st, b, ev);   // cut, haste, foe mods, opened shells (engine/effects.js)
     b.foes.forEach(function (f) { if (f.st.frozen > 0) { f.st.frozen--; if (!f.st.frozen && !f.down) ev.push({ t: 'thaw', foe: f.uid }); } });
     if (!b.over) {
-      if (!RPG.liveFoes(b).length) b.over = 'win';
+      if (RPG.surviveDone(D, b)) { b.over = 'win'; b.held = true; }   // a hold-out: lasted its rounds
+      else if (!RPG.liveFoes(b).length) b.over = 'win';
       else if (!RPG.liveHeroes(st).length) b.over = 'lose';
     }
-    if (b.over) ev.push({ t: b.over });
+    if (b.over) ev.push(b.held ? { t: b.over, held: true } : { t: b.over });
     else b.round++;
   }
 
@@ -289,7 +344,10 @@
     orders.forEach(function (o) { if (o.act.type === 'guard') b.hs[o.hero].guard = true; });
     var strip = RPG.fightStrip(D, b, orders);
     RPG.tickStart(D, b);
-    var combos = RPG.findCombos(D, strip, function (h) { return RPG.canAct(st, b, h) && !RPG.isGuest(st, h); }).filter(function (c) { return c.state === 'yes'; });
+    var actOf = {};
+    orders.forEach(function (o) { actOf[o.hero] = o.act; });
+    // a hushed hero's tech cannot join a combo (skills still can)
+    var combos = RPG.findCombos(D, strip, function (h) { return RPG.canAct(st, b, h) && !RPG.isGuest(st, h) && !(RPG.quietNow(b, h) && actOf[h] && actOf[h].type === 'tech'); }).filter(function (c) { return c.state === 'yes'; });
     var acted = {};
     for (var i = 0; i < strip.length && !b.over; i++) {
       var s = strip[i];

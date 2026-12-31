@@ -4,8 +4,8 @@
   var T = {
     file: 'text.js',
     text: {
-      title: 'Pip Star Crew', tag: 'Try-out', sub: 'Chapters 1-3: Dry Wells, Wind Road, Salt Sea',
-      blurb: 'A small sci-fi party RPG. Kip and Oda save the wells, cross the Wind Road with Bex, then sail the Salt Sea with Lumo.',
+      title: 'Pip Star Crew', tag: 'Try-out', sub: 'Chapters 1-4: Dry Wells, Wind Road, Salt Sea, Buried Lab',
+      blurb: 'A small sci-fi party RPG. Kip and Oda save the wells, cross the Wind Road with Bex, sail the Salt Sea with Lumo and dig into the Buried Lab with Rook-7.',
       help: [
         'Tap a place on the map to walk there. White circles show what they hold when you arrive.',
         'In Ember Dome, walk up to people and press A. They teach the basics and give jobs.',

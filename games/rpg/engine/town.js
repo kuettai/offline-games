@@ -7,13 +7,29 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
 
   RPG.townEnter = function (D, st, id) { return RPG.dgEnter(D, st, id, true); };
+  // Is this person here now? `when: { flag }` = only once that flag is set (someone who joins later, a rescue).
+  RPG.npcHere = function (st, npc) { return !(npc.when && npc.when.flag && !(st.flags || {})[npc.when.flag]); };
+  // Is this job on offer yet? `opens: { flag }` = only once that flag is set.
+  RPG.jobOpen = function (D, st, j) { var O = D.jobs[j].opens; return !(O && O.flag && !st.flags[O.flag]); };
+  // A person who gives something once (`gives: { book, items, gold, flags }`) after their lines: give it now and
+  // return it, or null (nothing to give, or given before). The gift is kept by the person's id.
+  RPG.npcGift = function (D, st, npc) {
+    var G = npc.gives, key = 'gift:' + npc.who;
+    if (!G || st.flags[key]) return null;
+    st.flags[key] = true;
+    (G.book || []).forEach(function (c) { st.book[c] = true; });
+    (G.flags || []).forEach(function (f) { st.flags[f] = true; });
+    (G.items || []).forEach(function (it) { RPG.gain(D, st, it); });
+    st.gold += G.gold || 0;
+    return G;
+  };
   RPG.inTown = function (st) { return !!(st.dg && st.dg.town); };
   // The jobs this town's Job Board lists: those whose client is a person in this town (all jobs outside a town).
   RPG.townJobs = function (D, st) {
-    if (!RPG.inTown(st)) return RPG.keys(D.jobs);
+    if (!RPG.inTown(st)) return RPG.keys(D.jobs).filter(function (j) { return RPG.jobOpen(D, st, j); });
     var mine = {};
     D.towns[st.dg.id].rooms.forEach(function (R) { RPG.keys(R.npcs).forEach(function (n) { if (R.npcs[n].job) mine[R.npcs[n].job] = 1; }); });
-    return RPG.keys(D.jobs).filter(function (j) { return mine[j]; });
+    return RPG.keys(D.jobs).filter(function (j) { return mine[j] && RPG.jobOpen(D, st, j); });
   };
   // Every person in a town, all rooms: { npcKey: npc } plus each one's room number in `room`.
   RPG.townPeople = function (D, town) {

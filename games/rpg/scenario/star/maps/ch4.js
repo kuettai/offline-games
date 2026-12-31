@@ -16,7 +16,7 @@
           ['pipe', 0.3, 7], ['glass', 0, 7.5], ['ruin', 0, 8.5], ['pipe', 0.3, 9], ['glass', 0, 9.5], ['ruin', 0.3, 10],
           ['pipe', 0, 10.5], ['glass', 0.3, 11], ['pipe', 0, 11.5], ['crystal', 0, 12.5], ['rock', 0, 13.5],
           ['pipe', 0.3, 14], ['crystal', 0, 14.5], ['rock', 0.3, 15], ['pipe', 0, 15.5]] },
-        end: { title: 'Chapter 4 cleared!', text: 'Kip has his dad back. The first seed waits on the cold moon.' },
+        end: { title: 'Chapter 4 cleared!', text: 'Kip has his dad back. The first seed waits on the cold moon. More chapters are coming.' },
         places: {
           c4_p0: { row: 0, x: 0.5, kind: 'camp', name: 'Skiff landing' },
           c4_p1: { row: 1, x: 0.28, kind: 'fight', name: 'Glass flats', group: 'c4_g_flats' },

@@ -94,7 +94,8 @@ test('next chapter: only once cleared; map, safe spot and chapter move; everythi
   assert.strictEqual(RPG.jobState(D, st, 'nightlights'), 'ready', 'a won place on the old map still counts');
   assert.strictEqual(RPG.nextMap(D, st), 'ch3');
   assert.strictEqual(RPG.chapterEnd(D, st).text, D.maps.ch2.end.text);
-  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch3' } }), null, 'chapter 3 is the last one for now');
+  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch3' } }), 'ch4');
+  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch4' } }), null, 'chapter 4 is the last one for now');
   // the save survives a round trip
   assert.strictEqual(RPG.loadSave(D, RPG.saveText(st)).map.id, 'ch2');
 });

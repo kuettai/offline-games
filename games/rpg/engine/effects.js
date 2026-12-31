@@ -36,7 +36,11 @@
   RPG.cureHero = function (D, b, h, cure, ev) {
     var hs = b.hs[h], list = cure === true ? RPG.keys(D.status) : [].concat(cure);
     if (!hs) return;
-    list.forEach(function (k) { if (D.status[k] && hs[k] > 0) { hs[k] = 0; ev.push({ t: 'cure', hero: h, status: k }); } });
+    list.forEach(function (k) {
+      var q = D.status[k] && D.status[k].noTech && b.quiet && b.quiet[h];   // hushed this round: lift it too
+      if (q) delete b.quiet[h];
+      if (D.status[k] && (hs[k] > 0 || q)) { hs[k] = 0; ev.push({ t: 'cure', hero: h, status: k }); }
+    });
   };
   // The status ids a cure: true clears, as names (for cards): every status but the foe-only Frozen.
   RPG.cureNames = function (D, cure) {
@@ -49,14 +53,40 @@
     return !!hs && RPG.keys(hs).some(function (k) { return hs[k] > 0 && D.status[k] && D.status[k].last; });
   };
   RPG.isQuick = function (b, h) { return !!(b.hs[h] && b.hs[h].quick > 0); };
+  // Does a hero have a `noTech` status (Hush) now? Skills, Hit and items still work.
+  RPG.hushed = function (D, b, h) {
+    var hs = b.hs[h];
+    return !!hs && RPG.keys(hs).some(function (k) { return hs[k] > 0 && D.status[k] && D.status[k].noTech; });
+  };
+  // Was the hero hushed when this round started (the round's own check; a cure in the round lifts it)?
+  RPG.quietNow = function (b, h) { return !!(b.quiet && b.quiet[h]); };
+  // A hero's stats in a fight: heroStats plus a lasting DEF buff (Shield Wall: buff 'def' + pct).
+  RPG.fightStats = function (D, st, b, h) {
+    var s = RPG.heroStats(D, st, h), hs = b && b.hs[h];
+    if (hs && hs.def > 0) s.def = Math.round(s.def * (100 + (hs.defPct || 0)) / 100);
+    return s;
+  };
+  // ---- machines ----
+  RPG.isMachine = function (D, f) { return !!(f && D.foes[f.id].machine); };
+  // A foe Lull, Shutdown and Nap Time can send off: not a boss part, a boss or an elite.
+  RPG.canSendOff = function (D, f) { var F = D.foes[f.id]; return !(F.part || F.boss || F.elite); };
+  // Scan: what a hero learns about a foe ({ hp, max, weak: [el], resist: [el], next: move name or '' }).
+  RPG.scanFoe = function (D, b, f) {
+    var F = D.foes[f.id], el = F.el || {}, M = F.moves && F.moves.length ? F.moves[b.round % F.moves.length] : null;
+    f.scanned = true;
+    return { hp: f.hp, max: f.max, weak: RPG.keys(el).filter(function (k) { return el[k] > 1; }), resist: RPG.keys(el).filter(function (k) { return el[k] < 1; }), next: M ? M.name : '' };
+  };
 
   // ---- ticks ----
   // At the start of a round, once its strip is set: `last` statuses (Chill) count down. Landed in round N with
   // `rounds: 2`, a status moves the hero in rounds N+1 and N+2.
+  // `noTech` statuses (Hush) work the same way: b.quiet holds who is hushed this round, set before the count.
   RPG.tickStart = function (D, b) {
+    b.quiet = {};
     RPG.keys(b.hs).forEach(function (h) {
       var hs = b.hs[h];
-      RPG.keys(hs).forEach(function (k) { if (hs[k] > 0 && D.status[k] && D.status[k].last) hs[k]--; });
+      if (RPG.hushed(D, b, h)) b.quiet[h] = true;
+      RPG.keys(hs).forEach(function (k) { if (hs[k] > 0 && D.status[k] && (D.status[k].last || D.status[k].noTech)) hs[k]--; });
     });
   };
   // At the end of a round: hero buffs (cut, haste) and foe mods and opened shells count down.
@@ -65,6 +95,8 @@
       var s = b.hs[h];
       if (s.cut > 0) s.cut--;
       if (s.quick > 0) s.quick--;
+      if (s.def > 0) s.def--;
+      if (s.haven > 0) s.haven--;
     });
     b.foes.forEach(function (f) {
       RPG.keys(f.mods).forEach(function (k) { if (f.mods[k].r > 0) f.mods[k].r--; });
@@ -74,7 +106,7 @@
 
   // ---- field techs (out of fights) ----
   // The field techs the party can use here now: [{ hero, tech }]. Way Back works inside a dungeon (not a town), away
-  // from the door.
+  // from the door. Lamp works on the route map: the white circles show what they hold.
   RPG.fieldTechs = function (D, st) {
     var out = [];
     st.party.forEach(function (h) {
@@ -84,6 +116,7 @@
         var T = D.techs[t];
         if (!T.field || (T.cost && H.en < T.cost)) return;
         if (T.field === 'door' && !(st.dg && !st.dg.town && !RPG.dgAtDoor(D, st))) return;
+        if (T.field === 'light' && (st.dg || !st.map || st.map.lit)) return;   // light (Lamp): on the route map, once a map
         out.push({ hero: h, tech: t });
       });
     });
@@ -104,6 +137,7 @@
       st.dg.room = 0; st.dg.x = R.start[0]; st.dg.y = R.start[1];
       st.safe = { dg: RPG.copy(st.dg) };
     }
+    if (T.field === 'light') st.map.lit = true;   // the map's white circles show what they hold (RPG.placeLook)
     return true;
   };
 

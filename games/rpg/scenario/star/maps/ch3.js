@@ -15,7 +15,7 @@
           ['stilt', 0.2, 2.6], ['stilt', 0.8, 2.6], ['flag', 0.7, 3.2], ['stilt', 0.3, 3.6], ['buoy', 0.95, 4.4], ['crack', 0.03, 4.6],
           ['saltcone', 0.31, 5.9], ['gull', 0.71, 5.1], ['crack', 0.26, 6.8], ['buoy', 0.75, 6.8], ['reef', 0.0, 7.6], ['reef', 1.0, 7.4],
           ['saltcone', 0.62, 8.8], ['gull', 0.2, 9.5], ['reef', 0.1, 10.2], ['reef', 0.9, 10.1], ['mast', 0.25, 11.0], ['mast', 0.78, 11.1]] },
-        end: { title: 'Chapter 3 cleared!', text: 'The Salt Skiff sails for the Buried Lab. More chapters are coming.' },
+        end: { title: 'Chapter 3 cleared!', text: 'The Salt Skiff sails on. The Buried Lab is next.' },
         places: {
           q0: { row: 0, x: 0.5, kind: 'camp', name: 'Wind Road end' },
           q1: { row: 1, x: 0.28, kind: 'fight', name: 'Salt flats', group: 'c3_g_crab2' },
