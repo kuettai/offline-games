@@ -1,4 +1,4 @@
-// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-5. Dev-only, not shipped.
+// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-6. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-ribbon.js [outDir]
 // 390 x 844: a new game (the opening scene), the Ember Pass map, a fight with Knot pips and '?' weak icons, Ember Cut
 // cuts a Knot (and finds the weak kind), the Steps picker ("1 Step: 2 hits") puts an extra Hit on the slot, the fight is
@@ -8,7 +8,8 @@
 // Big Moss, the mid boss on the map, goes back to the route (row 4.3); Hunter Thorne, the split (Soren away),
 // "Chapter 3 cleared!"; chapter 4 (Soren alone, Bram joins), the Lantern Stag, a mid boss in its own dungeon, goes back
 // to the route (row 4.3); The Shade, "Chapter 4 cleared!"; chapter 5 (Lila and Dob, +1500 gold), the Stagehand
-// (mid-boss dungeon, back to the route), the Gilded Puppet, "Chapter 5 cleared!" and "More chapters soon!". 320 x 640: map, town, fight with the Steps picker: no
+// (mid-boss dungeon, back to the route), the Gilded Puppet, "Chapter 5 cleared!"; chapter 6 (all four at Lv 16), the
+// War Tortoise (mid-boss dungeon, back to the route), General Hask, "Chapter 6 cleared!" and "More chapters soon!". 320 x 640: map, town, fight with the Steps picker: no
 // sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
 const path = require('path');
 const fs = require('fs');
@@ -290,12 +291,28 @@ function check(ok, msg) {
     check(await boss(page, 'c5_grandstage', 18) === 'win', 'the Gilded Puppet is beaten');
     await skipStory(page);
     endTxt = await page.textContent('[data-scr="end"]');
-    check(await scr(page) === 'end' && endTxt.includes('Chapter 5 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 5 cleared! and More chapters soon!');
-    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 6 button yet; Start again');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 5 cleared!') && !(await page.$('#end-more')), 'end screen: Chapter 5 cleared!');
+    check(/Chapter 6/.test(await page.textContent('#end-next')), 'a Chapter 6 button');
     await shot(page, 'ch5-end-390');
+    // ---- chapter 6: War Drums (all four together) ----
+    await page.click('#end-next');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch6' && st.party.join() === 'soren,lila,dob,bram' && st.party.every((h) => st.heroes[h].lv >= 16 && !st.heroes[h].away), 'chapter 6: all four together at Lv 16');
+    check(await noSide(page), '390: the chapter 6 map, no sideways scroll');
+    check(await boss(page, 'c6_thornfield', 21) === 'win', 'the War Tortoise is beaten');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && !st.done && !st.dg && st.dgs.c6_thornfield.boss, 'Thornfield (a mid-boss dungeon): back on the route map');
+    check(await boss(page, 'c6_front', 22) === 'win', 'General Hask lays down his spear');
+    await skipStory(page);
+    endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 6 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 6 cleared! and More chapters soon!');
+    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 7 button yet; Start again');
+    await shot(page, 'ch6-end-390');
     await page.reload();
     await page.click('#t-cont');
-    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch5', 'reload + Continue: the chapter 5 end');
+    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch6', 'reload + Continue: the chapter 6 end');
     await context.close();
 
     // ---- 320 x 640 ----
