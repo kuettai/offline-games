@@ -1,0 +1,34 @@
+/* RPG cut-scene player styles. The stage is a 390 x 693 (9:16) box with overflow hidden; scale it to fit with one
+   CSS transform on the stage, never by changing these px sizes. .stop = stop-motion style; .calm = stills. */
+.cs-in { position: absolute; inset: 0; }
+.cs-l { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.cs-l > div { position: absolute; inset: 0; }
+.cs-l svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cs-fx { position: absolute; left: 0; top: 0; width: 390px; height: 693px; pointer-events: none; }
+.cs-l.dim { filter: brightness(.42) saturate(.7); }
+.cs-l.sil { filter: brightness(0) opacity(.86); }
+.cs-dip { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.cs-say { position: absolute; left: 18px; right: 18px; bottom: 30px; color: #fff; font: 800 21px/1.25 system-ui, sans-serif; opacity: 0; pointer-events: none; }
+.cs-say b { display: inline-block; color: #1f1c4d; padding: 1px 10px; border: 2.5px solid #1f1c4d; border-radius: 10px; margin-bottom: 6px; font-size: 15px; box-shadow: 2px 3px 0 #000; }
+.cs-say span { display: block; text-shadow: 2px 2px 0 #1f1c4d; }
+.stop .cs-l:not(.flat) { filter: drop-shadow(3px 5px 0 rgba(10, 8, 40, .45)); }
+.stop .cs-l.dim:not(.flat) { filter: brightness(.42) saturate(.7) drop-shadow(3px 5px 0 rgba(10, 8, 40, .45)); }
+.stop .cs-l.sil { filter: brightness(0) opacity(.86) drop-shadow(5px 4px 3px rgba(0, 0, 0, .35)); }
+.stop .cs-in::after { content: ''; position: absolute; inset: -20px; background-image: var(--grainimg); background-position: var(--grain, 0 0);
+  mix-blend-mode: multiply; opacity: .9; pointer-events: none; }
+/* The cut-scene overlay (ui/cuts.js): a navy screen over the game; the 390 x 693 stage is scaled to fit with one
+   transform (--cs-s), never by changing the px sizes above. Light mode only: the stage art carries its own colours. */
+.cs-wrap { position: fixed; inset: 0; z-index: 60; background: #1f1c4d; display: flex; align-items: center; justify-content: center; }
+.cs-fit { position: relative; flex: none; }
+.cs-stage { position: absolute; left: 0; top: 0; width: 390px; height: 693px; overflow: hidden; border-radius: 14px; background: #1f1c4d;
+  transform: scale(var(--cs-s, 1)); transform-origin: 0 0; cursor: pointer; outline: none; }
+.cs-stage:focus-visible { box-shadow: 0 0 0 4px #ff5fa8; }
+.cs-skip, .cs-still { position: absolute; top: 12px; z-index: 5; font: 800 13px system-ui, sans-serif; color: #1f1c4d; border: 2.5px solid #1f1c4d;
+  border-radius: 999px; padding: 3px 11px; box-shadow: 2px 2px 0 #1f1c4d; pointer-events: none; }
+.cs-skip { right: 12px; background: #fff4d8; }
+.cs-still { left: 12px; background: #ffe36e; display: none; }
+.cs-stage.calm .cs-still { display: block; }
+/* The Book's settings card: a two-way switch. */
+.cs-set { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cs-set b { flex: 1 1 100%; }
+.cs-set .rp-btn[aria-pressed="true"] { background: #ffe36e; }

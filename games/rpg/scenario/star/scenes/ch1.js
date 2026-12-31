@@ -1,7 +1,7 @@
 // Pip Star Crew data: chapter 1 story scenes (layered: background, actors, typed bubbles). Owner: story job.
 // Words: short (under 12 words a bubble), kid-safe. who: an actor id or 'say' (a caption, no tail).
 // actors: { id: { at: 0..1 across, enter: slide-l | slide-r | fade | bounce, from: first line, to: last line } }
-// pose: flat | smile | sad | open. gives: { book: [combo], flags: [..], items: [..], gold } when the scene ends.
+// pose: flat | smile | sad | open | mad. cut: a cut-scene id (cuts/*.js) played before the panels. gives: { book: [combo], flags: [..], items: [..], gold } when the scene ends.
 (function (root) {
   'use strict';
   var T = {
@@ -17,7 +17,7 @@
           { who: 'kip', pose: 'smile', text: 'Then we go down there. Today.' },
           { who: 'oda', pose: 'smile', text: 'I bring the wrench. You bring the jokes.' }
         ] },
-      goggles: { bg: 'well', main: true, title: 'The goggles',
+      goggles: { cut: 'gogglesMemory', bg: 'well', main: true, title: 'The goggles',
         actors: { kip: { at: 0.32, enter: 'fade' }, oda: { at: 0.72, enter: 'slide-r', from: 2 } },
         lines: [
           { who: 'say', text: 'The old well at the edge of town.' },
@@ -27,7 +27,7 @@
           { who: 'oda', pose: 'smile', text: 'Then let us fix his well for him.' },
           { who: 'kip', pose: 'smile', text: 'Yeah. Let us go!' }
         ] },
-      roots: { bg: 'pumps', main: true, title: 'Quiet roots',
+      roots: { cut: 'golemReveal', bg: 'pumps', main: true, title: 'Quiet roots',
         actors: { kip: { at: 0.3, enter: 'slide-l' }, oda: { at: 0.7, enter: 'slide-r' } },
         lines: [
           { who: 'say', text: 'Deep in the Pump Works, roots hum in the pipes.' },

@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.308.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Cut-scenes and new hero portraits', t: 'Pip Star Crew: bosses get animated reveals, two memories play as paper theatre and ink wash, and combos play a manga burst. Sharper hero portraits. Book: Combo scenes setting.' }
+    ] },
     { version: 'v1.307.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 3: Salt Sea', t: 'Pip Star Crew chapter 3: Lumo the Sage joins. Walk Saltmarket, explore the Wreck of the Gull and beat the Salt Wyrm with Ice Gale. Shops show what gear does on each hero, and fights play in.' }
     ] },
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.299.0', date: '2026-12-31', items: [
       { g: ['dice'], np: 1, h: 'Short Bow: Calm Shot on threat runs', t: 'Pip Climb: the Short Bow box Calm Shot also gives +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
-    ] },
-    { version: 'v1.298.0', date: '2026-12-31', items: [
-      { g: ['dice'], np: 1, h: 'Tower Shield and Oak Well tuned', t: 'Pip Climb: Bulwark blocks 2 more, Fortress keeps up to 14. Tower Shield ++ now just takes a 3 too. At level 3, Oak Well- gives 2 less mana a die.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
