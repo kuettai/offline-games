@@ -22,7 +22,7 @@
         moves: [{ name: 'Ash Cut', power: 1.2, target: 'front', look: 'slash' }, { name: 'Black Ember', power: 0.8, target: 'front', shade: 2, look: 'burst' },
           { name: 'Crown Guard', wait: true, knot: 2 }] },
       c7_storm: { name: 'Shade Storm', lv: 25, hp: 5000, atk: 50, def: 30, aim: 40, dodge: 10, will: 18, part: true, core: true, boss: true,
-        gold: 3000, drop: ['c7_crownband'], knots: 8, weak: ['shield', 'drum', 'fan'],
+        gold: 3000, drop: [], knots: 8, weak: ['shield', 'drum', 'fan'],
         moves: [{ name: 'Swallow', power: 0.8, target: 'front', status: 'daze', base: 40, look: 'burst' },
           { name: 'Ember Rain', power: 0.6, target: 'all', status: 'burn', base: 30, look: 'burst' }] },
       c7_wingl: { name: 'Left Wing', lv: 25, hp: 500, atk: 40, def: 24, aim: 38, dodge: 12, will: 12, part: true, exp: 0, gold: 0,
