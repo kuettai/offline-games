@@ -38,6 +38,7 @@
     (g.flags || []).forEach(function (f) { st.flags[f] = true; });
     (g.items || []).forEach(function (it) { RPG.gain(D, st, it); });
     st.gold += g.gold || 0;
+    RPG.keys(g.learn).forEach(function (h) { [].concat(g.learn[h]).forEach(function (t) { if (RPG.teach) RPG.teach(D, st, h, t); }); });   // learn: { hero: [techs] }
     if (RPG.sceneParty) RPG.sceneParty(D, st, g);   // join, guest, leave (engine/party.js)
     return g;
   };

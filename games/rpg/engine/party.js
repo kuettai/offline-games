@@ -12,6 +12,7 @@
     if (st.party.indexOf(id) >= 0) return st.heroes[id];
     var H = D.heroes[id], avg = st.party.length ? st.party.reduce(function (s, h) { return s + st.heroes[h].lv; }, 0) / st.party.length : 1;
     var lv = guest ? (H.join || 1) : Math.max(H.join || 1, Math.floor(avg) - 1), h = st.heroes[id];
+    if (h && h.away && H.back) lv = Math.max(lv, H.back);   // a hero back from away: at least heroes.X.back
     if (h && !guest) h.lv = Math.max(h.lv, lv);
     else {
       h = st.heroes[id] = { lv: lv, exp: 0, hp: 0, en: 0, down: false, uses: {}, gear: { weapon: null, armor: null, charm: null } };

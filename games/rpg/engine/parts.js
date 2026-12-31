@@ -12,7 +12,8 @@
 // once), `survive: { rounds, noLose, after, text }` (a hold-out: the fight is won after that many rounds; with noLose
 // heroes never drop below 1 HP; `{n}` in text = rounds left). A foe with `untouchable` takes no damage.
 // Chapter 5 rule: a weak point (foes.X `opens: [part ids]`) cannot be picked until any listed part breaks, then it
-// takes x2 from everything. Battle.js calls these.
+// takes x2 from everything. Chapter 6: a shield with no `part` is held by every part with foes.X.shield (the Eyes) and
+// guards the core (or `guards`); `breakBy` may be one id. A combo with effect 'unshield' drops it. Battle.js calls these.
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
@@ -62,31 +63,33 @@
 
   // ---- shield ----
   // The live shield part guarding the fight, or null (Old Words on it turns its guard off for a while).
-  function shieldPart(D, b) {
+  function shieldParts(D, b) {
     var B = RPG.bossDef(D, b), S = B && B.shield;
-    if (!S) return null;
-    return b.foes.filter(function (o) { return o.id === S.part && !o.down; })[0] || null;
+    if (!S) return [];
+    return b.foes.filter(function (o) { return !o.down && (S.part ? o.id === S.part : D.foes[o.id].shield); });
   }
+  function shieldPart(D, b) { return shieldParts(D, b)[0] || null; }
+  function guarded(D, B, f) { var S = B.shield; return S.guards ? f.id === S.guards : !S.part && !!D.foes[f.id].core; }
+  function breakList(S) { return [].concat(S.breakBy || []); }
   RPG.shieldUp = function (D, b) { return !!shieldPart(D, b); };
   // The damage factor on a foe now: the sheet's cut while it is guarded by a live shield part, else 1.
   RPG.shieldCut = function (D, b, f) {
-    var B = RPG.bossDef(D, b), S = B && B.shield, p = shieldPart(D, b);
-    return p && f.id === S.guards && !(p.st.unshell > 0) ? S.cut : 1;
+    var B = RPG.bossDef(D, b), S = B && B.shield, up = shieldParts(D, b).filter(function (p) { return !(p.st.unshell > 0); });
+    return up.length && guarded(D, B, f) ? S.cut : 1;
   };
   // The shield part just fell: say so once.
   RPG.shieldOff = function (D, b, ev) {
     var B = RPG.bossDef(D, b), S = B && B.shield;
-    if (!S || b.shieldGone) return;
+    if (!S || b.shieldGone || shieldPart(D, b)) return;   // every shield part must be down
     b.shieldGone = true;
     ev.push({ t: 'shieldoff', text: S.broke || '' });
   };
   // A combo or item (by id) in the sheet's breakBy list drops the shield part at once. Returns true when it did.
   RPG.breakShield = function (D, b, by, ev, h) {
-    var B = RPG.bossDef(D, b), S = B && B.shield, p = shieldPart(D, b);
-    if (!p || (S.breakBy || []).indexOf(by) < 0) return false;
-    if (D.items[by]) ev.push({ t: 'useon', hero: h, item: by, foe: p.uid });
-    p.down = true; p.hp = 0;
-    ev.push({ t: 'break', foe: p.uid, by: h });
+    var B = RPG.bossDef(D, b), S = B && B.shield, ps = shieldParts(D, b);
+    if (!ps.length || breakList(S).indexOf(by) < 0) return false;
+    if (D.items[by]) ev.push({ t: 'useon', hero: h, item: by, foe: ps[0].uid });
+    ps.forEach(function (p) { p.down = true; p.hp = 0; ev.push({ t: 'break', foe: p.uid, by: h }); });
     RPG.shieldOff(D, b, ev);
     return true;
   };
@@ -96,7 +99,7 @@
     if (!I || !I.use) return false;
     if (!I.breaks) return true;
     var B = RPG.bossDef(D, b);
-    return RPG.shieldUp(D, b) && (B.shield.breakBy || []).indexOf(id) >= 0;
+    return RPG.shieldUp(D, b) && breakList(B.shield).indexOf(id) >= 0;
   };
 
   // ---- survive (a hold-out fight) ----

@@ -11,7 +11,7 @@
     items: {
       c6_stargel: { name: 'Star Gel', heal: 160, cure: true, price: 90, use: true, text: 'Heal 160 HP and clear Daze and Burn.' },
       c6_ringcell: { name: 'Ring Cell', en: 15, price: 120, use: true, text: 'A small power cell. EN +15.' },
-      c6_lifedew: { name: 'Life Dew', revive: 50, price: 300, use: true, text: 'Wakes a fallen hero with half HP.' },
+      c6_lifedew: { name: 'Life Dew', raise: 50, price: 300, use: true, text: 'Wakes a fallen hero with half HP.' },
       c6_ringbolt: { name: 'Ring Bolt', price: 40, text: 'A big station bolt. Sells well.' },
       c6_hushdust: { name: 'Quiet Dust', price: 45, text: 'Grey dust from a Hush Mote.' },
       c6_starglass: { name: 'Star Glass', price: 55, text: 'A chip of a station window.' },
@@ -31,7 +31,7 @@
       c6_ringplate: { name: 'Ring Plate', slot: 'armor', grade: 'r', who: ['bex', 'rook'], def: 24, hp: 70, price: 2200 },
       c6_starcloak: { name: 'Star Cloak', slot: 'armor', grade: 'e', def: 20, hp: 50, dodge: 6, will: 4, price: 2800 },
       c6_postmark: { name: 'Postmark Charm', slot: 'charm', grade: 'r', combo: 5, en: 3, price: 1500 },
-      c6_quietbell: { name: 'Quiet Bell', slot: 'charm', grade: 'e', will: 6, guard: 'hush', price: 2400 },
+      c6_quietbell: { name: 'Calm Bell', slot: 'charm', grade: 'e', will: 6, guard: 'hush', price: 2400 },
       c6_driftpass: { name: 'Drift Pass', slot: 'charm', grade: 'e', hp: 20, en: 6, aim: 2, dodge: 2, price: 2000 },
       c6_ringstar: { name: 'Ring Star', slot: 'charm', grade: 'l', hp: 30, atk: 6, def: 6, aim: 3, dodge: 3, will: 3, en: 6, price: 3000 }
     }
