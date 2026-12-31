@@ -49,9 +49,9 @@
   };
   // The hint line under the tell (pure; T = k24DuelTell result).
   DK.hint = function (T, s) {
-    if (T.read) return { tag: 'Read', text: 'He will ' + NAME[T.read] + '.' };
-    if (T.tic && s.book && s.book.tic) return { tag: 'Book', text: 'A ' + (T.ticName || 'tic') + ': the line lies. He plays the move it beats.' };
-    if (T.tic) return { tag: 'Tic', text: 'A ' + (T.ticName || 'tic') + '... is that line true?' };
+    if (T.read) return { tag: 'Read', text: 'Next move: ' + NAME[T.read] + '.' };
+    if (T.tic && s.book && s.book.tic) return { tag: 'Book', text: 'Tic (' + (T.ticName || 'tic') + '): the line lies. The real move is the one it beats.' };
+    if (T.tic) return { tag: 'Tic', text: (T.ticName || 'a tic') + '. Is that line true?' };
     if (T.known) return { tag: 'Book', text: 'This line meant ' + NAME[T.known] + '.' };
     return { tag: '', text: 'New line. Learn what it means.' };
   };
@@ -112,8 +112,8 @@
     var a = V.anim, ev = a.ev; V.anim = null; $('.k24d-skip').hidden = true;
     var b = $('.k24d-banner'); b.hidden = false;
     b.className = 'k24d-banner ' + (ev.win === 'me' ? (ev.flash ? 'gold' : 'win') : ev.win === 'foe' ? 'lose' : 'clash');
-    b.textContent = ev.win === 'me' ? (ev.flash ? 'Heartwood Flash!' : 'You read him!') : ev.win === 'foe' ? 'He read you' : 'Clash! +1 Focus';
-    var msg = (ev.line ? '\u201c' + ev.line + '\u201d' + (ev.tic ? ' + a ' + (V.tell.ticName || 'tic') : '') + ' meant ' + NAME[ev.foe] + '. ' : V.foeName + ' played ' + NAME[ev.foe] + '. ') +
+    b.textContent = ev.win === 'me' ? (ev.flash ? 'Heartwood Flash!' : 'You read the tell!') : ev.win === 'foe' ? 'Your move was read' : 'Clash! +1 Focus';
+    var msg = (ev.line ? '\u201c' + ev.line + '\u201d' + (ev.tic ? ' + a tic' : '') + ' meant ' + NAME[ev.foe] + '. ' : V.foeName + ' played ' + NAME[ev.foe] + '. ') +
       (ev.win === 'me' ? NAME[ev.mine] + ' beats ' + NAME[ev.foe] + ': ' + V.foeName + ' -' + ev.dmg + ' Grit.' : ev.win === 'foe' ? NAME[ev.foe] + ' beats ' + NAME[ev.mine] + ': you -' + ev.dmg + ' Grit.' : 'Same move: no hits, +1 Focus.') +
       (ev.learned ? ' Written in the Duel Book.' : '');
     $('.k24d-log').textContent = msg;
@@ -204,7 +204,7 @@
           h('b', { text: NAME[m] }), h('small', { text: 'beats ' + NAME[BEATS[m]] + ' \u00b7 ' + (m === 'lunge' ? 2 : 1) })]);
       })));
       host.appendChild(h('div', { class: 'k24d-skills' }, [
-        K24UI.btn('Read \u00b7 2 Focus', function () { if (RPG.k24DuelRead && RPG.k24DuelRead(V.s)) { hud(); $('.k24d-log').textContent = 'Read: you see his next move plainly.'; } }, 'k24d-read'),
+        K24UI.btn('Read \u00b7 2 Focus', function () { if (RPG.k24DuelRead && RPG.k24DuelRead(V.s)) { hud(); $('.k24d-log').textContent = 'Read: the next move shows plainly.'; } }, 'k24d-read'),
         K24UI.btn('Heartwood Flash \u00b7 3', function () { if (RPG.k24DuelFlash && RPG.k24DuelFlash(V.s)) { hud(); $('.k24d-log').textContent = 'Heartwood Flash: your next win hits +1.'; } }, 'k24d-flash')]));
       host.appendChild(h('p', { class: 'k24d-log', 'aria-live': 'polite' }));
       host.appendChild(h('div', { class: 'k24-card k24d-end', hidden: true }));
