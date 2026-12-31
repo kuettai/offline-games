@@ -31,7 +31,7 @@
   E.levelCount = function (levels) { return levels.length; };
   // Per-level feel: ball speed (units/s), its cap, bat width. Level 1 is slow with a wide bat.
   E.tune = function (n) {
-    var k = Math.pow(Math.min(1, (n - 1) / 29), 0.7);
+    var k = Math.pow(Math.min(1, (n - 1) / 29), 0.55);
     return { speed: Math.round(206 + 150 * k), cap: Math.round(262 + 200 * k), bat: Math.round(n <= 3 ? 84 : 74 - 16 * k) };
   };
   E.RISE_TUNE = { speed: 236, cap: 330, bat: 70 };
