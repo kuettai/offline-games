@@ -439,6 +439,15 @@
     sums: [{ key: 'beasts', label: 'Beasts hatched' }, { key: 'daily', label: 'Daily parks beaten' }, { key: 'table', label: 'Table games' }]
   });
 
+  // Pip Bricks (games/pipbricks/): Levels = a win per level cleared (best = highest level), a loss when out of lives;
+  // Rising = an 'end' with its score.
+  register({
+    id: 'pipbricks', name: 'Pip Bricks', href: 'games/pipbricks/',
+    fields: ['played', { id: 'won', label: 'Levels cleared' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'levels', label: 'Highest level cleared' }, { id: 'rise', label: 'Best Rising score' }],
+    sums: [{ key: 'bricks', label: 'Blocks broken' }]
+  });
+
   // Pip Burrow: a win = out of the exit; best score per run; sums: deaths, foes, rooms.
   register({
     id: 'pipburrow', name: 'Pip Burrow', href: 'games/pipburrow/',

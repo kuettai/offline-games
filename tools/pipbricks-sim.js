@@ -3,7 +3,7 @@
 //   node tools/pipbricks-sim.js [--n 40] [--skill 0.5] [--levels 1-30] [--rise]
 'use strict';
 const E = require('../games/pipbricks/logic/engine.js');
-const B = require('../games/pipbricks/logic/bot.js');
+const B = require('./pipbricks-bot.js');
 const L = require('../games/pipbricks/data/levels.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const N = +arg('--n', 40), SK = +arg('--skill', 0.5);

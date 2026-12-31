@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Bricks · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="css/pipbricks.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Bricks</h1>
+    <span></span>
+  </header>
+  <main class="pb" id="pb">
+    <div class="top">
+      <div class="score"><small id="lv-label">Level</small><b id="lv">1</b></div>
+      <div class="score"><small>Score</small><b id="score">0</b></div>
+      <div class="score"><small>Lives</small><b class="hearts" id="lives" aria-label="3 lives">&#9829;&#9829;&#9829;</b></div>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+    <div class="board-wrap no-zoom" id="wrap">
+      <canvas id="board" role="img" aria-label="The board. Drag to move the bat, tap to launch the ball."></canvas>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title">
+        <p class="stars" id="pn-stars" aria-hidden="true"></p>
+        <h2 id="pn-title">Pip Bricks</h2>
+        <p id="pn-text"></p>
+        <div class="pn-row">
+          <button id="go" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> <span id="go-label">Start</span></button>
+          <button id="again" class="btn" type="button" hidden>Play again</button>
+        </div>
+      </div>
+    </div>
+    <div class="modes" role="group" aria-label="Mode">
+      <button class="btn" id="m-levels" type="button" aria-pressed="true">Levels</button>
+      <button class="btn" id="m-rise" type="button" aria-pressed="false">Rising <span class="muted" id="rise-best"></span></button>
+    </div>
+    <details class="levels" id="levels">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> Levels <span class="muted" id="levels-sum"></span></summary>
+      <div class="grid" id="grid" role="group" aria-label="Levels"></div>
+    </details>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Drag anywhere on the board to move the bat. Tap to launch Pip, the ball. Keep Pip in play and break the blocks.</p>
+        <p>Dots on a block show how many hits it needs. Grey steel blocks never break and do not count. A block with a bow always drops a power-up: catch it with the bat.</p>
+        <p>Power-ups: Wide (a longer bat), Triple (two more balls), Slow, Catch (the ball sticks; tap to launch), Fire (the ball goes through blocks) and Life.</p>
+        <p><b>Levels</b>: 30 levels, 3 lives. Clear every block. 3 stars with no life lost, 2 with one. <b>Rising</b>: a new row slides in at the top every few seconds. Do not let a block reach the red line.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: Left and Right (or A and D) move, Space launches, P pauses, Esc resumes.</p>
+  </main>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="../../js/penny-fx.js"></script>
+  <script defer src="logic/engine.js"></script>
+  <script defer src="data/levels.js"></script>
+  <script defer src="ui/art.js"></script>
+  <script defer src="ui/fx.js"></script>
+  <script defer src="ui/play.js"></script>
+  <script defer src="../../js/more.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

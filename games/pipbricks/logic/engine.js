@@ -5,7 +5,7 @@
   'use strict';
   var E = {};
   var W = 320, H = 480, COLS = 10, PADX = 8, TOP = 34, CELL_W = (W - 2 * PADX) / COLS, CELL_H = 17, GAP = 2;
-  var PAD_Y = H - 44, PAD_H = 11, BALL_R = 6, DROP_V = 105, DROP_R = 9;
+  var PAD_Y = H - 44, PAD_H = 11, BALL_R = 7, DROP_V = 105, DROP_R = 9;
   var MIN_ANGLE = 22 * Math.PI / 180;   // never flatter than this from the horizontal
   var MAX_BOUNCE = 60 * Math.PI / 180;  // the bat's edge sends the ball 60 degrees off vertical
   var POWERS = ['wide', 'multi', 'slow', 'catch', 'fire', 'life'];

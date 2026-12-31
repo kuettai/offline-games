@@ -1,9 +1,9 @@
-// Pip Bricks human-like bot (node only: tools/pipbricks-sim.js and the tests). It plays like a casual human:
+// Pip Bricks human-like bot (dev-only, not shipped: tools/pipbricks-sim.js and the tests). It plays like a casual human:
 // it reacts late (0.12-0.24 s), moves the bat at a finger's speed, misjudges where the ball lands, sometimes
 // looks away, and only folds the path at the side walls. It never plans around the bricks it will hit next.
 (function (root) {
   'use strict';
-  var E = root.PipBricks || (typeof require === 'function' ? require('./engine.js') : null);
+  var E = root.PipBricks || (typeof require === 'function' ? require('../games/pipbricks/logic/engine.js') : null);
 
   // Where a ball crosses y = yLine, folding at the side walls (null if it rises).
   function landX(b, yLine) {
