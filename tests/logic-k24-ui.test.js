@@ -26,10 +26,11 @@ test('every screen the contract names is registered', () => {
 });
 
 test('names: cast renames and fallbacks', () => {
-  assert.strictEqual(K24UI.name('heroes', 'corvane'), 'Sir Gloamwell');
-  assert.strictEqual(K24UI.name('people', 'varn'), 'Captain Banwick');
-  assert.strictEqual(K24UI.name('people', 'kroll'), 'Warden Hask');
-  assert.strictEqual(K24UI.name('foes', 'claspforeman'), 'Foreman Harl');
+  // K3's story/text.js words win when present; the cast names must show either way
+  assert.match(K24UI.name('heroes', 'corvane'), /Gloamwell/);
+  assert.match(K24UI.name('people', 'varn'), /Banwick/);
+  assert.match(K24UI.name('people', 'kroll'), /Hask/);
+  assert.match(K24UI.name('foes', 'claspforeman'), /Harl/);
   assert.strictEqual(K24UI.name('places', 'lowferry'), 'Low Ferry');
   assert.strictEqual(K24UI.name('items', 'smokebomb'), 'Smokebomb');
   for (const id of RPG.k24Ids.heroes) assert.ok(K24UI.NAMES.heroes[id], id);
