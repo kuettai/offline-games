@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.321.0';
+const CACHE_VERSION = 'v1.322.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -173,6 +173,8 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/art/bosses/c4_shade.js',
   './games/rpg/scenario/ribbon/art/bosses/c5_gildedpuppet.js',
   './games/rpg/scenario/ribbon/art/bosses/c5_stagehand.js',
+  './games/rpg/scenario/ribbon/art/bosses/c6_hask.js',
+  './games/rpg/scenario/ribbon/art/bosses/c6_tortoise.js',
   './games/rpg/scenario/ribbon/art/cast.js',
   './games/rpg/scenario/ribbon/art/ch1/foes.js',
   './games/rpg/scenario/ribbon/art/ch1/people.js',
@@ -193,6 +195,10 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/art/ch5/foes.js',
   './games/rpg/scenario/ribbon/art/ch5/people.js',
   './games/rpg/scenario/ribbon/art/ch5/places.js',
+  './games/rpg/scenario/ribbon/art/ch6/cuts.js',
+  './games/rpg/scenario/ribbon/art/ch6/foes.js',
+  './games/rpg/scenario/ribbon/art/ch6/people.js',
+  './games/rpg/scenario/ribbon/art/ch6/places.js',
   './games/rpg/scenario/ribbon/art/cuts.js',
   './games/rpg/scenario/ribbon/art/heroes.js',
   './games/rpg/scenario/ribbon/art/places.js',
@@ -205,6 +211,8 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/bosses/c4_shade.js',
   './games/rpg/scenario/ribbon/bosses/c5_gildedpuppet.js',
   './games/rpg/scenario/ribbon/bosses/c5_stagehand.js',
+  './games/rpg/scenario/ribbon/bosses/c6_hask.js',
+  './games/rpg/scenario/ribbon/bosses/c6_tortoise.js',
   './games/rpg/scenario/ribbon/ch1/foes.js',
   './games/rpg/scenario/ribbon/ch1/ids.js',
   './games/rpg/scenario/ribbon/ch1/items.js',
@@ -235,11 +243,17 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/ch5/items.js',
   './games/rpg/scenario/ribbon/ch5/jobs.js',
   './games/rpg/scenario/ribbon/ch5/people.js',
+  './games/rpg/scenario/ribbon/ch6/foes.js',
+  './games/rpg/scenario/ribbon/ch6/ids.js',
+  './games/rpg/scenario/ribbon/ch6/items.js',
+  './games/rpg/scenario/ribbon/ch6/jobs.js',
+  './games/rpg/scenario/ribbon/ch6/people.js',
   './games/rpg/scenario/ribbon/cuts/ch1.js',
   './games/rpg/scenario/ribbon/cuts/ch2.js',
   './games/rpg/scenario/ribbon/cuts/ch3.js',
   './games/rpg/scenario/ribbon/cuts/ch4.js',
   './games/rpg/scenario/ribbon/cuts/ch5.js',
+  './games/rpg/scenario/ribbon/cuts/ch6.js',
   './games/rpg/scenario/ribbon/dungeons/c1_bridge.js',
   './games/rpg/scenario/ribbon/dungeons/c2_seacave.js',
   './games/rpg/scenario/ribbon/dungeons/c3_alley.js',
@@ -247,6 +261,8 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/dungeons/c4_shrine.js',
   './games/rpg/scenario/ribbon/dungeons/c5_backstage.js',
   './games/rpg/scenario/ribbon/dungeons/c5_grandstage.js',
+  './games/rpg/scenario/ribbon/dungeons/c6_front.js',
+  './games/rpg/scenario/ribbon/dungeons/c6_thornfield.js',
   './games/rpg/scenario/ribbon/heroes.js',
   './games/rpg/scenario/ribbon/ids.js',
   './games/rpg/scenario/ribbon/items.js',
@@ -255,6 +271,7 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/maps/ch3.js',
   './games/rpg/scenario/ribbon/maps/ch4.js',
   './games/rpg/scenario/ribbon/maps/ch5.js',
+  './games/rpg/scenario/ribbon/maps/ch6.js',
   './games/rpg/scenario/ribbon/people.js',
   './games/rpg/scenario/ribbon/ribbon.js',
   './games/rpg/scenario/ribbon/scenes/ch1.js',
@@ -262,6 +279,7 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/scenes/ch3.js',
   './games/rpg/scenario/ribbon/scenes/ch4.js',
   './games/rpg/scenario/ribbon/scenes/ch5.js',
+  './games/rpg/scenario/ribbon/scenes/ch6.js',
   './games/rpg/scenario/ribbon/skills.js',
   './games/rpg/scenario/ribbon/text.js',
   './games/rpg/scenario/ribbon/towns/c1_millbrook.js',
@@ -270,6 +288,7 @@ const PRECACHE = [
   './games/rpg/scenario/ribbon/towns/c4_camp.js',
   './games/rpg/scenario/ribbon/towns/c4_yard.js',
   './games/rpg/scenario/ribbon/towns/c5_bellmarch.js',
+  './games/rpg/scenario/ribbon/towns/c6_camp.js',
   './games/sudoku/',
   './games/sudoku/index.html',
   './games/sudoku/sudoku.css',

@@ -16,7 +16,8 @@ const PATH = {   // main path per chapter: route places in order, the end dungeo
   ch2: { route: ['q1', 'q2', 'q3', 'q6', 'q9', 'q10', 'q13', 'q15', 'q16', 'q17'], dg: 'c2_seacave', boss: 'c2_g_lantern' },
   ch3: { route: ['s1', 's2', 's4', 's7', 's9', 's23', 's10', 's11', 's12', 's13', 's14', 's17', 's18', 's21', 's22'], dg: 'c3_alley', boss: 'c3_g_grell' },
   ch4: { route: ['c4_p1', 'c4_p3', 'c4_p4', 'c4_p6', 'c4_p8', 'c4_p10', 'c4_p11', 'c4_p13', 'c4_p14', 'c4_p16', 'c4_p18', 'c4_p20', 'c4_p22', 'c4_p21'], dg: 'c4_shrine', boss: 'c4_g_shade' },
-  ch5: { route: ['c5_p1', 'c5_p2', 'c5_p3', 'c5_p6', 'c5_p8', 'c5_p10', 'c5_p11', 'c5_p13', 'c5_p9', 'c5_p16', 'c5_p18', 'c5_p20', 'c5_p21'], dg: 'c5_grandstage', boss: 'c5_g_puppet' }
+  ch5: { route: ['c5_p1', 'c5_p2', 'c5_p3', 'c5_p6', 'c5_p8', 'c5_p10', 'c5_p11', 'c5_p13', 'c5_p9', 'c5_p16', 'c5_p18', 'c5_p20', 'c5_p21'], dg: 'c5_grandstage', boss: 'c5_g_puppet' },
+  ch6: { route: ['c6_p1', 'c6_p3', 'c6_p4', 'c6_p5', 'c6_p8', 'c6_p9', 'c6_p10', 'c6_p14', 'c6_p16', 'c6_p19'], dg: 'c6_front', boss: 'c6_g_hask' }
 };
 const OPTS = process.env.SLOPPY ? { slip: 0.25, early: 0.35 } : { slip: 0.1, early: 0.15 };   // SLOPPY=1: a first-timer
 const val = (g) => (g.atk || 0) * 1.2 + (g.def || 0) + (g.hp || 0) / 3;
