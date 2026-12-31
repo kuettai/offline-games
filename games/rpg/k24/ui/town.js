@@ -67,7 +67,7 @@
   };
 
   // ---- talk (pure) ----
-  // Preview people per place, used only while D.scenes has no 'talk_<place>' scene.
+  // Preview people per place, used only while K3's D.talk has no line for the place.
   // shortcut: preview lines; K3's story/chN.js scenes replace them.
   var TALK = {
     lowferry: [['ferryfolk', 'The river rose again. Mind the reeds, they bite now.'], ['pedlar', 'Herbs! Caps! Boots! Fair prices, mostly.'],
@@ -77,10 +77,21 @@
     ringmoot: [['oldsquire', 'The old table seated twenty-four. Fill it again.']],
     coppersteps: [['pedlar', 'Blue ore, best price on the Steps!'], ['deserters', 'We left the Clasp. Do not tell.']]
   };
-  // talkLines(D, place) -> [{ who, text }]
-  K24UI.talkLines = function (D, place) {
+  // talkLines(D, st, place) -> [{ who, text }]: K3's D.talk entries on this place's boards that are shown now
+  // (when / gone flags; a hero speaker only once that hero is lit), else a 'talk_<place>' scene, else the preview lines.
+  K24UI.talkLines = function (D, st, place) {
+    var F = (st && st.flags) || {}, out = [];
+    var boards = Object.keys(D.boards || {}).filter(function (b) { return b === 'b_' + place || (D.boards[b] && D.boards[b].place === place); });
+    if (!boards.length) boards = ['b_' + place];
+    Object.keys(D.talk || {}).forEach(function (k) {
+      var T = D.talk[k];
+      if (boards.indexOf(T.board) < 0 || (T.when && !F[T.when]) || (T.gone && F[T.gone])) return;
+      if (T.who && D.seats && D.seats[T.who] && !(st && st.seats && st.seats[T.who])) return;
+      (T.lines || []).forEach(function (l) { out.push({ who: l[0] || T.who, text: l[1] }); });
+    });
+    if (out.length) return out;
     var S = D.scenes && D.scenes['talk_' + place];
-    if (S && S.steps) { var l = S.steps.filter(function (s) { return s.say && s.text; }).map(function (s) { return { who: s.say, text: s.text }; }); if (l.length) return l; }
+    if (S && S.lines) { var l = S.lines.map(function (x) { return { who: x.who, text: x.text }; }); if (l.length) return l; }
     var P = TALK[place] || [['ferryfolk', 'Safe roads to you, knight.']];
     return P.map(function (x) { return { who: x[0], text: x[1] }; });
   };
@@ -142,7 +153,7 @@
       });
       host.appendChild(tabs); host.appendChild(body);
       if (tab === 'talk') {
-        var lines = K24UI.talkLines(D, place), who = h('div', { class: 'k24-col' });
+        var lines = K24UI.talkLines(D, st, place), who = h('div', { class: 'k24-col' });
         K24UI.talkBox(body, lines, function () { K24UI.toast('Talk done'); K24UI.go('town', { place: place, tab: 'talk' }); });
         body.appendChild(h('h2', { class: 'k24-h2', text: 'People here' }));
         var seen = {};

@@ -11,7 +11,7 @@
   function RPG() { return root.RPG || (typeof module !== 'undefined' && module.exports ? require('../k24.js') : null); }
   // Bond graph data (from rpg3-knights/cast/bonds.json + graph layout). D.cast / D.bonds win when K3 lands them.
   var TYPES = {"rival":["Beef / rivals","#b8392c"],"jokers":["Always joking","#d8a43a"],"family":["Family","#5f8a3a"],"romance":["Slow romance","#d46a8c"],"sworn":["Sworn kin","#4b6b8c"],"jealous":["Friendly jealousy","#e8762c"],"mentor":["Mentor and student","#7a5aa0"],"debt":["Old debt","#8a5a3b"],"odd":["Unlikely friends","#2e9a8e"]};
-  var LAYOUT = { w: 490, h: 496, cx: 245, cy: 248, R: 158, pos: {"aled":[245,248,19],"hedda":[245,90,14],"iolo":[284.3,95,14],"mags":[321.1,109.5,14],"wilda":[353.2,132.8,14],"rosamund":[378.4,163.3,14],"marta":[395.3,199.2,14],"wat":[402.7,238.1,14],"horne":[400.2,277.6,14],"nell":[388,315.3,14],"ottilie":[366.7,348.7,14],"dunstan":[337.9,375.8,14],"linnet":[303.2,394.9,14],"ned":[264.8,404.8,14],"ewan":[225.2,404.8,14],"tam":[186.8,394.9,14],"corvane":[152.1,375.8,14],"tansy":[123.3,348.7,14],"rook":[102,315.3,14],"anselm":[89.8,277.6,14],"bee":[87.3,238.1,14],"kit":[94.7,199.2,14],"clem":[111.6,163.3,14],"sorrel":[136.8,132.8,14],"saffi":[168.9,109.5,14],"wyn":[205.7,95,14],"corve":[189.8,33,13],"sedge":[351.9,53.5,13],"claspforeman":[445.9,342.5,13],"varn":[375.5,427.6,13],"odrec":[168,456.2,13],"brask":[109.9,424.1,13],"kroll":[57.6,367,13]} };
+  var LAYOUT = { w: 490, h: 496, cx: 245, cy: 248, R: 158, pos: {"aled":[245,248,19],"hedda":[245,90,14],"iolo":[284.3,95,14],"mags":[321.1,109.5,14],"wilda":[353.2,132.8,14],"rosamund":[378.4,163.3,14],"marta":[395.3,199.2,14],"wat":[402.7,238.1,14],"horne":[400.2,277.6,14],"nell":[388,315.3,14],"ottilie":[366.7,348.7,14],"dunstan":[337.9,375.8,14],"linnet":[303.2,394.9,14],"ned":[264.8,404.8,14],"ewan":[225.2,404.8,14],"tam":[186.8,394.9,14],"gloamwell":[152.1,375.8,14],"tansy":[123.3,348.7,14],"rook":[102,315.3,14],"anselm":[89.8,277.6,14],"bee":[87.3,238.1,14],"kit":[94.7,199.2,14],"clem":[111.6,163.3,14],"sorrel":[136.8,132.8,14],"saffi":[168.9,109.5,14],"wyn":[205.7,95,14],"corve":[189.8,33,13],"sedge":[351.9,53.5,13],"harl":[445.9,342.5,13],"banwick":[375.5,427.6,13],"odrec":[168,456.2,13],"brask":[109.9,424.1,13],"hask":[57.6,367,13]} };
   // [a, b, type, label, beat, unlock words]
   var BONDS = [
     ["aled","ewan","mentor","Set your feet","Ewan drills the ferry boy in the flooded War Room: \"A pole is a spear that learned manners.\"",["Unite: Ferry Crossing","Room: War Room, ch2","Unite: Low Ferry Oath (with Hedda)"]],
@@ -24,13 +24,13 @@
     ["hedda","corve","debt","The stolen rune book","Corve was her mother's apprentice. He left in the night with the family rune book. Hedda wants it back, and an answer.",["Duel: Void edge (framing D)","Ending: Corve returns the book","Banter: when Corve appears"]],
     ["hedda","saffi","rival","Stone versus ink","A rune carver and an ink witch argue whose runes are \"real\". Every rune they make together is better than either alone.",["Room: Star Loft, ch6 (rune ranks 3-4)","Banter: when both cast in one round"]],
     ["hedda","iolo","jokers","The hat song","Iolo writes \"The Hat That Ate a Carver\", a song about Hedda's hat full of tools. She sings along anyway.",["Power: Stone Rain","Room: Music Hall, ch5"]],
-    ["ewan","corvane","rival","I was THERE","Ewan retells his grandad's stories of the old table. Gloamwell actually sat at it, and corrects every detail.",["Room: Library, after the night recruit","Banter: every time Ewan says \"my grandad\""]],
+    ["ewan","gloamwell","rival","I was THERE","Ewan retells his grandad's stories of the old table. Gloamwell actually sat at it, and corrects every detail.",["Room: Library, after the night recruit","Banter: every time Ewan says \"my grandad\""]],
     ["ewan","dunstan","sworn","Shields together","Two proud old guards argue who stands first, then stand side by side forever.",["Unite: Shield Wall (with Tam)","Power: Iron Wall","Room: Training Yard, ch7"]],
     ["ewan","tansy","romance","Firewood every morning","Each dawn a stack of firewood waits by Tansy's kitchen. Ewan never says it's him. Everyone knows.",["Room: Kitchen, ch3 to ch7 (one small scene a chapter)","Ending: a picnic under the Round Oak"]],
     ["ewan","tam","jokers","Lad and Grandad","Ewan calls the giant shepherd \"lad\". Tam calls the old squire \"Grandad\". Neither will stop.",["Power: Shield Breaker","Banter: when both Defend"]],
     ["tansy","anselm","sworn","Soup and prayer","In the Bind Mines the cook and the monk nurse the sick miners all night, side by side.",["Unite: Hearth and Hymn","Room: Chapel, ch6"]],
     ["tansy","rook","family","Mum is here","Rook ran off to be a fen thief. His mum Tansy turned up at the castle with a ladle. She still packs his lunch.",["Power: Field Kitchen","Recruit: Rook's late path stop names \"your mum's soup\"","Banter: Tansy calls him by his full name"]],
-    ["tansy","corvane","jokers","The garlic test","Everyone hides the garlic from the vampire. He loves garlic soup. Tansy keeps \"testing\" him anyway.",["Room: Kitchen at night (20:00-04:00 only)","Banter: after a Kitchen meal buff"]],
+    ["tansy","gloamwell","jokers","The garlic test","Everyone hides the garlic from the vampire. He loves garlic soup. Tansy keeps \"testing\" him anyway.",["Room: Kitchen at night (20:00-04:00 only)","Banter: after a Kitchen meal buff"]],
     ["tansy","brask","odd","Pie for the foe","Every time Sergeant Brask loses, Tansy hands him a pie. In the end he opens a pie stall with her recipe.",["Ending: Brask's Pies opens at Ringmoot","Banter: after each Brask fight"]],
     ["rook","ned","debt","Turnip came home","Years ago Rook stole Ned's best horse, Turnip, and sold it. Turnip walked home on her own. Rook still owes Ned a horse.",["Recruit: Ned's job is faster with Rook in the party (he knows the horse thieves)","Room: Stables, ch5"]],
     ["rook","kit","mentor","Lessons in sneaking","Rook teaches Kit to sneak. Tansy finds out. Lessons move to \"being quiet in the library\".",["Room: Back Stall, ch4","Banter: when Kit's scout squad moves"]],
@@ -44,17 +44,17 @@
     ["wyn","iolo","romance","Songs she pretends to hate","Iolo writes love songs about Wyn's hunts, badly. She says \"no\" to each one. She keeps every sheet in her quiver.",["Unite: Hunter's Ballad","Room: Music Hall, ch5"]],
     ["wyn","sorrel","sworn","Fen sisters","They grew up in the reeds together: one picks the herbs, one guards the picker. Still do.",["Power: Arrow Storm","Recruit: Sorrel's back-visit stop shows Wyn's arrow sign","Room: Apothecary, ch6"]],
     ["clem","kit","family","Grandad and the runner","Kit is Clem's grandson. Kit runs messages, Clem mishears them. Somehow it all works.",["Recruit: Kit turns up at the gate because Grandad lives there","Room: Bell Tower, ch4"]],
-    ["clem","corvane","odd","The tower lodger","Gloamwell sleeps upside down in the bell tower. Clem does not notice for three weeks. Now they share tea at midnight.",["Recruit: a rumour in the Bell Tower: \"only seen after dark\"","Room: Bell Tower at night"]],
+    ["clem","gloamwell","odd","The tower lodger","Gloamwell sleeps upside down in the bell tower. Clem does not notice for three weeks. Now they share tea at midnight.",["Recruit: a rumour in the Bell Tower: \"only seen after dark\"","Room: Bell Tower at night"]],
     ["clem","iolo","rival","Loudest in the castle","The bell ringer and the bard fight over who owns the castle's noise. The bell wins. Mostly.",["Room: Music Hall vs Bell Tower, ch5","Banter: when Iolo sings a buff"]],
     ["marta","iolo","debt","The ledger of Iolo","Marta keeps a full ledger of what Iolo owes the castle. It is the thickest book in the Library.",["Recruit: pay Iolo's 300 gold debt; Marta stamps it \"PAID (mostly)\"","Room: Library, ch5"]],
     ["marta","rosamund","jealous","Curly capitals","Marta is quietly jealous of Rosamund's handwriting. Rosamund is jealous of Marta's speed. They swap lessons.",["Room: Treasury, ch5"]],
     ["marta","horne","romance","Filing his feelings","Marta helps Horne write his first letter of \"no\" to the Clasp. Then his second letter, which is for her.",["Room: Library, ch6 to ch9","Ending: the letter is read under the Round Oak"]],
     ["dunstan","linnet","mentor","Who teaches whom","Linnet teaches the slow proud axe knight footwork. Dunstan insists he is the one teaching her.",["Room: Training Yard, ch8 (practice duel with Linnet's tells)"]],
-    ["dunstan","varn","family","Brothers on two banners","Dunstan's big brother Banwick holds the Clasp fort. He took a Clasp rune \"to keep the family safe\".",["Recruit: put Dunstan in the squad facing Banwick and he is freed, not beaten","Ending: two brothers at the Training Yard"]],
+    ["dunstan","banwick","family","Brothers on two banners","Dunstan's big brother Banwick holds the Clasp fort. He took a Clasp rune \"to keep the family safe\".",["Recruit: put Dunstan in the squad facing Banwick and he is freed, not beaten","Ending: two brothers at the Training Yard"]],
     ["bee","tam","romance","Standing very still","Tam stands still for an hour in the hive zone so the bees will not sting him. Bee notices. She brings him honey.",["Room: Farm, ch7","Ending: a hive on the Downs"]],
     ["bee","sorrel","jealous","Honey beats herbs","Sorrel is jealous that Bee's honey heals better than her bitter herbs. Then they mix them.",["Room: Farm + Apothecary, ch6 (the honey salve item)"]],
     ["bee","kit","jokers","Who is that bee","Bee names her bees after the knights. Kit reports what \"Bee Dunstan\" and \"Bee Horne\" did today.",["Room: Farm, ch4","Banter: when Bee's supply squad heals"]],
-    ["bee","kroll","odd","Hounds love honey","Warden Hask's hounds desert him for Bee's honey. He keeps coming back, \"for the hounds\". He likes the honey too.",["Recruit: save the hives, and Hask's hounds turn on the wolves","Ending: Hask keeps hives"]],
+    ["bee","hask","odd","Hounds love honey","Warden Hask's hounds desert him for Bee's honey. He keeps coming back, \"for the hounds\". He likes the honey too.",["Recruit: save the hives, and Hask's hounds turn on the wolves","Ending: Hask keeps hives"]],
     ["mags","sedge","family","The boat race","Mags and her little sister Sedge never finished a boat race 30 years ago. Sedge joined the Clasp; the race is still on.",["Recruit: with Mags in the party, Sedge stands down after the fight","Ending: the race at the Gull Rocks"]],
     ["mags","rosamund","odd","Cards on the dock","A salty boat captain and a fine lady play cards every night. Both cheat. Both know.",["Room: Docks, ch5","Banter: after an army win (Treasury gold)"]],
     ["mags","wilda","sworn","The coast crew","Long ago they sailed the whole coast together: Mags steered, Wilda drew. Half the sea charts are theirs.",["Room: Map Room + Docks, ch6 (opens one parchment trip stop)"]],
@@ -62,33 +62,37 @@
     ["rosamund","horne","debt","The doorman captain","Horne's soldiers held her city. To pay it back, she makes him her doorman. He is great at it.",["Room: Treasury, ch6","Banter: when Horne Defends"]],
     ["ned","tam","sworn","Downs boys","Tam's sheep and Ned's horses grew up on the same hills. So did they.",["Unite: Downs Charge","Room: Stables, ch7"]],
     ["sorrel","saffi","jokers","Witch gossip","Two cackling brewers trade thorn moss for ink and gossip about everyone.",["Unite: Witch Briar","Room: Apothecary, ch6"]],
-    ["nell","claspforeman","family","Uncle under the rune","Nell's uncle Harl runs the Bind Mines with a Clasp rune on his chest. She will hit the rune, not him.",["Recruit: Nell in the party = Harl is freed, keeps the Mine Shaft","Banter: in the Foreman fight"]],
+    ["nell","harl","family","Uncle under the rune","Nell's uncle Harl runs the Bind Mines with a Clasp rune on his chest. She will hit the rune, not him.",["Recruit: Nell in the party = Harl is freed, keeps the Mine Shaft","Banter: in the Foreman fight"]],
     ["nell","horne","rival","The pick on his helmet","Nell once hit guard Horne with her pick. He still salutes her. She still glares. Then one day she salutes back.",["Duel: Horne (ch6), Nell watches; spare him and she nods","Room: Barracks, ch7"]],
-    ["anselm","corvane","mentor","Learning to rest","A hundred-year-old vampire asks a monk how to rest. They keep watch together every night.",["Unite: Dusk Vigil","Room: Inn, night only (20:00-04:00)"]],
+    ["anselm","gloamwell","mentor","Learning to rest","A hundred-year-old vampire asks a monk how to rest. They keep watch together every night.",["Unite: Dusk Vigil","Room: Inn, night only (20:00-04:00)"]],
     ["anselm","odrec","debt","The fever-year boy","In the last fever year, young Anselm nursed a boy who lost his whole town. The boy was Odrec.",["Ending: Odrec kneels to Anselm, not to the sword","Banter: in the Gallowcrag fight"]],
     ["horne","brask","mentor","His worst student","Horne trained Sgt Brask. Brask has lost to Aled six times. Horne is still proud of him.",["Banter: when Brask appears with Horne in the party","Ending: Horne signs Brask's pie licence"]],
-    ["tam","kroll","rival","Wolves on the Downs","Hask's hounds chased Tam's flock. Tam has a big crook and a long memory.",["Duel: Warden Hask, ch7 (Tam in party: +1 Guard tell)","Banter: vs hound foes"]],
+    ["tam","hask","rival","Wolves on the Downs","Hask's hounds chased Tam's flock. Tam has a big crook and a long memory.",["Duel: Warden Hask, ch7 (Tam in party: +1 Guard tell)","Banter: vs hound foes"]],
     ["saffi","corve","family","Big sister of the Void","Corve is Saffi's little brother. She taught him his first rune. She knows every trick in his Void.",["Duel: Void edge, Saffi in party = Corve's tells are shown","Ending: they share ink at the Gull Rocks"]],
     ["linnet","odrec","family","His ward, her choice","Odrec raised Linnet and taught her the sword. She loves him. That is why she stands up to him.",["Duel: Linnet #3 (she takes her own rune off)","Ending: she visits his Gallowcrag oak"]],
-    ["linnet","corvane","jealous","Seat 24, twice","Gloamwell sat seat 24 of the old table. Its grey oak was cut into Clasp runes. Now Linnet takes the new seat 24. He is jealous, then proud.",["Room: Round Oak, ch8+ at night","Banter: both in the front row"]],
+    ["linnet","gloamwell","jealous","Seat 24, twice","Gloamwell sat seat 24 of the old table. Its grey oak was cut into Clasp runes. Now Linnet takes the new seat 24. He is jealous, then proud.",["Room: Round Oak, ch8+ at night","Banter: both in the front row"]],
     ["odrec","corve","jokers","The interrupted speech","Corve loves grand speeches. Odrec cuts every one off with one word.",["Banter: every Corve entrance","Cut-scene: the Void cast (framing D)"]]
   ];
   // Unite words in a bond's unlocks -> unite id (ids.js unites).
   var UNITE_ID = { 'Ferry Crossing': 'ferry', 'Kindled Shafts': 'kindled', 'Low Ferry Oath': 'oath', 'Low Water Snatch': 'snatch',
     'Ore Breaker': 'orebreak', 'Shield Wall': 'shieldwall', 'Downs Charge': 'downscharge', 'Witch Briar': 'briar',
     'Hearth and Hymn': 'hearth', 'Hunter\'s Ballad': 'ballad', 'Dusk Vigil': 'duskvigil', 'Two Banners': 'twobanners' };
-  var MAP = { gloamwell: 'corvane', banwick: 'varn', hask: 'kroll', harl: 'claspforeman' };
-  function m(id) { return MAP[id] || id; }
-
-  // bondData(D) -> { types: { id: [name, colour] }, bonds: [{ a, b, type, label, beat, unite }] }
+  // bondData(D) -> { types: { id: [name, colour] }, bonds: [{ i, a, b, type, label, beat, unite }] }.
+  // K3's D.pairs (58 pairs from cast bonds.json, with unite) + D.types colours + D.text.pairTypes words win;
+  // the copy above is the fallback while a table is missing (D.cast in the bonds.json shape also works).
   K24UI.bondData = function (D) {
-    var C = D && D.cast, src = C && Array.isArray(C.bonds) ? C.bonds.map(function (b) { return [m(b.a), m(b.b), b.type, b.label, b.beat, b.unlocks || []]; }) : BONDS;
-    var types = TYPES;
-    if (C && C.types) { types = {}; Object.keys(C.types).forEach(function (k) { types[k] = [C.types[k].name, C.types[k].col]; }); }
+    var P = D && D.pairs, C = D && D.cast, src;
+    if (P && Object.keys(P).length) src = Object.keys(P).map(function (k) { var x = P[k]; return [x.a, x.b, x.type, x.label, x.beat, x.unlocks || [], x.unite || null]; });
+    else if (C && Array.isArray(C.bonds)) src = C.bonds.map(function (b) { return [b.a, b.b, b.type, b.label, b.beat, b.unlocks || []]; });
+    else src = BONDS;
+    var types = {}, TT = D && D.types, TW = D && D.text && D.text.pairTypes;
+    Object.keys(TT || TYPES).forEach(function (k) {
+      var t = (TT && TT[k]) || {}, f = TYPES[k] || [k, '#7a6656'];
+      types[k] = [(TW && TW[k]) || t.name || f[0], t.col || f[1]];
+    });
     return { types: types, bonds: src.map(function (x, i) {
-      var u = null;
-      (x[5] || []).forEach(function (w) { var mm = /^Unite: ([^(]+?)\s*(\(|$)/.exec(w); if (mm && !u && UNITE_ID[mm[1].trim()]) u = UNITE_ID[mm[1].trim()]; });
-      Object.keys(D.bonds || {}).forEach(function (id) { var hs = D.bonds[id].heroes || []; if (hs.length === 2 && hs.indexOf(x[0]) >= 0 && hs.indexOf(x[1]) >= 0) u = id; });
+      var u = x[6] || null;
+      if (!u) (x[5] || []).forEach(function (w) { var mm = /^Unite: ([^(]+?)\s*(\(|$)/.exec(w); if (mm && !u && UNITE_ID[mm[1].trim()]) u = UNITE_ID[mm[1].trim()]; });
       return { i: i, a: x[0], b: x[1], type: x[2], label: x[3], beat: x[4], unite: u };
     }) };
   };
@@ -96,8 +100,10 @@
   // metPeople(D, st) -> { id: true }: Aled, lit seats, recruited heroes, and foes of chapters reached.
   K24UI.metPeople = function (D, st) {
     var met = { aled: true }, now = chNo(st.ch);
-    Object.keys(st.seats || {}).forEach(function (s) { met[s] = true; });
-    Object.keys(st.heroes || {}).forEach(function (s) { met[s] = true; });
+    var AL = (D.text && D.text.heroAlias) || {};
+    Object.keys(st.seats || {}).forEach(function (s) { met[AL[s] || s] = true; });
+    Object.keys(st.heroes || {}).forEach(function (s) { met[AL[s] || s] = true; });
+    if (st.flags && st.flags.joined_gloamwell) met.gloamwell = true;
     Object.keys(LAYOUT.pos).forEach(function (id) { var c = K24UI.castInfo(id); if (c && c.foe && c.ch <= now) met[id] = true; });
     return met;
   };

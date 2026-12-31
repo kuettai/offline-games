@@ -8,43 +8,51 @@
   var h = function () { return K24UI.h.apply(null, arguments); }, btn = function () { return K24UI.btn.apply(null, arguments); };
 
   // The 12 rooms on the board, in card order. gives: what the room does, in a few words.
-  // shortcut: preview recruit per room (castle/src/data.js + cast roles) used only while D.seats[*].room has no match.
+  // by: preview recruit, used only while no D.seats[*].room names the room (K3 seats win).
   K24UI.ROOMS = [
     { id: 'roundoak', by: null, gives: 'Seats, hints and bonds' },
     { id: 'smithy', by: 'ottilie', gives: 'Weapon levels' },
     { id: 'runehall', by: 'hedda', gives: 'Buy and set runes' },
-    { id: 'market', by: 'rook', gives: 'Items and armor' },
+    { id: 'market', by: null, gives: 'Items and armor' },
     { id: 'inn', by: null, gives: 'Rest and save' },
     { id: 'library', by: 'marta', gives: 'Lore and seat hints' },
     { id: 'warroom', by: 'ewan', gives: 'Army squads' },
     { id: 'kitchen', by: 'tansy', gives: 'Meals that help in a fight' },
     { id: 'farm', by: 'bee', gives: 'Herbs and materials' },
-    { id: 'storeroom', by: 'wat', gives: 'Bag, materials, chest' },
+    { id: 'storeroom', by: null, gives: 'Bag, materials, chest' },
     { id: 'stables', by: 'ned', gives: 'Not in this preview' },
     { id: 'docks', by: 'mags', gives: 'Not in this preview' }
   ];
   var BY_ID = {}; K24UI.ROOMS.forEach(function (r) { BY_ID[r.id] = r; });
 
-  // roomBy(D, room) -> seat id that opens it, or null for the lead's rooms (open from ch2, a camp before that).
+  var BASE = { roundoak: 1, inn: 1, market: 1, storeroom: 1 };   // built with the castle at c2_done, no seat (K3 BASE_ROOMS)
+  function R() { return root.RPG || (typeof module !== 'undefined' && module.exports ? require('../k24.js') : null); }
+  // roomBy(D, room) -> seat id that opens it (K3: D.seats[id].room via RPG.k24RoomSeat), or null for a base room.
   K24UI.roomBy = function (D, room) {
-    var S = D.seats || {}, hit = Object.keys(S).filter(function (s) { return S[s] && S[s].room === room; })[0];
+    if (BASE[room]) return null;
+    var P = R(), s = P.k24RoomSeat ? K24UI.tryCall(function () { return P.k24RoomSeat(D, room); }, null) : null;
+    if (s) return s;
+    var S = D.seats || {}, hit = Object.keys(S).filter(function (k) { return S[k] && S[k].room === room; })[0];
     if (hit) return hit;
-    var R = BY_ID[room];
-    if (!R || !R.by) return null;
-    if (S[R.by] && S[R.by].room && S[R.by].room !== room) return '?';   // the data moved that recruit to another room
-    return R.by;
+    var Rm = BY_ID[room]; return Rm && Rm.by ? Rm.by : null;   // shortcut: preview recruit when no seat names the room
   };
-  function litCount(st) { var R = root.RPG || (typeof module !== 'undefined' && module.exports ? require('../k24.js') : null); return R && R.k24SeatCount ? R.k24SeatCount(st) : Object.keys(st.seats || {}).length; }
+  function litCount(st) { var P = R(); return P && P.k24SeatCount ? P.k24SeatCount(st) : Object.keys(st.seats || {}).length; }
+  function stageName(D, st, lit) {
+    var P = R(), W = D.text && D.text.stages, n = P.k24CastleStage ? K24UI.tryCall(function () { return P.k24CastleStage(D, st); }, null) : null;
+    if (W && n != null) return W[Math.max(0, n)] || W[0];
+    return lit >= 24 ? 'Full Table' : lit >= 8 ? 'Keep' : 'Ruin';
+  }
   // castleState(D, st) -> { lit, stage, camp, walls, fog, built, rooms: [{ id, by, built, visit }] }
   K24UI.castleState = function (D, st) {
-    var lit = litCount(st), early = !st.ch || st.ch === 'ch1';
+    var P = R(), lit = litCount(st), early = !(st.flags && st.flags.c2_done) && (!st.ch || st.ch === 'ch1' || st.ch === 'ch2');
     var rooms = K24UI.ROOMS.map(function (r) {
-      var by = K24UI.roomBy(D, r.id), built = by === null ? !early : by !== '?' && !!st.seats[by];
-      return { id: r.id, by: by, built: built, visit: built || (by === null && early), gives: r.gives };
+      var by = K24UI.roomBy(D, r.id), built;
+      if (P.k24RoomBuilt) built = K24UI.tryCall(function () { return !!P.k24RoomBuilt(D, st, r.id); }, false);
+      else built = by === null ? !early : !!st.seats[by];
+      return { id: r.id, by: by, built: built, visit: built || ((r.id === 'roundoak' || r.id === 'inn') && early), gives: r.gives };
     });
     var built = rooms.filter(function (r) { return r.built; }).length;
-    var stage = lit >= 24 ? 'Full Table' : lit >= 8 ? 'Keep' : 'Ruin';
-    return { lit: lit, stage: stage, camp: early, walls: Math.min(1, lit / 24), fog: Math.max(0, 1 - lit / 20), built: built, rooms: rooms };
+    return { lit: lit, stage: stageName(D, st, lit), camp: early, walls: Math.min(1, lit / 24), fog: Math.max(0, 1 - lit / 20), built: built, rooms: rooms };
   };
   // roomOpen(room) -> [screen, args] a built room opens.
   K24UI.roomOpen = function (room) {
@@ -60,10 +68,13 @@
 
   // ---- the screen ----
   var loop = 0, alive = false;
-  function roomName(r) { return r.id === 'roundoak' && !r.built ? 'Camp table' : r.id === 'inn' && !r.built ? 'Camp fire' : K24UI.name('rooms', r.id); }
+  function rn(id) { var t = K24UI.name('rooms', id); return t.charAt(0).toUpperCase() + t.slice(1); }
+  K24UI.roomWord = rn;
+  function roomName(r) { return r.id === 'roundoak' && !r.built ? 'Camp table' : r.id === 'inn' && !r.built ? 'Camp fire' : rn(r.id); }
+  function need(r) { return r.by && r.by !== '?' ? 'Needs ' + K24UI.who(r.by) : 'Opens when Ringmoot is won back'; }
   function visit(r) {
-    if (!r.visit) { K24UI.toast(r.by && r.by !== '?' ? 'Rubble. Needs ' + K24UI.who(r.by) + '.' : 'Rubble.'); return; }
-    if (r.id === 'stables' || r.id === 'docks') { K24UI.toast(K24UI.name('rooms', r.id) + ': not in this preview.'); return; }
+    if (!r.visit) { K24UI.toast('Rubble. ' + need(r) + '.'); return; }
+    if (r.id === 'stables' || r.id === 'docks') { K24UI.toast(rn(r.id) + ': not in this preview.'); return; }
     var o = K24UI.roomOpen(r.id);
     if (!K24UI.has(o[0])) { K24UI.toast('Not ready yet.'); return; }
     K24UI.go(o[0], o[1]);
@@ -75,10 +86,10 @@
         h('b', { text: roomName(r) }), h('span', { text: (by ? K24UI.who(by) : 'Aled') + (r.built ? '' : ' · camp') }), h('span', { class: 'k24-rc-g', text: r.gives })])];
     } else {
       kids = [h('span', { class: 'k24-rc-face', html: K24UI.faceDark(44) }), h('span', { class: 'k24-rc-t' }, [
-        h('b', { text: K24UI.name('rooms', r.id) }), h('span', { class: 'k24-rc-need', text: '\uD83D\uDD12 Needs ' + (by ? K24UI.who(by) : 'a new recruit') }), h('span', { class: 'k24-rc-g', text: 'Rubble' })])];
+        h('b', { text: rn(r.id) }), h('span', { class: 'k24-rc-need', text: '\uD83D\uDD12 ' + need(r) }), h('span', { class: 'k24-rc-g', text: 'Rubble' })])];
     }
     return h('button', { type: 'button', class: 'k24-roomcard' + (r.built ? ' built' : r.visit ? ' camp' : ' rubble'), 'data-room': r.id,
-      'aria-label': r.built || r.visit ? roomName(r) + ': ' + r.gives + '. Open.' : K24UI.name('rooms', r.id) + ': rubble. Needs ' + (by ? K24UI.who(by) : 'a new recruit') + '.',
+      'aria-label': r.built || r.visit ? roomName(r) + ': ' + r.gives + '. Open.' : rn(r.id) + ': rubble. ' + need(r) + '.',
       on: { click: function () { visit(r); } } }, kids);
   }
   K24UI.screens.castle = {
@@ -109,7 +120,7 @@
           .sort(function (p, q) { return q.base - p.base; })[0];
         if (!hit) return;
         var r = S.rooms.filter(function (x) { return x.id === hit.id; })[0];
-        art.glow = {}; art.glow[hit.id] = 1; tip.textContent = (r.built || r.visit ? roomName(r) + ': ' + r.gives : K24UI.name('rooms', r.id) + ': rubble. Needs ' + (r.by && r.by !== '?' ? K24UI.who(r.by) : 'a recruit')) + '.';
+        art.glow = {}; art.glow[hit.id] = 1; tip.textContent = (r.built || r.visit ? roomName(r) + ': ' + r.gives : rn(r.id) + ': rubble. ' + need(r)) + '.';
         if (K24UI.calm()) paint(0);
         var c = grid.querySelector('[data-room="' + hit.id + '"]'); if (c) { c.focus({ preventScroll: true }); }
       });

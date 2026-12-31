@@ -26,18 +26,19 @@ test('faces: an SVG for every hero and person, a plain token for unknown ids, un
 
 test('castle state grows with seats: ruin camp at ch1, keep at ch3, full table at 24', () => {
   const r = K24UI.castleState(D, K24UI.demo(D, 'ch1'));
-  assert.strictEqual(r.stage, 'Ruin'); assert.ok(r.camp);
+  assert.strictEqual(r.stage, D.text.stages[0]); assert.ok(r.camp);
   const camp = r.rooms.filter((x) => x.visit && !x.built).map((x) => x.id).sort();
   assert.deepStrictEqual(camp, ['inn', 'roundoak']);
   const k = K24UI.castleState(D, K24UI.demo(D, 'ch3'));
-  assert.strictEqual(k.stage, 'Keep'); assert.strictEqual(k.lit, 11);
+  assert.strictEqual(k.stage, D.text.stages[Math.max(0, RPG.k24CastleStage(D, K24UI.demo(D, 'ch3')))]); assert.strictEqual(k.lit, 11);
   assert.ok(k.rooms.find((x) => x.id === 'smithy').built);
   assert.ok(!k.rooms.find((x) => x.id === 'farm').built);
   assert.ok(k.fog < r.fog && k.walls > r.walls);
   const f = K24UI.castleState(D, K24UI.demo(D, 'full'));
-  assert.strictEqual(f.built, 12); assert.strictEqual(f.fog, 0); assert.strictEqual(f.stage, 'Full Table');
+  assert.strictEqual(f.built, 12); assert.strictEqual(f.fog, 0); assert.strictEqual(f.stage, D.text.stages[5]);
   for (const p of K24UI.castleArt.PLOTS) assert.ok(RPG.k24Ids.rooms.includes(p.id), p.id);
   assert.strictEqual(K24UI.roomBy(D, 'runehall'), 'hedda');   // D.seats.hedda.room
+  assert.strictEqual(K24UI.roomBy(D, 'market'), null);   // a base room
   assert.deepStrictEqual(K24UI.roomOpen('roundoak'), ['seatboard', { back: 'castle' }]);
 });
 
@@ -51,7 +52,8 @@ test('shop: stock from D.shops with later flags, buy pays and fills the bag, no 
   assert.strictEqual(st.gold, g - D.items.herb.price); assert.strictEqual(st.bag.herb, before + 1);
   st.gold = 0;
   assert.strictEqual(K24UI.buy(D, st, 'items', 'herb').why, 'Not enough gold.');
-  assert.ok(K24UI.talkLines(D, 'lowferry').length >= 2);
+  const tl = K24UI.talkLines(D, K24UI.demo(D, 'ch1'), 'lowferry');
+  assert.ok(tl.length >= 1 && tl.every((l) => Object.values(D.talk).some((t) => t.lines.some((x) => x[1] === l.text))));   // K3 D.talk
 });
 
 test('smithy rows read k24SmithCost; an upgrade with mats + gold raises the level', () => {
@@ -91,12 +93,15 @@ test('seat board: 24 rows, lit faces, dark hints, layer by chapter, ring svg', (
   for (const r of rows.filter((x) => !x.lit)) assert.ok(r.hint.length > 3, r.seat);
   assert.strictEqual(K24UI.seatLayer(D, st, 'linnet'), 0);   // ch8 seat seen from ch3
   assert.strictEqual(K24UI.seatLayer(D, K24UI.demo(D, 'full'), 'hedda'), 2);
+  assert.strictEqual(rows.find((r) => r.seat === 'rook').role, 'Fen thief');   // D.text.heroes
+  assert.strictEqual(rows.find((r) => r.seat === 'bee').hint, K24UI.tryCall(() => RPG.k24SeatHint(D, st, 'bee', 0), '') || D.seats.bee.hint[0]);
   const svg = K24UI.seatRing(D, st, 'marta');
   assert.strictEqual((svg.match(/stroke-dasharray="5 4"/g) || []).length, 24 - RPG.k24SeatCount(st));
 });
 
 test('bonds: only met people, lit bond = Unite ready, graph lights the picked face', () => {
   const st = K24UI.demo(D, 'ch3');
+  assert.strictEqual(K24UI.bondData(D).bonds.length, Object.keys(D.pairs).length);   // K3 pairs win
   const all = K24UI.bondList(D, st, null);
   const met = K24UI.metPeople(D, st);
   for (const b of all.bonds) assert.ok(met[b.a] && met[b.b], b.label);

@@ -35,8 +35,7 @@
     var R = RPG(), ids = R.k24Ids.seats, hints = [];
     ids.forEach(function (s) {
       if (st.seats[s]) return;
-      var t = R.k24SeatHint ? R.k24SeatHint(D, st, s, 0) : '';
-      hints.push({ seat: s, no: ids.indexOf(s) + 1, text: t || K24UI.previewHint(s) });
+      hints.push({ seat: s, no: (D.seats[s] && D.seats[s].no) || ids.indexOf(s) + 1, text: K24UI.seatHint(D, st, s).text });
     });
     var done = R.k24Ids.chapters.filter(function (c) { var C = D.chapters[c]; return C && C.end && st.flags[C.end]; });
     return { hints: hints, read: done };
@@ -138,7 +137,7 @@
     open: function (host, a) {
       var room = a.room && VIEW[a.room] ? a.room : 'market';
       host.classList.add('k24-room', 'k24-room-' + room);
-      K24UI.top(host, K24UI.name('rooms', room), function () { K24UI.go('castle', {}); });
+      K24UI.top(host, K24UI.roomWord ? K24UI.roomWord(room) : K24UI.name('rooms', room), function () { K24UI.go('castle', {}); });
       host.appendChild(h('div', { class: 'k24-bunting' }));
       VIEW[room](host, a);
     },

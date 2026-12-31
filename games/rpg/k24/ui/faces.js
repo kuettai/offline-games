@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var K24UI = root.K24UI = root.K24UI || { screens: {} };
-  // Cast looks (from rpg3-knights/cast/src/cast.js, cast ids mapped to game ids): id: [skin, hair, top, extra, crest, foe, role, line, chapter no]
+  // Cast looks (from rpg3-knights/cast/src/cast.js, cast ids = story ids): id: [skin, hair, top, extra, crest, foe, role, line, chapter no]
   var CAST = {
     aled: ["#f1c6a4","#5a3a22","spiky","scarf","#b8392c",0,"ferry boy","Everyone aboard? Then we go.",1],
     hedda: ["#eebf9c","#7a3a24","widehat","","#d8a43a",0,"rune carver","Hold still. It only stings a bit.",1],
@@ -32,15 +32,17 @@
     tam: ["#d9a07a","#e8e2d6","woolly","beard","#5f8a3a",0,"big shepherd","Nobody gets left in the field.",7],
     saffi: ["#eebf9c","#2f4a66","witch","ink","#2f4a66",0,"ink witch of the Gull Rocks","The ink says... soup.",6],
     linnet: ["#f1c6a4","#c9a34a","ponytail","collar","#4b6b8c",0,"rival","Again. Properly, this time.",8],
-    corvane: ["#e8e0e6","#2c2018","slick","fangs","#7e2219",0,"night knight (vampire)","Good evening. For me it is always evening.",5],
+    gloamwell: ["#e8e0e6","#2c2018","slick","fangs","#7e2219",0,"night knight (vampire)","Good evening. For me it is always evening.",5],
     odrec: ["#d9c6b0","#6e6e6e","greathelm","","#2f4a66",1,"villain","Nobody leaves.",1],
     corve: ["#e3cfc0","#5a4a6a","cowl","monocle","#5a4a6a",1,"Odrec's rune-mage","Behold...! (Hm? Not now?)",5],
     brask: ["#e3ad86","#5a4a6a","plume","moustache","#5a4a6a",1,"Clasp sergeant","You again?! ...Me again.",1],
-    varn: ["#e3ad86","#c9a34a","helm","beard","#2f4a66",1,"Clasp captain","I hold. That is all I do.",3],
+    banwick: ["#e3ad86","#c9a34a","helm","beard","#2f4a66",1,"Clasp captain","I hold. That is all I do.",3],
     sedge: ["#c98d68","#9a9a9a","tricorn","","#2f4a66",1,"Clasp harbour captain","Mind the paint, Mags.",5],
-    kroll: ["#d9a07a","#3b2617","furhat","beard","#5a4a6a",1,"Clasp hound master","Heel! ...Please heel?",4],
-    claspforeman: ["#c98d68","#2c2018","lamp","beard","#5a4a6a",1,"the Clasp Foreman of the Bind Mines","Dig. Dig. ...Nell?",6]
+    hask: ["#d9a07a","#3b2617","furhat","beard","#5a4a6a",1,"Clasp hound master","Heel! ...Please heel?",4],
+    harl: ["#c98d68","#2c2018","lamp","beard","#5a4a6a",1,"the Clasp Foreman of the Bind Mines","Dig. Dig. ...Nell?",6]
   };
+  // old ids still in ids.js (story/ids-more.js renames them)
+  var ALIAS = { corvane: 'gloamwell', varn: 'banwick', kroll: 'hask', claspforeman: 'harl' };
   var N = '#3b2617', W = 1.6;
   function p(d, f, w) { return '<path d="' + d + '" fill="' + f + '" stroke="' + N + '" stroke-width="' + (w || W) + '" stroke-linejoin="round" stroke-linecap="round"/>'; }
   function ln(d, w, c) { return '<path d="' + d + '" fill="none" stroke="' + (c || N) + '" stroke-width="' + (w || W) + '" stroke-linecap="round"/>'; }
@@ -135,7 +137,7 @@
     [25, 35].forEach(function (x) { s += '<ellipse cx="' + x + '" cy="33" rx="1.7" ry="2.2" fill="' + N + '"/><circle cx="' + (x + 0.6) + '" cy="32.2" r=".6" fill="#fff"/>'; });
     s += ln('M22.5 29 L27 28.3', 1.2) + ln('M33 28.3 L37.5 29', 1.2);
     s += '<ellipse cx="22.5" cy="37.2" rx="1.8" ry="1" fill="#e07a6a" opacity=".45"/><ellipse cx="37.5" cy="37.2" rx="1.8" ry="1" fill="#e07a6a" opacity=".45"/>';
-    s += foe && id !== 'claspforeman' && id !== 'kroll' ? ln('M27.5 40.4 Q30 39.6 32.5 40.4', 1.2) : ln('M27 39.4 Q30 42 33 39.4', 1.3);
+    s += foe && id !== 'harl' && id !== 'hask' && id !== 'claspforeman' && id !== 'kroll' ? ln('M27.5 40.4 Q30 39.6 32.5 40.4', 1.2) : ln('M27 39.4 Q30 42 33 39.4', 1.3);
     s += extra(L.extra, L) + top(L.top, L.hair, L.col);
     if (L.extra === 'goggles') s += '<g fill="#a7bccf" stroke="' + N + '" stroke-width="1.1"><circle cx="25" cy="21" r="2.6"/><circle cx="35" cy="21" r="2.6"/></g>' + ln('M18 22 h4.4 M27.6 21 h4.8 M37.6 22 h4.4', 1.1);
     if (foe) s += c(30, 54, 2.4, '#d8a43a', 1.1);
@@ -155,7 +157,7 @@
   }
   K24UI.face = function (id, size, opts) {
     var o = opts || {}; o.size = size || 48;
-    var look = CAST[id];
+    var look = CAST[id] || CAST[ALIAS[id]];
     return look ? bust(id, look, o) : plain(id, o.size, o);
   };
   K24UI.faceDark = function (size) {
@@ -163,7 +165,15 @@
       '<path d="M22 44 C22 34 25 30 30 30 C35 30 38 34 38 44Z M30 29 C26 29 24 26 24 22 C24 18 27 16 30 16 C33 16 36 18 36 22 C36 26 34 29 30 29Z" fill="#e3dccb"/>' +
       '<text x="30" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#9a8a78">?</text>', size || 48, {});
   };
-  K24UI.castInfo = function (id) { var c = CAST[id]; return c ? { role: c[6], line: c[7], ch: c[8], foe: !!c[5] } : null; };
+  K24UI.castInfo = function (id) { var c = CAST[id] || CAST[ALIAS[id]]; return c ? { role: c[6], line: c[7], ch: c[8], foe: !!c[5] } : null; };
   K24UI.CAST_IDS = Object.keys(CAST);
+  // tryCall(fn, fallback): an engine call that may throw (e.g. a rule another line is still wiring) gives the fallback.
+  K24UI.tryCall = function (fn, fallback) { try { var v = fn(); return v == null ? fallback : v; } catch (e) { return fallback; } };
+  // heroText(id) -> { name, role, catch, gag } from K3's D.text.heroes (alias-aware), else the cast copy above.
+  K24UI.heroText = function (id) {
+    var D = K24UI.D && K24UI.D(), T = D && D.text && D.text.heroes, al = D && D.text && D.text.heroAlias, t = T && (T[id] || (al && T[al[id]]));
+    var c = K24UI.castInfo(id) || {};
+    return { name: K24UI.who ? K24UI.who(id) : id, role: (t && t.role) || c.role || '', 'catch': (t && t['catch']) || c.line || '', gag: (t && t.gag) || '' };
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = K24UI;
 })(typeof window !== 'undefined' ? window : globalThis);

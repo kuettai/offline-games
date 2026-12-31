@@ -16,22 +16,25 @@
     var S = D.seats && D.seats[seat], c = S && S.chapter ? chNo(S.chapter) : ((K24UI.castInfo(seat) || {}).ch || 9), now = chNo(st.ch);
     return c > now ? 0 : c === now ? 1 : 2;
   };
-  // seatHint: vague words, plus 'near <board>' and the stop as the layer opens. Preview words while K3's hint is empty.
+  // seatHint(D, st, seat) -> { text, layer, join }: RPG.k24SeatHint at the layer the player knows (K3 gives the wait
+  // line while a chapter is closed, late / moved hints, the Last Call hint); RPG.k24CanJoin says when they can join now.
+  // Falls back to D.seats[seat].hint, then the preview words, if an engine call fails.
   K24UI.seatHint = function (D, st, seat) {
-    var R = RPG(), layer = K24UI.seatLayer(D, st, seat), get = function (n) { return R.k24SeatHint ? R.k24SeatHint(D, st, seat, n) : ''; };
-    var t = get(0) || K24UI.previewHint(seat);
-    var b = layer >= 1 ? get(1) : '', s = layer >= 2 ? get(2) : '';
-    if (b) t += ' Near ' + b + (s ? ', ' + s : '') + '.';
-    return { text: t, layer: layer };
+    var P = RPG(), layer = K24UI.seatLayer(D, st, seat), S = D.seats && D.seats[seat];
+    var t = P.k24SeatHint ? K24UI.tryCall(function () { return P.k24SeatHint(D, st, seat, layer); }, '') : '';
+    if (!t && S && S.hint) t = S.hint[layer] || S.hint[0];
+    if (!t) t = K24UI.previewHint(seat);
+    var j = P.k24CanJoin ? K24UI.tryCall(function () { return P.k24CanJoin(D, st, seat); }, null) : null;
+    // j.board is checked too: a k24CanJoin that could not find where the seat waits has no board, so no 'join now' tag.
+    return { text: t, layer: layer, join: !!(j && j.ok && j.board) };
   };
-  // seatRows(D, st) -> 24 rows { seat, no, lit, name, role, hint, layer, room }
+  // seatRows(D, st) -> 24 rows { seat, no, lit, name, role, hint, layer, join, room, line }
   K24UI.seatRows = function (D, st) {
-    var R = RPG();
-    return R.k24Ids.seats.map(function (s, i) {
-      var lit = !!st.seats[s], ci = K24UI.castInfo(s) || {}, H = lit ? null : K24UI.seatHint(D, st, s);
-      var room = K24UI.ROOMS ? K24UI.ROOMS.filter(function (r) { return K24UI.roomBy(D, r.id) === s; })[0] : null;
-      return { seat: s, no: (D.seats[s] && D.seats[s].no) || i + 1, lit: lit, name: lit ? K24UI.who(s) : 'Empty', role: cap(ci.role || ''),
-        hint: H ? H.text : '', layer: H ? H.layer : null, room: room ? room.id : null };
+    var P = RPG();
+    return P.k24Ids.seats.map(function (s, i) {
+      var lit = !!st.seats[s], T = K24UI.heroText(s), H = lit ? null : K24UI.seatHint(D, st, s), S = D.seats[s] || {};
+      return { seat: s, no: S.no || i + 1, lit: lit, name: lit ? T.name : 'Empty', role: cap(T.role),
+        hint: H ? H.text : '', layer: H ? H.layer : null, join: H ? H.join : false, room: S.room || null, line: T['catch'] || '' };
     });
   };
   // seatRing(D, st, sel) -> SVG string (aria-hidden picture): wedges, seat numbers, faces or dashed '?', the count.
@@ -64,12 +67,12 @@
     if (r.lit) {
       kids = [h('span', { class: 'k24-sd-face', html: K24UI.face(r.seat, 76) }), h('div', { class: 'k24-sd-t' }, [h('span', { class: 'k24-note', text: 'Seat ' + r.no }),
         h('h2', { class: 'k24-h2', text: r.name }), h('span', { text: r.role }),
-        r.room ? h('span', { class: 'k24-tag gold', text: 'Built: ' + K24UI.name('rooms', r.room) }) : null,
-        (K24UI.castInfo(r.seat) || {}).line ? h('span', { class: 'k24-sd-line', text: '"' + K24UI.castInfo(r.seat).line + '"' }) : null])];
+        r.room ? h('span', { class: 'k24-tag gold', text: 'Room: ' + (K24UI.roomWord ? K24UI.roomWord(r.room) : r.room) }) : null,
+        r.line ? h('span', { class: 'k24-sd-line', text: '"' + r.line + '"' }) : null])];
     } else {
       kids = [h('span', { class: 'k24-sd-face', html: K24UI.faceDark(76) }), h('div', { class: 'k24-sd-t' }, [h('span', { class: 'k24-note', text: 'Seat ' + r.no }),
         h('h2', { class: 'k24-h2', text: 'Empty seat' }), h('span', { class: 'k24-sd-hint', text: r.hint }),
-        h('span', { class: 'k24-tag', text: ['Far off: a later chapter', 'This chapter: look on the road', 'Missed: go back and look'][r.layer] })])];
+        h('span', { class: 'k24-tag' + (r.join ? ' gold' : ''), text: r.join ? 'Can join now' : ['Far off: a later chapter', 'This chapter: look on the road', 'Missed: go back and look'][r.layer] })])];
     }
     return h('div', { class: 'k24-seatdetail' + (r.lit ? ' lit' : ' dark'), 'aria-live': 'polite' }, kids);
   }
