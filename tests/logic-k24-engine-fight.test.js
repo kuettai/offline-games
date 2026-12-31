@@ -211,3 +211,16 @@ test('human-like bot: wins an easy fight most of the time, loses some hard ones;
   assert.ok(easy >= 36, 'easy ' + easy);
   assert.ok(hard1 >= hard0, 'skill helps: ' + hard0 + ' vs ' + hard1);
 });
+
+test('k24BotRate: a win-rate table for sims; foe AoE and spell moves follow the rows', () => {
+  const D = fixture();
+  const r = RPG.k24BotRate(D, (i) => save({ seed: 'r' + i }), 'g_rats', 20);
+  assert.strictEqual(r.n, 20); assert.ok(r.pct >= 80, 'pct ' + r.pct);
+  D.foes.archer.moves = [{ name: 'Volley', power: 0.6, target: 'heroes', reach: 'L' }];
+  D.foes.soldier.moves = [{ name: 'Hex', power: 10, target: 'hero', spell: true }];
+  const st = save(), b = RPG.k24StartFight(D, st, 'g_mix');
+  const ev = RPG.k24PlayRound(D, st, b, []);
+  const vol = ev.filter((e) => (e.t === 'hit' || e.t === 'miss') && e.move === 'Volley');
+  assert.strictEqual(vol.length, 5, 'a Long AoE reaches all 5');
+  assert.ok(ev.some((e) => e.t === 'hit' && e.move === 'Hex'), 'a spell never misses');
+});

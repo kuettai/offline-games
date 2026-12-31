@@ -77,6 +77,14 @@
     return { win: b.over === 'win', over: b.over, rounds: b.round - 1, b: b, ev: ev };
   };
 
+  // k24BotRate(D, makeSave, groupId, n, opts) -> { wins, n, pct, rounds }: n fights, each on a fresh save from
+  // makeSave(i) (give each its own st.seed). For KI / K7 sims: keep n near 200 and run one table at a time.
+  RPG.k24BotRate = function (D, makeSave, groupId, n, opts) {
+    var wins = 0, rounds = 0;
+    for (var i = 0; i < n; i++) { var r = RPG.k24BotFight(D, makeSave(i), groupId, opts); if (r.win) wins++; rounds += r.rounds; }
+    return { wins: wins, n: n, pct: n ? Math.round(1000 * wins / n) / 10 : 0, rounds: n ? Math.round(10 * rounds / n) / 10 : 0 };
+  };
+
   // Duel reader (DESIGN 6.5): learns a line after seeing it twice, then picks right about 85% of the time; Reads
   // when it has 2 Focus and does not know the line; Flashes at 3 Focus. A tic is understood once seen with its move.
   RPG.k24BotDuel = function (D, st, duelId, opts) {
