@@ -26,6 +26,7 @@
     pipfarm: 'idle clicker dice farm', piprows: 'dice roll and write cross bots ' + TWO,
     piphatchery: 'dice roll write draft park beasts ' + TWO,
     pipbricks: 'arcade brick breaker paddle ball bricks blocks bounce levels',
+    pipsuds: 'bubble shooter bubbles pop aim shoot match 3 arcade levels endless bath',
     chess: 'chess ' + TWO, xiangqi: 'chess xiangqi ' + TWO, animalchess: 'chess jungle dou shou qi ' + TWO,
     stacktac: 'tic tac toe noughts crosses ' + TWO, fivemoves: 'cards strategy ' + TWO, seabattle: 'ships guess ' + TWO,
     kingdoms: 'strategy map ' + TWO, mancala: 'oware sowing ' + TWO, gomoku: 'five in a row gobang renju ' + TWO,
@@ -204,6 +205,11 @@
       open: function (get) {
         var s = get('og.pipbricks.v1'), c = s && s.cur;  // kept while a game is paused
         return c && c.launched && !c.over && !c.won ? { code: c.mode === 'rise' ? 'Rising' : 'Level ' + c.level, time: 'Score ' + c.score } : null;
+      } },
+    { id: 'pipsuds', name: 'Pip Suds', sub: 'Aim and shoot soap bubbles. Match 3 to pop. 30 levels and Endless.', group: 'quick',
+      open: function (get) {
+        var s = get('og.pipsuds.v1'), c = s && s.cur;
+        return c && c.g && !c.over && c.shots > 0 ? { code: c.mode === 'endless' ? 'Endless' : 'Level ' + c.level, time: c.score + ' points' } : null;
       } },
     { id: 'chess', name: 'Chess', sub: 'Play a friend, the computer or puzzles.', group: 'two',
       stats: ['chess', 'chess-puzzle'],

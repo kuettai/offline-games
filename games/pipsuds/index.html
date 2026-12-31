@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Suds · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="css/pipsuds.css">
+  <link rel="stylesheet" href="css/levels.css">
+  <link rel="stylesheet" href="../../css/wide.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Suds</h1>
+    <span></span>
+  </header>
+  <main class="sds wide-2">
+    <section id="v-start" class="sds-start" aria-labelledby="start-h">
+      <h2 id="start-h" class="sr-only">Pick a mode</h2>
+      <div class="modes">
+        <button id="m-levels" class="btn primary" type="button">Levels <small id="m-lv-sub">Level 1</small></button>
+        <button id="m-endless" class="btn" type="button">Endless <small id="m-end-sub">No best yet</small></button>
+      </div>
+      <button id="m-continue" class="btn cont" type="button" hidden>Continue</button>
+      <p class="lead">Aim, shoot, match 3 of a colour. Clear the wall before it reaches the line.</p>
+      <div id="lv-grid" class="lv-grid" role="group" aria-label="Levels"></div>
+      <details class="howto" id="howto">
+        <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+        <div class="howto-body">
+          <p><b>Drag on the board to aim</b>, then let go to shoot. The bubble bounces off the side walls and sticks where it touches.</p>
+          <p><b>3 or more of one colour pop.</b> Bubbles that no longer hang from the sponge bar drop too, for more points.</p>
+          <p>Each shot that pops nothing takes one dot off <b>Drop in</b>. At 0 the sponge bar comes down a row. If a bubble goes past the red line, the bath is over.</p>
+          <p>Tap the small <b>next</b> bubble (or Swap) to switch it with the one in the pump. Every colour has its own white mark.</p>
+          <p class="muted">Levels: clear the wall; few shots win more stars. Endless: a new row comes in instead, play for a best score. Keys: Left / Right aim (Shift: faster), Space or Up shoots, S swaps, R restarts.</p>
+        </div>
+      </details>
+    </section>
+    <section id="v-play" class="sds-play" hidden aria-label="Board">
+      <div class="status">
+        <div class="stat l"><small id="mode-lbl">Level</small><b id="lvl">1</b></div>
+        <div class="stat c"><small>Score</small><b id="score">0</b></div>
+        <div class="stat r"><small>Drop in</small><b id="drops" class="drops" aria-label="6 shots"></b></div>
+      </div>
+      <div class="board-wrap wide-board" id="wrap">
+        <canvas id="cv" class="sds-cv no-zoom" tabindex="0" role="img" aria-label="Bubble wall. Drag to aim, let go to shoot."></canvas>
+      </div>
+      <p id="msg" class="sr-only" role="status" aria-live="polite"></p>
+      <div data-more-row class="tools">
+        <button id="restart" class="btn" type="button" title="Start this board again (R)">Restart</button>
+        <button id="to-levels" class="btn" type="button" title="Back to the levels">Levels</button>
+        <button id="swap" class="btn" type="button" title="Swap with the next bubble (S)">Swap</button>
+        <button class="btn" type="button" data-fx-toggle data-more="fx" aria-pressed="true" title="Small effects on a pop, a drop and a win (all games)">Effects</button>
+      </div>
+    </section>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <div id="ov-stars" class="ov-stars" aria-hidden="true"></div>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-next" class="btn primary" type="button">Next level</button>
+        <button id="ov-again" class="btn" type="button">Try again</button>
+        <button id="ov-close" class="btn" type="button">Levels</button>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="../../js/penny-fx.js"></script>
+  <script defer src="logic/grid.js"></script>
+  <script defer src="logic/shot.js"></script>
+  <script defer src="data/levels.js"></script>
+  <script defer src="logic/game.js"></script>
+  <script defer src="ui/art.js"></script>
+  <script defer src="ui/fx.js"></script>
+  <script defer src="ui/levels.js"></script>
+  <script defer src="ui/play.js"></script>
+  <script defer src="../../js/more.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

@@ -32,13 +32,14 @@ const BOARDS = {
   dotlanes: ['#board', 0, ['#undo', '#more-btn']],
   tiptoe: ['#board', 0, ['#more-btn']],
   pipnaps: ['#board', 0, ['.tools']],
+  pipsuds: ['#cv', 0, ['.tools']],
   stacktac: ['#board', 1, ['.tools']],
   carpark: ['#board', 0, ['.tools']],
   fence: ['#board', 0, ['.tools']],
   klondike: ['#board', 0, ['.tools']],
   fractions: ['#board', 0, ['#pad', '#hint']],
 };
-const QUERY = { fractions: '?p=4-00001' };
+const QUERY = { fractions: '?p=4-00001', pipsuds: '?level=1' };
 
 let failures = 0, passes = 0;
 function check(ok, msg) { if (!ok) { console.log('FAIL ' + msg); failures++; } else { passes++; if (process.env.VERBOSE) console.log('PASS ' + msg); } }

@@ -694,6 +694,16 @@
     sums: [{ key: 'pictures', label: 'New pictures done' }, { key: 'hints', label: 'Hints used' }]
   });
 
+  // Pip Suds (games/pipsuds/): one record per board; Levels: a clear is a win (best = the highest level cleared),
+  // the wall past the line is a loss; Endless: an end with its score (best = the Endless score).
+  register({
+    id: 'pipsuds', name: 'Pip Suds', href: 'games/pipsuds/',
+    fields: [{ id: 'played', label: 'Boards played' }, { id: 'won', label: 'Levels cleared' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'score', levels: [{ id: 'level', label: 'Highest level cleared' }, { id: 'endless', label: 'Endless best' }],
+    sums: [{ key: 'popped', label: 'Bubbles popped' }, { key: 'dropped', label: 'Bubbles dropped' }, { key: 'stars', label: 'Stars won' }],
+    dist: { key: 'stars', max: 3, label: 'Stars' }
+  });
+
   // Dot Lanes (games/dotlanes/): best time per size and for the Daily; leaving a board with lines on it is a loss.
   register({
     id: 'dotlanes', name: 'Dot Lanes', href: 'games/dotlanes/',

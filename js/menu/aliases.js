@@ -52,6 +52,7 @@
     piprows: ['Qwixx', 'Qwinto', 'Thats Pretty Clever', 'Ganz Schon Clever', 'roll and write', 'dice cross off'],
     piphatchery: ['Dinosaur Island', 'Rawr n Write', 'Dinosaur Island Rawr n Write', 'Dino Park', 'dice draft', 'zoo builder', 'theme park dice'],
     pipbricks: ['Brick Breaker', 'Paddle Breaker', 'Breakout', 'Arkanoid', 'DX-Ball', 'Block Breaker', 'bricks', 'paddle ball', 'ball and paddle'],
+    pipsuds: ['bubble shooter', 'bubble pop', 'bubbles', 'bubble game', 'shoot bubbles', 'match 3 bubbles'],
     chess: ['Checkmate', 'Lichess', 'international chess', 'western chess', 'Shatranj', 'chess puzzles'],
     xiangqi: ['Xiang Qi', 'Co Tuong', 'C\u1edd t\u01b0\u1edbng', 'elephant chess', '\u8c61\u68cb', '\u4e2d\u56fd\u8c61\u68cb', 'Cchess'],
     animalchess: ['Jungle Chess', 'Dou Shou Qi', 'Doushouqi', 'animal fight chess', '\u6597\u517d\u68cb', 'jungle game'],
