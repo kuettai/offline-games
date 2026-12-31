@@ -12,7 +12,7 @@
     scenes: {
       c5_door: { bg: 'podhall', main: true, title: 'Chapter 5: Cold Moon',
         actors: { rook: { at: 0.5, enter: 'fade' }, kip: { at: 0.2, enter: 'slide-l', from: 2 }, oda: { at: 0.8, enter: 'slide-r', from: 4 },
-          joss: { at: 0.8, enter: 'slide-r', from: 6 } },
+          joss: { at: 0.8, enter: 'slide-r', from: 7 } },
         lines: [
           { who: 'say', text: 'The lab shakes. Roots push on the pod hall doors.' },
           { who: 'rook', pose: 'flat', text: 'The roots want the sleepers. I will not allow it.' },
@@ -20,6 +20,7 @@
           { who: 'rook', pose: 'flat', text: 'I kept these doors once. I will keep them again.' },
           { who: 'oda', pose: 'sad', text: 'Then we come back for you. Promise.' },
           { who: 'rook', pose: 'smile', text: 'Noted. I will hold you to it.' },
+          { who: 'oda', pose: 'flat', text: 'The Hush only listens to proof. The first seed is on Brindle.' },
           { who: 'joss', pose: 'smile', text: 'My turn to help. I can fly the old shuttle.' },
           { who: 'kip', pose: 'open', text: 'Dad, you just woke up!' },
           { who: 'joss', pose: 'smile', text: 'Four years of sleep. I am very rested, kiddo.' },
