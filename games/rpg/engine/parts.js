@@ -5,7 +5,12 @@
 // (under that HP% the boss dives: no part can be targeted and no part acts for `rounds` rounds), `phases: [{ below, big,
 // every, name, status, base, text }]` (under the core's HP%: once; `big` = rounds after the phase starts until the big
 // move, then every `every`; `status` + `base` = a status on every hero once; `status` alone = the big move's status).
-// Old Words (`unshell` on a tech) turns a part's hard / breakBy off for N rounds. Battle.js calls these.
+// Old Words (`unshell` on a tech) turns a part's hard / breakBy off for N rounds.
+// Chapter 4 rules: `shield: { part, guards, cut, breakBy: [combo or item ids], text, broke }` (while the shield part is
+// up, the guarded part takes cut x damage; a combo with `breaks: 'shield'` or a fight item with `breaks` drops it at
+// once), `regrow: { once, of, below, parts, text }` (under that HP% of `of`, the listed parts come back at full HP,
+// once), `survive: { rounds, noLose, after, text }` (a hold-out: the fight is won after that many rounds; with noLose
+// heroes never drop below 1 HP; `{n}` in text = rounds left). A foe with `untouchable` takes no damage. Battle.js calls these.
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
@@ -46,6 +51,56 @@
   // Does this part have a shell Old Words can open?
   RPG.hasShell = function (D, f) { var F = D.foes[f.id]; return !!(F.hard || F.breakBy || F.shield); };
 
+  // ---- shield ----
+  // The live shield part guarding the fight, or null (Old Words on it turns its guard off for a while).
+  function shieldPart(D, b) {
+    var B = RPG.bossDef(D, b), S = B && B.shield;
+    if (!S) return null;
+    return b.foes.filter(function (o) { return o.id === S.part && !o.down; })[0] || null;
+  }
+  RPG.shieldUp = function (D, b) { return !!shieldPart(D, b); };
+  // The damage factor on a foe now: the sheet's cut while it is guarded by a live shield part, else 1.
+  RPG.shieldCut = function (D, b, f) {
+    var B = RPG.bossDef(D, b), S = B && B.shield, p = shieldPart(D, b);
+    return p && f.id === S.guards && !(p.st.unshell > 0) ? S.cut : 1;
+  };
+  // The shield part just fell: say so once.
+  RPG.shieldOff = function (D, b, ev) {
+    var B = RPG.bossDef(D, b), S = B && B.shield;
+    if (!S || b.shieldGone) return;
+    b.shieldGone = true;
+    ev.push({ t: 'shieldoff', text: S.broke || '' });
+  };
+  // A combo or item (by id) in the sheet's breakBy list drops the shield part at once. Returns true when it did.
+  RPG.breakShield = function (D, b, by, ev, h) {
+    var B = RPG.bossDef(D, b), S = B && B.shield, p = shieldPart(D, b);
+    if (!p || (S.breakBy || []).indexOf(by) < 0) return false;
+    if (D.items[by]) ev.push({ t: 'useon', hero: h, item: by, foe: p.uid });
+    p.down = true; p.hp = 0;
+    ev.push({ t: 'break', foe: p.uid, by: h });
+    RPG.shieldOff(D, b, ev);
+    return true;
+  };
+  // Can this fight item be used now? A `breaks` item only while a shield it breaks is up.
+  RPG.itemUsable = function (D, b, id) {
+    var I = D.items[id];
+    if (!I || !I.use) return false;
+    if (!I.breaks) return true;
+    var B = RPG.bossDef(D, b);
+    return RPG.shieldUp(D, b) && (B.shield.breakBy || []).indexOf(id) >= 0;
+  };
+
+  // ---- survive (a hold-out fight) ----
+  RPG.noLose = function (D, b) { var B = RPG.bossDef(D, b); return !!(B && B.survive && B.survive.noLose); };
+  RPG.surviveDone = function (D, b) { var B = RPG.bossDef(D, b); return !!(B && B.survive && b.round >= B.survive.rounds); };
+  // The hold-out line under the stage ({n} = rounds left, this one counted), or null.
+  RPG.surviveTip = function (D, b) {
+    var B = RPG.bossDef(D, b), V = B && B.survive;
+    if (!V || b.over) return null;
+    var n = V.rounds - b.round + 1;
+    return (V.text || 'Hold on for {n} rounds.').replace('{n} rounds', n === 1 ? '1 round' : '{n} rounds').replace('{n}', n);
+  };
+
   // After a part is hurt: ground, dive and phases (each once).
   RPG.partHurt = function (D, st, b, f, ev) {
     var B = RPG.bossDef(D, b);
@@ -60,6 +115,16 @@
     if (V && !b.dived && !f.down && f.id === V.part && f.hp * 100 <= f.max * V.below) {
       b.dived = true; b.diveFrom = b.round + 1; b.diveTo = b.round + (V.rounds || 1);
       ev.push({ t: 'dive', foe: f.uid, text: V.text || '' });
+    }
+    var R = B.regrow;
+    if (R && !b.regrown && !f.down && f.id === R.of && f.hp * 100 <= f.max * R.below) {
+      b.regrown = true;
+      ev.push({ t: 'regrow', foe: f.uid, text: R.text || '' });
+      b.foes.forEach(function (o) {
+        if (R.parts.indexOf(o.id) < 0) return;
+        o.down = false; o.hp = o.max; o.st = {}; o.mods = {};
+        ev.push({ t: 'grow', foe: o.uid, hp: o.hp });
+      });
     }
     var core = b.foes.filter(function (o) { return D.foes[o.id].core; })[0];
     if (!core || core !== f || f.down) return;

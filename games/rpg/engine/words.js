@@ -14,16 +14,25 @@
     return D.foes[f.id].name + (same.length > 1 ? ' ' + 'ABCDEFGH'.charAt(same.indexOf(f)) : '');
   };
   function dmg(n, crit) { return n + ' damage' + (crit ? ' (crit!)' : '') + '.'; }
+  function guard(e) { return e.shield ? ' The shield soaks most of it.' : ''; }
+  function els(list) { return list.map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); }).join(', '); }
   // One log line for a fight event, or '' (events with no words, like an EN spend).
   RPG.logLine = function (D, b, e) {
     var H = function (id) { return nm(D, id); }, F = function (uid) { return RPG.foeLabel(D, b, uid); };
     switch (e.t) {
       case 'hit':
+        if (e.immune) return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' hits ') + F(e.foe) + ': no effect.';
         if (e.shrug) return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' hits ') + F(e.foe) + ': it shrugs it off. Try a tech.';
         if (e.miss) return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' swings at ') + F(e.foe) + ': miss.';
-        return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' hits ') + F(e.foe) + ': ' + dmg(e.dmg, e.crit);
-      case 'tech': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) + ': ' + dmg(e.dmg);
-      case 'area': return D.combos[e.id].name + ' hits ' + F(e.foe) + ': ' + dmg(e.dmg);
+        return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' hits ') + F(e.foe) + ': ' + dmg(e.dmg, e.crit) + guard(e);
+      case 'tech': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
+      case 'area': return D.combos[e.id].name + ' hits ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
+      case 'peek': return H(e.hero) + ' scans ' + F(e.foe) + ': ' + e.hp + '/' + e.max + ' HP' + (e.weak.length ? '. Weak: ' + els(e.weak) : '') + (e.resist.length ? '. Resists: ' + els(e.resist) : '') + (e.next ? '. Next: ' + e.next : '') + '.';
+      case 'powerdown': return H(e.hero) + ' uses ' + H(e.tech) + ': ' + (e.n ? e.n + ' machine' + (e.n > 1 ? 's power' : ' powers') + ' down.' : 'nothing powers down.');
+      case 'shieldoff': return e.text || 'The shield is down!';
+      case 'regrow': return e.text || F(e.foe) + ' grows back!';
+      case 'grow': return '';
+      case 'useon': return H(e.hero) + ' uses ' + H(e.item) + ' on ' + F(e.foe) + '!';
       case 'raise': return H(e.hero) + ' uses ' + H(e.tech || e.item) + ' on ' + H(e.target) + ': up again with ' + e.hp + ' HP.';
       case 'debuff': return (e.hero && e.tech ? H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) : F(e.foe)) + ': ' + RPG.modWords(e.mods) + ' for ' + e.rounds + ' round' + (e.rounds > 1 ? 's' : '') + '.';
       case 'sleep': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) + ': ' + (e.ok ? 'it falls asleep and drifts off.' : e.why === 'boss' ? 'it is too big to lull.' : 'it stays awake.');
@@ -31,15 +40,19 @@
       case 'reshell': return F(e.foe) + ' is hard again.';
       case 'dive': return e.text || F(e.foe) + ' dives out of reach!';
       case 'phase': return e.text || F(e.foe) + ' gets angry!';
-      case 'combo': return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ' on ' + F(e.foe) + ': ' + dmg(e.dmg);
-      case 'heal': return H(e.hero) + ' uses ' + H(e.tech || e.item) + ' on ' + H(e.target) + ': +' + e.n + ' HP.';
+      case 'combo':
+        if (e.haven) return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ': every hero is healed and shielded.';
+        if (e.sleep != null) return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ': ' + (e.sleep ? e.sleep + ' foe' + (e.sleep > 1 ? 's fall' : ' falls') + ' asleep and leave' + (e.sleep > 1 ? '' : 's') + '.' : 'no foe can sleep here.');
+        return (e.first ? 'New combo! ' : '') + D.combos[e.id].name + ' on ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
+      case 'heal': if (e.combo) return H(e.target) + ': +' + e.n + ' HP.';
+        return H(e.hero) + ' uses ' + H(e.tech || e.item) + ' on ' + H(e.target) + ': +' + e.n + ' HP.';
       case 'en': return H(e.target) + ' gets +' + e.n + ' EN.';
       case 'cure': return H(e.hero) + ' is free of ' + D.status[e.status].name + '.';
-      case 'buff': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + H(e.target) + (e.buff === 'cover' ? ': ' + H(e.hero) + ' takes the hits.' : e.buff === 'cut' ? ': less damage for ' + e.rounds + ' rounds.' : e.buff === 'quick' ? ': one slot sooner next round.' : ': half damage this round.');
+      case 'buff': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + H(e.target) + (e.buff === 'cover' ? ': ' + H(e.hero) + ' takes the hits.' : e.buff === 'cut' ? ': less damage for ' + e.rounds + ' rounds.' : e.buff === 'quick' ? ': one slot sooner next round.' : e.buff === 'def' ? ': DEF up for ' + e.rounds + ' rounds.' : ': half damage this round.');
       case 'cover': return H(e.hero) + ' steps in front of ' + H(e.ally) + '!';
       case 'guard': return H(e.hero) + ' guards.';
       case 'skip':
-        if (e.hero) return H(e.hero) + (e.why === 'daze' ? ' is Dazed and skips.' : e.why === 'en' ? ' is out of EN.' : e.why === 'self' ? ' can only cover a friend.' : e.why === 'dive' ? ' has nothing to hit.' : ' cannot do that.');
+        if (e.hero) return H(e.hero) + (e.why === 'daze' ? ' is Dazed and skips.' : e.why === 'en' ? ' is out of EN.' : e.why === 'self' ? ' can only cover a friend.' : e.why === 'dive' ? ' has nothing to hit.' : e.why === 'quiet' ? ' is Hushed: no techs.' : e.why === 'nomachine' ? ' finds no machine to hit.' : ' cannot do that.');
         return F(e.foe) + (e.why === 'frozen' ? ' is frozen solid.' : e.why === 'wait' ? ' uses ' + e.move + '.' : e.why === 'dive' ? ' is out of reach.' : ' is Dazed and skips.');
       case 'fhit':
         if (e.boss) return e.move + ' hits ' + H(e.hero) + ': ' + dmg(e.dmg);
@@ -55,7 +68,7 @@
       case 'big': return e.name + '!';
       case 'spawn': return e.text || 'A ' + D.foes[e.id].name + ' joins the fight!';
       case 'run': return 'The crew runs off.';
-      case 'win': return 'Victory!';
+      case 'win': return e.held ? 'You held on!' : 'Victory!';
       case 'lose': return 'The crew is down...';
     }
     return '';
@@ -79,6 +92,7 @@
     if (e.t === 'fhit') return e.boss ? '' : e.look || 'slash';
     if (e.t === 'heal' || e.t === 'raise') return 'heal';
     if (e.t === 'area') return 'burst';
+    if (e.t === 'peek' || e.t === 'powerdown') return (T && T.look) || 'beam';
     if (e.t === 'debuff' || e.t === 'sleep' || e.t === 'unshell') return (T && T.look) || 'burst';
     if (e.t === 'buff') return 'shield';
     if (e.t === 'tech') return (T && T.look) || 'burst';
@@ -90,7 +104,7 @@
     var T = D.techs[id], rows = [], H = st && st.heroes[hero];
     if (!T) return null;
     rows.push(['Cost', T.cost ? T.cost + ' EN' : T.uses ? T.uses + ' uses a rest' + (H ? ' (' + (H.uses[id] || 0) + ' left)' : '') : 'free']);
-    rows.push(['Target', T.target === 'hero' ? (T.raise ? 'one fallen hero' : 'one hero') : T.target === 'heroes' ? 'every hero' : T.target === 'foes' ? 'every foe' : 'one foe']);
+    rows.push(['Target', T.target === 'hero' ? (T.raise ? 'one fallen hero' : 'one hero') : T.target === 'heroes' ? 'every hero' : T.target === 'foes' ? 'every foe' : T.target === 'machines' ? 'every machine foe' : 'one foe']);
     if (T.power) rows.push(['Power', String(T.power)]);
     if (T.hits) rows.push(['Hits', T.hits + (T.mult && T.mult !== 1 ? ' x ' + Math.round(T.mult * 100) + '% of a Hit' : ' Hit')]);
     if (T.heal) rows.push(['Heals', RPG.healAmount(T.heal, H ? H.lv : 1) + ' HP']);
@@ -104,9 +118,13 @@
     if (T.debuff) rows.push(['Effect', RPG.modWords(T.debuff) + ' for ' + (T.rounds || 1) + ' rounds']);
     if (T.leave) rows.push(['Effect', T.leave + '% the foe falls asleep and leaves (not bosses)']);
     if (T.unshell) rows.push(['Effect', 'a boss part loses its shell for ' + T.unshell + ' rounds']);
-    if (T.field) rows.push(['Use', 'out of fights (dungeon screen)']);
+    if (T.buff === 'def') rows.push(['Effect', 'DEF +' + T.pct + '% for ' + (T.rounds || 1) + ' rounds']);
+    if (T.peek) rows.push(['Effect', 'shows HP, weak spots and the next move']);
+    if (T.powerdown) rows.push(['Effect', 'machines power down and leave (not bosses or elites)']);
+    if (T.field) rows.push(['Use', T.field === 'light' ? 'out of fights (route map)' : 'out of fights (dungeon screen)']);
     if (T.el) rows.push(['Element', T.el.charAt(0).toUpperCase() + T.el.slice(1)]);
     if (T.status) rows.push(['May cause', D.status[T.status].name + ' (' + T.base + '% base)']);
+    if (!T.cost && !T.uses) rows[0] = ['Cost', 'free, no limit'];
     rows.push(['Can miss', T.kind === 'tech' || T.sure || !(T.hits || T.mult) ? 'never misses' : T.hit ? 'yes: ' + T.hit + '% to hit, always' : 'yes, each hit']);
     var parts = !RPG.combosOn(D) ? [] : RPG.keys(D.combos).filter(function (c) { return D.combos[c].parts.indexOf(id) >= 0; });
     parts.forEach(function (c) {

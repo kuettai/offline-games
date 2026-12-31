@@ -25,8 +25,8 @@ test('ch3 hand-off: a chapter 2 save carries over; Lumo joins at Lv 12+ and stay
   const r = Sim.run(4, {});
   assert.ok(r.clear, 'seed 4 clears');
   assert.ok(r.st.flags.ch3done && r.st.items.c3_skiffkey > 0);
-  assert.strictEqual(RPG.nextMap(D, r.st), null, 'no chapter 4 yet');
-  assert.match(RPG.chapterEnd(D, r.st).text, /More chapters are coming/);
+  assert.strictEqual(RPG.nextMap(D, r.st), 'ch4', 'chapter 4 follows');
+  assert.match(RPG.chapterEnd(D, r.st).text, /The Buried Lab is next/);
 });
 
 test('ch3 balance (lean, 200 runs): Lv 14 at the Salt Wyrm with no farming, clearable; combos and farming both help', () => {

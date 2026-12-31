@@ -138,6 +138,28 @@ target, power / heal / effect, element, status chance, can it miss, and the comb
 - **Fights** open with a short intro (stage, foes, heroes rise, then menus; a tap skips it), a met foe in a room plays an
   encounter flash first, and the win screen plays in (drops, gold, EXP bars, level-up gains). Reduced motion: all at once.
 
+## 3e. Chapter 4 additions (integrate-ch4)
+
+- **Targets**: a tech, skill or combo with `target: 'machines'` hits every foe with `machine: true` (none: "finds no
+  machine to hit"). A skill with `power` and no `hits` / `mult` does tech-style damage (Overload); with `hits` it hits
+  like a skill and its `power` only counts in combos (Cannon).
+- **Skill fields**: `peek: true` (Scan: HP, weak spots, next move; the foe's HP shows from then on), `powerdown: true`
+  (every machine that is not a boss part or an elite leaves and pays its EXP), `buff: 'def'` + `pct` (Shield Wall). A
+  skill with neither `cost` nor `uses` is free with no limit.
+- **Statuses**: `noTech: true` (Hush): no techs for `rounds` rounds (skills, Hit and items work; a hushed tech joins no
+  combo; the Tech button reads Hushed). Any `cure: true` clears it.
+- **Combo effects**: `effect: 'haven'` + `heal` + `rounds` (heal every hero, then half damage and no status this round
+  and the next `rounds`), `effect: 'sleep'` (every foe but a boss part or an elite leaves), `target: 'foes'` /
+  `'machines'`, `breaks: 'shield'`.
+- **Boss sheet**: `shield: { part, guards, cut, breakBy, text, broke }` (the guarded part takes `cut` x damage while
+  the shield part stands; a combo or fight item listed in `breakBy` drops it at once), `regrow: { once, of, below,
+  parts, text }`, `survive: { rounds, noLose, after, text }` (a hold-out: won after `rounds`; heroes never below 1 HP;
+  `after` plays once; `{n}` in text = rounds left). A foe with `untouchable` takes no damage and stands in the middle.
+- **Items**: `breaks: 'shield'` + `use` = a fight key item (kept; shown only while a shield it breaks is up).
+- **People**: `when: { flag }` (only there once the flag is set), `gives: { book, items, gold, flags }` (once, the
+  first talk); jobs: `opens: { flag }` (on the Job Board only once the flag is set).
+- **Field tech** `field: 'light'` (Lamp): on the route map, once a map; every white circle shows what it holds.
+
 ## 3c. Chapters and the party (ch2)
 
 - A chapter ends with its boss place's dungeon boss. The end screen shows the map's `end` words and, when a map

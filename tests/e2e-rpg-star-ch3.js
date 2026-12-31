@@ -4,7 +4,7 @@
 // the Salt Sea map; a fight tapped in (salt stage); the market stairs scene; Saltmarket (walk a room, a door in);
 // the shop gear preview (stat changes, Can't use, Buy + equip); the library boat (Lumo joins: 4 heroes); the Wreck
 // (Wade's boss hint, Way Back); the Salt Wyrm (core in the middle, countdown, dive) beaten by taps; the end screen
-// with "More chapters are coming". The Pump Golem with 2 Steam Puffs keeps the Body centred (390 and 320) with the
+// with "The Buried Lab is next" and a Chapter 4 button. The Pump Golem with 2 Steam Puffs keeps the Body centred (390 and 320) with the
 // puff tip. With motion on: the fight intro locks input and a tap skips it, the encounter flash, the win screen plays
 // and a tap finishes it. 320 x 568: town, fight, boss with no sideways scroll and no text under 12 px.
 // 0 outside requests, no page errors.
@@ -209,8 +209,8 @@ function wreckState() {
         if (await scr(page) === 'story') await page.click('#st-skip');
         st = await S(page);
         const endTxt = await page.textContent('[data-scr="end"]');
-        check(await scr(page) === 'end' && endTxt.includes('Chapter 3 cleared') && endTxt.includes('More chapters are coming'), 'end screen: Chapter 3 cleared, more chapters coming');
-        check(st.flags.ch3done && st.items.c3_skiffkey > 0 && !(await page.$('#end-next')), 'the Skiff Key; no chapter 4 yet');
+        check(await scr(page) === 'end' && endTxt.includes('Chapter 3 cleared') && endTxt.includes('The Buried Lab is next'), 'end screen: Chapter 3 cleared, the Buried Lab is next');
+        check(st.flags.ch3done && st.items.c3_skiffkey > 0 && /Chapter 4/.test(await page.textContent('#end-next')), 'the Skiff Key; a Chapter 4 button');
         await shot(page, 'ch3-end-390');
       }
       await context.close();

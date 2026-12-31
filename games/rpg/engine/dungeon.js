@@ -38,7 +38,7 @@
     if (R.camp && eq(R.camp, x, y)) return { kind: 'camp' };
     if (R.pad && eq(R.pad, x, y)) return { kind: 'pad', done: !!st.dg.pads[st.dg.room] };
     if (R.boss && eq(R.boss.at, x, y) && !m.boss) return { kind: 'boss', def: R.boss };
-    if (R.npcs) for (k in R.npcs) if (eq(R.npcs[k].at, x, y)) return { kind: 'npc', key: k, def: R.npcs[k] };
+    if (R.npcs) for (k in R.npcs) if (eq(R.npcs[k].at, x, y) && RPG.npcHere(st, R.npcs[k])) return { kind: 'npc', key: k, def: R.npcs[k] };
     if (R.signs) for (k in R.signs) if (eq(R.signs[k].at, x, y)) return { kind: 'sign', key: k, def: R.signs[k] };
     return null;
   };
