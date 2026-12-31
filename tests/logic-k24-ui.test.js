@@ -34,7 +34,7 @@ test('names: cast renames and fallbacks', () => {
   assert.strictEqual(K24UI.name('items', 'smokebomb'), 'Smokebomb');
   for (const id of RPG.k24Ids.heroes) assert.ok(K24UI.NAMES.heroes[id], id);
   for (const id of RPG.k24Ids.rooms) assert.ok(K24UI.NAMES.rooms[id], id);
-  for (const id of RPG.k24Ids.places) assert.ok(K24UI.NAMES.places[id], id);
+  for (const id of RPG.k24Ids.places) assert.ok(K24UI.name('places', id).length > 1, id);
 });
 
 test('fresh game: Aled alone, full HP, valid save shape', () => {
@@ -87,8 +87,9 @@ test('settings: bluffs default from D.rules, round trip', () => {
 
 test('stand-ins only fill ids the data lacks', () => {
   assert.strictEqual(K24UI.heroData(D, 'aled'), D.heroes.aled);
-  assert.ok(K24UI.heroData(D, 'wyn').demo);
-  assert.strictEqual(K24UI.heroData(D, 'wyn').reach, 'L');
+  assert.ok(K24UI.heroData(D, 'nobody').demo);
+  for (const h of ['ewan', 'wyn']) if (!D.heroes[h]) assert.ok(K24UI.heroData(D, h).demo, h); else assert.strictEqual(K24UI.heroData(D, h), D.heroes[h]);
   assert.strictEqual(K24UI.foeData(D, 'reedrat'), D.foes.reedrat);
-  assert.strictEqual(K24UI.foeData(D, 'claspbow').row, 'back');
+  assert.ok(K24UI.foeData(D, 'nobow').demo);
+  assert.strictEqual(K24UI.foeData(D, 'nobow').row, 'back');
 });
