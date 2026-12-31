@@ -164,6 +164,9 @@
     overload: function (x, y, d) { return line(zig(x, y - 30, d), 12) + line(zig(x, y - 30, d), 6, P.orange) + line(zig(x, y + 30, d), 12) + line(zig(x, y + 30, d), 6, P.lemon) + star(x + d * 210, y - 70, 16); },
     cannon: function (x, y, d) { var p = 'M' + x + ' ' + y + ' L' + (x + d * 250) + ' ' + (y - 40); return tube(p, '#fff', 34) + tube(p, P.peri, 18) + circ(x + d * 250, y - 40, 30, P.lemon, { ex: 3 }) + star(x + d * 250, y - 40, 44, 5); },
     lull: function (x, y, d) { var s = ''; for (var i = 0; i < 3; i++) { var nx = x + d * (60 + i * 60), ny = y - 20 - i * 30; s += circ(nx, ny, 11, '#fff', { ex: 2 }) + line('M' + (nx + 10) + ' ' + ny + ' v-34 h' + d * 16, 4); } return s + line('M' + (x + d * 220) + ' ' + (y - 100) + ' h18 l-18 18 h18', 4, '#fff'); },
+    // chapter 5 parts (integrate-ch5): Mend All (green crosses), Song (notes on a wave)
+    mendall: function (x, y, d) { var s = circ(x + d * 110, y - 20, 54, P.mint, { ex: 3 }); [[0, -20], [-34, 10], [34, 10]].forEach(function (q) { var cx = x + d * 110 + q[0], cy = y - 20 + q[1]; s += line('M' + (cx - 12) + ' ' + cy + ' h24 M' + cx + ' ' + (cy - 12) + ' v24', 7, '#fff'); }); return s + star(x + d * 200, y - 90, 14); },
+    song: function (x, y, d) { var s = line('M' + x + ' ' + (y + 20) + ' q' + d * 50 + ' -60 ' + d * 100 + ' 0 t' + d * 100 + ' 0', 6, '#fff'); for (var i = 0; i < 3; i++) { var nx = x + d * (50 + i * 70), ny = y - 30 - (i % 2) * 30; s += circ(nx, ny, 12, P.lemon, { ex: 2 }) + line('M' + (nx + 11) + ' ' + ny + ' v-36 h' + d * 18, 4); } return s; },
     clang: function (x, y, d) { return tube('M' + x + ' ' + (y + 30) + ' L' + (x + d * 110) + ' ' + (y - 60), P.stone2, 14) + circ(x + d * 118, y - 66, 20, P.stone, { ex: 3 }) + star(x + d * 150, y - 100, 18, 4); }
   };
   // Each combo's panels: h heroes, pose faces, tech looks, bg panel colours, foe (art id) in panel 3, word and its colour.
@@ -177,6 +180,8 @@
     safehaven: { h: ['oda', 'rook'], pose: ['open', 'smile'], tech: ['ward', 'scan'], bg: [P.mint, P.peri, P.lemon], foe: 'c4_wbody', word: 'SAFE HAVEN!', wc: P.mint },
     rustbreaker: { h: ['kip', 'rook'], pose: ['mad', 'open'], tech: ['snap', 'overload'], bg: [P.lemon, P.orange, P.violet], foe: 'c4_wcore', word: 'RUST BREAKER!', wc: P.orange },
     cometcannon: { h: ['rook', 'lumo'], pose: ['open', 'mad'], tech: ['cannon', 'spark'], bg: [P.peri, P.orange, P.red], foe: 'c4_knot', word: 'COMET CANNON!', wc: P.lemon },
+    starfall: { h: ['lumo', 'kip'], pose: ['mad', 'open'], tech: ['spark', 'frost'], bg: [P.violet, P.peri, P.lemon], foe: 'c5_titanbody', word: 'STAR FALL!', wc: P.lemon },
+    greenshield: { h: ['oda', 'lumo'], pose: ['open', 'smile'], tech: ['mendall', 'song'], bg: [P.mint, P.lemon, P.mint], foe: 'c5_iceheart', word: 'GREEN SHIELD!', wc: P.mint },
     naptime: { h: ['lumo', 'oda'], pose: ['smile', 'open'], tech: ['lull', 'clang'], bg: [P.violet, P.mint, P.peri], foe: 'c4_drone', word: 'NAP TIME!', wc: P.peri }
   };
   C.mgPaper = function () { return K.wrap('0 0 390 693', '<rect width="390" height="693" fill="#fff"/><rect width="390" height="693" fill="url(#d2)" opacity=".25"/>', 'aria-hidden="true" preserveAspectRatio="none"'); };

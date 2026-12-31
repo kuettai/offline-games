@@ -117,7 +117,7 @@
   function actions() {
     var D = ui.D, S = ui.S, b = F().b;
     if (!active) return '';
-    var known = RPG.known(D, S, active).filter(function (t) { return !D.techs[t].field; }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
+    var known = RPG.known(D, S, active).filter(function (t) { return RPG.fightTech(D.techs[t]); }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0 && RPG.itemUsable(D, b, i); });
     var quiet = RPG.hushed(D, b, active);
     var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length && !quiet ? '' : ' disabled') + '>' + (quiet ? 'Hushed' : 'Tech') + '</button>' +

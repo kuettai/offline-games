@@ -185,7 +185,7 @@
         if (!list.length) { ev.push({ t: 'skip', hero: h, why: T.target === 'machines' ? 'nomachine' : 'dive' }); return; }
         list.forEach(function (tf) {
           if (tf.down) return;
-          var cut = RPG.shieldCut(D, b, tf);
+          var cut = RPG.dmgFactor(D, b, tf);
           d = D.foes[tf.id].untouchable ? 0 : Math.max(1, Math.round(RPG.techDamage(T.power, me.lv, RPG.elemMult(D.foes[tf.id].el, T.el)) * cut));
           var te = { t: 'tech', hero: h, foe: tf.uid, tech: act.tech, dmg: d, el: T.el };
           if (D.foes[tf.id].untouchable) te.immune = true;
@@ -223,8 +223,8 @@
     if (sh.shrug) { ev.push({ t: 'hit', hero: h, foe: f.uid, dmg: 0, shrug: true, tech: tech, hp: f.hp }); RPG.counterHit(D, st, b, r, h, f, ev); return; }
     res = sure ? { hit: true, crit: false, dmg: Math.max(1, Math.round(RPG.hitDamage(me.atk, ft.def, false) * mult)) } : RPG.rollHit(r, me, ft, mult, tech && D.techs[tech] && D.techs[tech].hit);
     if (F.hitMult != null && res.hit) res.dmg = Math.max(1, Math.round(res.dmg * F.hitMult));
-    var cut = RPG.shieldCut(D, b, f);
-    if (res.hit && cut < 1) res.dmg = Math.max(1, Math.round(res.dmg * cut));
+    var cut = RPG.dmgFactor(D, b, f);
+    if (res.hit && cut !== 1) res.dmg = Math.max(1, Math.round(res.dmg * cut));
     var he = { t: 'hit', hero: h, foe: f.uid, dmg: res.dmg, crit: res.crit, miss: !res.hit, tech: tech };
     if (res.hit && cut < 1) he.shield = true;
     ev.push(he);
@@ -254,6 +254,20 @@
       });
       return;
     }
+    if (C.effect === 'renew') {   // every hero: full heal (C.heal 'full' or a heal power), EN +C.en, DEF +C.def% for C.rounds
+      var tl = Math.max.apply(null, run.map(function (x) { return st.heroes[x.hero].lv; }));
+      ev.push({ t: 'combo', id: cid, heroes: heroes, first: first, green: true });
+      RPG.liveHeroes(st).forEach(function (x) {
+        var ms = RPG.heroStats(D, st, x), H1 = st.heroes[x], hp0 = H1.hp, en0 = H1.en;
+        H1.hp = C.heal === 'full' ? ms.hp : Math.min(ms.hp, hp0 + RPG.healAmount(C.heal || 0, tl));
+        H1.en = Math.min(ms.en, en0 + (C.en || 0));
+        b.hs[x].def = (C.rounds || 1) + 1; b.hs[x].defPct = C.def || 0;   // this round and the next C.rounds
+        ev.push({ t: 'heal', hero: lead.hero, target: x, n: H1.hp - hp0, combo: cid, hp: H1.hp });
+        if (H1.en > en0) ev.push({ t: 'en', hero: lead.hero, target: x, n: H1.en - en0, combo: cid, en: H1.en });
+        ev.push({ t: 'buff', hero: lead.hero, target: x, buff: 'def', combo: cid, rounds: C.rounds || 1 });
+      });
+      return;
+    }
     if (C.effect === 'sleep') {   // every foe but a boss, a part or an elite falls asleep and leaves (it pays its EXP)
       var off = RPG.targets(D, b).filter(function (o) { return RPG.canSendOff(D, o); });
       ev.push({ t: 'combo', id: cid, heroes: heroes, first: first, sleep: off.length });
@@ -265,11 +279,12 @@
     if (!f) { ev.push({ t: 'skip', hero: lead.hero, why: C.target === 'machines' ? 'nomachine' : 'dive' }); return; }
     // area 'all' / target 'foes': every foe and part that can be picked, the picked one first; 'machines': every machine
     var wide = C.area === 'all' || C.target === 'foes' || C.target === 'machines';
+    var boost = 1 + RPG.comboGear(D, st, heroes) / 100;   // gear with `combo` (Sunstone): combo damage +N%
     var list = wide ? [f].concat(foeList(D, b, C.target === 'machines' ? 'machines' : 'foes').filter(function (o) { return o !== f; })) : [f];
     list.forEach(function (tf, i) {
       if (tf.down) return;
-      var cut = RPG.shieldCut(D, b, tf), immune = D.foes[tf.id].untouchable;
-      var d = immune ? 0 : Math.max(1, Math.round(RPG.techDamage(power, lv, RPG.elemMult(D.foes[tf.id].el, el)) * (C.mult || 1) * cut));
+      var cut = RPG.dmgFactor(D, b, tf), immune = D.foes[tf.id].untouchable;
+      var d = immune ? 0 : Math.max(1, Math.round(RPG.techDamage(power, lv, RPG.elemMult(D.foes[tf.id].el, el)) * (C.mult || 1) * cut * boost));
       var ce = i === 0 ? { t: 'combo', id: cid, heroes: heroes, foe: tf.uid, dmg: d, first: first } : { t: 'area', id: cid, foe: tf.uid, dmg: d };
       if (immune) ce.immune = true;
       if (cut < 1) ce.shield = true;

@@ -7,7 +7,7 @@
 // after round 4: "You held on!", then its scene); Rook-7 in Lab Camp with The Quiet Room on the board; Lab 1 (Bram's
 // Warden hint); the Hush Warden (body centred and big with 3 parts, Shielded, the Quiet Pulse badge, the Caretaker
 // Pass in the item menu, Hushed turns the Tech button off) beaten by taps; the end screen "Chapter 4 cleared" with
-// "More chapters are coming" and no next button; Joss in Lab Camp after. 320 x 568: Lab Camp, a fight with 5 heroes,
+// "The cold moon is next" and a Chapter 5 button; Joss in Lab Camp after. 320 x 568: Lab Camp, a fight with 5 heroes,
 // the Warden and the hold-out fit with no sideways scroll and no text under 12 px. 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
@@ -233,8 +233,8 @@ function wardenState(lv) {
       if (res === 'win') {
         if (await scr(page) === 'story') await page.click('#st-skip');
         const st = await S(page), endTxt = await page.textContent('[data-scr="end"]');
-        check(await scr(page) === 'end' && endTxt.includes('Chapter 4 cleared') && endTxt.includes('More chapters are coming'), 'end screen: Chapter 4 cleared, more chapters coming');
-        check(st.flags.ch4done && !(await page.$('#end-next')), 'ch4done; no chapter 5 yet');
+        check(await scr(page) === 'end' && endTxt.includes('Chapter 4 cleared') && endTxt.includes('The cold moon is next'), 'end screen: Chapter 4 cleared, the cold moon is next');
+        check(st.flags.ch4done && /Chapter 5/.test(await page.textContent('#end-next')), 'ch4done; a Chapter 5 button');
         await shot(page, 'ch4-end-390');
         await page.evaluate(() => { const S = RPGUI.S; S.done = false; RPG.townEnter(RPGUI.D, S, 'c4_labcamp'); RPGUI.show('dungeon'); });
         check((await page.$$eval('[data-npc]', (xs) => xs.map((x) => x.getAttribute('data-npc')))).includes('joss'), 'Joss is in Lab Camp after the Warden');

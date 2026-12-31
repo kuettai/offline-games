@@ -27,8 +27,8 @@ test('ch4 hand-off: a chapter 3 save carries over; Rook-7 joins at Lv 17+ and st
   assert.ok(r.clear, 'seed 4 clears');
   assert.ok(r.st.flags.ch4done && r.st.party.includes('rook'));
   assert.ok(r.held && r.held.rounds === 4, 'the hold-out ends after round 4');
-  assert.strictEqual(RPG.nextMap(D, r.st), null, 'no chapter 5 yet');
-  assert.match(RPG.chapterEnd(D, r.st).text, /More chapters are coming/);
+  assert.strictEqual(RPG.nextMap(D, r.st), 'ch5');
+  assert.match(RPG.chapterEnd(D, r.st).text, /The cold moon is next/);
 });
 
 test('ch4 hold-out: a crew that only Guards still wins it, every hero up', () => {
