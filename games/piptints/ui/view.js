@@ -1,7 +1,7 @@
 // Pip Tints: the picture view. One SVG: a path per region, a number on each region left, zoom and pan by the
 // SVG viewBox (so lines and numbers stay sharp at any zoom). Pointers: a tap fills; a drag that starts on a
 // grey spot (the chosen number) paints every grey spot it crosses; any other one-finger drag moves the picture;
-// two fingers zoom and move. Mouse wheel zooms at the pointer. Numbers too small to read are hidden until you zoom.
+// two fingers zoom and move. Mouse wheel zooms at the pointer. Up to 10x, or the picture's own zoom (big pictures). Numbers too small to read are hidden until you zoom.
 //   var v = PipTintsView.create(stage, svg, { canPaint(r), onTap(r, x, y), onPaint(r, x, y), onView() })
 //   v.set(pic, lay, filled), v.fill(r, x, y), v.sel(num, filled), v.flash(r), v.focus(r), v.fit(), v.zoomBy(f)
 //   v.reveal(order, done)
@@ -13,13 +13,13 @@
 
   function create(stage, svg, o) {
     var pic = null, lay = null, paths = [], nums = [], shown = [], numG, fxG, cpN = 0;
-    var s = 1, vx = 0, vy = 0, raf = 0, tween = 0;
+    var s = 1, vx = 0, vy = 0, raf = 0, tween = 0, smax = SMAX;
     var ptrs = {}, g = null;
 
     function vw() { return pic.w / s; }
     function vh() { return pic.h / s; }
     function clamp() {
-      s = Math.max(1, Math.min(SMAX, s));
+      s = Math.max(1, Math.min(smax, s));
       vx = Math.max(0, Math.min(pic.w - vw(), vx));
       vy = Math.max(0, Math.min(pic.h - vh(), vy));
     }
@@ -46,7 +46,7 @@
     // zoom so the picture point (px, py) stays under the screen point (cx, cy)
     function zoomAt(ns, cx, cy) {
       var p = toPic(cx, cy), b = svg.getBoundingClientRect();
-      s = Math.max(1, Math.min(SMAX, ns));
+      s = Math.max(1, Math.min(smax, ns));
       vx = p[0] - (cx - b.left) / (b.width || 1) * vw();
       vy = p[1] - (cy - b.top) / (b.height || 1) * vh();
       clamp(); later();
@@ -56,7 +56,7 @@
     function glide(ns, px, py) {
       cancelAnimationFrame(tween);
       var s0 = s, x0 = vx + vw() / 2, y0 = vy + vh() / 2, t0 = performance.now(), D = fxOn() ? 380 : 0;
-      ns = Math.max(1, Math.min(SMAX, ns));
+      ns = Math.max(1, Math.min(smax, ns));
       (function step(t) {
         var k = D ? Math.max(0, Math.min(1, (t - t0) / D)) : 1, e = 1 - Math.pow(1 - k, 3);
         s = s0 + (ns - s0) * e;
@@ -67,7 +67,7 @@
     }
 
     function set(p, l, filled) {
-      pic = p; lay = l; s = 1; vx = 0; vy = 0;
+      pic = p; lay = l; s = 1; vx = 0; vy = 0; smax = p.zoom || SMAX;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       svg.classList.remove('done');
       var defs = el('defs', {}), cp = el('clipPath', { id: 'pt-frame' });
@@ -125,7 +125,7 @@
     // a hint: glide to region r, big enough to read its number, and make it blink
     function focus(r) {
       var u = (svg.getBoundingClientRect().width || 300) / pic.w, want = 18 / (Math.min(12, lay.ls[r]) * u);
-      glide(Math.max(s, Math.min(SMAX, want)), lay.lx[r], lay.ly[r]);
+      glide(Math.max(s, Math.min(smax, want)), lay.lx[r], lay.ly[r]);
       var e = paths[r]; e.classList.remove('hint'); void e.getBBox(); e.classList.add('hint');
       setTimeout(function () { e.classList.remove('hint'); }, 2600);
     }
@@ -172,7 +172,7 @@
       if (g.mode === 'pinch') {
         var p = two(); if (!p[1]) return;
         var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
-        s = Math.max(1, Math.min(SMAX, g.s0 * dist(p[0], p[1]) / g.d0));
+        s = Math.max(1, Math.min(smax, g.s0 * dist(p[0], p[1]) / g.d0));
         vx = g.p0[0] - (mx - b.left) / b.width * vw(); vy = g.p0[1] - (my - b.top) / b.height * vh();
         clamp(); later(); return;
       }
@@ -208,7 +208,7 @@
 
     return {
       set: set, fill: fill, sel: sel, flash: flash, focus: focus, fit: fit, reveal: reveal,
-      zoomBy: zoomBy, scale: function () { return s; },
+      zoomBy: zoomBy, scale: function () { return s; }, maxZoom: function () { return smax; },
       pan: function (dx, dy) { vx += dx * vw(); vy += dy * vh(); clamp(); later(); }
     };
   }

@@ -506,6 +506,7 @@ const PRECACHE = [
   './games/piptints/logic/piptints.js',
   './games/piptints/data/pictures-1.js',
   './games/piptints/data/pictures-2.js',
+  './games/piptints/data/pictures-3.js',
   './games/piptints/ui/view.js',
   './games/piptints/ui/picker.js',
   './games/piptints/ui/play.js',
