@@ -8,7 +8,7 @@
   var T = {
     file: 'towns/c2_pell.js',
     towns: {
-      c2_pell: { name: 'Pell', look: 'harbour', rooms: [
+      c2_pell: { name: 'Pell', look: 'c2harbour', rooms: [
         { name: 'Pell Harbour', start: [5, 8], exit: [5, 9],
           tiles: ['###########', '#HHHH.HHHH#', '#HHDH.HDHH#', '#.........#', '#..w......#', '#.........#', '#.........#', '#.........#', '#.........#', '#####E#####'],
           doors: [{ at: [3, 2], to: 1, toAt: [4, 4] }, { at: [7, 2], to: 2, toAt: [4, 4] }],

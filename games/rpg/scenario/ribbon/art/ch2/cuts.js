@@ -38,15 +38,15 @@
     var d = 'M0 30'; for (var x = 0; x < 760; x += 40) d += ' q10 -22 20 0 q10 22 20 0';
     return K.wrap('0 0 760 80', '<path d="' + d + ' V80 H0z" fill="#000"/>', 'aria-hidden="true" preserveAspectRatio="none"');
   };
-  C.bigLantern = function () {   // 90 x 460: the festival lantern, orange cut paper, on a long pole
+  C.c2lantern = function () {   // 90 x 460: the festival lantern, orange cut paper, on a long pole
     return K.wrap('0 0 90 460', line('M45 90 V460', 4) + sh('M18 20 h54 q14 30 0 66 h-54 q-14 -36 0 -66z', P.orange, { ex: 3, tex: 'h', band: [60, 14, 20, 80] }) +
       line('M24 40 h42 M22 54 h46 M24 68 h42', 2) + rect(30, 8, 30, 12, P.lemon, { ex: 2, w: 2 }) + rect(32, 86, 26, 10, P.lemon, { ex: 2, w: 2 }) + line('M45 96 v14', 2.4));
   };
   C.pellBoard = function () {
     return K.wrap('0 0 390 140', rect(0, 0, 390, 140, N, { ex: 0 }) + line('M0 3 H390', 4, P.orange) + line('M14 18 H376', 2, P.orange), 'aria-hidden="true" preserveAspectRatio="none"');
   };
-  C.pLila = function (v) { return puppet(A.walk.lila(v === 'r' ? 'right' : v === 'l' ? 'left' : 'down')); };
-  C.pDob = function () { return puppet(A.walk.dob('right')); };
+  C.c2pLila = function (v) { return puppet(A.walk.lila(v === 'r' ? 'right' : v === 'l' ? 'left' : 'down')); };
+  C.c2pDob = function () { return puppet(A.walk.dob('right')); };
 
   // ---- c2Eel: the Lantern Eel reveal ----
   C.eelPool = function () {   // world 390 x 900: cave roof, wet walls, the dark pool low down

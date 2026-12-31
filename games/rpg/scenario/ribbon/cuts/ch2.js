@@ -14,7 +14,7 @@
     for (var i = 0; i <= n; i++) k.push([t0 + i * step, { x: x0 + (x1 - x0) * i / n, y: i % 2 ? -up : 0 }]);
     return k;
   };
-  var DANCE = [[3.0, { art: 'cut.pLila', x: -150, y: 0, sx: 1.25, sy: 1.25 }], [3.375, { y: -20, r: -8 }], [3.75, { y: 0, r: 0, sx: -1.25 }], [4.125, { y: -24, r: 8 }],
+  var DANCE = [[3.0, { art: 'cut.c2pLila', x: -150, y: 0, sx: 1.25, sy: 1.25 }], [3.375, { y: -20, r: -8 }], [3.75, { y: 0, r: 0, sx: -1.25 }], [4.125, { y: -24, r: 8 }],
     [4.5, { y: 0, r: 0, sx: 1.25 }], [4.875, { sx: -1.25 }], [5.0, { sx: 1.25 }], [5.125, { sx: -1.25, y: -10 }], [5.25, { sx: 1.25, y: -16 }], [5.5, { y: 0, r: -12 }],
     [5.875, { r: 12, x: -130 }], [6.25, { r: 0, x: -150, y: -30, sy: 1.35 }], [6.625, { y: 0, sy: 1.25 }]];
   var LANT = []; for (var i = 0; i <= 10; i++) LANT.push([5.0 + i * 0.25, { y: 440 - i * 42 }]);
@@ -27,12 +27,12 @@
         keys: [[0, {}], [0.5, { art: 'cut.pellStage:b' }], [1.0, { art: 'cut.pellStage' }], [1.75, { art: 'cut.pellStage:b' }], [2.25, { art: 'cut.pellStage' }],
           [3.25, { art: 'cut.pellStage:b' }], [3.75, { art: 'cut.pellStage' }], [5, { art: 'cut.pellStage:b' }], [5.5, { art: 'cut.pellStage' }], [6.75, { art: 'cut.pellStage:b' }],
           [7.5, { art: 'cut.pellStage' }], [8.5, { art: 'cut.pellStage:b' }], [9.25, { art: 'cut.pellStage' }]] },
-      { id: 'lantern', art: 'cut.bigLantern', screen: 1, x: 212, y: 120, w: 90, h: 460, keys: [[0, { y: 440 }]].concat(LANT, [[7.75, { r: 2 }], [8.25, { r: -2 }], [8.75, { r: 1 }], [9.25, { r: -1 }]]) },
+      { id: 'lantern', art: 'cut.c2lantern', screen: 1, x: 212, y: 120, w: 90, h: 460, keys: [[0, { y: 440 }]].concat(LANT, [[7.75, { r: 2 }], [8.25, { r: -2 }], [8.75, { r: 1 }], [9.25, { r: -1 }]]) },
       { id: 'sea', cls: 'sil', art: 'cut.pellSea', screen: 1, x: 0, y: 500, w: 760, h: 80, keys: bob(0, -240, 0, 10.2, 0.25, 0) },
       { id: 'pier', cls: 'sil', flat: 1, art: 'cut.pellPier', screen: 1, x: 0, y: 440, w: 390, h: 120 },
-      { id: 'dob', cls: 'sil', art: 'cut.pDob', screen: 1, x: 34, y: 336, w: 98, h: 130, ox: 49, oy: 130,
+      { id: 'dob', cls: 'sil', art: 'cut.c2pDob', screen: 1, x: 34, y: 336, w: 98, h: 130, ox: 49, oy: 130,
         keys: [[0, { sx: 1.05, sy: 1.05 }]].concat(bob(0, 0, 0.25, 10.0, 0.25, 6)) },
-      { id: 'lila', cls: 'sil', art: 'cut.pLila:l', screen: 1, x: 290, y: 330, w: 98, h: 130, ox: 49, oy: 130,
+      { id: 'lila', cls: 'sil', art: 'cut.c2pLila:l', screen: 1, x: 290, y: 330, w: 98, h: 130, ox: 49, oy: 130,
         keys: [[0, { o: 0, sx: 1.2, sy: 1.2 }], [1.0, { o: 1, x: 60 }]].concat(bob(60, -150, 1.25, 3.0, 0.375, 10), DANCE, [[7.25, { r: -4 }], [7.75, { r: 0 }], [8.25, { r: 4 }], [8.75, { r: 0 }]]) },
       { id: 'board', flat: 1, art: 'cut.pellBoard', screen: 1, x: 0, y: 560, w: 390, h: 140 }
     ],

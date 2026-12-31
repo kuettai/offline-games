@@ -2,17 +2,17 @@
 // one-board map (REVIEW B5): row 0 = bottom (the pier), x 0..1 across; bottom-up, beach to the lighthouse, as DESIGN 3.
 // Main scenes on every path, in order: c2_stolen (the lantern is stolen), c2_cliffs (the cliff stair). Max 3 fights in
 // a row; chests, two camps and a town (Pell). Events give something set by hand or a fixed choice. Lila alone at Lv 1
-// (party: CONTRACT.md 6; Soren is away, gear and level kept). Scenery: art/ch2/places.js mapBg.shore (+ ch1's rock, cliff).
+// (party: CONTRACT.md 6; Soren is away, gear and level kept). Scenery: art/ch2/places.js mapBg.c2shore (+ ch1's rock, cliff).
 (function (root) {
   'use strict';
   var T = {
     file: 'maps/ch2.js',
     maps: {
       ch2: { name: 'Pell Shore', leg: 'The lantern pier to the Sea Cave', start: 'q0', boss: 'q17', main: ['c2_stolen', 'c2_cliffs'], chapter: 2,
-        from: 'ch1', open: 'c2_intro', bg: 'shore', party: { only: ['lila'], lv: 1 },
-        scenery: { look: 'shore', deco: [['wave', 0, -0.5], ['boat', 1, -0.5], ['shell', 0, 0.5], ['buoy', 1, 0.5], ['wave', 0, 1.5], ['shell', 1, 1.5],
-          ['boat', 0, 3.5], ['wave', 1, 3.5], ['kelp', 0, 4.5], ['shell', 1, 4.5], ['rock', 0, 5.5], ['kelp', 1, 5.5], ['cliff', 0, 6.5],
-          ['rock', 1, 6.5], ['kelp', 0, 7.5], ['cliff', 1, 7.5], ['lamp', 0, 8.5], ['rock', 1, 8.5], ['cliff', 0, 9.5], ['wave', 1, 9.5]] },
+        from: 'ch1', open: 'c2_intro', bg: 'c2shore', party: { only: ['lila'], lv: 1 },
+        scenery: { look: 'c2shore', deco: [['c2wave', 0, -0.5], ['c2boat', 1, -0.5], ['c2shell', 0, 0.5], ['c2buoy', 1, 0.5], ['c2wave', 0, 1.5], ['c2shell', 1, 1.5],
+          ['c2boat', 0, 3.5], ['c2wave', 1, 3.5], ['c2kelp', 0, 4.5], ['c2shell', 1, 4.5], ['rock', 0, 5.5], ['c2kelp', 1, 5.5], ['cliff', 0, 6.5],
+          ['rock', 1, 6.5], ['c2kelp', 0, 7.5], ['cliff', 1, 7.5], ['c2lamp', 0, 8.5], ['rock', 1, 8.5], ['cliff', 0, 9.5], ['c2wave', 1, 9.5]] },
         end: { title: 'Chapter 2 cleared!', text: 'The lantern is home. And a stranger lies on the beach. Next: the Coast Road.' },
         places: {
           q0: { row: 0, x: 0.5, kind: 'camp', name: 'Lantern pier' },

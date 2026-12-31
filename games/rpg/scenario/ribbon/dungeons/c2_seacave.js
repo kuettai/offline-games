@@ -7,7 +7,7 @@
   var T = {
     file: 'dungeons/c2_seacave.js',
     dungeons: {
-      c2_seacave: { name: 'The Sea Cave', bg: 'cave', rooms: [
+      c2_seacave: { name: 'The Sea Cave', bg: 'c2cave', rooms: [
         { name: 'Wet Tunnel', start: [4, 9], exit: [4, 10],
           tiles: ['####D####', '#.......#', '#.......#', '#.#...#.#', '#.......#', '#.......#', '#..#.#..#', '#.......#', '#.......#', '#.......#', '####E####'],
           doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }],
