@@ -11,6 +11,7 @@
     sudoku: 'numbers logic', calcudoku: 'numbers maths cages', futoshiki: 'numbers logic', skyscrapers: 'numbers logic towers', tiptoe: 'mines minesweeper logic',
     pipnaps: 'cats logic queens star battle regions colours colors no touching',
     nonogram: 'picture logic paint', dotlanes: 'lines pairs paths', spotdiff: 'differences picture find', pippicnic: 'ants colours colors pixel picture food order levels',
+    piptints: 'colouring coloring paint picture numbers fill relax art',
     hidden: 'maths math division multiplication long division', letters: 'maths math addition cryptarithm alphametic',
     target: 'maths math arithmetic countdown add subtract multiply divide', barmodels: 'maths math word problems model',
     anglehunt: 'maths math angles geometry triangle', shapearea: 'maths math area perimeter geometry shapes',
@@ -63,6 +64,11 @@
       open: function (get) {
         var s = get('og.pippicnic.v1');
         return s && s.taps && s.taps.length ? { code: 'Level ' + s.cur, time: s.taps.length + (s.taps.length === 1 ? ' tap' : ' taps') } : null;
+      } },
+    { id: 'piptints', name: 'Pip Tints', sub: 'Tap a number, fill its spots, watch the picture come alive.', group: 'pics',
+      open: function (get) {
+        var s = get('og.piptints.v1'), p = s && s.cur && s.p && s.p[s.cur];
+        return p && p.o && p.o.length && !p.d ? { code: s.name || '', time: mmss(p.ms || 0) } : null;
       } },
     { id: 'hidden', name: 'Hidden Sums', sub: 'Fill in the long division or multiplication.', group: 'maths', daily: true,
       stats: ['hidden-div', 'hidden-mul'],

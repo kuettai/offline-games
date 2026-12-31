@@ -680,6 +680,14 @@
     sums: [{ key: 'hints', label: 'Hints used' }, { key: 'mistakes', label: 'Mistakes' }, { key: 'daily', label: 'Daily boards' }]
   });
 
+  // Pip Tints (games/piptints/): a finished picture is a win; best time per level (by spots); new pictures done.
+  register({
+    id: 'piptints', name: 'Pip Tints', href: 'games/piptints/',
+    fields: ['played', { id: 'won', label: 'Pictures done' }, 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'easy', label: 'Easy' }, { id: 'medium', label: 'Medium' }, { id: 'hard', label: 'Hard' }],
+    sums: [{ key: 'pictures', label: 'New pictures done' }, { key: 'hints', label: 'Hints used' }]
+  });
+
   // Dot Lanes (games/dotlanes/): best time per size and for the Daily; leaving a board with lines on it is a loss.
   register({
     id: 'dotlanes', name: 'Dot Lanes', href: 'games/dotlanes/',

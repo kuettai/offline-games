@@ -16,6 +16,7 @@
     nonogram: ['Picross', 'Griddlers', 'Hanjie', 'Paint by Numbers', 'Picture Cross', 'Pic a Pix', 'Illust Logic', 'Nonograms Katana', 'logic pic'],
     dotlanes: ['Flow Free', 'Flow', 'Numberlink', 'Number Link', 'connect the dots', 'dot connect', 'pipe puzzle'],
     spotdiff: ['find the differences', 'find differences', 'Spot the Diff', 'what is the difference', 'find it'],
+    piptints: ['color by number', 'colour by number', 'paint by number', 'coloring book', 'colouring book', 'coloring', 'colouring'],
     pippicnic: ['Food Hunt', 'Colony Flow', 'ant colony', 'ant puzzle', 'pixel flow', 'pixel art puzzle'],
     hidden: ['long division', 'skeleton division', 'missing digits', 'hidden digits', 'long multiplication'],
     letters: ['Cryptarithm', 'Cryptarithmetic', 'Alphametic', 'verbal arithmetic', 'Send More Money', 'letter arithmetic'],
