@@ -30,7 +30,8 @@
           doors: [{ at: [10, 5], to: 0, toAt: [1, 5] }],
           npcs: {
             juno: { at: [5, 3], who: 'c6_juno', job: 'c6_ringrepair' },
-            ozzie2: { at: [3, 7], who: 'c6_ozzie', lines: ['Juno fixes anything. Except my old knees.'] }
+            ozzie2: { at: [3, 7], who: 'c6_ozzie', lines: ['Juno fixes anything. Except my old knees.',
+              'The old deck speakers sing low, then middle, then high.'] }
           } }
       ] }
     }

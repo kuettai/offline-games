@@ -3,7 +3,8 @@
 // circles until visited. main: the main story scenes every path passes, in order. Place ids carry the c6_ prefix.
 // Root wall (c6_p12): a regrow group (beat all three in one round) guards the Root cache and its Dawn Fists.
 // Post deck (c6_p6): the Last Letters job (scene c6_post sets c6_sent). Air leak (c6_p14): a fixed choice; the
-// places after it are a camp and a chest. ending: the scenes after the last boss, in order (REVIEW D; ENGINE NEEDS).
+// places after it are a camp and a chest. ending: the scenes after the last boss, in order; end.credits: the
+// lines of the credits roll (REVIEW D; ENGINE NEEDS). No `from` names ch6, so there is no next chapter.
 // scenery: polish 3 route-map props (art/ch6/places.js: mapBg.drift, mapDeco star / panel / antenna / vine / window).
 (function (root) {
   'use strict';
@@ -16,7 +17,9 @@
           ['star', 0.8, 2.2], ['window', 0.05, 3.3], ['panel', 0.95, 3.4], ['vine', 0.3, 4.6], ['vine', 0.68, 4.6], ['star', 0.0, 5.6],
           ['antenna', 1.0, 5.7], ['panel', 0.2, 6.2], ['window', 0.8, 6.3], ['vine', 0.28, 7.6], ['star', 0.66, 7.5], ['vine', 0.3, 8.5],
           ['star', 0.7, 8.6], ['antenna', 0.35, 9.4], ['panel', 0.7, 9.6], ['window', 0.2, 10.2], ['window', 0.8, 10.2]] },
-        end: { title: 'The End', text: 'The Hush is quiet now. It is the Gardener, and it shares.' },
+        end: { title: 'The End', text: 'The Hush is quiet now. It is the Gardener, and it shares.',
+          credits: ['Pip Star Crew', 'Kip, Oda, Bex, Lumo and Rook-7', 'Made by the Offline Games crew', 'No ads. Plays with no internet.',
+            'Thank you for playing!'] },
         ending: ['c6_calm', 'c6_wrestle', 'c6_end_kip', 'c6_end_oda', 'c6_end_bex', 'c6_end_lumo', 'c6_end_rook'],
         places: {
           c6_p0: { row: 0, x: 0.5, kind: 'camp', name: 'Shuttle dock' },
