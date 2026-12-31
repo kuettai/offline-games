@@ -85,6 +85,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           }
           r = d.step(r);
           if (r.end || r.dead) break;
+          if (!window.__k24join && r.screen === 'board' && K.seatRows(D, d.st).some((x) => x.join)) window.__k24join = JSON.parse(JSON.stringify(d.st));
         }
         return { end: !!r.end, dead: r.dead || null, n, seen, bad: bad.slice(0, 5), seats: Object.keys(d.st.seats).length,
           ch: d.st.ch, flags: ['c3_done', 'v_done', 'c9_done', 'end_full', 'end_held'].filter((f) => d.st.flags[f]) };
@@ -106,8 +107,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await sleep(350); await shot(String(i++).padStart(2, '0') + '-' + s + (a.tab ? '-' + a.tab : '') + (a.board ? '-' + a.board : '') + (a.room ? '-' + a.room : '') + (a.dungeon ? '-' + a.dungeon : ''));
         check(await sideways() <= 0, tag + ' ' + s + ': no sideways scroll');
       }
-      // Seat Board says "Can join now" for a seat that can join (a fresh ch1 save after the seed glows)
-      await p.evaluate(() => { const K = K24UI, st = K.fresh(K.D()); st.flags.c1_start = true; st.flags.c1_seed = true; K.st = st; K.go('seatboard', {}); });
+      // Seat Board says "Can join now" on the save the scripted REAL play had at the first board where a seat could join
+      // (fix round 1, bug 6: not a built save)
+      const js = await p.evaluate(() => { const K = K24UI; if (!window.__k24join) return null; K.st = window.__k24join; K.go('seatboard', {}); return K.st.ch; });
+      check(!!js && ['ch1', 'ch2', 'ch3'].includes(js), tag + ' real play reaches a Can join now moment in ' + js);
       await sleep(300);
       check(await p.locator('text=Can join now').count() > 0, tag + ' Seat Board shows "Can join now"');
       await shot(String(i++).padStart(2, '0') + '-seatboard-canjoin');
@@ -118,6 +121,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       if (await march.count()) { await march.first().click(); await sleep(700); }
       check(await cur() === 'army', tag + ' War Room -> March -> army map');
       await shot(String(i++).padStart(2, '0') + '-army');
+      // fix round 1, bug 1: tap "Tap to skip" mid-playback, then End turn again: the battle must go on (no softlock)
+      const turnOf = () => p.evaluate(() => (K24UI.st.army || {}).turn || 0);
+      const t0 = await turnOf();
+      for (let k = 0; k < 3; k++) {
+        await p.click('button[data-act="end"]', { timeout: 3000 }).catch(() => {});
+        await sleep(300);
+        const sk = p.locator('button[data-act="skip"]:visible');
+        if (await sk.count()) await sk.first().click({ timeout: 2000 }).catch(() => {});
+        await sleep(400);
+      }
+      const t1 = await turnOf();
+      check(t1 >= t0 + 2, tag + ' army: skip then End turn keeps playing (turn ' + t0 + ' -> ' + t1 + ')');
+      check(await p.evaluate(() => !document.querySelector('button[data-act="skip"]') || document.querySelector('button[data-act="skip"]').hidden), tag + ' army: skip button hides after the playback');
+
+      // fix round 1, bug 4: fast taps (350 ms) advance each cut-scene line
+      await p.evaluate(() => { const K = K24UI; K.st = K.fresh(K.D()); K.go('cut', { scene: 'ch2_camp', then: { screen: 'board', args: { board: 'b_mistfen' } }, talk: true }); });
+      await sleep(300);
+      const lineNo = () => p.evaluate(() => { const s = document.querySelector('.k24c-talk small'); return s ? +s.textContent.split('/')[0] : -1; });
+      const l0 = await lineNo();
+      for (let k = 0; k < 4; k++) { await p.click('.k24c-talk', { timeout: 2000 }).catch(() => {}); await sleep(350); }
+      const l1 = await lineNo();
+      check(l0 >= 1 && (l1 === l0 + 4 || (await cur()) !== 'cut'), tag + ' cut: 4 fast taps move 4 lines (' + l0 + ' -> ' + l1 + ')');
+
+      // fix round 1, bug 2: a lost fight wakes the party at the last rest, healed, and the next fight starts with HP
+      await p.evaluate(() => { const K = K24UI, st = K.fresh(K.D()); st.flags.c1_start = true; K.st = st; K.slot = -1;
+        st.at = { board: 'b_lowferry', stop: 'landing' }; K.flow.rested(st); st.at = { board: 'b_lowferry', stop: 'reeds' };
+        Object.keys(st.heroes).forEach((h) => { st.heroes[h].hp = 0; });
+        K.go('board', { board: 'b_lowferry', won: 'reeds', result: { over: 'lose' } }); });
+      await sleep(400);
+      const lost = await p.evaluate(() => ({ at: K24UI.st.at, hp: K24UI.st.heroes.aled.hp, max: RPG.k24HeroStats(K24UI.D(), K24UI.st, 'aled').hp, cur: K24UI.curName }));
+      check(lost.cur === 'board' && lost.at.stop === 'landing' && lost.hp === lost.max, tag + ' lose: back at the last rest (' + lost.at.stop + '), HP ' + lost.hp + '/' + lost.max);
+
+      // fix round 1, bug 3: the castle Inn's Party HP list shows the new HP after Rest (and the rest costs gold)
+      await p.evaluate(() => { const K = K24UI; K.st.heroes.aled.hp = 3; K.st.gold = 100; K.go('rooms', { room: 'inn' }); });
+      await sleep(300);
+      await p.click('button:has-text("Rest")'); await sleep(300);
+      const inn = await p.evaluate(() => ({ txt: [...document.querySelectorAll('.k24-hprow b')].map((b) => b.textContent).join(' '), max: RPG.k24HeroStats(K24UI.D(), K24UI.st, 'aled').hp, gold: K24UI.st.gold }));
+      check(inn.txt.startsWith(inn.max + '/' + inn.max) && inn.gold < 100, tag + ' inn: Party HP shows ' + inn.txt + ' after Rest, gold 100 -> ' + inn.gold);
 
       check(!errors.length, tag + ' 0 page / console errors' + (errors.length ? ' :: ' + errors.slice(0, 4).join(' | ') : ''));
       await cx.close();

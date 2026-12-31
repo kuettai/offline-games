@@ -92,20 +92,21 @@
       host.appendChild(tabs);
       if (tab === 'bonds') { K24UI.bondsView(host, a); return; }
       var rows = K24UI.seatRows(D, st), sel = a.seat || null;
-      var cur = rows.filter(function (r) { return r.seat === sel; })[0] || rows.filter(function (r) { return r.lit; }).pop() || rows[0];
-      var ring = h('div', { class: 'k24-ringwrap', html: K24UI.seatRing(D, st, a.seat ? cur.seat : null) });
+      // KI fix round 1: open on a seat that can join now, when there is one
+      var cur = rows.filter(function (r) { return r.seat === sel; })[0] || rows.filter(function (r) { return r.join; })[0] || rows.filter(function (r) { return r.lit; }).pop() || rows[0];
+      var ring = h('div', { class: 'k24-ringwrap', html: K24UI.seatRing(D, st, a.seat || cur.join ? cur.seat : null) });
       var det = h('div', {}, [detail(D, st, cur)]);
       host.appendChild(ring); host.appendChild(det);
       var list = h('div', { class: 'k24-seatlist' });
       rows.forEach(function (r) {
         list.appendChild(h('button', { type: 'button', class: 'k24-seatrow' + (r.lit ? ' lit' : ' dark'), 'data-seat': r.seat, 'aria-pressed': r.seat === cur.seat && a.seat ? 'true' : 'false',
-          'aria-label': 'Seat ' + r.no + ': ' + (r.lit ? r.name + ', ' + r.role : 'empty. ' + r.hint),
+          'aria-label': 'Seat ' + r.no + ': ' + (r.lit ? r.name + ', ' + r.role : 'empty. ' + r.hint + (r.join ? ' Can join now.' : '')),
           on: { click: function () {
             det.innerHTML = ''; det.appendChild(detail(D, st, r)); ring.innerHTML = K24UI.seatRing(D, st, r.seat);
             [].forEach.call(list.querySelectorAll('.k24-seatrow'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-seat') === r.seat)); });
             if (det.scrollIntoView) det.scrollIntoView({ block: 'nearest', behavior: K24UI.calm() ? 'auto' : 'smooth' });
           } } }, [h('span', { class: 'k24-sr-no', text: String(r.no) }), h('span', { class: 'k24-sr-face', html: r.lit ? K24UI.face(r.seat, 36) : K24UI.faceDark(36) }),
-          h('span', { class: 'k24-sr-t' }, [h('b', { text: r.name }), h('span', { text: r.lit ? r.role : r.hint })])]));
+          h('span', { class: 'k24-sr-t' }, [h('b', { text: r.name }), h('span', { text: r.lit ? r.role : r.hint }), r.join ? h('span', { class: 'k24-tag gold', text: 'Can join now' }) : null])]));
       });
       host.appendChild(list);
       host.appendChild(h('p', { class: 'k24-note', text: 'Solid: a lit seat. Dashed: an empty seat and its hint. Each seat adds a room to Ringmoot.' }));
