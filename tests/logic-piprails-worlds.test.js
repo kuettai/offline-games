@@ -213,7 +213,9 @@ test('saves: a map id and version on the sheet; v1.199.0-v1.203.0 sheets (map: 2
   const L = R.load(JSON.stringify(now)); assert.ok(L); assert.equal(L.map, 'my'); assert.equal(L.mv, 4);
   assert.ok(!R.sheetMapOk(Object.assign({}, old, { map: 1 })), 'the v1.197.0 map does not go on');
   R.use('wilds');
-  const W = R.newSheet('orange', []); assert.equal(W.map, 'wilds'); assert.equal(W.mv, 2);
+  const W = R.newSheet('orange', []); assert.equal(W.map, 'wilds'); assert.equal(W.mv, 3);
+  // ver 3 (the map check fixes): a ver 2 Wilds sheet gets the 'map was updated' note
+  const W2 = R.newSheet('orange', []); W2.mv = 2; assert.ok(!R.sheetMapOk(W2)); assert.equal(R.load(JSON.stringify(W2)), null);
   assert.ok(R.load(R.save(W)));
   R.use('my'); assert.equal(R.load(R.save(W)), null, 'a Wilds sheet loads only on the Wilds map');
 });

@@ -1,23 +1,25 @@
 // Pip Rails: Kite Coast B, the night map of Kite Coast (v1.238.0). Tables only; the rest (districts, names, rule, wind lanes)
 // is Kite Coast's (data/maps/kite.js). Drafted by tools/piprails-mapb.js (seed 5, draft 23): the landmarks, starts, shapes and
 // flyovers moved; the starts re-picked to clear the start-area bar (offline-apps-design/linked-games/phase7-2/kite/fixstarts.js).
+// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 5 small moves
+// (offline-apps-design/next-station/maps-v2/): W 4,0 k<->5,8 b; W 3,2 d<->3,10 w; D 5,7 . -> x; S blue 1,8 -> 6,10; W 3,1 w<->6,0 k.
 (function (root) {
   'use strict';
   var M = {
-    id: 'kiteb', base: 'kite', ver: 1, name: 'Kite Coast B', night: true,
+    id: 'kiteb', base: 'kite', ver: 2, name: 'Kite Coast B', night: true,
     bands: [100, 120, 140, 160, 180],   // tuned by sim: bot mean 154 (A 149)
     shapes: [
-      'b--dk-kk',
-      '--Mw--dM',
-      '--bddw--',
+      'b--db-wk',
+      '--Mk--dM',
+      '--bwdw--',
       'bw---bdw',
       'Mwb--Mk.',
       '.k-##d-.',
       '.w-##Md.',
       'd-k----.',
-      'bk-M-bbb',
+      'bk-M-kbb',
       'wMd-kb-w',
-      '--kw-dkd',
+      '--kd-dkd',
       'b-w--wMk'
     ],
     diagonals: [
@@ -28,7 +30,7 @@
       'x//.x/x',
       '\\xx.x.x',
       '.\\.x\\.\\',
-      '......\\',
+      '.....x\\',
       '\\.xxx/.',
       '\\xx./x/',
       'x\\/xxOx'
@@ -44,7 +46,7 @@
       { c: 1, r: 9, id: 'rockpools', name: 'Rock Pools' },
       { c: 6, r: 11, id: 'boatyard', name: 'Boat Yard' }
     ],
-    starts: { blue: [1,8], green: [2,2], orange: [5,10], purple: [6,3] }
+    starts: { blue: [6, 10], green: [2, 2], orange: [5, 10], purple: [6, 3] }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   else (root.RailsMaps = root.RailsMaps || {})[M.id] = M;

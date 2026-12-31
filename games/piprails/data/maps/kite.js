@@ -3,10 +3,12 @@
 // Districts: one letter a point; '.' sea; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 // Drafted by offline-apps-design/linked-games/phase7-2/kite/gen.js (seed 7, draft 14): the casual bot mean sits in the
 // middle of the 5 other worlds, with the smallest pencil spread of the drafts near it.
+// ver 2 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 5 small moves
+// (offline-apps-design/next-station/maps-v2/): W 5,3 w<->0,7 b; W 1,4 w<->7,8 k; D 3,0 . -> x; D 5,7 . -> x; S orange 2,10 -> 2,9.
 (function (root) {
   'use strict';
   var M = {
-    id: 'kite', ver: 1, name: 'Kite Coast', W: 8, H: 12, place: 'coast', rule: 'wind', lanes: [3, 8], lanePts: 2,
+    id: 'kite', ver: 2, name: 'Kite Coast', W: 8, H: 12, place: 'coast', rule: 'wind', lanes: [3, 8], lanePts: 2,
     ruleText: 'Wind lanes: 2 rows of the coast are wind lanes, with a kite at each end. Track along a wind lane scores +2 a square.',
     wildName: 'Sea Breeze', switchName: 'Tide Turn',
     bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 149 (Malaysia 156, the same run)
@@ -28,25 +30,25 @@
       'b--kd-kb',
       '--bk--Mb',
       '--wMwd--',
-      'kM---wMd',
-      'dww--kw.',
+      'kM---bMd',
+      'dkw--kw.',
       '.w-##w-.',
       '.w-##kd.',
-      'b-k----.',
-      'bM-b-Mwk',
+      'w-k----.',
+      'bM-b-Mww',
       'bwb-dk-d',
       '--dM-dbb',
       'd-k--Mkd'
     ],
     diagonals: [
-      '.x.../O',
+      '.x.x./O',
       'x./../x',
       '.\\\\.../',
       'Oxxx\\x/',
       'x//.O/x',
       '\\xx.x.x',
       '.\\.x\\.\\',
-      '......\\',
+      '.....x\\',
       '\\.xxx/.',
       '\\xx./x/',
       'x\\/xxxO'
@@ -65,7 +67,7 @@
       { c: 3, r: 10, id: 'rockpools', name: 'Rock Pools' },
       { c: 5, r: 11, id: 'boatyard', name: 'Boat Yard' }
     ],
-    starts: { blue: [6, 8], green: [3, 1], orange: [2, 10], purple: [6, 4] },
+    starts: { blue: [6, 8], green: [3, 1], orange: [2, 9], purple: [6, 4] },
     colors: ['blue', 'green', 'orange', 'purple'],
     shapeNames: { d: 'Shell', k: 'Gull', w: 'Sun', b: 'Anchor' },
     look: {sea: '#a9dcee', land: '#f3ead0', tint: {G: '#e6efd6', D: '#f6ecca', S: '#e2eedd', P: '#f4ead2', F: '#dfead2', L: '#f7efd6', W: '#eaf0dc', H: '#f2e7d0'}, corner: '#ebe2c4', hub: '#fff1c9'}

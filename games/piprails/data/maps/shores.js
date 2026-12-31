@@ -2,10 +2,12 @@
 // The Strait: only the 3 bridges and Freeport cross the water. Bridge toll: a bridge can carry one line in the whole game, and pays +5 to that line.
 // Districts: one letter a point; '.' sea; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-startfix.js): swap 2,4 d <-> 6,5 b; swap 3,0 k <-> 5,0 b; orange start 1,10 -> 1,8.
+// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, every start next to all 4 shapes, no cluster; 6 small moves
+// (offline-apps-design/next-station/maps-v2/): W 3,0 b<->6,0 w; S blue 0,4 -> 3,3; S green 5,0 -> 2,9; S orange 1,8 -> 3,10; D 3,1 / -> x; S purple 6,6 -> 3,1.
 (function (root) {
   'use strict';
   var M = {
-    id: 'shores', ver: 2, name: 'Sundered Shores', W: 8, H: 12, place: 'shores', rule: 'bridges', tollPts: 5, barrier: 5.5,
+    id: 'shores', ver: 3, name: 'Sundered Shores', W: 8, H: 12, place: 'shores', rule: 'bridges', tollPts: 5, barrier: 5.5,
     ruleText: 'The Strait: only the 3 bridges and Freeport cross the water. Bridge toll: a bridge can carry one line in the whole game, and pays +5 to that line.',
     wildName: 'Scout\'s Map', switchName: 'Fork Trail',
     bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 148 (Malaysia 154); about as many games per band as Malaysia
@@ -24,7 +26,7 @@
       'CLLLMMME'
     ],
     shapes: [
-      'k--b-kww',
+      'k--w-kbw',
       'b-Mw--d-',
       '-d--kMk-',
       'wM-b--d-',
@@ -39,7 +41,7 @@
     ],
     diagonals: [
       'x.\\xxx.',
-      '.x./Ox/',
+      '.x.xOx/',
       '\\\\//\\x/',
       'x\\x/xO/',
       'x/xx\\..',
@@ -69,7 +71,7 @@
       { c: 2, r: 10, id: 'starpool', name: 'Star Pool' },
       { c: 5, r: 10, id: 'owlspire', name: 'Owl Spire' }
     ],
-    starts: { blue: [0, 4], green: [5, 0], orange: [1, 8], purple: [6, 6] },
+    starts: { blue: [3, 3], green: [2, 9], orange: [3, 10], purple: [3, 1] },
     colors: ['blue', 'green', 'orange', 'purple'],
     shapeNames: { d: 'Horn', k: 'Anvil', w: 'Leaf', b: 'Moon' },
     look: {sea: '#a9d6ea', land: '#ecdcbc', tint: {F: '#efdcbc', O: '#f2e2c4', G: '#ead4b2', H: '#f0dcc0', W: '#d8ecc8', V: '#cfe7c0', L: '#dcefcf', M: '#d3e9c6'}, corner: '#e2d1ae', hub: '#f6efdc'}
