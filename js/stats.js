@@ -381,6 +381,15 @@
     sums: [{ key: 'black', label: 'Black wins' }, { key: 'white', label: 'White wins' }, { key: 'draws', label: 'Draws' },
       { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
   });
+  // Reversi (games/reversi/): score = the winner's discs (two players), your discs (vs the computer).
+  register({
+    id: 'reversi', name: 'Reversi', href: 'games/reversi/',
+    fields: ['played'],
+    best: 'score', levels: [{ id: 'two', label: 'Most discs, two players' }, { id: 'easy', label: 'Most discs vs Easy' },
+      { id: 'medium', label: 'Most discs vs Medium' }, { id: 'hard', label: 'Most discs vs Hard' }],
+    sums: [{ key: 'black', label: 'Black wins' }, { key: 'white', label: 'White wins' }, { key: 'draws', label: 'Draws' },
+      { key: 'easy', label: 'Beat the computer, Easy' }, { key: 'medium', label: 'Beat the computer, Medium' }, { key: 'hard', label: 'Beat the computer, Hard' }]
+  });
   // Pip Porch: talk cards, no wins or scores. A finished talk is level 'pass' or 'face', a journal day 'journal'.
   register({
     id: 'porch', name: 'Pip Porch', href: 'games/porch/',

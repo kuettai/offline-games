@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reversi · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/facetoface.css">
+  <link rel="stylesheet" href="reversi.css">
+  <link rel="stylesheet" href="reversi-board.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="../../css/wide.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Reversi</h1>
+    <span></span>
+  </header>
+  <div class="band" id="band">
+    <div class="band-in">
+      <p class="turn" id="turn" role="status" aria-live="polite"></p>
+      <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+  <main class="rv wide-2" id="rv">
+    <div class="score" id="score">
+      <p class="pill p1" id="pill-1"><span class="disc-i b" aria-hidden="true"></span><span class="nm" id="nm-1">Black</span><b id="sc-1">2</b></p>
+      <span class="mv" id="mv">Move 1</span>
+      <p class="pill p2" id="pill-2"><span class="disc-i w" aria-hidden="true"></span><span class="nm" id="nm-2">White</span><b id="sc-2">2</b></p>
+    </div>
+    <div class="board-wrap wide-board">
+      <div class="board no-zoom" id="board" role="group" aria-label="Board, 8 by 8. Tap a square with a dot to play there."></div>
+      <p class="banner" id="banner" aria-hidden="true"></p>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <p class="turn bot-turn" id="turn-bot" aria-hidden="true"></p>
+    <div data-more-row class="tools">
+      <button id="undo" class="btn" type="button" title="Take back the last move (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
+      <button id="resign" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Resign</button>
+      <button id="new" class="btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+    </div>
+    <div class="view" id="view" role="group" aria-label="View">
+      <button id="hints" data-more="opt" class="btn" type="button" aria-pressed="true" title="Dots on the squares you can play">Hints</button>
+      <button id="ftf" data-more="opt" class="btn" type="button" aria-pressed="false" title="Phone flat between two players: White's turn line is drawn upside down">Face-to-face</button>
+    </div>
+    <p class="game-info" id="info"></p>
+    <details class="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Black goes first. The board starts with two black and two white discs in the middle.</p>
+        <p>Put a disc where it <b>traps</b> a straight line of the other colour between it and one of your discs: across, down or on a slant. Every trapped disc flips to your colour. One disc can trap lines in several ways at once.</p>
+        <p>You must flip at least one disc. A dot shows each square you can play (<b>Hints</b>). With no square to play you <b>pass</b>, and the other side goes again.</p>
+        <p>When neither side can play (often a full board), the game ends. <b>Most discs wins.</b> Empty squares do not count.</p>
+        <p><b>Tips:</b> corners can never be flipped back. The squares next to an empty corner often give it away. Fewer discs early can mean more choices later.</p>
+        <p class="muted">The last disc played has a small red dot. Against the computer: Easy makes mistakes, Medium thinks a little, Hard looks ahead. Undo takes back your last move and its reply.</p>
+      </div>
+    </details>
+    <p class="hint">Keys: arrows move, Enter plays, U undoes, P pauses.</p>
+  </main>
+  <div id="setup" class="overlay" data-keep-exit role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="panel setup">
+      <h2 id="su-title">New game</h2>
+      <p class="su-label" id="su-l1">Players</p>
+      <div class="seg" role="group" aria-labelledby="su-l1">
+        <button class="btn" type="button" data-k="mode" data-v="two">Two players</button>
+        <button class="btn" type="button" data-k="mode" data-v="cpu">vs computer</button>
+      </div>
+      <div id="su-cpu">
+        <p class="su-label" id="su-l2">Computer level</p>
+        <div class="seg" role="group" aria-labelledby="su-l2">
+          <button class="btn" type="button" data-k="level" data-v="easy">Easy</button>
+          <button class="btn" type="button" data-k="level" data-v="medium">Medium</button>
+          <button class="btn" type="button" data-k="level" data-v="hard">Hard</button>
+        </div>
+        <p class="su-label" id="su-l3">You play</p>
+        <div class="seg" role="group" aria-labelledby="su-l3">
+          <button class="btn" type="button" data-k="you" data-v="1">Black (first)</button>
+          <button class="btn" type="button" data-k="you" data-v="2">White</button>
+        </div>
+      </div>
+      <button id="su-hints" class="tgl" type="button" role="switch" aria-checked="true"><span class="tgl-l">Hints<small>Dots on the squares you can play</small></span><span class="tgl-t" aria-hidden="true"><span class="tgl-k"></span></span><span class="tgl-v">On</span></button>
+      <div class="row">
+        <button id="su-go" class="btn primary" type="button">Start</button>
+        <button id="su-x" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New game</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="../../js/penny-fx.js"></script>
+  <script defer src="../../js/facetoface.js"></script>
+  <script defer src="reversi.js"></script>
+  <script defer src="reversi-ai.js"></script>
+  <script defer src="reversi-fx.js"></script>
+  <script defer src="reversi-ui.js"></script>
+  <script defer src="../../js/more.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

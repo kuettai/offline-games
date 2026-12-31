@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.308.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Cut-scenes and new hero portraits', t: 'Pip Star Crew: bosses get animated reveals, two memories play as paper theatre and ink wash, and combos play a manga burst. Sharper hero portraits. Book: Combo scenes setting.' }
+    ] },
     { version: 'v1.307.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 3: Salt Sea', t: 'Pip Star Crew chapter 3: Lumo the Sage joins. Walk Saltmarket, explore the Wreck of the Gull and beat the Salt Wyrm with Ice Gale. Shops show what gear does on each hero, and fights play in.' }
     ] },

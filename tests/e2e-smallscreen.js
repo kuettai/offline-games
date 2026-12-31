@@ -43,7 +43,7 @@ const QUERY = { fractions: '?p=4-00001', pipsuds: '?level=1' };
 // Games with the More sheet: the tools row holds at most 4 buttons, More last.
 const MORE = ['sudoku', 'calcudoku', 'futoshiki', 'skyscrapers', 'codewords', 'klondike', 'spider', 'suitsort', 'golf',
   'dotlanes', 'hidden', 'letters', 'hive', 'nonogram', 'target', 'tiptoe', 'pipnaps', 'wordhunt', 'anglehunt', 'barmodels',
-  'fractions', 'shapearea', 'chess', 'xiangqi', 'animalchess', 'gomoku', 'fivemoves', 'stacktac', 'mancala', 'carpark', 'fence', 'pipsuds'];
+  'fractions', 'shapearea', 'chess', 'xiangqi', 'animalchess', 'gomoku', 'fivemoves', 'stacktac', 'mancala', 'reversi', 'carpark', 'fence', 'pipsuds'];
 const ORDER = ['new', 'restart', 'daily', 'code', 'random', 'share', 'opt', 'learn', 'fx'];
 
 let failures = 0;

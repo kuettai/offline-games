@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.317.0';
+const CACHE_VERSION = 'v1.318.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -579,6 +579,14 @@ const PRECACHE = [
   './games/gomoku/gomoku-fx.js',
   './games/gomoku/gomoku-ui.js',
   './games/gomoku/gomoku-worker.js',
+  './games/reversi/',
+  './games/reversi/index.html',
+  './games/reversi/reversi.css',
+  './games/reversi/reversi-board.css',
+  './games/reversi/reversi.js',
+  './games/reversi/reversi-ai.js',
+  './games/reversi/reversi-fx.js',
+  './games/reversi/reversi-ui.js',
   './games/porch/',
   './games/porch/index.html',
   './games/porch/css/porch.css',

@@ -29,7 +29,7 @@
       ['pipsuds', 'quick', 'Pip Suds', '\u25cb'],
       ['chess', 'two', 'Chess', '\u265e', ['chess', 'chess-puzzle']], ['xiangqi', 'two', 'Chinese Chess', '\u5e25', ['xiangqi', 'xiangqi-puzzle']], ['animalchess', 'two', 'Animal Chess', '\u2740'],
       ['stacktac', 'two', 'Cup Cover', '\u00d7'], ['fivemoves', 'two', 'Five Moves', '5'], ['seabattle', 'two', 'Sea Battle', '\u2693'],
-      ['kingdoms', 'two', 'Map Rivals', '\u2691'], ['mancala', 'two', 'Mancala', '\u2237'], ['gomoku', 'two', 'Gomoku', '\u25cf'],
+      ['kingdoms', 'two', 'Map Rivals', '\u2691'], ['mancala', 'two', 'Mancala', '\u2237'], ['gomoku', 'two', 'Gomoku', '\u25cf'], ['reversi', 'two', 'Reversi', '\u25d0'],
       ['porch', 'two', 'Pip Porch', '\u201c'],
       ['dice', 'adventure', 'Pip Climb', '\u2684'], ['pipburrow', 'adventure', 'Pip Burrow', '\u2229'], ['tile', 'adventure', 'Tile Crawler', '\u2b23'],
       ['pipribbon', 'adventure', 'Pip Ember & Ribbon', '\u273f'],
