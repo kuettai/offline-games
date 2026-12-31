@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.326.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Fairer world maps', t: 'Pip Rails: all 10 world maps, Day and Night, are fairer. 12 ways into each hub, all 4 shapes next to every start, no long runs of one shape. Old saved games end with a note.' }
+    ] },
     { version: 'v1.325.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.317.0', date: '2026-12-31', items: [
       { g: ['reversi'], h: 'New game: Reversi', t: 'New in Two players: Reversi. Trap a line of the other colour to flip it; most discs wins. Dots show where you can play. Play a friend on one phone, or the computer: Easy, Medium, Hard.' }
-    ] },
-    { version: 'v1.316.0', date: '2026-12-31', items: [
-      { g: ['snake', 'rollbrick', '2048', 'pipburrow'], h: 'A big on-screen pad', t: 'Snake, Roll Brick, 2048 and Pip Burrow get a big pad under the board. X-Pad: tap anywhere in a triangle to move that way. 2x2: four big squares. Pad Off hides it. Swipes and keys still work.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
