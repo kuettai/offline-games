@@ -1,0 +1,50 @@
+// Pip Knights24 ch4 world (K4): Millwhistle Downs (B strip: mill zone, hive zone, wolf zone). Main path: the Millrace
+// (dungeon, Mill Grinder) and the Wolf Den (Hound Pack, end). Bramblewick, the hive hamlet, burns at the chapter's end
+// and stays a ruin (15.9); Bee moves to the Smoke Hives. Later chapters add Iolo's feast (ch5), Tam's lost flock and
+// the old sword master (ch7). Marta's Lost Ledger draws a hidden edge under the wheel.
+(function (root) {
+  'use strict';
+  var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
+
+  RPG.k24Add('boards', {
+    b_milldowns: { style: 'B', dir: 'side', place: 'milldowns', chapter: 'ch4', name: 'Millwhistle Downs', start: 'downsroad', end: 'landroad', boss: 'wolfden', travel: 'downsroad',
+      zones: [{ id: 'mill', name: 'Mill Zone', groups: ['milldowns_g1', 'milldowns_g2'], drops: ['greyoak'] },
+        { id: 'hive', name: 'Hive Zone', groups: ['milldowns_g3'], drops: ['honeycomb'], only: 'Honeycomb: only the hive zone wasps.' },
+        { id: 'wolf', name: 'Wolf Zone', groups: ['milldowns_g4', 'milldowns_g5'], drops: ['iron'] }],
+      stops: {
+        downsroad: { x: 3, y: 50, zone: 'mill', kind: 'camp', name: 'Downs Road' },
+        millgate: { x: 14, y: 30, zone: 'mill', kind: 'town', name: 'Mill Gate', seat: 'marta', people: 'ferryfolk' },
+        ledger: { x: 12, y: 76, zone: 'mill', kind: 'chest', name: 'Grain Loft', loot: { items: ['lostLedger'] } },
+        m1: { x: 24, y: 54, zone: 'mill', kind: 'fight', name: 'Flour Yard', group: 'milldowns_g1' },
+        millrace: { x: 28, y: 14, zone: 'mill', kind: 'dungeon', name: 'Millrace', dungeon: 'd_millrace', main: true },
+        wheelpit: { x: 38, y: 6, zone: 'mill', kind: 'chest', name: 'Under the Wheel', loot: { mats: { greyoak: 2 }, gold: 150 } },
+        feast: { x: 34, y: 80, zone: 'mill', kind: 'npc', name: 'Harvest Feast', seat: 'iolo', when: 'c5_done' },
+        cross: { x: 40, y: 46, zone: 'mill', kind: 'event', name: 'Crossroads', seat: 'dunstan', duel: 'du_dunstan' },
+        swordmaster: { x: 46, y: 22, zone: 'mill', kind: 'npc', name: 'Old Sword Master', people: 'swordmaster', when: 'c7_siege', scene: 'ch7_master' },
+        h1: { x: 52, y: 64, zone: 'hive', kind: 'fight', name: 'Wasp Hedge', group: 'milldowns_g3' },
+        bramblewick: { x: 58, y: 86, zone: 'hive', kind: 'town', name: 'Bramblewick', place: 'bramblewick', seat: 'bee' },
+        smokehives: { x: 66, y: 72, zone: 'hive', kind: 'npc', name: 'Smoke Hives', seat: 'bee', when: 'c4_done' },
+        w1: { x: 70, y: 44, zone: 'wolf', kind: 'fight', name: 'Wolf Run', group: 'milldowns_g4' },
+        lostflock: { x: 78, y: 70, zone: 'wolf', kind: 'npc', name: 'Lost Flock', seat: 'tam', when: 'c7_siege' },
+        w2: { x: 82, y: 28, zone: 'wolf', kind: 'fight', name: 'Bone Hill', group: 'milldowns_g5' },
+        wolfden: { x: 90, y: 50, zone: 'wolf', kind: 'boss', name: 'Wolf Den', group: 'b_milldowns_boss', sets: 'c4_done', main: true },
+        landroad: { x: 98, y: 64, zone: 'wolf', kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'downs' } }
+      },
+      edges: [['downsroad', 'millgate'], ['downsroad', 'ledger'], ['downsroad', 'm1'], ['millgate', 'millrace'], ['m1', 'millrace'],
+        ['millrace', 'wheelpit', { need: { seat: 'marta', hint: "Marta can read the ledger's riddle.", who: 'marta' } }],
+        ['m1', 'feast'], ['m1', 'cross'], ['cross', 'swordmaster'], ['cross', 'h1'], ['h1', 'bramblewick'], ['h1', 'smokehives'], ['bramblewick', 'smokehives'],
+        ['h1', 'w1'], ['w1', 'lostflock'], ['w1', 'w2'], ['w2', 'wolfden'], ['w1', 'wolfden'],
+        ['wolfden', 'landroad'], ['downsroad', 'landroad', { when: 'c4_done' }]],
+      looks: [['c4_done', 'freed'], ['c5_done', 'feast']] }
+  });
+
+  RPG.k24Add('groups', {
+    milldowns_g1: G(['millwolf', 'claspfoot'], ['claspbow']),
+    milldowns_g2: G(['claspspear', 'claspfoot'], ['claspmage']),
+    milldowns_g3: G(['hivewasp', 'hivewasp'], ['hivewasp']),
+    milldowns_g4: G(['millwolf', 'millwolf']),
+    milldowns_g5: G(['millwolf', 'millwolf', 'millwolf']),
+    b_milldowns_boss: G(['houndpack', 'millwolf'], ['millwolf'], 'houndpack')
+  });
+  if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
+})(typeof window !== 'undefined' ? window : globalThis);
