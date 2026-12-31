@@ -55,7 +55,7 @@
     list.forEach(function (f) {
       if (!f.down || f.left) return;
       f.down = false; f.hp = f.max; f.st = {}; f.mods = {};
-      ev.push({ t: 'grow', foe: f.uid, hp: f.hp });
+      ev.push({ t: 'grow', foe: f.uid, hp: f.hp, again: true });
     });
   };
   // The tip under a regrow fight's stage while any such foe stands, or null.

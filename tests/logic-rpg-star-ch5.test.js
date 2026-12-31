@@ -28,7 +28,7 @@ test('ch5 hand-off: a chapter 4 save carries over; Rook-7 stays (gear and level 
   assert.ok(r.clear, 'seed 4 clears');
   assert.ok(r.st.flags.ch5done && !r.st.party.includes('joss') && r.st.items.c5_firstseed === 1);
   assert.deepStrictEqual(r.st.party, ['kip', 'oda', 'bex', 'lumo']);
-  assert.strictEqual(RPG.nextMap(D, r.st), null, 'no chapter 6 yet');
+  assert.strictEqual(RPG.nextMap(D, r.st), 'ch6', 'chapter 6 follows');
   assert.match(RPG.chapterEnd(D, r.st).text, /Next stop: the Drift/);
 });
 

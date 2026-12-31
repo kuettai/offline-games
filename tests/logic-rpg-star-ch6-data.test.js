@@ -1,12 +1,12 @@
-// Pip Star Crew chapter 6 (The Drift) data load test. Loads chapters 1-2 (index.js) plus the ch6 files, stubs the
-// ids ch6 uses from chapters 3-5 that are not on main yet (lumo, rook, joss, song, ...), and checks: every ch6 id is in
-// ch6/ids.js and defined once, every reference resolves, the route map rules and walk reach, the Drift Dock and the
+// Pip Star Crew chapter 6 (The Drift) data load test, on the wired-in data (index.js; ids.js after its /* ch6 */
+// marks). It checks: every ch6 id is listed once and defined once, every reference resolves, the route map rules and walk reach, the Drift Dock and the
 // Ring Station reach, both side jobs can be finished, the Hush Core sheet (3 forms) is complete, the ending runs as
 // data, story words, gear bands, and the level the main path gives at the boss (EXP-CURVE.md: about Lv 28).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
+const fs = require('fs');
 const RPG = require('../games/rpg/engine/rpg.js');
 const star = require('../games/rpg/scenario/star/star.js');
 const Check = require('../tools/rpg-check.js');
@@ -14,42 +14,33 @@ const S = require('../games/rpg/scenario/star/index.js');
 const mainIds = require('../games/rpg/scenario/star/ids.js');
 const C6 = require('../games/rpg/scenario/star/ch6/files.js');
 const dir = path.join(__dirname, '..', 'games', 'rpg', 'scenario', 'star');
-const ids6 = require(path.join(dir, C6.IDS));
 
-// Ids ch6 uses from the ch3-5 lines (frozen names, REVIEW B). Stubbed only while not defined.
-const EXTERNAL = { heroes: ['lumo', 'rook', 'joss'], techs: ['song', 'cometshot', 'cannon'], combos: ['icegale', 'safehaven', 'starfall'],
-  status: ['hush'], maps: ['ch5'] };
-const NEW_FIELDS = ['learnAdd'];   // ch6 tables star.join does not know yet (ENGINE NEEDS)
-
-function load() {
-  const parts6 = C6.FILES.map((f) => require(path.join(dir, f)));
-  const extra = {};
-  const clean = parts6.map((p) => { const q = Object.assign({}, p); NEW_FIELDS.forEach((k) => { if (q[k]) { extra[k] = q[k]; delete q[k]; } }); return q; });
-  const base = S.FILES.filter((f) => f !== 'ids.js').map((f) => require(path.join(dir, f)));
-  const have = star.join(base);
-  const stub = { file: 'stub', heroes: {}, techs: {}, combos: {}, status: {}, maps: {} }, stubbed = [];
-  const add = (t, id, v) => { if (!have[t][id]) { stub[t][id] = v; stubbed.push(t + '.' + id); } };
-  EXTERNAL.heroes.forEach((h) => add('heroes', h, { name: h, base: { hp: 50, atk: 10, def: 5, aim: 10, dodge: 8, will: 3, en: 10 }, grow: { hp: 6, atk: 2, def: 1, aim: 1, dodge: 1, will: 0.4, en: 1 }, learn: [], gear: {}, join: 24, back: 24 }));
-  EXTERNAL.techs.forEach((t) => add('techs', t, { name: t, kind: 'skill', uses: 2, hits: 1, mult: 1, target: 'foe', text: 'stub' }));
-  EXTERNAL.combos.forEach((c) => add('combos', c, { name: c, parts: ['frost', 'ward'], mult: 2, text: 'stub' }));
-  add('status', 'hush', { name: 'Hush', rounds: 2, text: 'stub' });
-  add('maps', 'ch5', { name: 'ch5', start: 'a', boss: 'a', places: { a: { row: 0, x: 0.5, kind: 'camp', name: 'a' } }, links: [] });
-  const D = star.join(base.concat(clean, [stub]));
-  const ids = {};
-  star.TABLES.forEach((t) => { ids[t] = (mainIds[t] || []).concat(ids6[t] || [], Object.keys(stub[t] || {})); });
-  return { D, ids, parts6, extra, stubbed };
+// The ids after "/* ch6 */" in each ids.js list (up to the next mark or the list's end).
+function chIds(n) {
+  const src = fs.readFileSync(path.join(dir, 'ids.js'), 'utf8'), out = {};
+  for (const t of Object.keys(mainIds)) {
+    const k = src.indexOf('    ' + t + ': ['), e = src.indexOf(']', k), body = src.slice(k, e), m = body.indexOf('/* ch' + n + ' */');
+    out[t] = m < 0 ? [] : (body.slice(m + 9).split('/* ch')[0].match(/'([a-z0-9_]+)'/g) || []).map((x) => x.slice(1, -1));
+  }
+  return out;
 }
-const L = load(), D = L.D, M = D.maps.ch6;
+const ids6 = chIds(6);
+const NEW_FIELDS = ['learnAdd'];
+const parts6 = C6.FILES.map((f) => require(path.join(dir, f)));
+const L = { D: S.data, ids: mainIds, parts6, extra: { learnAdd: parts6.find((p) => p.learnAdd).learnAdd }, stubbed: [] };
+const D = L.D, M = D.maps.ch6;
 const defined6 = {};
 L.parts6.forEach((p) => Object.keys(p).forEach((t) => { if (t !== 'file' && !NEW_FIELDS.includes(t)) defined6[t] = (defined6[t] || []).concat(Object.keys(p[t])); }));
+const MAIN = {};
+for (const t of Object.keys(mainIds)) MAIN[t] = mainIds[t].filter((id) => !(ids6[t] || []).includes(id));
 const LOCAL = ['foes', 'groups', 'bosses', 'items', 'gear', 'scenes', 'jobs', 'shops', 'towns', 'people', 'dungeons'];
 
-test('ch6 ids: ch6/ids.js lists exactly what ch6 defines; local ids carry c6_, shared ids are bare; no clash with main', () => {
-  for (const t of new Set(Object.keys(ids6).concat(Object.keys(defined6)))) {
+test('ch6 ids: ids.js /* ch6 */ lists exactly what ch6 defines; local ids carry c6_, shared ids are bare; no clash with main', () => {
+  for (const t of new Set(Object.keys(ids6).filter((k) => ids6[k].length).concat(Object.keys(defined6)))) {
     assert.deepStrictEqual((defined6[t] || []).slice().sort(), (ids6[t] || []).slice().sort(), t);
     for (const id of ids6[t] || []) {
       assert.match(id, /^[a-z0-9_]+$/);
-      assert.ok(!(mainIds[t] || []).includes(id), t + ' ' + id + ' already on main');
+      assert.ok(!(MAIN[t] || []).includes(id), t + ' ' + id + ' already on main');
       if (LOCAL.includes(t)) assert.ok(id.startsWith('c6_'), t + ' ' + id + ' needs c6_');
       else assert.ok(!/^c\d_/.test(id), t + ' ' + id + ' is a frozen shared id: no prefix');
     }
@@ -222,7 +213,7 @@ test('ch6 levels: from Lv 23-24 (REVIEW A12) the main path reaches about Lv 28 a
   const lvAt = (lv) => { let e = exp; while (lv < 30 && e >= RPG.need(D, lv)) { e -= RPG.need(D, lv); lv++; } return lv; };
   const a = lvAt(23), b = lvAt(24);
   assert.ok(a >= 27 && b <= 29, 'Lv ' + a + ' / ' + b + ' from ' + exp + ' EXP');
-  console.log('# ch6 main path EXP ' + exp + ': Lv 23 -> ' + a + ', Lv 24 -> ' + b + '; stubbed ' + L.stubbed.join(' '));
+  console.log('# ch6 main path EXP ' + exp + ': Lv 23 -> ' + a + ', Lv 24 -> ' + b + '');
 });
 
 test('ch6 art: every ch6 foe, person, scene and fight background, town tile set and map prop draws an SVG', () => {

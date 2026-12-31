@@ -123,7 +123,7 @@
     if (e.t === 'en') { heroBars(e.target, null, e.en); addLog(t); return wait(300); }
     if (e.t === 'combo') banner(D.combos[e.id].name + '!');
     if (e.t === 'big') banner(e.name + '!');
-    if (e.t === 'shieldoff' || e.t === 'regrow') banner(t);
+    if (e.t === 'shieldoff' || e.t === 'regrow' || e.t === 'form') banner(t);
     var from = null, to = null;
     if (e.t === 'hit' || e.t === 'tech') { from = heroEl(e.hero); to = foeEl(e.foe); }
     else if (e.t === 'combo') { from = heroEl(e.heroes[0]); to = foeEl(e.foe); }

@@ -51,3 +51,11 @@
 @media (prefers-reduced-motion: reduce) { .rp *, .rp-toast { transition: none !important; animation: none !important; } }
 .rp-line.off { background: #eef0f6; }
 .rp-line small.rp-lock { margin-top: 2px; font-weight: 800; opacity: 1; }
+/* the credits roll at the very end (maps.X.end.credits); still when motion is off */
+.rp-credits { margin: 12px 10px 0; padding: 0 14px; height: 168px; overflow: hidden; text-align: center; position: relative; }
+.rp-roll { animation: rp-roll 14s linear 1 both; }
+.rp-roll.still { animation: none; padding-top: 12px; }
+.rp-roll p { margin: 10px 0; font-size: 15px; }
+.rp-roll p.big { font-size: 20px; font-weight: 800; }
+@keyframes rp-roll { from { transform: translateY(168px); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .rp-roll { animation: none; padding-top: 12px; } }

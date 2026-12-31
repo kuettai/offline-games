@@ -136,9 +136,10 @@
     if (!active && !ready()) nextActive();
     var title = b.boss ? D.bosses[b.boss].name : f.ctx.kind === 'place' ? RPG.curMap(D, S).places[f.ctx.place].name : (RPG.dgDef(D, S) ? RPG.dgDef(D, S).name : 'Fight');
     var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
-    el.innerHTML = ui.top(title, b.boss ? 'Boss · ' + b.foes.filter(function (x) { return D.foes[x.id].part; }).length + ' parts' : RPG.liveFoes(b).map(function (x) { return D.foes[x.id].name; }).join(', '), 'Round ' + b.round) +
+    var fn = RPG.formNo(b), tip = RPG.spawnTip(D, b) || RPG.surviveTip(D, b) || RPG.regrowTip(D, b);
+    el.innerHTML = ui.top(title, b.boss ? 'Boss · ' + (fn ? 'Form ' + fn.n + '/' + fn.of + ' · ' : '') + b.foes.filter(function (x) { return D.foes[x.id].part; }).length + ' parts' : RPG.liveFoes(b).map(function (x) { return D.foes[x.id].name; }).join(', '), 'Round ' + b.round) +
       '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div></div>' +
-      (RPG.spawnTip(D, b) || RPG.surviveTip(D, b) ? '<p class="fg-tip" id="fg-tip">' + ui.esc(RPG.spawnTip(D, b) || RPG.surviveTip(D, b)) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
+      (tip ? '<p class="fg-tip" id="fg-tip">' + ui.esc(tip) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
       '<p class="fg-prompt" id="fg-prompt">' + ui.esc(prompt) + '</p>' + actions() +
       '<div class="rp-row fg-go"><button class="rp-btn" id="fg-repeat" type="button"' + (b.last ? '' : ' disabled') + '>Repeat</button><button class="rp-btn" id="fg-reset" type="button">Clear</button>' +
       '<button class="rp-btn go" id="fg-go" type="button"' + (ready() && !busy ? '' : ' disabled') + '>GO</button></div>' +
@@ -207,6 +208,13 @@
   }
   function over(r) {
     var D = ui.D, S = ui.S, f = F(), b = f.b, ctx = f.ctx;
+    if (r === 'form') {   // a boss form fell: its between scene (once), then the next form, with no rest (engine/forms.js)
+      var sc = D.bosses[RPG.formNext(D, b)].between;
+      RPG.nextForm(D, S, b);
+      ui.save();
+      if (sc && !S.seen[sc]) return ui.play(sc, 'fight');
+      return ui.show('fight');
+    }
     if (r === 'win') {
       var w = RPG.finishFight(D, S, b);
       S.fight = null;
@@ -222,7 +230,7 @@
         if (ui.onChapterEnd) ui.onChapterEnd(S);   // the page's hook (games/<id>/hooks.js): Stats and such
       }
       ui.save();
-      return ui.loot({ title: b.held ? 'You held on!' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });
+      return ui.loot({ title: b.held ? 'You held on!' : RPG.calmWin(D, b) ? 'Quiet at last.' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });
     }
     if (r === 'run') {
       S.fight = null;

@@ -61,6 +61,13 @@
     return out;
   };
 
+  // The ending scene after this one (maps.X.ending: the scenes after the last boss, in order), or null.
+  RPG.endingNext = function (D, st, scene) {
+    var E = RPG.curMap(D, st).ending || [], i = E.indexOf(scene);
+    return i >= 0 && i + 1 < E.length ? E[i + 1] : null;
+  };
+  // The credits lines of the current map's end (maps.X.end.credits), or [].
+  RPG.credits = function (D, st) { return (RPG.curMap(D, st).end || {}).credits || []; };
   // ---- chapters ----
   // The map that follows the current one (maps.X.from === current map id), or null.
   RPG.nextMap = function (D, st) {

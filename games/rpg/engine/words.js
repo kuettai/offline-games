@@ -15,6 +15,8 @@
   };
   function dmg(n, crit) { return n + ' damage' + (crit ? ' (crit!)' : '') + '.'; }
   function guard(e) { return e.shield ? ' The shield soaks most of it.' : ''; }
+  // The core of a calmed boss (the Hush Heart) goes quiet; it is not beaten.
+  function quiet(D, b, uid) { var f = RPG.foeByUid(b, uid); return !!f && !!D.foes[f.id].core && !!RPG.calmWin && RPG.calmWin(D, b); }
   function els(list) { return list.map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); }).join(', '); }
   // One log line for a fight event, or '' (events with no words, like an EN spend).
   RPG.logLine = function (D, b, e) {
@@ -31,7 +33,8 @@
       case 'powerdown': return H(e.hero) + ' uses ' + H(e.tech) + ': ' + (e.n ? e.n + ' machine' + (e.n > 1 ? 's power' : ' powers') + ' down.' : 'nothing powers down.');
       case 'shieldoff': return e.text || 'The shield is down!';
       case 'regrow': return e.text || F(e.foe) + ' grows back!';
-      case 'grow': return '';
+      case 'grow': return e.again ? F(e.foe) + ' grows back!' : '';
+      case 'form': return D.bosses[e.boss].name + ' is not done yet!';
       case 'useon': return H(e.hero) + ' uses ' + H(e.item) + ' on ' + F(e.foe) + '!';
       case 'raise': return H(e.hero) + ' uses ' + H(e.tech || e.item) + ' on ' + H(e.target) + ': up again with ' + e.hp + ' HP.';
       case 'debuff': return (e.hero && e.tech ? H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) : F(e.foe)) + ': ' + RPG.modWords(e.mods) + ' for ' + e.rounds + ' round' + (e.rounds > 1 ? 's' : '') + '.';
@@ -63,14 +66,14 @@
       case 'status': return (e.hero ? H(e.hero) : F(e.foe)) + ' is ' + D.status[e.status].name + '!';
       case 'burn': return H(e.hero) + ' burns: ' + dmg(e.dmg);
       case 'thaw': return F(e.foe) + ' thaws out.';
-      case 'ko': return e.left ? '' : F(e.foe) + ' is beaten.';
-      case 'break': return F(e.foe) + ' breaks off!';
+      case 'ko': return e.left ? '' : F(e.foe) + (quiet(D, b, e.foe) ? ' goes quiet.' : ' is beaten.');
+      case 'break': return F(e.foe) + (quiet(D, b, e.foe) ? ' goes quiet.' : ' breaks off!');
       case 'ground': return e.text || F(e.foe) + ' is grounded!';
       case 'down': return H(e.hero) + ' is down!';
       case 'big': return e.name + '!';
       case 'spawn': return e.text || 'A ' + D.foes[e.id].name + ' joins the fight!';
       case 'run': return 'The crew runs off.';
-      case 'win': return e.held ? 'You held on!' : 'Victory!';
+      case 'win': return e.held ? 'You held on!' : RPG.calmWin && RPG.calmWin(D, b) ? 'Quiet at last.' : 'Victory!';
       case 'lose': return 'The crew is down...';
     }
     return '';
@@ -110,10 +113,10 @@
     if (T.power) rows.push(['Power', String(T.power)]);
     if (T.hits) rows.push(['Hits', T.hits + (T.mult && T.mult !== 1 ? ' x ' + Math.round(T.mult * 100) + '% of a Hit' : ' Hit')]);
     if (T.heal) rows.push(['Heals', RPG.healAmount(T.heal, H ? H.lv : 1) + ' HP']);
-    if (T.buff === 'cover') rows.push(['Effect', 'takes the hits meant for one ally, ' + (T.rounds || 1) + ' round' + ((T.rounds || 1) > 1 ? 's' : '')]);
+    if (T.buff === 'cover') rows.push(['Effect', 'takes the hits meant for ' + (T.all ? 'every ally' : 'one ally') + ', ' + (T.rounds || 1) + ' round' + ((T.rounds || 1) > 1 ? 's' : '')]);
     if (T.buff === 'half') rows.push(['Effect', 'half damage for ' + (T.rounds || 1) + ' round' + ((T.rounds || 1) > 1 ? 's' : '')]);
     if (T.cure) rows.push(['Cures', RPG.cureNames ? RPG.cureNames(D, T.cure).join(', ') : 'Daze and Burn']);
-    if (T.raise) rows.push(['Raises', 'a fallen hero at ' + T.raise + '% HP']);
+    if (T.raise) rows.push(['Raises', (T.target === 'heroes' ? 'every fallen hero' : 'a fallen hero') + ' at ' + T.raise + '% HP']);
     if (T.en) rows.push(['EN', '+' + T.en + ' each']);
     if (T.buff === 'cut') rows.push(['Effect', T.cut + '% less damage for ' + (T.rounds || 1) + ' rounds']);
     if (T.buff === 'quick') rows.push(['Effect', 'one slot sooner next round, even past a fast foe']);
