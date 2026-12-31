@@ -51,7 +51,7 @@
       ['saffi', 'Go home, Corvey. Tell the Marshal he ran away from children.'],
       ['corve', 'He is NOT running. He is... going north. To the mines. Oh no.'],
       ['corve', 'Forget I said that!'],
-      ['say', 'Corve vanishes in a puff of ink. He keeps the book.']], { flags: ['v_mines'] }, { style: 'halftone' }),
+      ['say', 'Corve vanishes in a puff of ink. He keeps the book.']], { flags: ['v_mines'], then: { scene: 'v_wake' } }, { style: 'halftone' }),
     v_wake: S('Colour comes back', 'gullrocks', [
       ['say', 'Colour floods back. Blue sea. Grey rocks. Gulls, very loud.'],
       ['say', 'The whole party lies on the Gull Rocks, blinking.'],

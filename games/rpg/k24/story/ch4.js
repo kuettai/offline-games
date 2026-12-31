@@ -72,7 +72,7 @@
       ['marta', 'She will write. Bees always find their friends.']], { flags: ['c4_cart'] }),
     ch5_bee_late: S('Smoke Hives', 'milldowns', [
       ['bee', 'You came. The wolves came back too.', 'sad'],
-      ['bee', 'Shh. Ready? They\'re listening.']], { then: { fight: 'milldowns_g_wolves' } }),
+      ['bee', 'Shh. Ready? They\'re listening.']], { then: { fight: 'milldowns_g4' } }),
     ch5_bee_late_won: S('Bee', 'milldowns', [
       ['bee', 'Safe. All of them. I knew you would come.', 'smile'],
       ['say', 'Bee joins! Seat 11.']], { seats: ['bee'], flags: ['c5_beewolves'] }),

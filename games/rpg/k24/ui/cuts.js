@@ -83,12 +83,16 @@
     if (g && g.duel && has('duel')) return { screen: 'duel', args: { duel: g.duel, back: then } };
     if (g && (g.boss || g.fight) && has('fight5')) return { screen: 'fight5', args: { group: g.group || g.fight || (D.bosses && D.bosses[g.boss] && D.bosses[g.boss].group), boss: g.boss, back: then } };
     if (g && g.board) return { screen: 'board', args: { board: g.board } };
-    return then;
+    var fl = g && K24UI.flow ? K24UI.flow.sceneNext(D, K24UI.st, g, then) : null;   // KI join: battle, choice, split, ending
+    return fl || then;
   };
   function done() {
     if (!V) return;
     var nx = C.next(V.D, V.sid, V.then, K24UI.has);
-    C.finish(V.D, K24UI.st, V.sid); K24UI.save();
+    C.finish(V.D, K24UI.st, V.sid);
+    if (V.join && K24UI.flow) K24UI.flow.join(V.D, K24UI.st, V.join);   // KI join: a recruit scene seats its recruit
+    if (K24UI.flow) K24UI.flow.sync(V.D, K24UI.st);
+    K24UI.save();
     K24UI.go(nx.screen, nx.args || {});
   }
   function stopPlayer() { if (V && V.P) { V.P.stop(); V.P = null; } }
@@ -138,7 +142,7 @@
     open: function (host, args) {
       var D = K24UI.D();
       var sid = RPG.k24ScenePick ? RPG.k24ScenePick(D, K24UI.st, args.scene) : args.scene;
-      V = { host: host, D: D, sid: sid, then: args.then };
+      V = { host: host, D: D, sid: sid, then: args.then, join: args.join || null };
       if (!K24UI.set().cuts) { root.setTimeout(done, 0); return; }
       var S = C.cutFor(D, sid);
       host.classList.add('k24c');

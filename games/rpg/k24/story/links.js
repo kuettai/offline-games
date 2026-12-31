@@ -42,5 +42,10 @@
     ironwolves: { before: 'ch8_wolves', after: null }, chainbell: { before: 'ch8_bell', after: 'ch8_bell_down' },
     boundmarshal: { before: 'ch9_marshal', after: 'ch9_heart' }, claspheart: { before: 'ch9_heart', after: 'ch9_heart_down' }
   });
+  // KI join: the scene that plays when an army battle is won (the story goes on from there).
+  RPG.k24Add('armyScenes', {
+    ab_causeway: { win: 'ch3_causeway_won' }, ab_marketgate: { win: 'ch5_gate_won' }, ab_siege: { win: 'ch7_hask' },
+    ab_cragpass: { win: 'ch8_pass_won' }, ab_gallowfield: { win: 'ch9_field_won' }
+  });
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
 })(typeof window !== 'undefined' ? window : globalThis);

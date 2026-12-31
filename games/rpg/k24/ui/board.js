@@ -73,7 +73,10 @@
     var V = stopView(D, st, id, sid, date), back = { screen: 'board', args: { board: id } };
     if (!V) return { toast: 'Nothing here now.' };
     var nm = V.name || sid, want = function (scr, args) { return has(scr) ? { screen: scr, args: args } : { toast: nm + ': that screen joins at the merge.' }; };
-    var duel = V.duel ? { screen: 'duel', args: { duel: V.duel, back: back } } : null;
+    // KI join: the story flow first (duels, bosses, scenes, recruits, jobs, army: ui/flow.js), then the plain stop
+    var fl = K24UI.flow ? K24UI.flow.stop(D, st, id, sid, V, has) : null;
+    if (fl) return fl;
+    var duel = V.duel && !(st.flags || {})[V.duel] ? { screen: 'duel', args: { duel: V.duel, back: back } } : null;
     var group = RPG.k24StopGroup(D, st, id, sid, date);
     switch (V.kind) {
       case 'fight': case 'boss':
@@ -88,7 +91,7 @@
         if (duel) return want('duel', duel.args);
         if (V.seat) return { toast: V.recruit === 'yes' ? K24UI.who(V.seat) + ' is here and wants to join.' : K24UI.who(V.seat) + ' is here. ' + (RPG.k24SeatHint ? RPG.k24SeatHint(D, st, V.seat, 0) || 'Not yet.' : 'Not yet.') };
         return { toast: nm + (V.rumour ? ': "' + V.rumour + '"' : ': all quiet now.') };
-      case 'dungeon': return has('dungeon') ? { screen: 'dungeon', args: { dungeon: V.dungeon, back: back } } : { toast: nm + ': dungeons are not in this preview yet.' };
+      case 'dungeon': return has('dungeon') ? { screen: 'dungeon', args: { dungeon: V.dungeon, back: { screen: 'board', args: { board: id, stop: sid } } } } : { toast: nm + ': dungeons are not in this preview yet.' };
       case 'army': return has('armyPrep') ? { screen: 'armyPrep', args: { battle: V.battle, back: back } } : { toast: nm + ': the army battle screen joins at the merge.' };
       case 'camp': return { toast: nm + ': you rest. Everyone is back to full HP. Saved.', rest: true };
       case 'chest': case 'shrine': case 'job': return { toast: nm + (V.loot ? ': ' + lootLine(V.loot) : ': nothing left.'), loot: V.loot || null };
@@ -223,7 +226,7 @@
       if (W.won[V.id] && W.won[V.id][sid]) a.toast = (V.D.boards[V.id].stops[sid].name || sid) + ': already taken.';
       else { (a.loot.items || []).forEach(function (i) { if (RPG.k24BagAdd) RPG.k24BagAdd(st, i, 1); else st.bag[i] = (st.bag[i] || 0) + 1; }); st.gold += a.loot.gold || 0; RPG.k24Won(V.D, st, V.id, sid); }
     }
-    if (a.rest || a.loot) { K24UI.save(); render(); }
+    if (a.rest || a.loot || a.save) { K24UI.save(); render(); }
     if (a.toast) { K24UI.toast(a.toast); K24UI.say(a.toast); return; }
     if (a.from) st.voidFrom = a.from;
     if (a.board) { st.at = { board: a.board, stop: a.stop || null }; K24UI.save(); }
@@ -236,14 +239,17 @@
       var date = R.date(args.night), want = args.stop || (st.at && st.at.board === id ? st.at.stop : null);
       var at = RPG.k24EnterBoard(D, st, id, want && B.stops[want] ? want : null);
       st.at = { board: id, stop: at };
-      if (args.won && args.result === 'win') {   // a fight from this board was won: K4 marks it; a stop's `sets` flag is set
-        RPG.k24Won(D, st, id, args.won);
-        var S = B.stops[args.won]; if (S && S.sets) st.flags[S.sets] = true;   // shortcut: until K3/K4 own the win hook
-      }
+      var won = args.result === 'win' || (args.result && args.result.over === 'win');
+      if (args.won && won) RPG.k24Won(D, st, id, args.won);   // a fight from this board was won: K4 marks it
+      // KI join: the story flow hears the result (stop flags, duel and boss scenes, chapter) and may go on at once
+      var nx = K24UI.flow ? K24UI.flow.back(D, st, id, args) : null;
+      if (K24UI.flow) K24UI.flow.sync(D, st);
+      K24UI.save();
+      if (nx) { K24UI.go(nx.screen, nx.args); return; }
       cur = { host: host, id: id, D: D, preview: got.preview, date: date, night: R.night(date), at: at, sel: null, style: R.style(B), G: R.geo(B) };
       if (args.sel && RPG.k24Next(D, st, id, at, date).indexOf(args.sel) >= 0) cur.sel = args.sel;
       render();
-      if (args.result) K24UI.say(args.result === 'win' ? 'Won.' : String(args.result));
+      if (args.result) K24UI.say(won ? 'Won.' : String(args.result.over || args.result));
       if (args.tip && cur.locks[args.tip]) lockTip(B.stops[args.tip].name || args.tip, cur.locks[args.tip]);
     },
     close: function () {

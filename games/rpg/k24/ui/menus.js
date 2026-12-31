@@ -16,7 +16,7 @@
   K24UI.newGame = function (slot) {
     K24UI.st = K24UI.fresh(D()); K24UI.slot = slot; K24UI.save();
     var C = D().chapters.ch1, then = { screen: 'board', args: { board: K24UI.st.at.board } };
-    if (C && C.start && K24UI.set().cuts && S.cut) K24UI.go('cut', { scene: C.start, then: then });
+    if (C && C.start && S.cut) K24UI.go('cut', { scene: C.start, then: then });
     else K24UI.go(then.screen, then.args);
   };
 
