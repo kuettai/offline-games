@@ -86,7 +86,7 @@
       add({ id: 'big.' + i, kind: 'big', from: from, to: 'town', name: 'A free building stage', what: 'A free Pip Town stage', task: 'In ' + from.map(gname).join(', ') + ': ' + b.text });
     });
     // 9. Pip Town: each game's stamp opens its lot.
-    D.GAMES.forEach(function (row) {
+    L.GAMES.forEach(function (row) {
       var k = D.TOWN_KINDS[row[1]];
       add({ id: 'lot.' + row[0], kind: 'lot', from: [row[0]], to: 'town', name: 'A lot in Pip Town', what: an(k.name.toLowerCase() + ' in Pip Town'), task: 'Get the stamp, then build it with Pennies' });
     });

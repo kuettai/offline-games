@@ -37,6 +37,7 @@
   function cardText(doc, g, isNewGame) {
     var t = el(doc, 'div', 'c-text'), h = el(doc, 'h3', null, g.name);
     if (isNewGame) { h.appendChild(doc.createTextNode(' ')); h.appendChild(el(doc, 'span', 'new-tag', 'New')); }
+    if (g.soon) { h.appendChild(doc.createTextNode(' ')); h.appendChild(el(doc, 'span', 'soon-tag', 'Soon')); }
     t.appendChild(h);
     if (g.zh) { var z = el(doc, 'p', 'sub', g.zh); z.lang = 'zh-Hant'; t.appendChild(z); }
     t.appendChild(el(doc, 'p', 'c-sub', g.sub));
@@ -248,9 +249,10 @@
     var label = (have ? 'Unpin ' + g.name + ' from' : 'Pin ' + g.name + ' to') + ' Home', b;
     if (grid) {
       a.appendChild(el(doc, 'span', 'cv-name', BRK[g.id] || g.name));
-      if (nw || day) {
+      if (nw || day || g.soon) {
         var mk = el(doc, 'span', 'cv-marks');
         if (nw) mk.appendChild(el(doc, 'span', 'new-tag', 'New'));
+        if (g.soon) mk.appendChild(el(doc, 'span', 'soon-tag', 'Soon'));
         if (day) { mk.insertAdjacentHTML('beforeend', DAY); mk.appendChild(el(doc, 'span', 'vh', ', daily not done today')); }
         a.appendChild(mk);
       }

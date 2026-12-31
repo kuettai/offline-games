@@ -33,8 +33,13 @@
       ['porch', 'two', 'Pip Porch', '\u201c'],
       ['dice', 'adventure', 'Pip Climb', '\u2684'], ['pipburrow', 'adventure', 'Pip Burrow', '\u2229'], ['tile', 'adventure', 'Tile Crawler', '\u2b23'],
       ['pipribbon', 'adventure', 'Pip Ember & Ribbon', '\u273f'],
+      ['pipknights24', 'adventure', 'Pip Knights24', '\u2299'],
       ['bugpath', 'adventure', 'Bug Path', '\u2731'], ['pipparade', 'adventure', 'Pip Parade', '\u2691'], ['pipswirl', 'adventure', 'Pip Swirl', '\u25cc'], ['pipstarcrew', 'adventure', 'Pip Star Crew', '\u2605']
     ],
+    // Games whose games/<id>/status.js says if they are out yet (OGGameStatus[id].soon). Every page that loads this file
+    // loads those status files first. While soon (or the file is missing) js/link.js leaves the game out of everything:
+    // stamps, page totals, Pip Town, the Book. It joins once status.js says playable (tests/logic-pipknights24.test.js).
+    STATUS: ['pipknights24'],
     // Pip Pennies. CAP: most a day from play (first win, daily, 3 dailies in a page). Stamps and pages are on top.
     PAY: { first: 1, daily: 1, cat3: 3, stamp: 5, page: 15 },
     // Games that give a stamp only, never Pennies or other rewards (Pip Porch: talking must not be a farm). A stamp-only

@@ -73,7 +73,7 @@ test('town: build needs the stamp and 30; light up needs 5 play days and 40; fla
   assert.ok(r.ok); assert.equal(r.stage, 3);
   assert.equal(L.build(st, 'sudoku', at(day(11))).why, 'top');
   const t = L.townOf(L.read(st));
-  assert.equal(t.all, D.GAMES.length); assert.equal(t.built, 1); assert.equal(t.flags, 1);
+  assert.equal(t.all, L.GAMES.length); assert.equal(t.built, 1); assert.equal(t.flags, 1);
   assert.equal(t.streets.length, D.PAGES.length);
   assert.deepEqual(L.recent(L.read(st), 4).map((b) => [b.id, b.stage, b.kind]), [['sudoku', 3, 'tower']]);
 });

@@ -9,6 +9,25 @@ in the menu footer):
 
 
 
+## v1.327.0
+
+- Pip Knights24 placeholder (it_dfa318a4; report: offline-apps-design/new-ideas/rpg3-knights/placeholder/REPORT.md).
+  Every shared entry in its final form now, so chapter releases touch only `games/pipknights24/`,
+  `games/rpg/scenario/knights24/`, the version and the changelogs (gate picker: GAME or ENTRIES, never FULL).
+  - Menu entry (Adventure), search words, icon (the Round Oak, 24 seats), Stats, Linked games line.
+  - New menu state: an entry with `status: true` reads `games/<id>/status.js` (`OGGameStatus[id]`: `soon`, `sub`,
+    `open`). Home loads it before `js/menu/games.js`. A `soon` game shows a "Soon" tag, no New mark, no Continue, is
+    not in Recently played and not in a new phone's first Home list.
+  - Passport (owner ruling): `js/link-data.js` `STATUS` games count only once their status.js says playable. While
+    soon, `js/link.js` leaves Knights24 out of `GAMES`, `BY_ID`, `BY_STATS` and `PAGE_OF`, so no stamp, page total,
+    Pip Town lot or Book line; a full Adventure page stays full. Every page with the Passport loads
+    `games/pipknights24/status.js` before `js/link-data.js` (a shell file in `sw-files.json`).
+  - `games/pipknights24/`: a light-mode Coming soon page (walnut ink, parchment, the Round Oak), Back to Home,
+    "Chapter 1 coming soon" from `status.js`. Loads the same Stats and Linked games tags as the RPG pages.
+  - Tests: `tests/logic-pipknights24.test.js` (status, Soon state, Passport left out, a full Adventure page stays
+    full, the later playable flip, the GAME lane for that flip); menu, board, town and Book lists; the sw-delta
+    Save-Data check reads the manifest's shell.
+
 ## v1.326.0
 
 - Pip Rails: every world map passes the map check (it_a6cfd849; report:
