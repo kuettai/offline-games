@@ -1,0 +1,86 @@
+/* Pip Naps: paper cells tinted by patch, thick ink lines between patches (so colour is never the only cue),
+   ink cats, pencil Xs, spot red for a wrong cat. */
+.cnp {
+  --w: min(calc(100vw - 16px), 460px);
+  width: var(--w); margin: 0 auto; padding: 4px 0 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  --cn-0: #f3c9c4; --cn-1: #f8e2a4; --cn-2: #c9e5c0; --cn-3: #bdd8f0; --cn-4: #dccdf0;
+  --cn-5: #f6d3b6; --cn-6: #c6e9e3; --cn-7: #e4dfc7; --cn-8: #efcbe0;
+}
+:root[data-theme="dark"] .cnp {
+  --cn-0: #573431; --cn-1: #55471f; --cn-2: #2e4a2b; --cn-3: #28425a; --cn-4: #433659;
+  --cn-5: #573e29; --cn-6: #214e48; --cn-7: #474431; --cn-8: #532f48;
+}
+.status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.status .left { display: grid; gap: 1px; min-width: 0; }
+.status .lbl { font-size: var(--fs-sm); color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.status .code { font-family: var(--mono); font-weight: 700; color: var(--pencil); font-size: 1rem; }
+.status .right { display: flex; align-items: center; gap: 10px; }
+.tag { background: var(--spot); color: var(--spot-fg); border-radius: 2px; padding: 0 5px; font-size: var(--fs-min); font-weight: 700; }
+.stat { text-align: right; line-height: 1.1; }
+.stat small { display: block; font-size: var(--fs-min); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.stat b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.hearts { display: inline-flex; gap: 1px; justify-content: flex-end; }
+.hearts svg { width: 18px; height: 18px; fill: var(--spot); stroke: var(--spot); stroke-width: 2; }
+.hearts svg.gone { fill: none; stroke: var(--line); }
+.pause-btn { min-width: 48px; min-height: 44px; padding: 0; flex: none; }
+.pause-btn .ic { width: 18px; height: 18px; }
+.msg { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 0; min-height: 2.6em; font-size: 1rem; line-height: 1.3; }
+.msg.win { color: var(--ok); font-style: normal; font-weight: 700; }
+.msg.lose, .msg.oops { color: var(--spot); font-style: normal; font-weight: 700; }
+
+/* Board */
+.board-wrap { position: relative; width: 100%; }
+.cn-board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.cn-board:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.cell { stroke: color-mix(in srgb, var(--fg) 22%, transparent); stroke-width: .12; }
+.cell.focus { stroke: var(--pencil); stroke-width: .7; }
+.cell.flash { fill: color-mix(in srgb, var(--spot) 45%, var(--card)) !important; }
+.cell.hint { stroke: var(--pencil); stroke-width: .8; stroke-dasharray: .9 .6; }
+.walls { fill: none; stroke: var(--fg); stroke-width: .5; stroke-linecap: square; pointer-events: none; }
+.frame { fill: none; stroke: var(--fg); stroke-width: .8; pointer-events: none; }
+.mark-x { stroke: var(--pencil); stroke-width: .7; stroke-linecap: round; fill: none; pointer-events: none; }
+.mark-x.wrong { stroke: var(--spot); stroke-width: .9; }
+.mark-dot { fill: color-mix(in srgb, var(--fg) 45%, transparent); pointer-events: none; }
+.cat { pointer-events: none; }
+.cat-body, .cat-head { fill: var(--card); stroke: var(--fg); stroke-width: .45; stroke-linejoin: round; }
+.cat-tail { fill: none; stroke: var(--fg); stroke-width: .45; stroke-linecap: round; }
+.cat-eye { fill: none; stroke: var(--fg); stroke-width: .35; stroke-linecap: round; }
+.cat-zz { fill: none; stroke: var(--pencil); stroke-width: .3; stroke-linecap: round; stroke-linejoin: round; }
+.cn-board.won .cat-body, .cn-board.won .cat-head { fill: color-mix(in srgb, var(--ok) 22%, var(--card)); }
+
+.panel-ov {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; text-align: center; background: var(--card); border: 1px solid var(--line);
+}
+.panel-ov[hidden] { display: none; }
+.panel-ov h2 { margin: 0; padding-bottom: 6px; font-family: var(--serif); font-size: 1.8rem; border-bottom: 3px double var(--fg); }
+.panel-ov p { margin: 0; color: var(--muted); max-width: 28ch; }
+.panel-ov .btn { min-width: 150px; min-height: 52px; font-size: 1.05rem; }
+
+/* Tools */
+.tools, .seg, .codebox { display: flex; gap: 6px; }
+.tools .btn, .seg .btn { flex: 1 1 0; padding-left: 6px; padding-right: 6px; font-size: .95rem; white-space: nowrap; min-height: 44px; }
+.seg { gap: 0; }
+.seg .btn { border-radius: 0; border-color: var(--fg); }
+.seg .btn + .btn { border-left-width: 0; }
+.seg .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.seg .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.codebox input { flex: 1; min-width: 0; min-height: 44px; font-family: var(--mono); font-weight: 700; font-size: 1.05rem; padding: 0 10px;
+  background: var(--card); color: var(--pencil); border: 1px solid var(--line); border-radius: var(--radius); }
+.codebox input::placeholder { color: var(--muted); font-weight: 400; font-size: .95rem; }
+.err { color: var(--spot); font-size: .9rem; margin: 0; min-height: 1.2em; }
+.err:empty { min-height: 0; }
+@media (max-width: 360px) { .tools .btn .ic { display: none; } }
+
+.howto { padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.howto summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; list-style: none; }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary .ic { transition: transform .12s ease-out; }
+.howto[open] summary .ic { transform: rotate(90deg); }
+.howto summary:focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
+.howto-body { padding: 0 0 10px; }
+.howto-body p { margin: 0 0 6px; font-size: var(--fs-play); line-height: 1.4; max-width: 60ch; }
+.muted { color: var(--muted); }
+.settings { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-height: 700px) { .msg { min-height: 2.6em; font-size: var(--fs-play); } }

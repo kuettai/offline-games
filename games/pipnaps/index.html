@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Naps · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="css/pipnaps.css">
+  <link rel="stylesheet" href="../../css/wide.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Naps</h1>
+    <span></span>
+  </header>
+  <main class="cnp wide-2">
+    <div class="status">
+      <div class="left">
+        <span class="lbl"><span id="lvl"></span> <span class="tag" id="daily-tag" hidden>Daily</span></span>
+        <span class="code" id="code"></span>
+      </div>
+      <div class="right">
+        <div class="stat"><small>Hearts</small><b id="hearts" class="hearts" aria-label="3 hearts left"></b></div>
+        <div class="stat"><small>Time</small><b id="time">0:00</b></div>
+        <button id="pause" class="btn pause-btn" type="button" aria-pressed="false" aria-label="Pause" title="Pause (P)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div class="board-wrap wide-board">
+      <svg class="cn-board no-zoom" id="board" role="grid" aria-label="Board. Tap a cell for an X, again to clear; double-tap or press and hold for a cat."></svg>
+      <div id="panel" class="panel-ov" role="region" aria-labelledby="pn-title" hidden>
+        <h2 id="pn-title">Paused</h2>
+        <p id="pn-text"></p>
+        <button id="resume" class="btn primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Resume</button>
+      </div>
+    </div>
+    <div data-more-row class="tools">
+      <button id="hint" class="btn" type="button" title="Show the next step and why (H)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> Hint</button>
+      <button id="clear" class="btn" type="button" title="Take off every X you put (the red ones stay)">Clear X</button>
+      <button id="new" class="btn" type="button" title="A new board (N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New</button>
+      <button id="daily" data-more="daily" class="btn" type="button" title="Today's board: the same for everyone">Daily</button>
+    </div>
+    <div class="seg" role="group" aria-label="Level">
+      <button id="lv-easy" data-more="opt" class="btn" type="button" aria-pressed="true" title="5 x 5">Easy</button>
+      <button id="lv-medium" data-more="opt" class="btn" type="button" aria-pressed="false" title="7 x 7">Medium</button>
+      <button id="lv-hard" data-more="opt" class="btn" type="button" aria-pressed="false" title="9 x 9">Hard</button>
+    </div>
+    <div class="codebox"><input id="code-in" aria-label="Board code" placeholder="Code, like M-04213" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"><button class="btn" id="play-code" data-more="code" type="button">Play code</button></div>
+    <p class="err" id="code-err" role="alert"></p>
+    <details class="howto" id="howto">
+      <summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> How to play</summary>
+      <div class="howto-body">
+        <p>Every cat wants a nap spot of its own. Put <b>one cat in every row, every column and every coloured patch</b>.</p>
+        <p><b>No two cats may touch</b>, not even at a corner.</p>
+        <p>Tap a cell once for an X (no cat here), again to clear it. <b>Double-tap</b>, or <b>press and hold</b>, for a cat; tap a cat to clear it. Cells a cat already rules out get a small dot.</p>
+        <p>A cat where no cat belongs costs a heart and leaves a red X. Lose all 3 hearts and the nap is over.</p>
+        <p class="muted">Every board has one answer, and you can always find it without guessing. <b>Hint</b> shows the next step and why. Easy is 5 x 5, Medium 7 x 7, Hard 9 x 9. A board code (M-04213) gives the same board; the Daily code is the date. Keys: arrows, X, C, Space, H hint, N new, P pause.</p>
+      </div>
+    </details>
+    <div class="settings">
+      <button class="btn" type="button" data-fx-toggle data-more="fx" aria-pressed="true" title="Small effects on a win, a hit and a new best (all games)">Effects</button>
+    </div>
+  </main>
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <div class="row">
+        <button id="ov-new" class="btn primary" type="button">New board</button>
+        <button id="ov-again" class="btn" type="button">Same board again</button>
+        <button id="ov-close" class="btn" type="button">See board</button>
+      </div>
+    </div>
+  </div>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="../../js/penny-fx.js"></script>
+  <script defer src="../../js/run.js"></script>
+  <script defer src="logic/pipnaps.js"></script>
+  <script defer src="ui/art.js"></script>
+  <script defer src="ui/play.js"></script>
+  <script defer src="../../js/more.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

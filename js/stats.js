@@ -663,6 +663,14 @@
     sums: [{ key: 'hex', label: 'Hex fields cleared' }]
   });
 
+  // Pip Naps (games/pipnaps/): best time per level; three cats in wrong cells (out of hearts) is a loss.
+  register({
+    id: 'pipnaps', name: 'Pip Naps', href: 'games/pipnaps/',
+    fields: ['played', { id: 'won', label: 'Solved' }, 'winPct', 'streak', 'bestStreak'],
+    best: 'time', levels: [{ id: 'easy', label: 'Easy 5 \u00d7 5' }, { id: 'medium', label: 'Medium 7 \u00d7 7' }, { id: 'hard', label: 'Hard 9 \u00d7 9' }],
+    sums: [{ key: 'hints', label: 'Hints used' }, { key: 'mistakes', label: 'Mistakes' }, { key: 'daily', label: 'Daily boards' }]
+  });
+
   // Dot Lanes (games/dotlanes/): best time per size and for the Daily; leaving a board with lines on it is a loss.
   register({
     id: 'dotlanes', name: 'Dot Lanes', href: 'games/dotlanes/',
