@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.320.0
+
+- Pip Ember & Ribbon chapter 4, The Shade Wood (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
+  Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
+  - Chapter 3's end leads on to chapter 4: Soren alone at Lv 11, Bram joins at the exile camp, the Lantern Stag in
+    its own glade (a mid boss: winning goes back to the map), the Shrine Yard, The Shade at the old shrine (mirror,
+    feed, calm cuts, a calmed win). Chapter 4's end says "More chapters soon!".
+  - Tuned with `tools/rpg-ribbon-chapters-sim.js` (now walks mid-boss dungeons): Lantern Stag HP 2300 (1900), ATK 34
+    (30); The Shade HP 1850 (2600), ATK 26 (34), Eclipse 41% (50%).
+  - Tests: `e2e-rpg-ribbon` through chapter 4, the page test for 4 chapters, ch4 band test with the tuned sizes.
+
 ## v1.319.0
 
 - Pip Ember & Ribbon chapter 3, The Coast Road (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).

@@ -102,13 +102,15 @@ test('ch4 bosses: the Lantern Stag (Blue Fire needs the Lanterns) and The Shade 
   assert.deepStrictEqual(G.foes, ['c4_stag', 'c4_lanterns']);
   assert.ok(D.foes.c4_stag.core && D.foes.c4_stag.boss && H.lv === 13);
   assert.strictEqual(H.big.needs, 'c4_lanterns');
-  assert.strictEqual(D.foes.c4_stag.hp + D.foes.c4_lanterns.hp, 2200);
+  // tuned in 4c (tools/rpg-ribbon-chapters-sim.js): the Stag is bigger than the band guess 2200 (stag + lanterns)
+  assert.ok(D.foes.c4_stag.hp + D.foes.c4_lanterns.hp >= 2200 && D.foes.c4_stag.hp + D.foes.c4_lanterns.hp <= 2800);
   assert.ok(D.foes.c4_stag.moves.some((m) => m.shade === 2), 'Hollow Call adds 2 Shade pips');
   const E = D.techs.emberedge;
   assert.ok(D.foes.c4_stag.weak.includes(E.el) && D.foes.c4_lanterns.weak.includes(E.arm));
   const B = D.bosses.c4_shade, X = D.foes.c4_shadebody;
   assert.deepStrictEqual(D.groups.c4_g_shade.foes, ['c4_shadebody']);
-  assert.ok(X.core && X.boss && B.lv === 15 && X.hp === 2600 && X.knots === 8);
+  // HP tuned in 4c (tools/rpg-ribbon-chapters-sim.js): 1850, under the band guess 2600
+  assert.ok(X.core && X.boss && B.lv === 15 && X.hp >= 1600 && X.hp <= 2600 && X.knots === 8);
   assert.ok(B.mirror === 'soren' && B.feed.atk > 0 && B.calmCut === 2 && B.calm === true);
   assert.ok(X.weak.includes('shield') && D.techs.holdfast.calm, 'Bram can cut and calm it');
   assert.ok(D.heroes.soren.learn.some((l) => l[1] === 'calmember' && l[2] === 4));

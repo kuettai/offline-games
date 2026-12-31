@@ -13,7 +13,7 @@ const S = require('../games/rpg/scenario/ribbon/index.js');
 const ROOT = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(ROOT, 'games/pipribbon/index.html'), 'utf8');
 const srcs = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-const PLAY = 3;   // chapters on the page now
+const PLAY = 4;   // chapters on the page now
 
 test('engine tags match RPG.PARTS; data tags are the base files and the chapters on the page in index.js order', () => {
   assert.deepStrictEqual(srcs.filter((s) => s.startsWith('../rpg/engine/')).map((s) => s.slice(14)), RPG.PARTS);

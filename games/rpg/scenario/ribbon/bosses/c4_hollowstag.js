@@ -5,12 +5,13 @@
 //   and it stops. Or Undo the Stag (cut all 7 Knots) before its pin: Ember Edge with 3 Steps cuts 5, Bram's Shield
 //   Bash 1 more, and a Shield Hit the last. Hollow Call adds 2 Shade pips to Soren: the wood feeds his anger.
 //   Below half HP it Bolts: +2 Knots (phase `knot`). Untuned: no Knots/Steps engine yet (ENGINE-NEEDS.md).
+// Tuned in 4c (tools/rpg-ribbon-chapters-sim.js): HP 2300 (was 1900), ATK 34 (30).
 (function (root) {
   'use strict';
   var T = {
     file: 'bosses/c4_hollowstag.js',
     foes: {
-      c4_stag: { name: 'Lantern Stag', lv: 13, hp: 1900, atk: 30, def: 14, aim: 22, dodge: 6, will: 8, part: true, core: true, boss: true,
+      c4_stag: { name: 'Lantern Stag', lv: 13, hp: 2300, atk: 34, def: 14, aim: 22, dodge: 6, will: 8, part: true, core: true, boss: true,
         gold: 400, drop: ['c4_stagantler'], knots: 7, weak: ['ember', 'shield'],
         moves: [{ name: 'Antler Sweep', power: 0.8, target: 'all', look: 'slash' }, { name: 'Hollow Call', power: 0.5, target: 'front', shade: 2, look: 'burst' },
           { name: 'Stamp', power: 1.2, target: 'front', look: 'bonk' }] },
