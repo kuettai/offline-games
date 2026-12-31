@@ -67,7 +67,7 @@
     dips: [[5.0, '#6f8a43']],
     shake: [[F(70), F(8), 4]],
     layers: [
-      { id: 'camp', flat: 1, art: 'cut.c3MossCamp', x: 0, y: 0, w: 390, h: 900, keys: [[0, {}], [5.0, { o: 0 }]] },
+      { id: 'camp', flat: 1, art: 'cut.c3MossCamp', x: 0, y: 0, w: 390, h: 900, keys: [[0, {}], [5.0, { dim: 1 }]] },
       { id: 'embers', fx: [{ type: 'sparks', from: 0, to: 5.0, n: 16, x: 195, y: 690, still: 1.8 }] },
       { id: 'moss', art: 'foe.c3_moss', x: 65, y: 380, w: 260, h: 236, ox: 130, oy: 236, ones: 1,
         keys: [[0, { sy: 0.7, y: 40 }], [2.4, { sy: 0.7, y: 40 }], [F(64), { sy: 0.62, y: 50 }],   // crouch (anticipation)
@@ -99,9 +99,9 @@
       { id: 'bolt', art: 'cut.c3Bolt', x: 40, y: 380, w: 160, h: 20, ox: 80, oy: 10,
         keys: [[0, { o: 0 }], [F(98), { o: 1, x: 0 }], [F(100), { x: -60 }], [F(102), { x: -140 }], [F(104), { x: -240, o: 0 }]] },
       { id: 'speed', fx: [{ type: 'lines', from: F(98), to: 5.0, x: 160, y: 390, n: 12, ang: 3.1416, fan: 0.8, col: '#fff', still: 4.6 }] },
-      { id: 'fang', art: 'foe.c3_fang', screen: 1, x: -10, y: 380, w: 180, h: 144,
+      { id: 'fang', art: 'foe.c3_fang', screen: 1, x: 10, y: 380, w: 180, h: 144,
         keys: [[0, { o: 0 }], [5.2, { o: 1, x: -160 }], [5.333, { x: -60, y: -20 }], [5.5, { x: 0, y: 0 }], [7.0, { o: 0 }]] },
-      { id: 'snap', art: 'foe.c3_snap', screen: 1, x: 220, y: 380, w: 180, h: 144, sx: -1,
+      { id: 'snap', art: 'foe.c3_snap', screen: 1, x: 200, y: 380, w: 180, h: 144, ox: 90,
         keys: [[0, { o: 0, sx: -1 }], [5.6, { o: 1, x: 160 }], [5.75, { x: 60, y: -20 }], [5.917, { x: 0, y: 0 }], [7.0, { o: 0 }]] },
       { id: 'soren', art: 'portrait.soren:flat', x: 95, y: 250, w: 200, h: 240,
         keys: [[0, { o: 0 }], [7.0, { o: 1, y: 8 }], [7.3, { y: 0 }], [7.7, { art: 'portrait.soren:mad' }], [8.2, { sy: 1.01 }], [8.6, { sy: 1 }]] },
