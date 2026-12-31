@@ -94,8 +94,12 @@
       case 'ruin': return { toast: nm + ': a ruin. ' + (V.sign || '') };
       case 'edge': case 'land': case 'wake':
         var to = V.to || {};
-        if (!to.board || to.board === 'return') return { toast: nm + (to.board === 'return' ? ': the way out opens after Corve falls.' : ': the road goes on later.') };
-        if (to.board === 'b_void' && has('voidenter')) return { screen: 'voidenter', args: { then: { screen: 'board', args: { board: 'b_void' } } }, board: 'b_void' };
+        if (to.board === 'return') {   // back to where the Void was entered (K4); the screen keeps that spot in st.voidFrom
+          var vf = st.voidFrom || { board: 'b_lowferry' };
+          return { screen: 'board', args: { board: vf.board, stop: vf.stop }, board: vf.board, stop: vf.stop };
+        }
+        if (!to.board) return { toast: nm + ': the road goes on later.' };
+        if (to.board === 'b_void') return { screen: has('voidenter') ? 'voidenter' : 'board', args: has('voidenter') ? { then: { screen: 'board', args: { board: 'b_void' } } } : { board: 'b_void' }, board: 'b_void', from: { board: id, stop: sid } };
         return { screen: 'board', args: { board: to.board, stop: to.stop }, board: to.board, stop: to.stop };
       default: return { toast: nm };
     }
@@ -220,6 +224,7 @@
     }
     if (a.rest || a.loot) { K24UI.save(); render(); }
     if (a.toast) { K24UI.toast(a.toast); K24UI.say(a.toast); return; }
+    if (a.from) st.voidFrom = a.from;
     if (a.board) { st.at = { board: a.board, stop: a.stop || null }; K24UI.save(); }
     K24UI.go(a.screen, a.args);
   }
