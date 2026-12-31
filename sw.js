@@ -160,8 +160,7 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
-  './img/posters/codewords.webp',
-  './img/posters/piprails.webp',
+  './img/posters/pipburrow.webp',
   // posters: end
   './games/sudoku/',
   './games/sudoku/index.html',
