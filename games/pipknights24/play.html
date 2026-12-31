@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#f4ecd8">
   <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../rpg/css/cut.css">
   <link rel="stylesheet" href="../rpg/k24/css/k24.css">
   <link rel="stylesheet" href="../rpg/k24/army/army.css">
 </head>
@@ -37,7 +38,6 @@
   <script defer src="../rpg/engine/party.js"></script>
   <script defer src="../rpg/engine/cheer.js"></script>
   <script defer src="../rpg/art/kit.js"></script>
-  <script defer src="../rpg/ui/cut-player.js"></script>
   <script defer src="../rpg/k24/k24.js"></script>
   <script defer src="../rpg/k24/ids.js"></script>
   <script defer src="../rpg/k24/tune.js"></script>
@@ -112,9 +112,18 @@
   <script defer src="../rpg/k24/engine/foeai.js"></script>
   <script defer src="../rpg/k24/engine/battle.js"></script>
   <script defer src="../rpg/k24/engine/bot.js"></script>
-  <script defer src="../rpg/k24/army/data.js"></script>
+  <script defer src="../rpg/k24/army/ids-more.js"></script>
+  <script defer src="../rpg/k24/army/roles.js"></script>
+  <script defer src="../rpg/k24/army/powers.js"></script>
+  <script defer src="../rpg/k24/army/battles-ch3.js"></script>
+  <script defer src="../rpg/k24/army/battles-late.js"></script>
   <script defer src="../rpg/k24/army/army.js"></script>
+  <script defer src="../rpg/k24/army/army-ai.js"></script>
+  <script defer src="../rpg/k24/army/ui-fx.js"></script>
   <script defer src="../rpg/k24/army/ui-map.js"></script>
+  <script defer src="../rpg/k24/army/ui-burst.js"></script>
+  <script defer src="../rpg/k24/army/ui-prep.js"></script>
+  <script defer src="../rpg/k24/army/ui-battle.js"></script>
   <script defer src="../rpg/k24/ui/screens.js"></script>
   <script defer src="../rpg/k24/ui/names.js"></script>
   <script defer src="../rpg/k24/ui/state.js"></script>
@@ -141,6 +150,8 @@
   <script defer src="../rpg/k24/ui/void-enter.js"></script>
   <script defer src="../rpg/k24/ui/muster.js"></script>
   <script defer src="../rpg/k24/ui/menus.js"></script>
+  <!-- shared cut-scene player after the k24 files: ui/screens.js sets window.RPGCutInk (walnut) first, cut-player reads it on load -->
+  <script defer src="../rpg/ui/cut-player.js"></script>
   <script defer src="play-hooks.js"></script>
 </body>
 </html>
