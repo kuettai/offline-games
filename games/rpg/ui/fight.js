@@ -32,6 +32,7 @@
   // Tags under a foe: Frozen / Daze, debuffs (ATK -20%), an opened shell.
   function foeTags(f) {
     var D = ui.D, t = [];
+    if (ui.fsteps) t.push(ui.fsteps.foeTags(D, ui.S, F().b, f));   // Knots, weak kinds, Undone (ui/fight-steps.js)
     if (f.st.frozen > 0) t.push('<span class="fg-st ice">Frozen</span>');
     else if (f.st.daze > 0) t.push('<span class="fg-st">Daze</span>');
     var m = RPG.liveMods(f);
@@ -39,13 +40,14 @@
     if (f.st.unshell > 0) t.push('<span class="fg-st low">Shell off</span>');
     if (!f.down && RPG.shieldCut(D, F().b, f) < 1) t.push('<span class="fg-st ice">Shielded</span>');
     if (!f.down && D.foes[f.id].opens) t.push(RPG.opened(D, F().b, f) ? '<span class="fg-st low">Weak x2</span>' : '<span class="fg-st ice">Sealed</span>');
+    t = t.filter(Boolean);
     return t.length ? '<span class="fg-sts">' + t.join('') + '</span>' : '';
   }
   function foeHtml(f, big) {
     var D = ui.D, Fd = D.foes[f.id], b = F().b, gone = !RPG.targetable(D, b, f), tg = need === 'foe' && !gone;
     return '<button class="fg-foe' + (big ? ' big' + (Fd.core || Fd.untouchable ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core && !Fd.untouchable ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
       ' aria-label="' + ui.esc(Fd.name + ', ' + f.hp + ' of ' + f.max + ' HP' + (f.st.frozen > 0 ? ', frozen' : '')) + '">' +
-      ui.art.foe[f.id]({ frozen: f.st.frozen > 0 }) +
+      ui.art.foe[f.id](RPG.isUndone(f) ? { frozen: f.st.frozen > 0, undone: true } : { frozen: f.st.frozen > 0 }) +
       '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.untouchable ? '<span class="fg-php">Can\'t be hurt</span>' : Fd.part || f.scanned ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + (Fd.untouchable ? '' : ui.bar(f.hp, f.max, 'hp')) + '</span>' +
       foeTags(f) + '</button>';
   }
@@ -80,13 +82,16 @@
       if (hs.quick > 0) tags.push('Quick');
       if (hs.haven > 0) tags.push('Haven');
       if (hs.def > 0) tags.push('DEF up');
+      if (ui.fsteps) tags = tags.concat(ui.fsteps.partyTags(D, b, id));   // Steps, Shade (ui/fight-steps.js)
       return '<button class="fg-pc' + (id === active ? ' on' : '') + (need === 'hero' || (need === 'down' && H.down) ? ' tgt' : '') + '" data-pc="' + id + '" type="button"><b>' + ui.esc(ui.name(id)) + ' · Lv ' + H.lv + '</b>' +
         ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small>' + H.hp + ' HP · ' + H.en + ' EN' + (tags.length ? ' · ' + tags.join(', ') : '') + '</small></button>';
-    }).join('');
+    }).join('') + (ui.fsteps ? ui.fsteps.cheer(D, S, b) : '');
   }
   function actLabel(a) {
     if (!a) return '...';
-    if (a.type === 'tech' || a.type === 'skill') return ui.name(a.tech);
+    var sx = ui.fsteps ? ui.fsteps.label(ui.D, a) : '';
+    if (a.type === 'tech' || a.type === 'skill') return ui.name(a.tech) + sx;
+    if (a.type === 'hit' && sx) return 'Hit' + sx;
     if (a.type === 'item') return ui.name(a.item);
     return { hit: 'Hit', guard: 'Guard', run: 'Run' }[a.type];
   }
@@ -128,6 +133,7 @@
       var T = D.techs[t];
       return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + '</b><small>' + (T.cost ? T.cost + ' EN' : T.uses ? (S.heroes[active].uses[t] || 0) + ' left' : 'free') + '</small></button>';
     }).join('') + '</div>';
+    if (ui.fsteps) h += ui.fsteps.row(D, S, b, active);   // the Steps picker (ui/fight-steps.js)
     if (menu === 'item') h += '<div class="fg-menu">' + items.map(function (i) { return '<button class="rp-btn sm" data-item="' + i + '" type="button"><b>' + ui.esc(D.items[i].name) + '</b><small>x' + S.items[i] + '</small></button>'; }).join('') + '</div>';
     return h;
   }
@@ -165,7 +171,7 @@
     if (tgtKind) { need = tgtKind; picks._pending = act; render(); return; }
     set(act);
   }
-  function set(act) { picks[active] = act; delete picks._pending; need = null; active = null; nextActive(); render(); }
+  function set(act) { if (ui.fsteps) act = ui.fsteps.apply(ui.D, active, act); picks[active] = act; delete picks._pending; need = null; active = null; nextActive(); render(); }
   function wire(el) {
     var D = ui.D, S = ui.S;
     var on = function (sel, fn) { Array.prototype.forEach.call(el.querySelectorAll(sel), function (x) { x.onclick = function (e) { e.stopPropagation(); if (intro) return introDone(); if (!busy) fn(x); }; }); };
@@ -175,6 +181,7 @@
       choose({ type: a });
     });
     on('[data-tech]', function (x) { var t = x.getAttribute('data-tech'); choose({ type: D.techs[t].kind === 'skill' ? 'skill' : 'tech', tech: t }); });
+    on('[data-step]', function (x) { var p = x.getAttribute('data-step').split(':'); ui.fsteps.pick(active, p[0], +p[1]); render(); });
     on('[data-item]', function (x) { choose({ type: 'item', item: x.getAttribute('data-item') }); });
     on('[data-foe]', function (x) { if (need === 'foe') { var a = picks._pending; a.target = +x.getAttribute('data-foe'); set(a); } });
     on('[data-pc]', function (x) {
@@ -215,19 +222,26 @@
       if (sc && !S.seen[sc]) return ui.play(sc, 'fight');
       return ui.show('fight');
     }
+    if (ctx.kind === 'duel' && ui.duelOver) return ui.duelOver(r, b, ctx);   // a town Challenge (ui/moves.js)
     if (r === 'win') {
       var w = RPG.finishFight(D, S, b);
       S.fight = null;
       var then = 'route';
-      if (ctx.kind === 'place') S.map.won[ctx.place] = (S.map.won[ctx.place] || 0) + 1;
+      if (ctx.kind === 'place') {
+        S.map.won[ctx.place] = (S.map.won[ctx.place] || 0) + 1;
+        var PA = RPG.curMap(D, S).places[ctx.place].after;   // a map fight boss's after scene, once
+        if (PA && !S.seen[PA]) then = function () { ui.play(PA, 'route'); };
+      }
       var V = b.held && D.bosses[b.boss].survive;
       if (V && V.after && !S.seen[V.after]) then = function () { ui.play(V.after, 'route'); };   // a hold-out: its scene, then the map
       if (ctx.kind === 'dg') { RPG.dgBeat(D, S, ctx.fid); then = 'dungeon'; }
       if (ctx.kind === 'boss') {
         S.dgs[S.dg.id].boss = true;
         var after = ctx.after;
-        then = function () { ui.play(after, 'end'); };
-        if (ui.onChapterEnd) ui.onChapterEnd(S);   // the page's hook (games/<id>/hooks.js): Stats and such
+        // only the map's boss dungeon ends the chapter (its after scene gives, then the end screen and the page's
+        // onChapterEnd hook, ui/shell.js); a mid boss plays its after scene and the party walks back to the route map
+        if (RPG.bossEndsChapter(D, S, RPG.dgRoom(D, S))) then = function () { ui.play(after, 'end'); };
+        else { RPG.dgLeave(D, S); then = after ? function () { ui.play(after, 'route'); } : 'route'; }
       }
       ui.save();
       return ui.loot({ title: b.held ? 'You held on!' : RPG.calmWin(D, b) ? 'Quiet at last.' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });

@@ -8,7 +8,8 @@
 
   RPG.townEnter = function (D, st, id) { return RPG.dgEnter(D, st, id, true); };
   // Is this person here now? `when: { flag }` = only once that flag is set (someone who joins later, a rescue).
-  RPG.npcHere = function (st, npc) { return !(npc.when && npc.when.flag && !(st.flags || {})[npc.when.flag]); };
+  // A person who left their post for a Show (engine/moves.js) is not here until the next inn rest.
+  RPG.npcHere = function (st, npc) { return !(npc.when && npc.when.flag && !(st.flags || {})[npc.when.flag]) && !(st.gone && npc.who && st.gone[npc.who]); };
   // Is this job on offer yet? `opens: { flag }` = only once that flag is set.
   RPG.jobOpen = function (D, st, j) { var O = D.jobs[j].opens; return !(O && O.flag && !st.flags[O.flag]); };
   // A person who gives something once (`gives: { book, items, gold, flags }`) after their lines: give it now and

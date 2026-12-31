@@ -1,0 +1,15 @@
+/* RPG fight screen: Knots, weak kinds, the Steps picker and the cheer card (ui/fight-steps.js), and town move buttons
+   (ui/moves.js). Only a scenario with rules.knots / rules.steps draws these classes. Light mode only. */
+.fg-knots { display: inline-flex; gap: 2px; align-items: center; background: #fff; border: 2px solid var(--n); border-radius: 6px; padding: 1px 3px; }
+.fg-knot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--n); background: transparent; }
+.fg-knot.on { background: #c8873f; }
+.fg-weaks { display: inline-flex; gap: 2px; }
+.fg-weak { font: 900 var(--fs-min, 12px) system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; padding: 0 3px; background: #fff; }
+.fg-weak.q { background: #eee; }
+.fg-steps { align-items: center; gap: 4px; flex-wrap: wrap; }
+.fg-steps-k { font: 900 12px system-ui, sans-serif; }
+.fg-steps-w { flex-basis: 100%; font: 700 12px system-ui, sans-serif; }
+.fg-cheer { opacity: .92; border-style: dashed; }
+.tk-move.low, .tk-move.wary { opacity: .75; }
+.tk-move.locked { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .fg-knot { transition: none; } }

@@ -4,11 +4,14 @@
 // Names nothing from any scenario. window.RPGArt.
 (function (root) {
   'use strict';
-  var N = '#1f1c4d', SW = 2.6, uid = 0;
+  var N = '#1f1c4d', SW = 2.6, uid = 0, EXK = 1, EXC = null, EXO = 1, TONE = null, TH = false;   // HOOK: theme() sets these
   var P = { white: '#ffffff', pink: '#ff5fa8', lemon: '#ffe36e', orange: '#ffb547', cream: '#fff4d8', violet: '#8f5cff',
     peri: '#7d7ff7', mint: '#34e2c4', lime: '#b9f14d', aqua: '#4fe3ec', sky: '#5bb8f7', skin: '#ffd0b0', skin2: '#c68660',
     red: '#ff6b5a', sand: '#f6d58e', sand2: '#e8b96a', stone: '#d9cdb4', stone2: '#b9a98a' };
   function defs() {
+    if (TONE) return '<defs><pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="' + TONE.col + '" fill-opacity="' + TONE.op + '"/></pattern>' +   // HOOK: hatch -> flat cel tone
+      '<pattern id="d" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1" fill="' + TONE.col + '" fill-opacity="' + Math.min(1, TONE.op * 2.4) + '"/></pattern>' +
+      '<pattern id="d2" width="4.6" height="4.6" patternUnits="userSpaceOnUse"><circle cx="2.3" cy="2.3" r=".7" fill="' + TONE.col + '" fill-opacity="' + Math.min(1, TONE.op * 2.4) + '"/></pattern></defs>';
     return '<defs><pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="' + N + '" stroke-width="1.25"/></pattern>' +
       '<pattern id="d" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.1" fill="' + N + '"/></pattern>' +
       '<pattern id="d2" width="4.6" height="4.6" patternUnits="userSpaceOnUse"><circle cx="2.3" cy="2.3" r=".75" fill="' + N + '"/></pattern></defs>';
@@ -16,19 +19,19 @@
   // A shape: extrusion (navy, down-right), fill, optional texture clipped to a band, outline.
   function sh(d, fill, o) {
     o = o || {};
-    var ex = o.ex == null ? 3 : o.ex, s = '';
-    if (ex) s += '<path d="' + d + '" transform="translate(' + ex + ' ' + ex + ')" fill="' + N + '" stroke="' + N + '" stroke-width="' + SW + '" stroke-linejoin="round"/>';
+    var ex = (o.ex == null ? 3 : o.ex) * EXK, s = '', ec = EXC || N;   // HOOK: extrusion size and colour
+    if (ex) s += '<path d="' + d + '" transform="translate(' + ex + ' ' + ex + ')" fill="' + ec + '" stroke="' + ec + '" stroke-width="' + SW + '" stroke-linejoin="round"' + (EXO < 1 ? ' opacity="' + EXO + '"' : '') + '/>';
     s += '<path d="' + d + '" fill="' + fill + '"/>';
     if (o.tex) {
       var id = 'c' + (++uid);
       s += '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><g clip-path="url(#' + id + ')">' +
         (o.band ? '<rect x="' + o.band[0] + '" y="' + o.band[1] + '" width="' + o.band[2] + '" height="' + o.band[3] + '" fill="url(#' + o.tex + ')"/>' : '<rect x="-500" y="-500" width="1500" height="1500" fill="url(#' + o.tex + ')"/>') + '</g>';
     }
-    return s + '<path d="' + d + '" fill="none" stroke="' + N + '" stroke-width="' + (o.w || SW) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    return s + '<path d="' + d + '" fill="none" stroke="' + N + '" stroke-width="' + (o.w ? (TH ? o.w * SW / 2.6 : o.w) : SW) + '" stroke-linejoin="round" stroke-linecap="round"/>';   // HOOK: o.w scales with sw
   }
   function circ(cx, cy, r, f, o) { return sh('M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0z', f, o); }
   function rect(x, y, w, h, f, o) { return sh('M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z', f, o); }
-  function tube(d, col, w) { return '<path d="' + d + '" stroke="' + N + '" stroke-width="' + (w + 5) + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>'; }
+  function tube(d, col, w) { return '<path d="' + d + '" stroke="' + N + '" stroke-width="' + (TH ? w + SW * 1.9 : w + 5) + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>'; }
   function line(d, w, col) { return '<path d="' + d + '" stroke="' + (col || N) + '" stroke-width="' + (w || 1.5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; }
   function wrap(vb, body, attr) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" ' + (attr || 'aria-hidden="true"') + '>' + defs() + body + '</svg>'; }
 
@@ -91,7 +94,18 @@
   // An SVG string as an <img> source (data: URI), for canvas or plain <img> tags.
   function uri(svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
 
-  var A = { N: N, P: P, SW: SW, defs: defs, sh: sh, circ: circ, rect: rect, tube: tube, line: line, wrap: wrap,
+  // HOOK: T = { ink, sw, ex (extrusion scale, 0 = none), exInk, exOp, tone: { col, op } (replaces the hatch), P: { name: hex } }.
+  // P changes in place, so art that kept a reference to RPGArt.P sees the new colours. Call before scenario art loads
+  // (scenario files keep K.N at load). Star Crew never calls it and draws exactly as before.
+  function theme(T) {
+    TH = true;
+    if (T.ink) N = A.N = T.ink;
+    if (T.sw) SW = A.SW = T.sw;
+    if (T.ex != null) EXK = T.ex;
+    EXC = T.exInk || null; EXO = T.exOp == null ? 1 : T.exOp; TONE = T.tone || null;
+    if (T.P) for (var k in T.P) P[k] = T.P[k];
+  }
+  var A = { theme: theme, N: N, P: P, SW: SW, defs: defs, sh: sh, circ: circ, rect: rect, tube: tube, line: line, wrap: wrap,
     backBody: backBody, backHead: backHead, frontBody: frontBody, frontHead: frontHead, sideBody: sideBody, sideHead: sideHead, faceLeft: faceLeft, face: face, badge: badge, uri: uri };
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
   else root.RPGArt = A;

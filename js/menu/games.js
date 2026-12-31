@@ -10,6 +10,7 @@
   var TAGS = {
     sudoku: 'numbers logic', calcudoku: 'numbers maths cages', futoshiki: 'numbers logic', skyscrapers: 'numbers logic towers', tiptoe: 'mines minesweeper logic',
     pipnaps: 'cats logic queens star battle regions colours colors no touching',
+    pipribbon: 'rpg party fantasy prince dancer knots steps story chapters turn based',
     nonogram: 'picture logic paint', dotlanes: 'lines pairs paths', spotdiff: 'differences picture find', pippicnic: 'ants colours colors pixel picture food order levels',
     piptints: 'colouring coloring paint picture numbers fill relax art',
     hidden: 'maths math division multiplication long division', letters: 'maths math addition cryptarithm alphametic',
@@ -301,6 +302,12 @@
         var s = get('og.pipswirl.v1'), r = s && s.run, names = { s1: 'Meadow', s2: 'Brook', s3: 'Mill', s4: 'Bramble', s5: 'Lantern Path', s6: 'Cloud Steps', s7: 'Moon Pool', s8: 'Sun Peak',
           trialL: 'Leaf Trial', trialW: 'Wave Trial', trialE: 'Ember Trial', trialG: 'Glow Trial', maze: 'Straight Maze', gate: 'Moon Gate', rush: 'Boss Rush' };
         return r && !r.over && names[r.place] ? { code: names[r.place], time: 'Wave ' + ((r.wave | 0) + 1) } : null;
+      } },
+    // v1.313.0: Pip Ember & Ribbon, the second story on the RPG engine (chapters 1-2 so far). Page games/pipribbon/, code games/rpg/.
+    { id: 'pipribbon', name: 'Pip Ember & Ribbon', sub: 'A prince and a dancer. Cut Knots, save Steps.', group: 'adventure',
+      open: function (get) {
+        var s = get('og.pipribbon.v1'), h = s && s.heroes && s.party && s.heroes[s.party[0]];
+        return h && !s.done ? { code: 'Chapter ' + (s.ch || 1), time: 'Lv ' + h.lv } : null;
       } },
     // v1.301.0: Pip Star Crew, a try-out of a party RPG (chapter 1 only). Its page is games/pipstarcrew/, its code games/rpg/.
     { id: 'pipstarcrew', name: 'Pip Star Crew', sub: 'Try-out: chapter 1 of a sci-fi party RPG.', group: 'adventure',

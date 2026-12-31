@@ -40,6 +40,7 @@
     st.gold += g.gold || 0;
     RPG.keys(g.learn).forEach(function (h) { [].concat(g.learn[h]).forEach(function (t) { if (RPG.teach) RPG.teach(D, st, h, t); }); });   // learn: { hero: [techs] }
     if (RPG.sceneParty) RPG.sceneParty(D, st, g);   // join, guest, leave (engine/party.js)
+    if (g.rank && RPG.rankGive) RPG.rankGive(st, g.rank);   // town-move rank +1 (engine/moves.js)
     return g;
   };
 

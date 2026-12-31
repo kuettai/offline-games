@@ -1,0 +1,260 @@
+// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-2. Dev-only, not shipped.
+// Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-ribbon.js [outDir]
+// 390 x 844: a new game (the opening scene), the Ember Pass map, a fight with Knot pips and '?' weak icons, Ember Cut
+// cuts a Knot (and finds the weak kind), the Steps picker ("1 Step: 2 hits") puts an extra Hit on the slot, the fight is
+// won; Millbrook: Read on Wick works (rank 1), Sella shows "rank 2" (too low); the Chain Hound beaten, the after scene,
+// "Chapter 1 cleared!" with a Chapter 2 button; chapter 2 (Lila alone, Lv 1); Pell: Charm on Tam brings a cheer; the
+// Lantern Eel beaten; "Chapter 2 cleared!" and "More chapters soon!" with Start again, no Chapter 3. Chapters 1-2 have
+// no mid boss (row 4.3 is in tests/logic-rpg-knots.test.js). 320 x 640: map, town, fight with the Steps picker: no
+// sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require('playwright');
+const { freePortSync, startServer } = require('./e2e-port');
+const { skipCuts } = require('./e2e-rpg-nocuts');
+const RPG = require('../games/rpg/engine/rpg.js');
+const D = require('../games/rpg/scenario/ribbon/index.js').data;
+const Bot = require('../tools/rpg-ribbon-bot.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-rpg-ribbon');
+const PORT = freePortSync();
+const BASE = `http://127.0.0.1:${PORT}/`;
+const GAME = BASE + 'games/pipribbon/';
+
+let failures = 0, passes = 0;
+function check(ok, msg) {
+  if (ok) passes++; else failures++;
+  if (!ok || process.env.E2E_VERBOSE) console.log((ok ? 'PASS ' : 'FAIL ') + msg);
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await startServer(ROOT, PORT);
+  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
+  const requested = new Set(), errors = [];
+  async function newPage(w, h) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await skipCuts(context);   // cut-scenes: tools/rpg-ribbon-shots.js
+    context.on('request', (r) => requested.add(r.url()));
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    return { context, page };
+  }
+  const scr = (p) => p.evaluate(() => document.body.getAttribute('data-rp'));
+  const S = (p) => p.evaluate(() => JSON.parse(JSON.stringify(RPGUI.S)));
+  const noSide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  const small = (p) => p.evaluate(() => [...document.querySelectorAll('.rp *')].filter((e) => e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);
+  const shot = (p, n) => p.screenshot({ path: path.join(OUT, n + '.png'), fullPage: true });
+  const idle = (p) => p.waitForFunction(() => document.body.getAttribute('data-rp') !== 'fight' || document.querySelector('[data-scr="fight"]').getAttribute('data-busy') === '0');
+  const rnd = RPG.rng(+(process.env.E2E_SEED || 7));
+  let rounds = 0;
+
+  async function pick(p, hero, a) {
+    await p.click(`[data-slot="${hero}"]`);
+    if (a.steps && await p.$(`[data-step="steps:${a.steps}"]:not([disabled])`)) await p.click(`[data-step="steps:${a.steps}"]`);
+    else if (a.surge && await p.$(`[data-step="surge:${a.surge}"]:not([disabled])`)) await p.click(`[data-step="surge:${a.surge}"]`);
+    if (a.type === 'tech' || a.type === 'skill') { await p.click(`[data-act="${a.type}"]`); await p.click(`[data-tech="${a.tech}"]`); }
+    else if (a.type === 'item') { await p.click('[data-act="item"]'); await p.click(`[data-item="${a.item}"]`); }
+    else await p.click(`[data-act="${a.type}"]`);
+    if (await p.$('.fg-foe.tgt')) await p.click(`[data-foe="${a.target}"]`);
+    else if (await p.$('.fg-pc.tgt')) await p.click(`[data-pc="${a.target}"]`);
+  }
+  async function tapRound(p) {
+    const st = await S(p), b = st.fight.b;
+    const orders = Bot.pickSmart(D, st, b, {}, rnd);
+    for (const o of orders) await pick(p, o.hero, o.act);
+    await p.click('#fg-go');
+    rounds++;
+    await idle(p);
+  }
+  async function fight(p) {
+    let n = 0;
+    while (await scr(p) === 'fight' && n++ < 80) await tapRound(p);
+    if (await scr(p) === 'loot') { await p.click('#lt-ok'); return 'win'; }
+    return 'lose';
+  }
+  async function walk(p, pid) { await settle(p); await p.click(`[data-place="${pid}"]`); await p.click('#mp-go'); }
+  // back to the route map from a loot or place panel
+  async function settle(p) {
+    for (let k = 0; k < 3; k++) {
+      const s = await scr(p);
+      if (s === 'loot' && await p.$('#lt-ok')) await p.click('#lt-ok');
+      else if (s === 'place' && await p.$('#pl-map')) await p.click('#pl-map');
+      else return;
+    }
+  }
+  async function skipStory(p) { for (let k = 0; k < 4 && await scr(p) === 'story'; k++) await p.click('#st-skip'); }
+  async function tile(p, x, y) {
+    const box = await p.$eval('#dg-svg', (s) => { const r = s.getBoundingClientRect(), v = s.viewBox.baseVal; return { x: r.left, y: r.top, w: r.width, h: r.height, W: v.width / 40, H: v.height / 40 }; });
+    await p.mouse.click(box.x + (x + 0.5) * box.w / box.W, box.y + (y + 0.5) * box.h / box.H);
+  }
+  async function go(p, x, y) {
+    for (let k = 0; k < 14; k++) {
+      await tile(p, x, y);
+      await p.waitForFunction(() => !RPGUI.screens.dungeon.busy());
+      if (await scr(p) !== 'dungeon') return scr(p);
+      if (await p.$('.tk')) return 'talk';
+      const g = (await S(p)).dg;
+      if (Math.abs(g.x - x) + Math.abs(g.y - y) <= 1) return 'ok';
+    }
+    return 'stuck';
+  }
+  async function talkToEnd(p) { while (await p.$('#tk-next')) await p.click('#tk-next'); }
+  // The chapter boss through the ui at a set level: enter its dungeon, fight (retry like a player), the after scene.
+  async function boss(p, dg, lv) {
+    await p.evaluate(([dg, lv]) => {
+      const S = RPGUI.S, D = RPGUI.D; S.dg = null;
+      S.party.forEach((h) => { S.heroes[h].lv = lv; });
+      RPG.rest(D, S); RPG.dgEnter(D, S, dg);
+      const R = D.dungeons[dg].rooms.find((r) => r.boss); S.dg.room = D.dungeons[dg].rooms.indexOf(R);
+      RPGUI.save(); RPGUI.fight(R.boss.group, { kind: 'boss', after: R.boss.after }, D.dungeons[dg].bg);
+    }, [dg, lv]);
+    let res = await fight(p);
+    for (let t = 1; t < 5 && res !== 'win'; t++) {
+      await p.evaluate((dg) => { const S = RPGUI.S, D = RPGUI.D, R = D.dungeons[dg].rooms.find((r) => r.boss); RPG.rest(D, S); RPG.dgEnter(D, S, dg); S.dg.room = D.dungeons[dg].rooms.indexOf(R); RPGUI.fight(R.boss.group, { kind: 'boss', after: R.boss.after }, D.dungeons[dg].bg); }, dg);
+      res = await fight(p);
+    }
+    return res;
+  }
+
+  try {
+    // ---- 390: chapter 1 ----
+    const { context, page } = await newPage(390, 844);
+    await page.goto(GAME);
+    await page.waitForSelector('#t-new');
+    check((await page.textContent('[data-scr="title"]')).includes('Pip Ember & Ribbon'), 'title screen');
+    check(await page.evaluate(() => document.documentElement.classList.contains('rpg2')), 'the dusk look: html.rpg2');
+    await page.click('#t-new');
+    check(await scr(page) === 'story', 'new game: the opening scene');
+    await skipStory(page);
+    let st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch1' && st.party.join() === 'soren', 'the Ember Pass map, Soren alone');
+    check(await noSide(page), '390: map, no sideways scroll');
+    await shot(page, 'ch1-route-390');
+    await walk(page, 'p1');
+    await skipStory(page);
+    await walk(page, 'p2');
+    check(await scr(page) === 'fight', 'Guard hall: a fight');
+    await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+    check(await page.$$eval('.fg-knot.on', (x) => x.length) === 4 && await page.$$eval('.fg-weak.q', (x) => x.length) === 4, 'two Husk Soldiers: 2 Knot pips each, weak kinds show ?');
+    check((await page.textContent('.fg-steps')).includes('Steps 1'), 'the Steps picker: Steps 1');
+    st = await S(page);
+    const husk = st.fight.b.foes[0];
+    await pick(page, 'soren', { type: 'tech', tech: 'embercut', target: husk.uid });
+    await page.click('#fg-go'); rounds++; await idle(page);
+    st = await S(page);
+    let h1 = st.fight && st.fight.b.foes[0];
+    check(st.weak && st.weak.c1_husk && st.weak.c1_husk.includes('ember') && (!h1 || h1.down || h1.knots === 1 || h1.undone > 0), 'Ember Cut cuts a Knot and finds Ember (saved)');
+    if (await scr(page) === 'fight') {
+      check(await page.$$eval('.fg-weak.k-ember', (x) => x.length) >= 1, 'the found weak kind shows its name');
+      check(await page.$('[data-step="steps:1"]:not([disabled])') !== null, 'a round later: 2 Steps, 1 can be spent');
+      await page.click('[data-slot="soren"]');
+      await page.click('[data-step="steps:1"]');
+      check((await page.textContent('.fg-steps-w')).includes('1 Step: 2 hits'), 'the card says "1 Step: 2 hits"');
+      await page.click('[data-act="hit"]');
+      if (await page.$('.fg-foe.tgt')) await page.click('.fg-foe.tgt');
+      check((await page.textContent('.fg-slot[data-slot="soren"]')).includes('Hit +1 Step'), 'the strip slot says Hit +1 Step');
+      await shot(page, 'ch1-fight-390');
+      check(await small(page) === 0, '390: fight, no text under 12 px');
+      await page.click('#fg-go'); rounds++; await idle(page);
+      const ev = await page.evaluate(() => RPGUI.S.fight ? RPGUI.S.fight.b.log : []);
+      check(!(await S(page)).fight || ev.filter((e) => e.t === 'hit' && e.hero === 'soren').length === 2 || ev.some((e) => e.t === 'steps'), '1 Step: two Hits this round');
+    }
+    check(await fight(page) === 'win' || await scr(page) === 'route', 'the Guard hall fight is won');
+    // ---- Millbrook ----
+    await walk(page, 'p4');
+    await walk(page, 'p7');
+    if (await scr(page) !== 'dungeon' && await page.$('#mp-open')) await page.click('#mp-open');
+    st = await S(page);
+    check(await scr(page) === 'dungeon' && st.dg && st.dg.town && st.dg.id === 'c1_millbrook', 'Millbrook is walkable');
+    check(await go(page, 2, 6) === 'talk', 'walk up to Wick: he talks');
+    await talkToEnd(page);
+    check(/Read · rank 1/.test(await page.textContent('#dg-talk')), 'Wick has a Read badge, rank 1');
+    await shot(page, 'ch1-town-390');
+    await page.click('[data-move="read"]');
+    check((await page.textContent('#tk-text')).includes('Crows?') && (await S(page)).flags.c1_wickread, 'Read works: his secret, and its flag');
+    await page.click('#tk-bye');
+    check(await go(page, 8, 5) === 'talk', 'walk up to Sella');
+    await talkToEnd(page);
+    check(await page.$('[data-move="read"].low') !== null && /rank 2/.test(await page.textContent('#dg-talk')), 'Sella: Read rank 2, too high for now');
+    await page.click('[data-move="read"]');
+    check((await page.textContent('#tk-text')).includes('Come back stronger (rank 2)'), 'a fail: "Come back stronger (rank 2)"');
+    await page.click('#tk-bye');
+    // Challenge Brin: a duel, Soren alone, no Run; win or lose, back in Millbrook
+    check(await go(page, 8, 8) === 'talk', 'walk up to Brin');
+    await talkToEnd(page);
+    await page.click('[data-move="challenge"]');
+    check(await scr(page) === 'fight' && !(await page.$('[data-act="run"]')), 'Challenge: a duel with Brin, no Run');
+    const duel = await fight(page);
+    if (await scr(page) === 'loot') await page.click('#lt-ok');
+    st = await S(page);
+    check(await scr(page) === 'dungeon' && st.dg && st.dg.id === 'c1_millbrook' && st.party.join() === 'soren' && (duel === 'win' ? st.flags.c1_brinwon : st.heroes.soren.hp === RPG.heroStats(D, st, 'soren').hp), 'after the duel (' + duel + '): back in Millbrook' + (duel === 'win' ? ', Brin\'s gift' : ', full HP'));
+    check(await noSide(page), '390: town, no sideways scroll');
+    // ---- the Chain Hound and the end of chapter 1 ----
+    check(await boss(page, 'c1_bridge', 6) === 'win', 'the Chain Hound is beaten (' + rounds + ' rounds tapped so far)');
+    check(await scr(page) === 'story', 'the after scene plays');
+    await skipStory(page);
+    let endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 1 cleared!') && !endTxt.includes('More chapters soon'), 'end screen: Chapter 1 cleared!');
+    check(/Chapter 2/.test(await page.textContent('#end-next')), 'a Chapter 2 button');
+    check(await page.evaluate(() => JSON.stringify(localStorage).includes('pipribbon')), 'Stats: a chapter cleared is recorded (onChapterEnd)');
+    await page.click('#end-next');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch2' && st.party.join() === 'lila' && st.heroes.lila.lv === 1 && st.heroes.soren.away, 'chapter 2: Lila alone at Lv 1, Soren away');
+    // ---- Pell: Charm on Tam ----
+    await walk(page, 'q1');
+    await skipStory(page);
+    await walk(page, 'q2');
+    if (await scr(page) !== 'dungeon' && await page.$('#mp-open')) await page.click('#mp-open');
+    check(await scr(page) === 'dungeon' && (await S(page)).dg.id === 'c2_pell', 'Pell is walkable');
+    check(await go(page, 2, 6) === 'talk', 'walk up to Tam');
+    await talkToEnd(page);
+    await page.click('[data-move="charm"]');
+    st = await S(page);
+    check(st.cheer === 'tam' && (await page.textContent('#tk-text')).includes('cheers for you'), 'Charm on Tam: Tam cheers for Lila');
+    await page.click('#tk-bye');
+    await shot(page, 'ch2-town-390');
+    // ---- the Lantern Eel and the end of chapter 2 ----
+    check(await boss(page, 'c2_seacave', 6) === 'win', 'the Lantern Eel is beaten');
+    await skipStory(page);
+    endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 2 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 2 cleared! and More chapters soon!');
+    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 3 button; Start again');
+    await shot(page, 'ch2-end-390');
+    await page.reload();
+    await page.click('#t-cont');
+    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch2', 'reload + Continue: the chapter 2 end');
+    await context.close();
+
+    // ---- 320 x 640 ----
+    {
+      const { context, page } = await newPage(320, 640);
+      await page.goto(GAME); await page.click('#t-new'); await skipStory(page);
+      check(await scr(page) === 'route' && await noSide(page), '320: map, no sideways scroll');
+      await shot(page, 'ch1-route-320');
+      await page.evaluate(() => { RPGUI.S.party.forEach((h) => { RPGUI.S.heroes[h].lv = 3; }); RPG.rest(RPGUI.D, RPGUI.S); RPGUI.fight('c1_g_wraithhusk', { kind: 'place', place: 'p3' }, 'pass'); });
+      await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+      await page.click('[data-slot="soren"]');
+      check(await page.$('.fg-steps') !== null && await page.$$eval('.fg-knot', (x) => x.length) >= 5 && await noSide(page), '320: fight with Knots and the Steps picker, no sideways scroll');
+      check(await small(page) === 0, '320: fight, no text under 12 px');
+      await shot(page, 'ch1-fight-320');
+      await page.evaluate(() => { RPGUI.S.fight = null; RPG.townEnter(RPGUI.D, RPGUI.S, 'c1_millbrook'); RPGUI.save(); RPGUI.show('dungeon'); });
+      check(await scr(page) === 'dungeon' && await noSide(page) && await small(page) === 0, '320: town, no sideways scroll, no small text');
+      await shot(page, 'ch1-town-320');
+      await context.close();
+    }
+    const outside = [...requested].filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:'));
+    check(outside.length === 0, '0 outside requests' + (outside.length ? ': ' + outside.join(' ') : ''));
+    check(errors.length === 0, 'no page or console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  } catch (e) {
+    failures++; console.log('FAIL exception', e && e.stack || e);
+  } finally {
+    await browser.close();
+    if (server) server.kill();
+    console.log(`e2e-rpg-ribbon: ${passes} pass, ${failures} fail (${rounds} fight rounds tapped)`);
+    process.exit(failures ? 1 : 0);
+  }
+})();

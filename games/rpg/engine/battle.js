@@ -10,7 +10,9 @@
 
   function foeOf(D, id, uid) {
     var F = D.foes[id];
-    return { uid: uid, id: id, hp: F.hp, max: F.hp, st: {}, down: false };
+    var f = { uid: uid, id: id, hp: F.hp, max: F.hp, st: {}, down: false };
+    if (RPG.knotsInit) RPG.knotsInit(D, f);   // Knots (engine/knots.js; off unless rules.knots)
+    return f;
   }
   // opts: { boss: id } for a boss fight. Hero HP and EN live in the save; per-fight state lives here.
   RPG.startFight = function (D, st, groupId, opts) {
@@ -21,6 +23,7 @@
     st.party.forEach(function (h) { b.hs[h] = {}; });
     b.canRun = !b.boss && !opts.noRun;
     RPG.formsStart(D, b);   // a boss in forms (engine/forms.js)
+    RPG.stepsStart(D, st, b); RPG.cheerStart(D, st, b);   // Steps, cheers (engine/steps.js, cheer.js; off for Star)
     return b;
   };
   RPG.liveFoes = function (b) { return b.foes.filter(function (f) { return !f.down; }); };
@@ -29,7 +32,7 @@
   // Can a hero act this round (combo check)? Down or Dazed heroes cannot.
   RPG.canAct = function (st, b, h) { return !st.heroes[h].down && !(b.hs[h] && b.hs[h].daze > 0); };
   // Foe stats (with Rust etc. later): from data.
-  function fs(D, f) { var F = D.foes[f.id]; return RPG.modStats({ atk: F.atk, def: F.def, aim: F.aim, dodge: F.dodge, will: F.will || 0 }, f.mods); }
+  function fs(D, f) { var F = D.foes[f.id]; return RPG.modStats({ atk: F.atk + (f.atkAdd || 0), def: F.def, aim: F.aim, dodge: F.dodge, will: F.will || 0 }, f.mods); }
 
   // The strip for a round: the heroes in the order picked, with each fast foe's pin after its set slot.
   // orders: [{ hero, act }] in strip order.
@@ -97,7 +100,7 @@
   }
 
   // A support tech or skill on heroes (heal, EN, cure, raise a fallen hero, buff). target 'heroes' = every hero it can help.
-  function support(D, st, b, h, act, T, me, ev) {
+  function support(D, st, b, h, act, T, me, ev, pw) {
     var list;
     if (T.buff === 'cover' && T.all) list = RPG.liveHeroes(st).filter(function (x) { return x !== h; });   // Iron Stance: cover everyone
     else if (T.target === 'heroes') list = st.party.filter(function (x) { return T.raise ? st.heroes[x].down : !st.heroes[x].down; });
@@ -108,7 +111,8 @@
     list.forEach(function (th) {
       var tH = st.heroes[th], mx = RPG.heroStats(D, st, th);
       if (T.raise) { tH.down = false; tH.hp = Math.max(1, Math.round(mx.hp * T.raise / 100)); ev.push({ t: 'raise', hero: h, target: th, tech: act.tech, hp: tH.hp }); }
-      if (T.heal) { var h0 = tH.hp; tH.hp = Math.min(mx.hp, h0 + RPG.healAmount(T.heal, me.lv)); ev.push({ t: 'heal', hero: h, target: th, n: tH.hp - h0, tech: act.tech, hp: tH.hp }); }
+      if (T.heal && RPG.noHeal(D, b, th)) ev.push({ t: 'heal', hero: h, target: th, n: 0, tech: act.tech, hp: tH.hp, shaded: true });   // Shaded: no heals
+      else if (T.heal) { var h0 = tH.hp, amt = RPG.healAmount(T.heal, me.lv); if (pw && pw !== 1) amt = Math.round(amt * pw); tH.hp = Math.min(mx.hp, h0 + amt); ev.push({ t: 'heal', hero: h, target: th, n: tH.hp - h0, tech: act.tech, hp: tH.hp }); }
       if (T.en) { var e0 = tH.en; tH.en = Math.min(mx.en, e0 + T.en); ev.push({ t: 'en', hero: h, target: th, n: tH.en - e0, tech: act.tech, en: tH.en }); }
       if (T.cure) RPG.cureHero(D, b, th, T.cure, ev);
       if (T.buff) {
@@ -148,9 +152,17 @@
     debuff(D, b, f, T, ev, h, act.tech);
   }
 
-  // A hero's one action. Returns nothing; pushes events.
+  // A hero's one action. Returns nothing; pushes events. Steps, Surge and Shaded (engine/steps.js) wrap it: sp is
+  // null for Star Crew, else { act, n, kind, pw, mult } (extra hits, x power, x Shaded damage).
   function heroAct(D, st, b, r, h, act, ev) {
+    var sp = RPG.stepsBefore(D, st, b, h, act, ev);
+    if (sp) act = sp.act;
+    heroAct0(D, st, b, r, h, act, ev, sp);
+    RPG.stepsAfter(D, st, b, h, act, ev);
+  }
+  function heroAct0(D, st, b, r, h, act, ev, sp) {
     var H = st.heroes[h], hs = b.hs[h], me = RPG.heroStats(D, st, h);
+    var xh = sp && sp.kind === 'hits' ? sp.n : 0, pw = sp ? sp.pw : 1, sm = sp ? sp.mult : 1;
     if (H.down) return;
     if (hs.daze > 0) { hs.daze--; ev.push({ t: 'skip', hero: h, why: 'daze' }); return; }
     var T = act.tech && D.techs[act.tech], f, d;
@@ -167,6 +179,7 @@
       var tH = st.heroes[tg];
       if (tH.down && !I.raise) { ev.push({ t: 'skip', hero: h, why: 'down' }); st.items[act.item]++; return; }
       if (I.raise && tH.down) { tH.down = false; tH.hp = I.raise === true ? 1 : Math.max(1, Math.round(RPG.heroStats(D, st, tg).hp * I.raise / 100)); }
+      if (I.heal && RPG.noHeal(D, b, tg)) { ev.push({ t: 'heal', hero: h, target: tg, n: 0, item: act.item, hp: tH.hp, shaded: true }); return; }
       if (I.heal) { var mx = RPG.heroStats(D, st, tg).hp, before = tH.hp; tH.hp = Math.min(mx, tH.hp + I.heal); ev.push({ t: 'heal', hero: h, target: tg, n: tH.hp - before, item: act.item, hp: tH.hp }); }
       if (I.en) { var me2 = RPG.heroStats(D, st, tg).en, e0 = tH.en; tH.en = Math.min(me2, tH.en + I.en); ev.push({ t: 'en', hero: h, target: tg, n: tH.en - e0, item: act.item, en: tH.en }); }
       if (I.cure) RPG.cureHero(D, b, tg, I.cure, ev);
@@ -178,7 +191,8 @@
       if (T.uses && !(H.uses[act.tech] > 0)) { ev.push({ t: 'skip', hero: h, why: 'uses' }); return; }
       if (T.cost) { H.en -= T.cost; ev.push({ t: 'spend', hero: h, en: H.en }); }
       if (T.uses) H.uses[act.tech]--;
-      if (T.heal || T.cure || T.buff || T.raise || T.en) { support(D, st, b, h, act, T, me, ev); return; }
+      if (T.calm === true) { RPG.calmAct(D, st, b, h, act, ev); if (!(T.heal || T.cure || T.buff || T.raise || T.en)) return; }   // Calm Step, Hold Fast
+      if (T.heal || T.cure || T.buff || T.raise || T.en) { support(D, st, b, h, act, T, me, ev, pw); return; }
       if (T.leave || T.unshell || T.peek || T.powerdown || (T.debuff && !T.power && !T.hits)) { foeEffect(D, st, b, r, h, act, T, ev); return; }
       if (act.type === 'tech' || (T.power && !T.hits && !T.mult)) {
         // tech damage (never misses); a skill with power and no hits works the same (Overload). A skill with power AND
@@ -188,13 +202,14 @@
         list.forEach(function (tf) {
           if (tf.down) return;
           var cut = RPG.dmgFactor(D, b, tf);
-          d = D.foes[tf.id].untouchable ? 0 : Math.max(1, Math.round(RPG.techDamage(T.power, me.lv, RPG.elemMult(D.foes[tf.id].el, T.el)) * cut));
+          d = D.foes[tf.id].untouchable ? 0 : Math.max(1, Math.round(RPG.techDamage(T.power, me.lv, RPG.elemMult(D.foes[tf.id].el, T.el)) * cut * pw * sm));
           var te = { t: 'tech', hero: h, foe: tf.uid, tech: act.tech, dmg: d, el: T.el };
           if (D.foes[tf.id].untouchable) te.immune = true;
           if (cut < 1) te.shield = true;
           ev.push(te);
           hurtFoe(D, st, b, tf, d, ev, h);
           te.hp = tf.hp;
+          if (d > 0) RPG.knotHit(D, st, b, h, tf, RPG.hitKinds(D, st, h, act.tech), ev);
           if (T.status) foeStatus(D, r, b, tf, T, ev, h);
           debuff(D, b, tf, T, ev, h, act.tech);
         });
@@ -204,19 +219,19 @@
       var all = T.target === 'foes' || T.target === 'machines' ? foeList(D, b, T.target) : null;
       if (all && !all.length) { ev.push({ t: 'skip', hero: h, why: T.target === 'machines' ? 'nomachine' : 'dive' }); return; }
       if (!all && !alive(D, b, act.target)) { ev.push({ t: 'skip', hero: h, why: 'dive' }); return; }
-      for (var k = 0; k < (all ? all.length : T.hits || 1); k++) {
+      for (var k = 0; k < (all ? all.length : (T.hits || 1) + xh); k++) {
         f = all ? all[k] : alive(D, b, act.target);
         if (!f) return;
         if (f.down) continue;
-        plainHit(D, st, b, r, h, me, f, T.mult || 1, ev, act.tech, T.sure);
+        plainHit(D, st, b, r, h, me, f, (T.mult || 1) * sm, ev, act.tech, T.sure);
         if (T.status) foeStatus(D, r, b, f, T, ev, h);
         debuff(D, b, f, T, ev, h, act.tech);
       }
       return;
     }
     f = alive(D, b, act.target);
-    if (f) plainHit(D, st, b, r, h, me, f, 1, ev, null);
-    else ev.push({ t: 'skip', hero: h, why: 'dive' });
+    if (!f) { ev.push({ t: 'skip', hero: h, why: 'dive' }); return; }
+    for (var j = 0; j <= xh && f; j++) { plainHit(D, st, b, r, h, me, f, sm, ev, null); f = alive(D, b, act.target); }   // Steps: +1 Hit each
   }
   function plainHit(D, st, b, r, h, me, f, mult, ev, tech, sure) {
     var F = D.foes[f.id], ft = fs(D, f), res, sh = RPG.hitShell(D, f, mult, ft.def);
@@ -233,6 +248,7 @@
     ev.push(he);
     if (res.hit) hurtFoe(D, st, b, f, res.dmg, ev, h);
     he.hp = f.hp;
+    if (res.hit) RPG.knotHit(D, st, b, h, f, RPG.hitKinds(D, st, h, tech), ev);   // a weak hit cuts a Knot (engine/knots.js)
     if (res.hit) RPG.counterHit(D, st, b, r, h, f, ev);
   }
   function comboAct(D, st, b, r, run, C, cid, ev) {
@@ -308,9 +324,11 @@
     if (F.part && RPG.diving(D, b)) { ev.push({ t: 'skip', foe: f.uid, why: 'dive' }); return; }
     if (f.st.frozen > 0) { ev.push({ t: 'skip', foe: f.uid, why: 'frozen' }); return; }
     if (f.st.daze > 0) { f.st.daze--; ev.push({ t: 'skip', foe: f.uid, why: 'daze' }); return; }
+    if (RPG.undoneSkip(D, b, f, ev)) return;   // Undone: loses this action (engine/knots.js)
     if (!F.moves || !F.moves.length) return;
     var M = F.moves[(b.round - 1) % F.moves.length];
-    if (M.wait) { ev.push({ t: 'skip', foe: f.uid, why: 'wait', move: M.name }); return; }
+    if (M.wait) { ev.push({ t: 'skip', foe: f.uid, why: 'wait', move: M.name }); RPG.foeExtras(D, b, f, M, ev); return; }
+    if (M.mirror) { RPG.mirrorAct(D, st, b, r, f, M, ev); return; }
     var live = RPG.liveHeroes(st);
     if (!live.length) return;
     var tg;
@@ -331,7 +349,9 @@
       var dealt = hurtHero(D, st, b, h, res.dmg, ev);
       ev.push({ t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, dmg: dealt, crit: res.crit, hp: st.heroes[h].hp });
       if (M.status) tryStatus(D, r, st, b, h, M, ev, f.uid);
+      RPG.shadeHit(D, st, b, h, M, ev);   // shade: N fills a Surge hero's Shade bar (engine/steps.js)
     });
+    RPG.foeExtras(D, b, f, M, ev);   // knot, knotAll, heal on a move with power
   }
   function endRound(D, st, b, ev) {
     st.party.forEach(function (h) {
@@ -344,6 +364,7 @@
     RPG.tickEnd(D, st, b, ev);   // cut, haste, foe mods, opened shells (engine/effects.js)
     b.foes.forEach(function (f) { if (f.st.frozen > 0) { f.st.frozen--; if (!f.st.frozen && !f.down) ev.push({ t: 'thaw', foe: f.uid }); } });
     RPG.regrowEnd(D, b, ev);   // roots that did not all fall this round grow back (engine/forms.js)
+    RPG.knotsEnd(D, b, ev); RPG.stepsEnd(D, st, b, ev);   // Undone and Shaded count down, Steps grow (knots.js, steps.js)
     if (!b.over) {
       if (RPG.surviveDone(D, b)) { b.over = 'win'; b.held = true; }   // a hold-out: lasted its rounds
       else if (!RPG.liveFoes(b).length) b.over = 'win';
@@ -381,6 +402,7 @@
       heroAct(D, st, b, r, s.hero, s.act, ev);
       if (!RPG.liveFoes(b).length) break;
     }
+    if (!b.over && RPG.liveFoes(b).length && RPG.liveHeroes(st).length) RPG.cheerAct(D, st, b, ev);   // a cheer acts at the strip's end (engine/cheer.js)
     if (!b.over && RPG.liveFoes(b).length) {
       b.foes.slice().forEach(function (f) { if (!acted[f.uid]) foeAct(D, st, b, r, f, ev); });
       RPG.bossTurn(D, st, b, r, ev);   // big move, spawn (engine/parts.js)
@@ -417,7 +439,7 @@
   };
   var roundR = Math.random;
   RPG._p.clamp = clamp;
-  RPG._p.hurtHero = hurtHero; RPG._p.tryStatus = tryStatus; RPG._p.foeOf = foeOf;
+  RPG._p.hurtHero = hurtHero; RPG._p.hurtFoe = hurtFoe; RPG._p.fs = fs; RPG._p.tryStatus = tryStatus; RPG._p.foeOf = foeOf;
   RPG._p.roundR = function () { return roundR; };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;

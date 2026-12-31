@@ -1,0 +1,94 @@
+// Pip Ember & Ribbon chapters 1-2 sim: plays each chapter's main path (no side branches, no farming) with the
+// human-like bot (tools/rpg-ribbon-bot.js: it finds weak kinds, saves Steps for the last Knots, slips 1 time in 10 and
+// spends early now and then), many times with different fight dice. A lost fight: rest, gold -20%, try again (4 tries;
+// the boss 3). Shops: the bot buys the best gear it can pay for. Prints clear %, boss first-try %, levels, losses.
+// Targets (owner, like Star Crew): clear about 90-98%, boss first try about 65-85%; chapter 1 easy for a first-timer.
+// Run: node tools/rpg-ribbon-ch12-sim.js [runs, default 200]
+'use strict';
+const RPG = require('../games/rpg/engine/rpg.js');
+const D = require('../games/rpg/scenario/ribbon/index.js').data;
+const Bot = require('./rpg-ribbon-bot.js');
+
+const PATH = {
+  ch1: { route: ['p1', 'p2', 'p4', 'p7', 'p8', 'p11', 'p12', 'p15', 'p16', 'p17'], dg: 'c1_bridge', boss: 'c1_g_hound' },
+  ch2: { route: ['q1', 'q2', 'q3', 'q6', 'q9', 'q10', 'q13', 'q15', 'q16', 'q17'], dg: 'c2_seacave', boss: 'c2_g_lantern' }
+};
+const OPTS = process.env.SLOPPY ? { slip: 0.25, early: 0.35 } : { slip: 0.1, early: 0.15 };   // SLOPPY=1: a first-timer
+const val = (g) => (g.atk || 0) * 1.2 + (g.def || 0) + (g.hp || 0) / 3;
+function equipBest(st) {
+  for (const h of st.party) for (let i = st.bag.length - 1; i >= 0; i--) {
+    const id = st.bag[i], d = RPG.canWear(D, h, id) && RPG.compare(D, st, h, id);
+    if (d && (d.atk || 0) * 1.2 + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
+  }
+}
+function shop(st, sid) {
+  const stock = D.shops[sid].stock.filter((g) => D.gear[g]).sort((a, c) => val(D.gear[c]) - val(D.gear[a]));
+  for (const g of stock) {
+    const G = D.gear[g], h = st.party.find((x) => RPG.canWear(D, x, g));
+    if (!h || st.gold < G.price) continue;
+    const cur = st.heroes[h].gear[G.slot];
+    if (cur && val(D.gear[cur]) >= val(G)) continue;
+    RPG.buy(D, st, g); equipBest(st);
+  }
+  while (st.gold >= 40 && (st.items.salve || 0) < 4) RPG.buy(D, st, 'salve');
+}
+function scene(st, id) { if (id && D.scenes[id] && !st.seen[id]) RPG.sceneEnd(D, st, id); }
+// One fight with retries. Returns true on a win.
+function go(st, g, rnd, out, tries) {
+  for (let t = 0; t < (tries || 4); t++) {
+    const r = Bot.fight(D, st, g, OPTS, rnd);
+    if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return t + 1; }
+    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+  }
+  return 0;
+}
+// Play one chapter from the save st (already on its map). Returns { clear, lvBoss, bossTries, losses }.
+function chapter(st, ch, rnd) {
+  const P = PATH[ch], M = D.maps[ch], out = { clear: false, losses: 0, lvBoss: 0, bossTries: 0, lost: {} };
+  for (const p of P.route) {
+    RPG.walk(D, st, p);
+    const X = M.places[p];
+    if (X.kind === 'scene') scene(st, X.scene);
+    if (X.kind === 'fight') { if (!go(st, X.group, rnd, out)) return out; st.map.won[p] = 1; }
+    if (X.kind === 'chest') RPG.takeLoot(D, st, X.chest), equipBest(st);
+    if (X.kind === 'camp') RPG.rest(D, st);
+    if (X.kind === 'town') { RPG.innRest(D, st); shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
+    if (X.kind === 'trader') shop(st, X.shop);
+  }
+  const G = D.dungeons[P.dg];
+  for (const R of G.rooms) {
+    for (const f of R.foes || []) if (!go(st, f.group, rnd, out)) return out;
+    Object.values(R.chests || {}).forEach((c) => { RPG.takeLoot(D, st, c); equipBest(st); });
+    if (R.camp) RPG.rest(D, st);
+    if (R.boss) {
+      scene(st, R.boss.scene);
+      out.lvBoss = st.heroes[st.party[0]].lv;
+      out.bossTries = go(st, P.boss, rnd, out, 3);
+      if (!out.bossTries) return out;
+      scene(st, R.boss.after);
+      out.clear = true;
+      st.dgs[P.dg] = { boss: true };
+    }
+  }
+  return out;
+}
+function main(n) {
+  const res = { ch1: [], ch2: [] };
+  for (let i = 0; i < n; i++) {
+    const st = RPG.newGame(D, 'sim' + i), rnd = RPG.rng(RPG.hash('bot' + i));
+    scene(st, D.start.scene);
+    const a = chapter(st, 'ch1', rnd);
+    res.ch1.push(a);
+    if (!a.clear) continue;
+    const open = RPG.nextChapter(D, st);
+    scene(st, open);
+    res.ch2.push(chapter(st, 'ch2', rnd));
+  }
+  const sum = (L) => {
+    const pct = (k) => Math.round(L.filter(k).length * 1000 / n) / 10, avg = (f) => L.length ? Math.round(L.reduce((s, r) => s + f(r), 0) * 100 / L.length) / 100 : 0;
+    return { reach: L.length, clear: pct((r) => r.clear), bossFirstTry: pct((r) => r.bossTries === 1), lvAtBoss: avg((r) => r.lvBoss), lossesOnTheWay: avg((r) => r.losses), lostTo: L.reduce((m, r) => { Object.keys(r.lost).forEach((g) => { m[g] = (m[g] || 0) + r.lost[g]; }); return m; }, {}) };
+  };
+  return { runs: n, ch1: sum(res.ch1), ch2: sum(res.ch2) };
+}
+if (require.main === module) console.log(JSON.stringify(main(+process.argv[2] || 200), null, 1));
+module.exports = { main, chapter, PATH };

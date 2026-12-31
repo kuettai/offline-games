@@ -20,6 +20,7 @@
       st.heroes[h] = { lv: S.level || 1, exp: 0, hp: 0, en: 0, down: false, uses: uses, gear: { weapon: null, armor: null, charm: null } };
       RPG.keys(H.gear).forEach(function (s) { st.heroes[h].gear[s] = H.gear[s]; });
     });
+    if (RPG.chapterParty) RPG.chapterParty(D, st, D.maps[S.map]);   // maps.X.party (engine/party.js)
     RPG.rest(D, st);
     return st;
   };

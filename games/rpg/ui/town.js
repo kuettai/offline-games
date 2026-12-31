@@ -67,7 +67,7 @@
     var q = function (s) { return el().querySelectorAll(s); };
     ui.$('pl-map').onclick = function () { ui.show(c.back || 'route'); };
     ui.$('pl-gear').onclick = function () { ui.show('gear', { back: 'place', arg: cur }); };
-    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { RPG.rest(D, S); ui.save(); ui.toast('Rested. Full HP and EN.'); };
+    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { RPG.innRest(D, S); ui.save(); ui.toast('Rested. Full HP and EN.'); };
     if (ui.$('pl-again')) ui.$('pl-again').onclick = function () { ui.fight(P.group, { kind: 'place', place: c.pid }, RPG.curMap(D, S).bg); };
     Array.prototype.forEach.call(q('[data-peek]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-peek'); peek = peek === id ? null : id; render(); }; });
     Array.prototype.forEach.call(q('[data-buyeq]'), function (b) { b.onclick = function () { var h = b.getAttribute('data-buyeq'); if (RPG.buyEquip(D, S, peek, h)) { ui.save(); ui.toast('Bought ' + ui.name(peek) + ' for ' + ui.name(h) + '. Old gear is in the bag.'); } render(); }; });
@@ -89,7 +89,8 @@
     var D = ui.D, S = ui.S, T = RPG.chapterEnd(D, S), next = RPG.nextMap(D, S), cr = RPG.credits(D, S), el2 = doc.querySelector('[data-scr="end"]');
     el2.innerHTML = '<div class="rp-hero">' + S.party.map(function (h) { return ui.art.hero[h](); }).join('') + '</div>' +
       '<div class="rp-card rp-titlebox"><h2>' + ui.esc(T.title) + '</h2><p>' + ui.esc(T.text) + '</p>' +
-      '<p class="rp-sub">' + S.party.map(function (h) { return ui.name(h) + ' Lv ' + S.heroes[h].lv; }).join(' · ') + ' · ' + S.gold + ' gold</p></div>' +
+      '<p class="rp-sub">' + S.party.map(function (h) { return ui.name(h) + ' Lv ' + S.heroes[h].lv; }).join(' · ') + ' · ' + S.gold + ' gold</p>' +
+      (!next && !cr.length && D.text.endText ? '<p class="rp-more" id="end-more">' + ui.esc(D.text.endText) + '</p>' : '') + '</div>' +   // the last chapter on this page so far
       (cr.length ? '<div class="rp-card rp-credits" id="end-credits" aria-label="Credits"><div class="rp-roll' + (ui.calm() ? ' still' : '') + '">' + cr.map(function (l, i) { return '<p' + (i ? '' : ' class="big"') + '>' + ui.esc(l) + '</p>'; }).join('') + '</div></div>' : '') +
       '<div class="rp-row"><button class="rp-btn" id="end-map" type="button">Keep playing</button>' +
       (next ? '<button class="rp-btn go" id="end-next" type="button">Chapter ' + (D.maps[next].chapter || S.ch + 1) + '</button>' : '<button class="rp-btn go" id="end-new" type="button">Start again</button>') + '</div>';

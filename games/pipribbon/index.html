@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" class="rpg2" data-theme-only="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pip Ember &amp; Ribbon · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="../rpg/css/base.css">
+  <link rel="stylesheet" href="../rpg/css/route.css">
+  <link rel="stylesheet" href="../rpg/css/fight.css">
+  <link rel="stylesheet" href="../rpg/css/dungeon.css">
+  <link rel="stylesheet" href="../rpg/css/story.css">
+  <link rel="stylesheet" href="../rpg/css/gear.css">
+  <link rel="stylesheet" href="../rpg/css/town.css">
+  <link rel="stylesheet" href="../rpg/css/fight-anim.css">
+  <link rel="stylesheet" href="../rpg/css/cut.css">
+  <link rel="stylesheet" href="../rpg/css/fight-steps.css">
+  <link rel="stylesheet" href="../rpg/css/rpg2.css">
+</head>
+<body class="rpbody">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1>Pip Ember &amp; Ribbon</h1>
+  </header>
+  <main class="rp no-zoom" id="rp">
+    <section class="scr" data-scr="title" aria-label="Title"></section>
+    <section class="scr" data-scr="story" aria-label="Story scene" hidden></section>
+    <section class="scr" data-scr="route" aria-label="Route map" hidden></section>
+    <section class="scr" data-scr="place" aria-label="Place" hidden></section>
+    <section class="scr" data-scr="dungeon" aria-label="Dungeon" hidden></section>
+    <section class="scr" data-scr="fight" aria-label="Fight" hidden></section>
+    <section class="scr" data-scr="loot" aria-label="Loot" hidden></section>
+    <section class="scr" data-scr="gear" aria-label="Gear" hidden></section>
+    <section class="scr" data-scr="book" aria-label="Book" hidden></section>
+    <section class="scr" data-scr="end" aria-label="Chapter end" hidden></section>
+  </main>
+  <p id="rp-live" class="sr-only" aria-live="polite"></p>
+  <p id="rp-toast" class="rp-toast" role="status" aria-live="polite"></p>
+  <script defer src="../../js/stats.js"></script>
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="../rpg/engine/core.js"></script>
+  <script defer src="../rpg/engine/chance.js"></script>
+  <script defer src="../rpg/engine/stats.js"></script>
+  <script defer src="../rpg/engine/combo.js"></script>
+  <script defer src="../rpg/engine/battle.js"></script>
+  <script defer src="../rpg/engine/effects.js"></script>
+  <script defer src="../rpg/engine/parts.js"></script>
+  <script defer src="../rpg/engine/forms.js"></script>
+  <script defer src="../rpg/engine/knots.js"></script>
+  <script defer src="../rpg/engine/steps.js"></script>
+  <script defer src="../rpg/engine/route.js"></script>
+  <script defer src="../rpg/engine/dungeon.js"></script>
+  <script defer src="../rpg/engine/gear.js"></script>
+  <script defer src="../rpg/engine/story.js"></script>
+  <script defer src="../rpg/engine/save.js"></script>
+  <script defer src="../rpg/engine/words.js"></script>
+  <script defer src="../rpg/engine/words-knots.js"></script>
+  <script defer src="../rpg/engine/town.js"></script>
+  <script defer src="../rpg/engine/moves.js"></script>
+  <script defer src="../rpg/engine/party.js"></script>
+  <script defer src="../rpg/engine/cheer.js"></script>
+  <script defer src="../rpg/art/kit.js"></script>
+  <script defer src="../rpg/art/portrait.js"></script>
+  <script defer src="../rpg/ui/cut-player.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/theme.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/cast.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/heroes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/places.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/cuts.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch1/places.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch1/people.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch1/foes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/bosses/c1_chainhound.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch2/places.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch2/people.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch2/foes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/bosses/c2_lanterneel.js"></script>
+  <script defer src="../rpg/scenario/ribbon/art/ch2/cuts.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ids.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch1/ids.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/ids.js"></script>
+  <script defer src="../rpg/scenario/ribbon/heroes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/skills.js"></script>
+  <script defer src="../rpg/scenario/ribbon/items.js"></script>
+  <script defer src="../rpg/scenario/ribbon/people.js"></script>
+  <script defer src="../rpg/scenario/ribbon/text.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch1/items.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch1/foes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/bosses/c1_chainhound.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch1/people.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch1/jobs.js"></script>
+  <script defer src="../rpg/scenario/ribbon/towns/c1_millbrook.js"></script>
+  <script defer src="../rpg/scenario/ribbon/maps/ch1.js"></script>
+  <script defer src="../rpg/scenario/ribbon/dungeons/c1_bridge.js"></script>
+  <script defer src="../rpg/scenario/ribbon/scenes/ch1.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/heroes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/items.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/foes.js"></script>
+  <script defer src="../rpg/scenario/ribbon/bosses/c2_lanterneel.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/people.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ch2/jobs.js"></script>
+  <script defer src="../rpg/scenario/ribbon/towns/c2_pell.js"></script>
+  <script defer src="../rpg/scenario/ribbon/maps/ch2.js"></script>
+  <script defer src="../rpg/scenario/ribbon/dungeons/c2_seacave.js"></script>
+  <script defer src="../rpg/scenario/ribbon/scenes/ch2.js"></script>
+  <script defer src="../rpg/scenario/ribbon/ribbon.js"></script>
+  <script defer src="../rpg/ui/shell.js"></script>
+  <script defer src="../rpg/ui/story-player.js"></script>
+  <script defer src="../rpg/ui/cuts.js"></script>
+  <script defer src="../rpg/scenario/ribbon/cuts/ch1.js"></script>
+  <script defer src="../rpg/scenario/ribbon/cuts/ch2.js"></script>
+  <script defer src="../rpg/ui/route.js"></script>
+  <script defer src="../rpg/ui/town.js"></script>
+  <script defer src="../rpg/ui/gear.js"></script>
+  <script defer src="../rpg/ui/loot.js"></script>
+  <script defer src="../rpg/ui/fight-anim.js"></script>
+  <script defer src="../rpg/ui/fight-fx.js"></script>
+  <script defer src="../rpg/ui/fight-steps.js"></script>
+  <script defer src="../rpg/ui/fight.js"></script>
+  <script defer src="../rpg/ui/talk.js"></script>
+  <script defer src="../rpg/ui/moves.js"></script>
+  <script defer src="../rpg/ui/dungeon.js"></script>
+  <script defer src="../rpg/ui/boot.js"></script>
+  <script defer src="hooks.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+  <script defer src="../../js/mail.js"></script>
+  <script defer src="../../js/link-data.js"></script>
+  <script defer src="../../js/link.js"></script>
+  <script defer src="../../js/link-week.js"></script>
+  <script defer src="../../js/link-town.js"></script>
+  <script defer src="../../js/collect-data.js"></script>
+  <script defer src="../../js/collect-looks.js"></script>
+  <script defer src="../../js/link-collect.js"></script>
+  <script defer src="../../js/link-fest.js"></script>
+  <script defer src="../../js/link-ui.js"></script>
+  <script defer src="../../js/link-toast.js"></script>
+</body>
+</html>

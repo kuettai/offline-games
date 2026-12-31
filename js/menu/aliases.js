@@ -11,6 +11,7 @@
     calcudoku: ['KenKen', 'Ken Ken', 'MathDoku', 'KenDoku', 'Inky', 'killer maths grid'],
     futoshiki: ['Unequal', 'inequality puzzle', 'greater than puzzle', 'Hutoshiki'],
     skyscrapers: ['towers puzzle', 'skyscraper puzzle', 'building puzzle', 'city blocks'],
+    pipribbon: ['JRPG', 'fantasy RPG', 'story RPG', 'break and boost', 'prince and dancer', 'Ember and Ribbon', 'Ember Ribbon'],
     pipnaps: ['cat naps', 'Cat Nap', 'Meowdoku', 'Queens', 'LinkedIn Queens', 'Star Battle', 'cat sudoku', 'cats'],
     tiptoe: ['Minesweeper', 'Mine Sweeper', 'Microsoft Minesweeper', 'Windows Minesweeper', 'mines', 'Hexsweeper', 'bombs'],
     nonogram: ['Picross', 'Griddlers', 'Hanjie', 'Paint by Numbers', 'Picture Cross', 'Pic a Pix', 'Illust Logic', 'Nonograms Katana', 'logic pic'],

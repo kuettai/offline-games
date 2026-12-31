@@ -19,6 +19,7 @@
       RPG.keys(H.gear).forEach(function (s) { h.gear[s] = H.gear[s]; });
     }
     if (guest) h.guest = true;
+    if (guest && st.cheer) st.cheer = null;   // guests and cheers share one slot (engine/cheer.js)
     delete h.away;
     st.party.push(id);
     var s = RPG.heroStats(D, st, id);
@@ -74,6 +75,45 @@
     var cur = st.map.id, ids = RPG.keys(D.maps).filter(function (m) { return D.maps[m].from === cur; });
     return ids[0] || null;
   };
+  // Does beating the boss of the dungeon the party is in end the chapter? Only the dungeon on the map's boss place
+  // does, or a boss room with `end: true`. Any other dungeon's boss (a mid boss) plays its after scene and the party
+  // goes back to the route map.
+  RPG.bossEndsChapter = function (D, st, R) {
+    var M = RPG.curMap(D, st), P = M.places[M.boss];
+    if (R && R.boss && R.boss.end) return true;
+    return !!(st.dg && P && P.dungeon === st.dg.id);
+  };
+  // The chapter's start party (maps.X.party: { only: [ids], lv }): the listed heroes are in (a new one joins at lv,
+  // one below lv is raised to it with EXP 0, an away one comes back); every other hero steps away (gear and level
+  // kept), a guest leaves, a cheer goes home. Nothing happens for a map with no party.
+  RPG.chapterParty = function (D, st, M) {
+    var P = M && M.party;
+    if (!P || !P.only) return false;
+    st.party.slice().forEach(function (h) {
+      if (P.only.indexOf(h) >= 0) return;
+      if (st.heroes[h].guest) RPG.leave(D, st, h); else RPG.away(D, st, h);
+    });
+    if (st.cheer) st.cheer = null;
+    P.only.forEach(function (h) {
+      var H = st.heroes[h];
+      if (st.party.indexOf(h) < 0) {
+        if (H) { st.party.push(h); delete H.away; }
+        else { RPG.join(D, st, h, false); H = st.heroes[h]; H.lv = P.lv || H.lv; H.exp = 0; }
+      }
+      H = st.heroes[h];
+      if (P.lv && H.lv < P.lv) { H.lv = P.lv; H.exp = 0; }
+    });
+    st.party.sort(function (a, c) { return P.only.indexOf(a) - P.only.indexOf(c); });
+    return true;
+  };
+  // A rest at an inn (town Rest, an innkeeper): a rest, and the town settles: a cheer goes home, people who left
+  // their post (Show leave) come back, wary people calm down (engine/moves.js).
+  RPG.innRest = function (D, st) {
+    RPG.rest(D, st);
+    if (st.cheer) st.cheer = null;
+    if (st.gone) st.gone = {};
+    if (st.wary) st.wary = {};
+  };
   // The current chapter is cleared when the boss of its boss place (a dungeon) has been beaten.
   RPG.chapterDone = function (D, st) {
     var M = RPG.curMap(D, st), P = M.places[M.boss];
@@ -98,6 +138,7 @@
     st.map.seen[M.start] = true;
     st.dg = null; st.fight = null; st.pending = null; st.done = false; st.screen = 'route';
     st.safe = { place: M.start };
+    RPG.chapterParty(D, st, M);   // maps.X.party: who is in this chapter
     RPG.rest(D, st);
     return M.open || null;
   };

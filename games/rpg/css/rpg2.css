@@ -1,0 +1,54 @@
+/* The dusk-stage UI skin for a scenario page with <html class="rpg2"> (the Ribbon look, look/REPORT.md). Load it after
+   the shared game CSS. It resets the shared variables and the few rules that hard-code navy shadows, white bubbles and
+   the sans title; every rule is under html.rpg2, so a page without the class (Star Crew) is unchanged. Light mode only.
+   shortcut: the shared CSS still hard-codes those shadows; move them to --sh / --sh-sm / --bub / --r / --title-font
+   when a third scenario wants its own skin, then this file shrinks to the variable block. */
+html.rpg2, html.rpg2 .rp {
+  --n: #3d2233; --cream: #f7ead6; --paper: #fffaf2; --pink: #e45c7c; --lemon: #f3bf55; --orange: #f08a4b; --violet: #8a5a9e;
+  --peri: #9a86c4; --mint: #5fb8a0; --lime: #a3b45a; --aqua: #3aa6a6; --sky: #8fb3d4; --red: #d9534a;
+  --gold: #e3a93f; --velvet: #9b2f4a; --accent: #ff7a3c;
+  --sh: 0 3px 0 rgba(61, 34, 51, .26); --sh-sm: 0 2px 0 rgba(61, 34, 51, .24); --bub: #fffaf2; --r: 8px;
+  --title-font: 700 16px/1.2 ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+html.rpg2 body { background-color: #efdcc4;
+  background-image: radial-gradient(circle at 50% 0, rgba(255, 180, 107, .45), transparent 60%),
+    linear-gradient(45deg, rgba(61, 34, 51, .045) 25%, transparent 25%, transparent 75%, rgba(61, 34, 51, .045) 75%),
+    linear-gradient(45deg, rgba(61, 34, 51, .045) 25%, transparent 25%, transparent 75%, rgba(61, 34, 51, .045) 75%);
+  background-size: auto, 18px 18px, 18px 18px; background-position: 0 0, 0 0, 9px 9px; }
+html.rpg2 .rp h1, html.rpg2 .rp-title, html.rpg2 .gr-stats h3, html.rpg2 .rp-top { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; }
+html.rpg2 .rp { border-width: 2px; border-radius: 0 0 var(--r) var(--r); box-shadow: 0 0 0 4px #f7ead6, 0 0 0 5.5px var(--gold); }
+html.rpg2 .rp-top { border-bottom: 2px solid var(--n); background: linear-gradient(#fffaf2, #fbefdc); position: relative; }
+html.rpg2 .rp-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; background: var(--gold); opacity: .55; }
+html.rpg2 .rp-card, html.rpg2 .rp-btn { border-width: 2px; border-radius: var(--r); box-shadow: var(--sh); }
+html.rpg2 .rp-btn:active { transform: translateY(2px); box-shadow: none; }
+html.rpg2 .rp-btn.go { background: var(--velvet); color: #fff5e6; }
+html.rpg2 .rp-btn.sel, html.rpg2 .rp-btn[aria-pressed="true"] { background: var(--lemon); }
+html.rpg2 .rp-btn:focus-visible, html.rpg2 .st-stage:focus-visible { outline-color: var(--velvet); }
+html.rpg2 .rp-pill { border-width: 2px; box-shadow: var(--sh-sm); background: var(--lemon);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%, 7px 50%); border-radius: 0; padding: 3px 14px; }
+html.rpg2 .lab-nav a { border-width: 2px; box-shadow: var(--sh-sm); border-radius: 6px; background: var(--paper); }
+html.rpg2 .lab-nav a.on { background: var(--lemon); }
+/* story panels */
+html.rpg2 .st-stage { border-bottom: 2px solid var(--n); }
+html.rpg2 .st-bub { background: var(--bub); border-width: 2px; border-radius: 14px; box-shadow: var(--sh); }
+html.rpg2 .st-tail { background: var(--bub); border-right-width: 2px; border-bottom-width: 2px; }
+html.rpg2 .st-bub.cap { background: #fbecc8; font-style: italic; font-family: ui-serif, Georgia, serif; border-color: var(--gold); border-style: double; border-width: 4px; }
+html.rpg2 .st-name { border-width: 1.5px; border-radius: 3px; color: #fffaf2; text-shadow: 0 1px 0 rgba(61, 34, 51, .5); }
+html.rpg2 .st-title { background: var(--velvet); color: #fff3dc; border: 0; padding: 3px 16px 3px 12px; font-family: ui-serif, Georgia, serif; letter-spacing: .08em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); box-shadow: none; }
+/* Gear */
+html.rpg2 .gr-tag { border-width: 1.5px; border-radius: 3px; background: var(--paper); }
+html.rpg2 .gr-st { border-bottom: 1px dotted #c9a98a; }
+html.rpg2 .gr-g { border-width: 1.5px; background: var(--aqua); color: #fffaf2; }
+html.rpg2 .gr-tw { border-width: 1.5px; background: var(--lemon); }
+html.rpg2 .gr-pips i { border-width: 1.5px; background: var(--paper); transform: rotate(45deg); border-radius: 2px; }
+html.rpg2 .gr-pips i.on { background: var(--aqua); } html.rpg2 .gr-pips i.on.sh { background: var(--accent); }
+html.rpg2 .fc-cell, html.rpg2 .gr-lay, html.rpg2 .pal-art {
+  background: radial-gradient(120% 70% at 50% 108%, rgba(255, 180, 107, .75), transparent 60%),
+    linear-gradient(180deg, #f6c9a0 0, #eea48f 38%, #c98aa6 70%, #8e78ad 100%); }
+html.rpg2 .gr-art::after { content: ''; position: absolute; inset: 4px; border: 1.5px solid rgba(255, 245, 225, .8); border-radius: 5px; pointer-events: none; z-index: 1; }
+html.rpg2 .fc-cell { border-width: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { html.rpg2 * { scroll-behavior: auto; } }
+/* The page title is long ("Pip Ember & Ribbon"): one line in the shared header, so Exit stays where it is in every game. */
+html.rpg2 .bar h1 { font-size: 1.25rem; white-space: nowrap; }
+@media (max-width: 360px) { html.rpg2 .bar h1 { font-size: 1.05rem; } }

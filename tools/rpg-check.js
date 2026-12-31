@@ -44,6 +44,31 @@ function check(name) {
   Object.keys(D.maps).forEach((m) => RPG.mapRules(D, D.maps[m]).forEach((x) => bad.push('maps.' + m + ': ' + x)));
   Object.keys(D.dungeons).forEach((g) => reachable(D, g).forEach((x) => bad.push(x)));
   Object.keys(D.towns || {}).forEach((t) => reachable(D, t, 'towns').forEach((x) => bad.push(x)));
+  if (D.rules && D.rules.moves) moveRules(D).forEach((x) => bad.push(x));
+  return bad;
+}
+
+// Town-move rules (a scenario with rules.moves): every move resolves (owner, rank, duel group, cheer hero, items,
+// shop; RPG.checkMoves), and no job needs something only a move gives: every job's items and flags also come from
+// somewhere else (a drop, a chest, a scene, a person's gift, a shop, a job reward), so a move is never the only way.
+// A Show-leave person never blocks a door: reachable() above treats every person as solid, so doors behind them fail.
+function moveRules(D) {
+  const bad = RPG.checkMoves(D), items = new Set(), flags = new Set(), byMove = new Set();
+  const loot = (L) => { if (!L) return; (L.items || []).forEach((i) => items.add(i)); (L.flags || []).forEach((f) => flags.add(f)); };
+  Object.values(D.foes).forEach((F) => (F.drop || []).forEach((i) => items.add(i)));
+  Object.values(D.scenes).forEach((S) => { loot(S.gives); if (S.choice) S.choice.forEach((C) => loot(C.gives)); });
+  Object.values(D.shops || {}).forEach((S) => S.stock.forEach((i) => items.add(i)));
+  Object.values(D.jobs).forEach((J) => loot(J.reward));
+  Object.values(D.maps).forEach((M) => Object.values(M.places).forEach((P) => loot(P.chest)));
+  [D.dungeons, D.towns || {}].forEach((T) => Object.values(T).forEach((G) => G.rooms.forEach((R) => {
+    Object.values(R.chests || {}).forEach(loot);
+    [].concat(R.sw || []).forEach((w) => { if (w && w.flag) flags.add(w.flag); });
+    Object.values(R.npcs || {}).forEach((N) => { loot(N.gives); Object.values(N.moves || {}).forEach((m) => { const g = m.gives || {}; (g.items || []).forEach((i) => byMove.add(i)); (g.flags || []).forEach((f) => byMove.add(f)); }); });
+  })));
+  Object.keys(D.jobs).forEach((j) => {
+    const n = D.jobs[j].need || {}, need = [].concat(n.items ? (Array.isArray(n.items) ? n.items : Object.keys(n.items)) : []).concat(n.flags || []).concat(n.flag ? [n.flag] : []);
+    need.forEach((x) => { if (byMove.has(x) && !items.has(x) && !flags.has(x) && !(D.items[x] && D.items[x].job)) bad.push('jobs.' + j + ": '" + x + "' only comes from a town move"); });
+  });
   return bad;
 }
 
