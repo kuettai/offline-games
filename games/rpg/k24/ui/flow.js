@@ -29,6 +29,22 @@
   };
   F.sync = function (D, st) { st.ch = F.chapter(D, st); return st.ch; };
 
+  // Rest places (KI fix round 1): a rest (camp stop, inn, dungeon camp) remembers where it was; a lost fight goes back
+  // there with the party healed, as the end card says ("Back to the last Inn. Nothing is lost.").
+  F.rested = function (st) { st.lastRest = { board: (st.at || {}).board || 'b_lowferry', stop: (st.at || {}).stop || null, dungeon: st.inDungeon || null }; };
+  F.lose = function (D, st) {
+    var P = RPG(), L = st.lastRest || { board: (st.at || {}).board || 'b_lowferry', stop: null };
+    if (!D.boards[L.board]) L = { board: 'b_lowferry', stop: null };
+    Object.keys(st.heroes).forEach(function (h) { st.heroes[h].hp = P.k24HeroStats(D, st, h).hp; st.heroes[h].down = false; });
+    st.inDungeon = null;
+    st.at = { board: L.board, stop: L.stop && D.boards[L.board].stops[L.stop] ? L.stop : null };
+    if (st.at.stop) P.k24EnterBoard(D, st, L.board, st.at.stop);
+    if (L.dungeon && D.dungeons[L.dungeon]) { st.inDungeon = L.dungeon; return { screen: 'dungeon', args: { dungeon: L.dungeon, back: { screen: 'board', args: { board: st.at.board, stop: st.at.stop } }, lost: true } }; }
+    return { screen: 'board', args: { board: st.at.board, stop: st.at.stop, lost: true } };
+  };
+  // Is the party able to fight? (no fight starts with every hero at 0 HP)
+  F.canFight = function (D, st) { return (st.party || []).some(function (h) { return st.heroes[h] && st.heroes[h].hp > 0; }); };
+
   // Seat a recruit (or a guest): the seat lights, a fighter joins the bench at the party's level.
   F.join = function (D, st, who) {
     var P = RPG();
@@ -160,6 +176,8 @@
   // The board opens with args from a fight / duel / scene that came back. Returns a route to go on to, or null.
   F.back = function (D, st, id, args) {
     var B = D.boards[id], f = flags(st), back = boardBack(id);
+    if (args.result && args.result.over === 'lose') return F.lose(D, st);
+    if (!F.canFight(D, st)) return F.lose(D, st);   // an old save left at 0 HP
     if (args.duel && args.duelAt != null) {
       var S = B.stops[args.duelAt] || {}, ds = (D.duelScenes || {})[args.duel] || {};
       if (args.result === 'win') {

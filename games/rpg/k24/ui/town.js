@@ -60,8 +60,15 @@
     return { ok: true, why: '' };
   };
   // restAll(D, st): every hero back to full HP (K24UI.heroStats). Returns how many were healed.
+  // The price of an inn night (tune.innGold x the party's average level, at least tune.innMin).
+  K24UI.innCost = function (D, st) {
+    var T = (root.RPG || require('../k24.js')).k24Tune, L = (st.party || []).map(function (h) { return (st.heroes[h] || {}).lv || 1; });
+    var avg = L.reduce(function (s, x) { return s + x; }, 0) / (L.length || 1);
+    return Math.max(T.innMin, Math.round(T.innGold * avg));
+  };
   K24UI.restAll = function (D, st) {
     var n = 0;
+    if (K24UI.flow) K24UI.flow.rested(st);
     Object.keys(st.heroes).forEach(function (id) { var m = K24UI.heroStats(D, st, id).hp; if (st.heroes[id].hp < m || st.heroes[id].down) n++; st.heroes[id].hp = m; st.heroes[id].down = false; });
     return n;
   };
@@ -167,7 +174,7 @@
         body.appendChild(h('p', { class: 'k24-note', text: 'Items, armor and accessories. Weapons grow only at the castle Smithy.' }));
         K24UI.shopView(body, place, ['items', 'armor', 'accs', 'runes', 'mats']);
       } else {
-        var cost = 20;   // shortcut: town inn price is a ui preview number; move to D (K5) or tune.js when a line owns it
+        var cost = K24UI.innCost(D, st);
         body.appendChild(K24UI.card('Rest the night', 'Everyone back to full HP. ' + cost + ' g.', btn('Rest', function () {
           if (st.gold < cost) { K24UI.toast('Not enough gold.'); K24UI.say('Not enough gold.'); return; }
           st.gold -= cost; K24UI.restAll(D, st); K24UI.save(); K24UI.toast('Rested. Full HP.'); K24UI.go('town', { place: place, tab: 'inn' });

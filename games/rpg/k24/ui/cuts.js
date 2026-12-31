@@ -130,10 +130,13 @@
     K24UI.clear(host); host.classList.add('k24c');
     K24UI.top(host, (V.D.scenes[V.sid] && V.D.scenes[V.sid].title) || K24UI.chapterTitle(V.D, K24UI.st.ch), null, K24UI.btn('Skip', done, 'k24-ghost k24c-skipall'));
     var x = lines[i], who = C.speaker(x);
-    var box = h('button', { type: 'button', class: 'k24c-talk', 'aria-label': (who ? who + ': ' : '') + x.text + '. Tap to go on.', on: { click: function () { talk(i + 1); } } }, [
+    var box = h('button', { type: 'button', class: 'k24c-talk', 'aria-label': (who ? who + ': ' : '') + x.text + '. Tap to go on.' }, [
       who ? face(x.say) : null, h('span', { class: 'k24c-tb' }, [who ? h('b', { text: who }) : null, h('span', { class: 'k24c-tx', text: x.text }),
         h('small', { text: (i + 1) + ' / ' + lines.length + ' \u00b7 tap to go on' })])]);
-    host.appendChild(h('div', { class: 'k24c-scene' }, [box]));
+    // KI fix round 1: the whole scene area takes the tap (the box's own clicks bubble here), so fast taps still land
+    // when the box changes height between lines; one tap = one line.
+    var went = false;
+    host.appendChild(h('div', { class: 'k24c-scene', on: { click: function () { if (went) return; went = true; talk(i + 1); } } }, [box]));
     K24UI.say((who ? who + ': ' : '') + x.text);
     try { box.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
   }

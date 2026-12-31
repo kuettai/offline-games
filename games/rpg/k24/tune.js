@@ -40,6 +40,9 @@
       atkUp: { rounds: 2, atkPct: 20 }, defDown: { rounds: 3, defPct: -50 }, first: { rounds: 1, first: true },
       defendOnly: { rounds: 1 }
     },
+    // rest (KI fix round 1): an inn night costs innGold x the party's average level (min innMin); the castle inn too,
+    // so the Menu castle is not a free full rest in the middle of a board or dungeon
+    innGold: 4, innMin: 10,
     // night (15.11): local phone hours, start inclusive, end exclusive
     nightFrom: 20, nightTo: 4
   };

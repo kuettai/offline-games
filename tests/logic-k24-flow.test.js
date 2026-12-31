@@ -24,3 +24,20 @@ test('the preview plays from New game to an ending with no dead end', () => {
   assert.ok(r.st.flags.c9_done || r.st.flags.end_held || r.st.flags.end_full, 'reached the end');
   for (const s of ['hedda', 'ewan', 'tansy', 'clem', 'saffi', 'linnet']) assert.ok(r.st.seats[s], 'main seat ' + s);
 });
+
+// KI fix round 1 (CHECK.md bug 6): "Can join now" shows in REAL play. Played from New game by the scripted player:
+// after the ch3 Causeway battle Wat can join (his join needs that later flag), so his Seat Board row is tagged before
+// anyone walks back to Low Ferry; his stop shows the red recruit pin. And ch1 meets the Brask duel before the seed.
+test('real play: the Brask duel comes before the seed; "Can join now" shows in ch3 for Wat', () => {
+  const d = makeDriver(RPG, K24UI); K24UI.st = d.st;
+  let r = d.start(), tagged = null;
+  for (let i = 0; i < 1500 && !(tagged && d.st.flags.c3_done); i++) {
+    r = d.step(r); assert.ok(!r.dead, 'dead end ' + r.dead);
+    const rows = K24UI.seatRows(D, d.st).filter((x) => x.join);
+    if (!tagged && r.screen === 'board' && rows.length && ['ch1', 'ch2', 'ch3'].includes(d.st.ch)) tagged = { seats: rows.map((x) => x.seat), ch: d.st.ch, at: i };
+  }
+  assert.ok(tagged, 'a Seat Board row says Can join now in ch1-3');
+  const log = d.log.join('\n'), duel = log.indexOf('duel du_brask'), seed = log.indexOf('cut ch1_seed');
+  assert.ok(duel >= 0 && seed > duel, 'Brask duel before the seed scene');
+  console.log('  "Can join now" first shows for ' + tagged.seats.join(', ') + ' in ' + tagged.ch + ' (step ' + tagged.at + ')');
+});

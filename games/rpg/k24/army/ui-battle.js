@@ -10,7 +10,7 @@
   function open(host, args) {
     var RPG = root.RPG, D = RPG.k24D, H = RPG.k24ArmyHelpers, st = args.st || {}, bid = args.battle, B = D.army.battles[bid], esc = K.esc, C = K.C;
     var S = { D: D, A: null, view: null, sel: null, aim: null, pick: null, inspect: null, kb: null, plan: [], busy: false, onTap: tapCell, onEsc: clear };
-    var map = null, tm = 0, skipped = false, $ = function (k) { return host.querySelector('[data-k="' + k + '"]'); };
+    var map = null, tm = 0, skipped = false, stepNow = null, $ = function (k) { return host.querySelector('[data-k="' + k + '"]'); };
     if (args.resume && st.army && st.army.battle === bid && !st.army.over) S.A = st.army;
     else S.A = RPG.k24ArmyStart(D, st, bid, args.prep || null, args.opts);
     S.view = S.A;
@@ -147,14 +147,17 @@
       var calm = K.calm(), i = 0; S.busy = true; S.view = H.copy(S.view); $('skip').hidden = calm || !evs.length;
       function step() {
         if (skipped || calm) for (; i < evs.length; i++) applyEv(S.view, evs[i]);
-        if (i >= evs.length) { S.busy = false; S.view = S.A; $('skip').hidden = true; skipped = false; map.kick(); if (done) done(); return; }
+        if (i >= evs.length) { stepNow = null; S.busy = false; S.view = S.A; $('skip').hidden = true; skipped = false; map.kick(); if (done) done(); return; }
         var e = evs[i++], dur = fxFor(S.view, e); applyEv(S.view, e); map.kick();
         var f = H.get(S.A, e.by); if (f && f.side === 1) map.follow(f);
         tm = root.setTimeout(step, dur * 1000);
       }
+      stepNow = step;
       step();
     }
-    function skip() { if (!S.busy) return; skipped = true; root.clearTimeout(tm); K.fx.length = 0; }
+    // Tap to skip: apply the rest of the playback at once and finish it (KI fix: it used to stop the timer and never
+    // run step() again, so S.busy stayed true and the battle froze).
+    function skip() { if (!S.busy || !stepNow) return; skipped = true; root.clearTimeout(tm); K.fx.length = 0; var f = stepNow; stepNow = null; f(); }
     // ---------- actions ----------
     function clear() { S.aim = null; S.pick = null; S.sel = null; S.inspect = null; card(); map.kick(); }
     function doMove(s, c) { var ev = RPG.k24ArmyMove(D, S.A, s.id, c.col, c.row); S.pick = null; play(ev, function () { refresh(); say(nm(s) + ' moves. Tap a red-ringed foe to see the hit.'); if (S.A.over) endCard(); }); }

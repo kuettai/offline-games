@@ -29,6 +29,7 @@
   // A fight came back to the dungeon (args.won = 'room.foe' or 'boss'): mark it; after the boss, K3's after scene.
   K24UI.dgBack = function (D, st, a) {
     var id = a.dungeon, G = D.dungeons[id], S = K24UI.dgState(st, id), back = a.back || { screen: 'board', args: {} };
+    if (a.result && a.result.over === 'lose') return K24UI.flow.lose(D, st);   // KI fix round 1: back to the last rest, healed
     if (!(a.won && a.result && a.result.over === 'win')) return null;
     if (a.won !== 'boss') { S.won[a.won] = true; K24UI.save(); return null; }
     K24UI.dgBossWin(D, st, id); K24UI.save();
@@ -43,10 +44,12 @@
     open: function (host, a) {
       var D = K24UI.D(), st = K24UI.st, R = RPG(), id = a.dungeon, G = D.dungeons[id], S = K24UI.dgState(st, id);
       var back = a.back || { screen: 'board', args: {} }, self = { screen: 'dungeon', args: { dungeon: id, back: back } };
+      st.inDungeon = id;
       var nx = K24UI.dgBack(D, st, a);   // a fight came back
       if (nx) { K24UI.go(nx.screen, nx.args); return; }
       host.classList.add('k24-room', 'k24-dungeon');
-      K24UI.top(host, G.name || 'Dungeon', function () { K24UI.go(back.screen, back.args); });
+      K24UI.top(host, G.name || 'Dungeon', function () { st.inDungeon = null; K24UI.go(back.screen, back.args); });
+      if (a.lost) K24UI.toast('The party wakes at the camp. Everyone is back to full HP.');
       var rooms = K24UI.dgRooms(D, st, id);
       rooms.forEach(function (r) {
         var kids = [h('h3', { text: (r.i + 1) + '. ' + r.name })];
@@ -63,7 +66,7 @@
               K24UI.go('dungeon', self.args);
             }));
           });
-          if (r.camp) kids.push(btn('Rest at the camp', function () { R.k24Rest(D, st); K24UI.save(); K24UI.toast('Everyone is back to full HP. Saved.'); }));
+          if (r.camp) kids.push(btn('Rest at the camp', function () { R.k24Rest(D, st); K24UI.flow.rested(st); K24UI.save(); K24UI.toast('Everyone is back to full HP. Saved.'); }));
           if (r.boss) {
             var bid = G.boss, fb = { screen: 'dungeon', args: { dungeon: id, back: back, won: 'boss' } };
             kids.push(r.boss.done ? h('p', { class: 'k24-mute', text: 'The boss is beaten.' }) : btn('Face ' + K24UI.who(bid), function () {
@@ -75,7 +78,7 @@
         }
         host.appendChild(h('section', { class: 'k24-card k24-dgroom' + (r.open ? '' : ' shut') }, kids));
       });
-      if (S.boss) host.appendChild(btn('Leave the dungeon', function () { K24UI.go(back.screen, back.args); }, 'k24-go'));
+      if (S.boss) host.appendChild(btn('Leave the dungeon', function () { st.inDungeon = null; K24UI.go(back.screen, back.args); }, 'k24-go'));
     },
     close: function () {}
   };

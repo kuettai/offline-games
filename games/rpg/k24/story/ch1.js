@@ -52,9 +52,9 @@
       ['brask', 'I can\'t. The clasp won\'t let me. Only orders.', 'sad'],
       ['say', 'The clasp on his chest glows. He marches off, stiff as a post.'],
       ['ferryfolk', 'Aled! The eel traps! The thieves took them into the reeds!'],
-      ['aled', 'The eels feed half the village. I\'ll get them.']], { flags: ['c1_brask', 'du_brask'], then: { board: 'b_fenedge' } }),
+      ['aled', 'The eels feed half the village. I\'ll get them.']], { flags: ['c1_brask', 'du_brask'] }),   // KI fix round 1: stay on Low Ferry; the Reed Bank (eel trap, seed) is next
     ch1_eeltrap: S('The eel trap', 'fenedge', [
-      ['say', 'The Fen Edge. Reeds taller than a man.'],
+      ['say', 'The reed bank, where Low Ferry meets the Fen Edge. Reeds taller than a man.'],
       ['say', 'The last trap is stuck deep in the mud.'],
       ['aled', 'Hnnng! Come on, trap...'],
       ['say', 'The trap comes up. And something else. Something round.'],

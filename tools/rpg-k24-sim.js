@@ -1,7 +1,8 @@
 // Pip Knights24 balance sims (KI), node only. A casual human-like bot (engine/bot.js, skill 0.7: some random picks,
 // no look-ahead, Unite about half the time) plays each boss at the level a main-path player has there.
 //   node tools/rpg-k24-sim.js bosses   [runs=200] [--jobs 2] [--skill 0.7] [--boss id]
-//   node tools/rpg-k24-sim.js chapters [runs=200] [--jobs 2]     every main-path fight in order, HP carried, rest at
+//   node tools/rpg-k24-sim.js chapters [runs=200] [--jobs 2] [--night]  every main-path fight in order (--night: night
+//                                                               groups where a stop has one), HP carried, rest at
 //                                                               each board / dungeon; a boss may be retried twice
 //   node tools/rpg-k24-sim.js duels    [runs=200]                 the duel reader, bluffs off and on
 //   node tools/rpg-k24-sim.js walk                               the EXP walk: level reached at each boss
@@ -32,7 +33,7 @@ function chapterFights(ch) {
   const C = D.chapters[ch] || {}, out = [];
   (C.boards || []).forEach((b) => {
     const B = D.boards[b]; if (!B || B.optional) return;
-    Object.values(B.stops).forEach((S) => { if (S.kind === 'fight' && S.group && D.groups[S.group] && !S.night) out.push({ g: S.group, where: b }); });
+    Object.values(B.stops).forEach((S) => { if (S.kind === 'fight' && S.group && D.groups[S.group] && !S.night) out.push({ g: S.group, where: b, n: S.nightGroup && D.groups[S.nightGroup] ? S.nightGroup : null }); });
   });
   Object.entries(D.dungeons).filter(([, G]) => G.chapter === ch).forEach(([id, G]) => (G.rooms || []).forEach((R) =>
     (R.foes || []).forEach((f) => { if (D.groups[f.group]) out.push({ g: f.group, where: id }); })));
@@ -123,8 +124,9 @@ function chapterTable(o) {
       let st = makeSave(ch, lv0, ch + i), where = null, ok = true;
       for (const x of F.plain) {
         if (x.where !== where) { fill(st); where = x.where; }
-        let r = RPG.k24BotFight(D, st, x.g, { skill: o.skill });
-        if (!r.win) { fill(st); r = RPG.k24BotFight(D, st, x.g, { skill: o.skill }); if (!r.win) { ok = false; lostAt[x.g] = (lostAt[x.g] || 0) + 1; break; } }
+        const g = o.night && x.n ? x.n : x.g;   // --night: a stop's night group (20:00-04:00) where it has one
+        let r = RPG.k24BotFight(D, st, g, { skill: o.skill });
+        if (!r.win) { fill(st); r = RPG.k24BotFight(D, st, g, { skill: o.skill }); if (!r.win) { ok = false; lostAt[g] = (lostAt[g] || 0) + 1; break; } }
         RPG.k24FinishFight(D, st, r.b);   // EXP, gold and drops: the party levels up as it walks
       }
       for (const b of F.bosses) {
@@ -150,7 +152,7 @@ if (require.main !== module) { /* used as a module by a tuner */ } else if (proc
 } else {
   const mode = args[0] || 'bosses', runs = +(args.find((a) => /^\d+$/.test(a)) || 200), jobs = Math.max(1, Math.min(2, +opt('jobs', 2)));
   const base = { skill: +opt('skill', 0.7), boss: opt('boss', null), hp: +opt('hp', 1), atk: +opt('atk', 1), fhp: +opt('fhp', 1), fatk: +opt('fatk', 1),
-    per: process.env.K24_PER ? JSON.parse(process.env.K24_PER) : null };
+    per: process.env.K24_PER ? JSON.parse(process.env.K24_PER) : null, night: args.includes('--night') };
   if (mode === 'walk') { console.log(JSON.stringify(WALK, null, 0)); process.exit(0); }
   if (mode === 'duels') {
     Object.keys(D.duels).forEach((d) => {
@@ -167,7 +169,7 @@ if (require.main !== module) { /* used as a module by a tuner */ } else if (proc
   Promise.all(all).then((parts) => {
     const by = {};
     parts.forEach((rs) => rs.forEach((r) => { const a = by[r.id] = by[r.id] || Object.assign({}, r, { runs: 0, wins: 0, rounds: 0, first: 0, tries: 0 }); a.runs += r.runs; a.wins += r.wins; a.rounds += r.rounds; a.first += r.first || 0; a.tries += r.tries || 0; if (r.lost && a !== r) Object.keys(r.lost).forEach((k) => { a.lost[k] = (a.lost[k] || 0) + r.lost[k]; }); }));
-    console.log(mode + ': runs ' + runs + ', jobs ' + jobs + ', skill ' + base.skill);
+    console.log(mode + ': runs ' + runs + ', jobs ' + jobs + ', skill ' + base.skill + (base.night ? ', NIGHT' : ''));
     Object.values(by).forEach((r) => console.log(r.id.padEnd(14) + (r.ch || '').padEnd(5) + (r.lv ? ' Lv ' + String(r.lv).padEnd(3) : '') +
       ' win ' + String(Math.round(100 * r.wins / r.runs)).padStart(3) + '%' + (r.wins && r.rounds ? '  rounds ' + (r.rounds / r.wins).toFixed(1) : '') +
       (mode === 'chapters' ? '  boss tries ' + (r.tries / r.runs).toFixed(2) + ' (bosses ' + chapterFights(r.id).bosses.length + ')  lost at ' + JSON.stringify(r.lost) : '')));

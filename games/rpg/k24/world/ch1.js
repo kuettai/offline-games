@@ -15,7 +15,7 @@
         reeds: { x: 74, y: 78, kind: 'fight', name: 'Reed Shallows', group: 'lowferry_g1' },
         traps: { x: 86, y: 62, kind: 'chest', name: 'Eel Traps', loot: { items: ['herb', 'herb'], gold: 20 } },
         lane: { x: 46, y: 64, kind: 'road', name: 'Willow Lane' },
-        reedbank: { x: 18, y: 54, kind: 'event', name: 'Reed Bank', scene: 'ch1_seed', seat: 'hedda', sets: 'c1_seed', main: true },
+        reedbank: { x: 18, y: 54, kind: 'event', name: 'Reed Bank', scene: 'ch1_eeltrap', seat: 'hedda', sets: 'c1_seed', main: true, when: 'c1_brask' },   // KI: after the Brask duel (story order)
         patrol: { x: 64, y: 46, kind: 'fight', name: 'Clasp Patrol', group: 'lowferry_g2' },
         willow: { x: 30, y: 34, kind: 'shrine', name: 'Willow Stone', loot: { items: ['salve'] } },
         brask: { x: 52, y: 24, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask', sets: 'c1_brask', main: true },
@@ -66,8 +66,8 @@
     fenedge_g2: G(['reedrat', 'fenEel'], ['reedrat']),
     fenedge_g3: G(['fenEel', 'fenEel']),
     fenedge_g4: G(['fenEel', 'fenEel'], ['fenEel']),
-    fenedge_gn1: G(['fogwisp', 'reedrat'], ['fogwisp']),   // night only
-    fenedge_gn2: G(['fenEel', 'fogwisp'], ['fogwisp'])
+    fenedge_gn1: G(['reedrat', 'reedrat'], ['fogwisp']),   // night only (KI fix round 1: one Fog Wisp, not two, so a ch1 party can win)
+    fenedge_gn2: G(['fenEel', 'reedrat'], ['fogwisp'])
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
 })(typeof window !== 'undefined' ? window : globalThis);

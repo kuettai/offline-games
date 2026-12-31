@@ -11,7 +11,7 @@ const DAY = new Date(2027, 0, 1, 12, 0);
 test('seat rule and board lookup are two names: no loop, the Seat Board says "Can join now"', () => {
   assert.notStrictEqual(RPG.k24SeatWhere, RPG.k24SeatStopsNow);
   const st = K24UI.fresh(D);
-  st.flags.c1_seed = true;
+  st.flags.c1_brask = true; st.flags.c1_seed = true;
   delete st.seats.hedda;
   const j = RPG.k24CanJoin(D, st, 'hedda');
   assert.strictEqual(j.ok, true);

@@ -495,6 +495,7 @@
     open: function (host, args) {
       var D = K24UI.D(), st = K24UI.st;
       RPG = root.RPG;
+      if (K24UI.flow && st && !K24UI.flow.canFight(D, st)) { var lr = K24UI.flow.lose(D, st); K24UI.save(); K24UI.go(lr.screen, lr.args); return; }   // no fight at 0 HP
       F = { D: D, st: st, args: args || {}, A: {}, u: null, vis: null, stat: {} };
       F.root = mount(host);
       F.b = start(D, st, F.args);

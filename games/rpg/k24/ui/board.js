@@ -220,7 +220,7 @@
   }
   function act(sid) {
     var V = cur, st = K24UI.st, a = R.action(V.D, st, V.id, sid, V.date, K24UI.has);
-    if (a.rest && RPG.k24Rest) RPG.k24Rest(V.D, st);
+    if (a.rest && RPG.k24Rest) { RPG.k24Rest(V.D, st); if (K24UI.flow) K24UI.flow.rested(st); }
     if (a.loot) {   // shortcut: chest loot is taken once (marked with k24Won); no frozen K4 call opens a chest yet
       var W = RPG.k24World(st);
       if (W.won[V.id] && W.won[V.id][sid]) a.toast = (V.D.boards[V.id].stops[sid].name || sid) + ': already taken.';
@@ -250,6 +250,7 @@
       if (args.sel && RPG.k24Next(D, st, id, at, date).indexOf(args.sel) >= 0) cur.sel = args.sel;
       render();
       if (args.result) K24UI.say(won ? 'Won.' : String(args.result.over || args.result));
+      if (args.lost) { K24UI.toast('The party wakes at the last rest. Everyone is back to full HP.'); K24UI.say('The party wakes at the last rest, at full HP.'); }
       if (args.tip && cur.locks[args.tip]) lockTip(B.stops[args.tip].name || args.tip, cur.locks[args.tip]);
     },
     close: function () {

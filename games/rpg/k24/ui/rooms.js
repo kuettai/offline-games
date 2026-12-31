@@ -69,9 +69,12 @@
     },
     inn: function (host) {
       var D = K24UI.D(), st = K24UI.st;
-      intro(host, 'inn', 'Beds are free for knights of the Oak.');
-      host.appendChild(K24UI.card('Rest', 'Everyone back to full HP. Free here.', btn('Rest', function () {
-        K24UI.restAll(D, st); K24UI.save(); K24UI.toast('Rested. Full HP.'); K24UI.say('Rested. Everyone is at full HP.');
+      var cost = K24UI.innCost(D, st);
+      intro(host, 'inn', 'A warm bed and a hot bowl. ' + cost + ' g a night.');
+      host.appendChild(K24UI.card('Rest', 'Everyone back to full HP. ' + cost + ' g.', btn('Rest', function () {
+        if (st.gold < cost) { K24UI.toast('Not enough gold.'); K24UI.say('Not enough gold.'); return; }
+        st.gold -= cost; K24UI.restAll(D, st); K24UI.save(); K24UI.toast('Rested. Full HP.'); K24UI.say('Rested. Everyone is at full HP.');
+        K24UI.go('rooms', { room: 'inn' });   // KI fix round 1: the Party HP list shows the new HP
       }, 'primary')));
       host.appendChild(K24UI.card('Save', K24UI.slot < 0 ? 'Preview save: pick a slot to keep it.' : 'Slot ' + (K24UI.slot + 1) + '.', btn('Save', function () { K24UI.go('saves', { mode: 'save' }); })));
       var hp = h('div', { class: 'k24-col' });
