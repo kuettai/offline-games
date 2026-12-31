@@ -10,7 +10,9 @@
 // up, the guarded part takes cut x damage; a combo with `breaks: 'shield'` or a fight item with `breaks` drops it at
 // once), `regrow: { once, of, below, parts, text }` (under that HP% of `of`, the listed parts come back at full HP,
 // once), `survive: { rounds, noLose, after, text }` (a hold-out: the fight is won after that many rounds; with noLose
-// heroes never drop below 1 HP; `{n}` in text = rounds left). A foe with `untouchable` takes no damage. Battle.js calls these.
+// heroes never drop below 1 HP; `{n}` in text = rounds left). A foe with `untouchable` takes no damage.
+// Chapter 5 rule: a weak point (foes.X `opens: [part ids]`) cannot be picked until any listed part breaks, then it
+// takes x2 from everything. Battle.js calls these.
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.RPG;
@@ -37,7 +39,14 @@
   // The boss is under the ground / salt this round (dive): no part can be targeted, none acts.
   RPG.diving = function (D, b) { return !!(b.diveTo && b.round >= b.diveFrom && b.round <= b.diveTo); };
   // Can a hero pick this foe now?
-  RPG.targetable = function (D, b, f) { return !!f && !f.down && !(D.foes[f.id].part && RPG.diving(D, b)); };
+  RPG.targetable = function (D, b, f) { return !!f && !f.down && !(D.foes[f.id].part && RPG.diving(D, b)) && RPG.opened(D, b, f); };
+  // A weak point is open once any part in its `opens` list is broken (always true for other foes).
+  RPG.opened = function (D, b, f) {
+    var O = D.foes[f.id].opens;
+    return !O || [].concat(O).some(function (n) { return b.foes.some(function (o) { return o.id === n && o.down; }); });
+  };
+  // The damage factor on a foe now: the shield's cut (RPG.shieldCut) times x2 on an open weak point.
+  RPG.dmgFactor = function (D, b, f) { return RPG.shieldCut(D, b, f) * (D.foes[f.id].opens ? 2 : 1); };
   RPG.targets = function (D, b) { return b.foes.filter(function (f) { return RPG.targetable(D, b, f); }); };
   // A plain Hit on a part: { mult, def, shrug }. Frozen: x2, no DEF. Else, with its shell on: breakBy 'tech' shrugs
   // the Hit off (0 damage), hard multiplies it.

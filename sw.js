@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.310.0';
+const CACHE_VERSION = 'v1.311.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -810,6 +810,7 @@ const PRECACHE = [
   './games/rpg/engine/town.js',
   './games/rpg/engine/words.js',
   './games/rpg/scenario/star/art/bosses/dustqueen.js',
+  './games/rpg/scenario/star/art/bosses/frosttitan.js',
   './games/rpg/scenario/star/art/bosses/hushwarden.js',
   './games/rpg/scenario/star/art/bosses/pumpgolem.js',
   './games/rpg/scenario/star/art/bosses/saltwyrm.js',
@@ -825,6 +826,10 @@ const PRECACHE = [
   './games/rpg/scenario/star/art/ch4/heroes.js',
   './games/rpg/scenario/star/art/ch4/people.js',
   './games/rpg/scenario/star/art/ch4/places.js',
+  './games/rpg/scenario/star/art/ch5/foes.js',
+  './games/rpg/scenario/star/art/ch5/heroes.js',
+  './games/rpg/scenario/star/art/ch5/people.js',
+  './games/rpg/scenario/star/art/ch5/places.js',
   './games/rpg/scenario/star/art/cuts.js',
   './games/rpg/scenario/star/art/foes.js',
   './games/rpg/scenario/star/art/heroes.js',
@@ -833,6 +838,7 @@ const PRECACHE = [
   './games/rpg/scenario/star/art/places.js',
   './games/rpg/scenario/star/art/portraits.js',
   './games/rpg/scenario/star/bosses/dustqueen.js',
+  './games/rpg/scenario/star/bosses/frosttitan.js',
   './games/rpg/scenario/star/bosses/hushwarden.js',
   './games/rpg/scenario/star/bosses/pumpgolem.js',
   './games/rpg/scenario/star/bosses/saltwyrm.js',
@@ -854,12 +860,19 @@ const PRECACHE = [
   './games/rpg/scenario/star/ch4/jobs.js',
   './games/rpg/scenario/star/ch4/people.js',
   './games/rpg/scenario/star/ch4/skills.js',
+  './games/rpg/scenario/star/ch5/foes.js',
+  './games/rpg/scenario/star/ch5/heroes.js',
+  './games/rpg/scenario/star/ch5/items.js',
+  './games/rpg/scenario/star/ch5/jobs.js',
+  './games/rpg/scenario/star/ch5/people.js',
+  './games/rpg/scenario/star/ch5/skills.js',
   './games/rpg/scenario/star/cuts/ch1.js',
   './games/rpg/scenario/star/cuts/ch2.js',
   './games/rpg/scenario/star/cuts/ch3.js',
   './games/rpg/scenario/star/cuts/combos.js',
   './games/rpg/scenario/star/dungeons/c4_lab0.js',
   './games/rpg/scenario/star/dungeons/c4_lab1.js',
+  './games/rpg/scenario/star/dungeons/icevents.js',
   './games/rpg/scenario/star/dungeons/mothcave.js',
   './games/rpg/scenario/star/dungeons/pumpworks.js',
   './games/rpg/scenario/star/dungeons/wreck.js',
@@ -872,14 +885,17 @@ const PRECACHE = [
   './games/rpg/scenario/star/maps/ch2.js',
   './games/rpg/scenario/star/maps/ch3.js',
   './games/rpg/scenario/star/maps/ch4.js',
+  './games/rpg/scenario/star/maps/ch5.js',
   './games/rpg/scenario/star/people.js',
   './games/rpg/scenario/star/scenes/ch1.js',
   './games/rpg/scenario/star/scenes/ch2.js',
   './games/rpg/scenario/star/scenes/ch3.js',
   './games/rpg/scenario/star/scenes/ch4.js',
+  './games/rpg/scenario/star/scenes/ch5.js',
   './games/rpg/scenario/star/skills.js',
   './games/rpg/scenario/star/star.js',
   './games/rpg/scenario/star/text.js',
+  './games/rpg/scenario/star/towns/brindle.js',
   './games/rpg/scenario/star/towns/c4_labcamp.js',
   './games/rpg/scenario/star/towns/ember.js',
   './games/rpg/scenario/star/towns/saltmarket.js',

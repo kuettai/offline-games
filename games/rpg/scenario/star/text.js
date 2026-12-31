@@ -4,7 +4,7 @@
   var T = {
     file: 'text.js',
     text: {
-      title: 'Pip Star Crew', tag: 'Try-out', sub: 'Chapters 1-4: Dry Wells, Wind Road, Salt Sea, Buried Lab',
+      title: 'Pip Star Crew', tag: 'Try-out', sub: 'Chapters 1-5: Dry Wells, Wind Road, Salt Sea, Buried Lab, Cold Moon',
       blurb: 'A small sci-fi party RPG. Kip and Oda save the wells, cross the Wind Road with Bex, sail the Salt Sea with Lumo and dig into the Buried Lab with Rook-7.',
       help: [
         'Tap a place on the map to walk there. White circles show what they hold when you arrive.',

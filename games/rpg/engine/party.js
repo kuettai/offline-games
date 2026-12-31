@@ -1,5 +1,5 @@
 // RPG engine part 13: the party roster and chapters. Heroes join and leave by story scenes (gives: join, guest,
-// leave). A guest joins with fixed gear, gets no EXP and is in no combo. A chapter ends with its boss; the next
+// leave, away: a hero steps out but keeps gear and level, and comes back by a later join). A guest joins with fixed gear, gets no EXP and is in no combo. A chapter ends with its boss; the next
 // chapter's map names the one before it (maps.X.from) and the save moves there with everything kept.
 (function (root) {
   'use strict';
@@ -18,6 +18,7 @@
       RPG.keys(H.gear).forEach(function (s) { h.gear[s] = H.gear[s]; });
     }
     if (guest) h.guest = true;
+    delete h.away;
     st.party.push(id);
     var s = RPG.heroStats(D, st, id);
     h.hp = s.hp; h.en = s.en; h.down = false;
@@ -33,11 +34,30 @@
     RPG.keys(h.gear).forEach(function (s) { if (h.gear[s]) { st.bag.push(h.gear[s]); h.gear[s] = null; } });
     return true;
   };
-  // The party changes a scene gives: { join: [ids], guest: [ids], leave: [ids] }.
+  // A hero steps out for a while (a big exit): out of the party, gear and level kept, marked away.
+  RPG.away = function (D, st, id) {
+    var i = st.party.indexOf(id);
+    if (i < 0) return false;
+    st.party.splice(i, 1);
+    st.heroes[id].away = true;
+    return true;
+  };
+  // The party changes a scene gives: { join: [ids], guest: [ids], leave: [ids], away: [ids] }.
   RPG.sceneParty = function (D, st, g) {
+    (g.away || []).forEach(function (h) { RPG.away(D, st, h); });
     (g.join || []).forEach(function (h) { RPG.join(D, st, h, false); });
     (g.guest || []).forEach(function (h) { RPG.join(D, st, h, true); });
     (g.leave || []).forEach(function (h) { RPG.leave(D, st, h); });
+  };
+  // The away heroes a combo needs: a part only they know (by tech id or its base). [] = nobody it needs is away.
+  RPG.comboAway = function (D, st, cid) {
+    var out = [];
+    D.combos[cid].parts.forEach(function (p) {
+      var who = RPG.keys(D.heroes).filter(function (h) { return D.heroes[h].learn.some(function (l) { return l[1] === p || D.techs[l[1]].base === p; }); });
+      if (who.some(function (h) { return st.party.indexOf(h) >= 0; })) return;
+      who.forEach(function (h) { if (st.heroes[h] && st.heroes[h].away && out.indexOf(h) < 0) out.push(h); });
+    });
+    return out;
   };
 
   // ---- chapters ----

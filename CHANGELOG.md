@@ -9,7 +9,7 @@ in the menu footer):
 
 
 
-## v1.310.0
+## v1.311.0
 
 - New game: Pip Naps (`games/pipnaps`, Number grids, daily; it_5c7cc37a). A one-star region puzzle (the Star
   Battle / LinkedIn Queens family, as in cat apps like Meowdoku; our own name, art, boards and words). One cat a row,
@@ -26,12 +26,29 @@ in the menu footer):
   - Page: `ui/play.js`, `ui/art.js` (our sleeping-cat drawing), `css/pipnaps.css` (9 patch tints, light and dark;
     thick ink walls between patches so colour is never the only cue). Dots on cells a cat already rules out.
   - App hooks: menu (Number grids, icon, tags, Continue), aliases (Meowdoku, Queens, Star Battle), Stats `pipnaps`,
-    Passport stamp (link-data GAMES, grids page), What's new v1.310.0, poster strip (pipnaps shows its icon),
+    Passport stamp (link-data GAMES, grids page), What's new v1.311.0, poster strip (pipnaps shows its icon),
     README row, sw.js precache, sw-files.json. A shared `FX.clear()` stops a won board's confetti when a new one
     starts, and a first win on a level reads "Fastest yet!".
   - Tests: `logic-pipnaps` (one answer + no guessing, tap / clear, hearts, hints, save); `e2e-pipnaps` (390 + 320,
     tap / double-tap / long-press, keys, offline, 0 errors); logic.test grids list; e2e-dice boards, e2e-ipad,
     e2e-smallscreen lists.
+
+## v1.310.0
+
+- Pip Star Crew chapter 5, Cold Moon (it_bb32d235; report: offline-apps-design/new-ideas/star-rpg/integrate-ch5/REPORT.md).
+  Game-only (`games/rpg/`, `games/pipstarcrew/index.html`) plus tests, tools and release files.
+  - Chapter 4's end leads on to chapter 5 (old saves too). Rook-7 stays behind with his gear and level; Joss joins as a
+    guest. Brindle Base (4 rooms, 3 jobs), the route map with the Drill Cart gate, the Ice Vents (Frost III ice wall,
+    the Star Room) and the Frost Titan (sealed Ice Heart weak point, Avalanche, two phases). Joss flies home at the
+    end; "More chapters are coming" moves to the end of ch5.
+  - Engine: a hero away (`gives.away`; combos he is needed for show as locked); a weak point (`opens`: sealed until a
+    listed part breaks, then x2); the Green Shield combo effect (`renew`); gear `combo` bonus (Sunstone); route links
+    with a key item; walls that need a tech; chests that teach a tech; Survey (`scout`) shows hidden spots; field techs
+    that also work in fights stay in the fight menu (Frost III, Survey).
+  - Ui: Sealed / Weak x2 tags, Combo Book lock line, Survey spots, ice wall hint, "learned" note on a chest; boss hint
+    people Old Quill (Brindle Base) and Kes (Ice Vents door).
+  - Combo bursts for Star Fall and Green Shield (`A.cutCombos`). Sunleaf now raises a fallen hero (it did nothing).
+  - Balance (ch5 only): Frost Titan Body 6,500 -> 7,400 HP, ATK 76 -> 78 (Lv 21 at the Titan on the main path).
 
 ## v1.309.0
 

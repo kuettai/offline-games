@@ -95,7 +95,8 @@ test('next chapter: only once cleared; map, safe spot and chapter move; everythi
   assert.strictEqual(RPG.nextMap(D, st), 'ch3');
   assert.strictEqual(RPG.chapterEnd(D, st).text, D.maps.ch2.end.text);
   assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch3' } }), 'ch4');
-  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch4' } }), null, 'chapter 4 is the last one for now');
+  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch4' } }), 'ch5');
+  assert.strictEqual(RPG.nextMap(D, { map: { id: 'ch5' } }), null, 'chapter 5 is the last one for now');
   // the save survives a round trip
   assert.strictEqual(RPG.loadSave(D, RPG.saveText(st)).map.id, 'ch2');
 });

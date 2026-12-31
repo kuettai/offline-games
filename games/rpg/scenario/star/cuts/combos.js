@@ -1,5 +1,5 @@
 // Pip Star Crew cut-scenes: one manga burst per combo, id 'combo_<combo id>' (ui/cuts.js plays it on unlock and,
-// with "Combo scenes: Always", on every use). Same timing for all ten; the panels differ (art/cuts.js A.cutCombos).
+// with "Combo scenes: Always", on every use). Same timing for all; the panels differ (art/cuts.js A.cutCombos).
 // Shots, 3.8 s: panel 1 slams, first hero's tech (0.15-1.0) | panel 2 slams, second hero's tech (1.0-1.85) |
 // panel 3 slams, the foe takes it, then the sound word stamps across (1.85-3.8). Slams on 3 drawings, shakes on ones.
 (function (root) {
@@ -15,7 +15,7 @@
     }
   };
   function slam(t) { return [[0, { o: 0 }], [t, { o: 1, sx: 1.2, sy: 1.2 }], [t + 1 / 12, { sx: 0.97, sy: 0.97 }], [t + 2 / 12, { sx: 1, sy: 1 }]]; }
-  var NAME = { kip: 'Kip', oda: 'Oda', bex: 'Bex', lumo: 'Lumo', rook: 'Rook-7' }, TECH = { frost: 'Frost', ward: 'Ward', snap: 'Snap', charge: 'Charge', gust: 'Gust', spark: 'Spark', clang: 'Clang', scan: 'Scan', overload: 'Overload', cannon: 'Cannon', lull: 'Lull' };   // rook + ch4 techs: integrate-ch4
+  var NAME = { kip: 'Kip', oda: 'Oda', bex: 'Bex', lumo: 'Lumo', rook: 'Rook-7' }, TECH = { frost: 'Frost', ward: 'Ward', snap: 'Snap', charge: 'Charge', gust: 'Gust', spark: 'Spark', clang: 'Clang', scan: 'Scan', overload: 'Overload', cannon: 'Cannon', lull: 'Lull', mendall: 'Mend All', song: 'Song' };   // rook + ch4 techs: integrate-ch4
   var R = root.RPGCutScenes = root.RPGCutScenes || {};
   Object.keys(A.cutCombos).forEach(function (c) {
     var M = A.cutCombos[c], ice = M.tech.indexOf('frost') >= 0;

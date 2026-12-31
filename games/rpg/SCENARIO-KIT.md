@@ -160,6 +160,22 @@ target, power / heal / effect, element, status chance, can it miss, and the comb
   first talk); jobs: `opens: { flag }` (on the Job Board only once the flag is set).
 - **Field tech** `field: 'light'` (Lamp): on the route map, once a map; every white circle shows what it holds.
 
+## 3f. Chapter 5 additions (integrate-ch5)
+
+- **Away**: a scene's `gives.away: [heroId]` takes a hero out of the party with gear and level kept (`heroes[h].away`);
+  a later `gives.join` brings them back. A combo whose part only an away hero knows shows "Locked: X is away." in the
+  Combo Book (`RPG.comboAway`).
+- **Weak point**: a part with `opens: [partIds]` cannot be picked (or hit by a sweep) until any listed part breaks
+  ("Sealed"), then takes x2 from everything ("Weak x2"; `RPG.dmgFactor`).
+- **Combos**: `effect: 'renew'` = every hero healed (`heal: 'full'` or a heal power), EN +`en`, DEF +`def`% for
+  `rounds`. Gear `combo: N` adds N% to the combo damage of the heroes who wear it.
+- **Route links**: a third entry `{ need: itemId }` opens the link only while the party holds that item.
+- **Dungeons**: `walls: [{ at, needTech, text, hint }]` on an 'X' tile: only a hero who knows `needTech` breaks it (pays
+  its EN), else A shows `hint`. A chest's `learn: { hero: techId }` teaches a tech (`heroes[h].extra`, a loot note).
+- **Field techs**: `field: 'scout'` (Survey) lights the room's hidden spots (X walls, secret chests) once a visit;
+  `field: 'ice'` is used by A at a wall, not a button. A field tech with power / hits / heal stays in the fight menu.
+- **Items**: a reviving item uses `raise: pct`.
+
 ## 3c. Chapters and the party (ch2)
 
 - A chapter ends with its boss place's dungeon boss. The end screen shows the map's `end` words and, when a map

@@ -75,7 +75,7 @@ test('balance (lean, 200 runs): the no-farm bot reaches the boss at Lv 5 and cle
 test('route-map scenery: every map has a ground look, and every prop is placed clear of the places and paths', () => {
   // the same geometry as ui/route.js geo(): 360 wide, 64 px a row, x 30 + x * 300
   const KINDS = ['rock', 'dune', 'tuft', 'plant', 'dome', 'mill', 'glass', 'pipe', 'ruin', 'palm', 'kite', 'wheel', 'cliff', 'streak', 'crystal',
-    'saltcone', 'crack', 'stilt', 'flag', 'buoy', 'gull', 'reef', 'mast'];
+    'saltcone', 'crack', 'stilt', 'flag', 'buoy', 'gull', 'reef', 'mast', 'crater', 'icepeak', 'vent'];
   for (const [m, M] of Object.entries(D.maps)) {
     assert.ok(M.scenery && /^[a-z]+$/.test(M.scenery.look), m + ': scenery.look');
     let rows = 0; for (const p of Object.values(M.places)) rows = Math.max(rows, p.row);
