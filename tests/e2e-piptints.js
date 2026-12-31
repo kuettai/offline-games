@@ -1,9 +1,11 @@
 // Browser test for Pip Tints. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> E2E_PORTS=8600-8624 node tests/e2e-piptints.js [outDir] [shotsDir]
-// Plays through: menu card, light only, the picker (5 cards), open Red Apple, a wrong tap, a tap fill, a drag that
+// Plays through: menu card, light only, the picker (8 cards), open Red Apple, a wrong tap, a tap fill, a drag that
 // paints, zoom (buttons, wheel, two-finger pinch) and pan, numbers that hide until you zoom, Hint, reload keeps it,
 // finish (replay, done box, Stats, save), Next picture, the picker's tick, Start over, Reef Day at 320,
-// 390 and 320 px, offline, 0 outside requests, no errors. shotsDir: picker / play / done at 390 and 320.
+// 390 and 320 px; the big pictures (Balloon Day, Harbour Town, Garden Day) zoom to 16x and are coloured to the end
+// with Hint and a real tap on every spot at 320 (Garden Day at 390 too); offline, 0 outside requests, no errors.
+// shotsDir: picker / play / done at 390 and 320, and done-<big picture>-<width>.
 // Port: E2E_PORTS range (default 8700-8799), never 8765 (the local games app), never 8000.
 const path = require('path');
 const fs = require('fs');
@@ -82,7 +84,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.goto(GAME);
     await page.waitForSelector('.pcard');
     check(await page.getAttribute('html', 'data-theme') === 'light', w + ': light only, even when the phone is dark');
-    check(await page.locator('.pcard').count() === 5 && await page.isHidden('#play'), w + ': picker: 5 picture cards');
+    check(await page.locator('.pcard').count() === 8 && await page.isHidden('#play'), w + ': picker: 8 picture cards');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     check(sw <= w, w + ': no sideways scroll on the picker (' + sw + ')');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `picker-${w}.png`), fullPage: true });
@@ -211,6 +213,59 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(ph <= w, w + ': no sideways scroll while colouring (' + ph + ')');
     const kb = await page.locator('.tools').boundingBox(), stg = await page.locator('#stage').boundingBox();
     check(kb && stg && stg.width >= w - 20 && kb.x >= 0 && kb.x + kb.width <= w, w + ': the picture is full width and the tools fit');
+    await context.close();
+  }
+
+  // ---- the big pictures: zoom to 16x, and colour every spot to the end with Hint + a real tap ----
+  // At 320 all three, at 390 the biggest. Reduced motion, so a hint jumps at once and a fill shows at once.
+  for (const [w, ids] of [[320, ['balloons', 'harbour', 'garden']], [390, ['garden']]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: w === 320 ? 568 : 844 }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(w + ' big: ' + String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(w + ' big: ' + m.text()); });
+    context.on('request', (r) => requested.add(r.url()));
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('og.piptints.v1')));
+    const vb = async () => (await page.getAttribute('#pic', 'viewBox')).split(' ').map(Number);
+    const isFilled = (i) => page.evaluate((i) => document.querySelector(`#pic path.r[data-r="${i}"]`).classList.contains('f'), i);
+    for (const id of ids) {
+      await page.goto(GAME + '?p=' + id);
+      await page.waitForSelector('#pic path.r');
+      const info = await page.evaluate((id) => {
+        const p = window.PipTintsPics.find((q) => q.id === id);
+        return { n: p.shapes.length, name: p.name, zoom: p.zoom, w: document.getElementById('stage').getBoundingClientRect().width };
+      }, id);
+      check(await page.locator('#pic path.r').count() === info.n && (await page.textContent('#pinfo')).includes(info.n + ' spots'), w + ': ' + info.name + ': ' + info.n + ' spots');
+      for (let k = 0; k < 9; k++) await page.click('#zin');
+      await sleep(100);
+      const vz = await vb();
+      check(Math.abs(vz[2] - 200 / info.zoom) < 0.01, w + ': ' + info.name + ': + zooms up to ' + info.zoom + 'x (' + vz[2].toFixed(2) + ' wide)');
+      await page.click('#zfit'); await sleep(50);
+      let missed = 0, fills = 0, minPx = 1e9;
+      for (let k = 0; k < info.n + 5; k++) {
+        await page.click('#hint');
+        const h = await page.evaluate(() => {
+          const e = document.querySelector('#pic path.r.hint'); if (!e) return null;
+          const i = +e.getAttribute('data-r'), PT = window.PipTints, id = new URLSearchParams(location.search).get('p');
+          const pic = window.PipTintsPics.find((q) => q.id === id), lay = PT.layout(pic, 1);
+          const svg = document.getElementById('pic'), b = svg.getBoundingClientRect(), v = svg.getAttribute('viewBox').split(' ').map(Number);
+          e.classList.remove('hint');
+          return { i, x: b.left + (lay.lx[i] - v[0]) / v[2] * b.width, y: b.top + (lay.ly[i] - v[1]) / v[3] * b.height, px: Math.min(12, lay.ls[i]) * b.width / v[2], top: b.top, bot: b.bottom, l: b.left, r: b.right };
+        });
+        if (!h) break;
+        minPx = Math.min(minPx, h.px);
+        if (h.x < h.l || h.x > h.r || h.y < h.top || h.y > h.bot) { missed++; break; }
+        await page.mouse.click(h.x, h.y);
+        if (await isFilled(h.i)) fills++; else { missed++; break; }
+        if (await page.isVisible('#overlay.show')) break;
+      }
+      await page.waitForSelector('#overlay.show', { timeout: 5000 }).catch(() => null);
+      const sv = (await saved()).p[id];
+      check(missed === 0 && fills === info.n && await page.isVisible('#overlay.show') && sv && sv.d === 1 && sv.o.length === info.n,
+        w + ': ' + info.name + ': every spot found by Hint and filled by a tap, to the done box (' + fills + '/' + info.n + ', missed ' + missed + ', smallest number ' + minPx.toFixed(1) + ' px)');
+      check(minPx >= 17.9, w + ': ' + info.name + ': Hint zooms until even the smallest number is 18 px or more (' + minPx.toFixed(1) + ')');
+      check(await page.evaluate(() => document.documentElement.scrollWidth) <= w, w + ': ' + info.name + ': no sideways scroll');
+      if (SHOTS) { await page.click('#ov-see'); await sleep(200); await page.screenshot({ path: path.join(SHOTS, `done-${id}-${w}.png`), fullPage: true }); }
+    }
     await context.close();
   }
 

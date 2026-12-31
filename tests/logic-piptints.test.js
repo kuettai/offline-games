@@ -3,15 +3,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const PT = require('../games/piptints/logic/piptints.js');
-const PICS = require('../games/piptints/data/pictures-2.js');
+const PICS = require('../games/piptints/data/pictures-5.js');
+const crypto = require('node:crypto');
 
 const lays = {};
 const layOf = (p) => lays[p.id] || (lays[p.id] = PT.layout(p, 1));
 
-test('piptints: five pictures, own ids, Easy to Hard by spots', () => {
-  assert.deepEqual(PICS.map((p) => p.id), ['apple', 'boat', 'cat', 'lighthouse', 'reef']);
-  assert.deepEqual(PICS.map((p) => p.shapes.length), [19, 37, 64, 85, 120], 'spot counts are pinned (saves keep spot numbers)');
-  assert.deepEqual(PICS.map(PT.level), ['easy', 'easy', 'medium', 'medium', 'hard']);
+test('piptints: eight pictures, own ids, Easy to Hard by spots', () => {
+  assert.deepEqual(PICS.map((p) => p.id), ['apple', 'boat', 'cat', 'lighthouse', 'reef', 'balloons', 'harbour', 'garden']);
+  assert.deepEqual(PICS.map((p) => p.shapes.length), [19, 37, 64, 85, 120, 240, 300, 362], 'spot counts are pinned (saves keep spot numbers)');
+  assert.deepEqual(PICS.map(PT.level), ['easy', 'easy', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard']);
   PICS.forEach((p) => {
     assert.equal(p.w, 200); assert.equal(p.h, 200);
     assert.ok(p.colors.length >= 9 && p.colors.length <= 20, p.id + ' colours');
@@ -37,6 +38,25 @@ test('piptints: every spot shows (none free), and its number sits inside it', ()
     }
     assert.equal(lay.area.reduce((a, b) => a + b, 0), 200 * 200, p.id + ': the whole picture is covered');
   });
+});
+
+test('piptints: the five first pictures are unchanged (saves keep their spot numbers)', () => {
+  const h = crypto.createHash('sha256').update(JSON.stringify(PICS.slice(0, 5))).digest('hex').slice(0, 16);
+  assert.equal(h, '1a5ec2700dac37c6');
+});
+
+test('piptints: big pictures zoom far enough that every spot is easy to tap on a 320 px phone', () => {
+  const u = 300 / 200;   // the picture is about 300 px wide at 320 (the stage is the page width less its margins)
+  PICS.filter((p) => p.shapes.length > 200).forEach((p) => {
+    const lay = layOf(p), z = p.zoom;
+    assert.ok(z >= 10 && z <= 20, p.id + ' zoom ' + z);
+    for (let i = 0; i < lay.n; i++) {
+      assert.ok(lay.area[i] >= 6, p.id + ' spot ' + i + ' area ' + lay.area[i]);
+      assert.ok(Math.min(12, lay.ls[i]) * u * z >= 18, p.id + ' spot ' + i + ': its number is at least 18 px at the most zoom');
+      assert.ok(lay.area[i] * (u * z) ** 2 >= 44 * 44, p.id + ' spot ' + i + ': at least a 44 px square at the most zoom');
+    }
+  });
+  PICS.filter((p) => p.shapes.length <= 200).forEach((p) => assert.equal(p.zoom, undefined, p.id + ' keeps the 10x zoom'));
 });
 
 test('piptints: layout helpers (scanline paint, top shape wins, path text)', () => {
@@ -104,5 +124,5 @@ test('piptints: save and load keep the fill order, drop bad entries, and refuse 
 test('piptints: layout is quick (old phones lay out a picture on open)', () => {
   const t0 = Date.now();
   PICS.forEach((p) => PT.layout(p, 1));
-  assert.ok(Date.now() - t0 < 1500, 'all five in under 1.5 s in node');
+  assert.ok(Date.now() - t0 < 1500, 'all eight in under 1.5 s in node');
 });
