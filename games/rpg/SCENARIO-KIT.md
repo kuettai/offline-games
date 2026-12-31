@@ -193,6 +193,43 @@ target, power / heal / effect, element, status chance, can it miss, and the comb
 - **Scenes**: `gives.learn: { hero: [techIds] }`. Maps: `ending: [sceneIds]` play one by one after the last boss's
   `after` scene; `end.credits: [lines]` roll on the end screen.
 
+## 3h. Knots, Steps, cheers and town moves (Pip Ember & Ribbon, engine 4a)
+
+Each is a scenario switch: Star Crew sets none of these and plays exactly as before (same sims, same art).
+
+- **Knots** (`rules.knots: true`, `rules.undone: { rounds, mult }`; `engine/knots.js`): foes and parts `knots: N`,
+  `weak: [kinds]`; kinds are a move's `arm` (weapons and hitting skills: `sword fan shield drum`) or `el`. A plain Hit
+  uses the worn weapon's `arm`. A landed hit with a weak kind cuts 1 Knot (each hit of a multi-hit move); resist
+  (`el`) is not weak. At 0: Undone (loses its next action, x`mult` this round and the next, then the Knots grow back).
+  Weak kinds show `?` until a hit of that kind lands on that foe id (`st.weak`). Foe moves: `knot`, `knotAll`,
+  `heal` (% max HP, self), `shade` (Surge bar pips), `mirror: true`. Boss sheets: phase `knot`, `calmCut`, `quiet:
+  { techs, cut, text }`, `linked: { knot, text }`, `lastStand: { name, warn, pct, text }`, `mirror: heroId`, `feed:
+  { atk }`, `noCheer`. An Undone core (or boss part, with no core) cancels that round's big move and spawn.
+- **Steps** (`rules.steps: true`, `rules.step: { start, gain, max, spend, power }`; `engine/steps.js`): an order's
+  `act.steps = n` (1..spend): +1 hit a Step on a Hit or a hitting skill, x`power[n-1]` on a tech with power or heal.
+  `act.surge = n`: a hero with `surge: { hpPct, bar, rounds, mult, cut }` pays HP instead; at `bar` Surges he is
+  Shaded (x`mult`, weak hits cut `cut`, hits the foe with the most HP, no heals). Techs: `calm: true` (ends Shaded
+  on the target), `calm: 'self'`, skills `pass: true` (give all Steps to the target hero). The ui: `ui/fight-steps.js`.
+- **Cheers** (`engine/cheer.js`): a hero with `guest, cheer, act: { name, power | heal, el?, arm?, target, text }`
+  rides along outside the party (`st.cheer`), acts at the end of the strip, shares the extra slot with guests,
+  and goes home at an inn rest (`RPG.innRest`), when a guest joins, or sits out a `noCheer` boss.
+- **Town moves** (`rules.moves: { read, challenge, charm, show }` = owner hero ids; `engine/moves.js`, `ui/moves.js`):
+  an npc's `moves: { read: { rank, text, gives }, challenge: { rank, group, ... }, charm: { rank, cheer, ... },
+  show: { rank, leave, ... } }`; `heroes.X.moves[move]` = `[[lv, rank]]`; scene `gives.rank: { read: 1 }`. Pays once
+  per person (`who`, else the npc key). `tools/rpg-check.js` checks every move resolves and that no job needs
+  something only a move gives.
+- **Chapter start party**: `maps.X.party: { only: [heroIds], lv }` (new game and `RPG.nextChapter`).
+- **Mid bosses**: only the dungeon on the map's `boss` place (or a boss room with `boss.end: true`) ends the chapter.
+  Any other dungeon boss plays its `after` scene and the party goes back to the route map. A route place may set
+  `after: sceneId` (played once after its fight's first win). The page's `onChapterEnd` hook runs after the end
+  scenes' gives, as the end screen opens.
+- **Art hooks**: `RPGArt.theme({ ink, sw, ex, exInk, exOp, tone, P })` and `RPGPortrait.theme({ ink, ow, shade,
+  back, eye: 'almond', soft, blush, mouth })`, portrait poses `curse` and `sleep`, part layer `'x'` (over the face)
+  and `p[5]` (the poses a part shows in). Load order: `art/kit.js`, `art/portrait.js`, the scenario's theme file,
+  then its art; `ui/cut-player.js` before any art file that registers cut fx. The cut player has no default art
+  table (`RPGCut.artRoot`, set by `ui/cuts.js`) and inks with `root.RPGCutInk` when set. Foe drawers get
+  `{ frozen, undone }`. `css/rpg2.css` skins a page with `<html class="rpg2">`.
+
 ## 3c. Chapters and the party (ch2)
 
 - A chapter ends with its boss place's dungeon boss. The end screen shows the map's `end` words and, when a map
