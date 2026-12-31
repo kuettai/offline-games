@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.323.0
+
+- Pip Tints: three big pictures (it_00cba789; report: offline-apps-design/new-ideas/color-by-number/big-pictures/REPORT.md).
+  Game-only (`games/piptints/`) plus tests and release files. The five first pictures are unchanged (a test pins them).
+  - Balloon Day (240 spots, `data/pictures-3.js`): hot-air balloons over farm fields, a farm, sheep, a fence, flowers.
+  - Harbour Town (300 spots, `data/pictures-4.js`): two rows of houses, a church, the quay, boats, buoys, ripples.
+  - Garden Day (362 spots, `data/pictures-5.js`): two flower beds (sunflowers, tulips, daisies), a picket fence, a path,
+    butterflies and a bee.
+  - Zoom: a picture may set `zoom` (its most zoom); the big three zoom to 16x (the old five keep 10x), so even the
+    smallest spot is a 44 px square or more and its number 18 px or more at 320 wide. Hint already finds the next spot.
+  - Tests: the logic test pins 8 pictures and the old five's shapes (hash), and checks every big-picture spot at 320;
+    `e2e-piptints` colours every spot of the big three by Hint and a real tap at 320 (Garden Day at 390 too).
+
 ## v1.322.0
 
 - Pip Ember & Ribbon chapter 6, War Drums (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
