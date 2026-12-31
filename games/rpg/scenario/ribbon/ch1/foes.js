@@ -22,7 +22,7 @@
       c1_crow: { name: 'Smoke Crow', lv: 4, hp: 34, atk: 9, def: 3, aim: 12, dodge: 12, will: 1, fast: 1, gold: 8, drop: ['c1_feather'],
         knots: 2, weak: ['ember', 'gale'],
         moves: [{ name: 'Peck', power: 1, target: 'front', look: 'bite' }, { name: 'Soot Wing', power: 0.6, target: 'front', status: 'soot', base: 45, look: 'burst' }] },
-      c1_captain: { name: 'Husk Captain', lv: 4, hp: 90, atk: 11, def: 6, aim: 11, dodge: 6, will: 2, gold: 25, exp: 150, elite: true,
+      c1_captain: { name: 'Husk Captain', lv: 4, hp: 90, atk: 11, def: 6, aim: 11, dodge: 6, will: 2, gold: 25, exp: 200, elite: true,
         drop: ['c1_crest', 'salve'], knots: 4, weak: ['ember', 'sword'],
         moves: [{ name: 'Rust Cut', power: 1, target: 'front', look: 'slash' }, { name: 'Big Cut', power: 1.4, target: 'front', look: 'slash' },
           { name: 'Shield Up', wait: true, knot: 2 }] },
