@@ -1,37 +1,34 @@
-// Pip Star Crew chapter 5 (Cold Moon) data load test: the ch5 files load with chapters 1-2 from main plus small
-// stand-ins for the ch3/ch4 ids ch5 uses (lumo, rook, spark, song, mendall, shieldwall, chill); every id is in
-// ch5/ids.js and resolves; the route map keeps its rules and every place can be reached (Drill Cart gate included);
-// the town, the dungeon and every quest can be finished; the boss sheet is complete; story words are short and safe.
-// Data only: rules the engine does not read yet (HANDOVER ENGINE NEEDS) are played here by small local helpers.
+// Pip Star Crew chapter 5 (Cold Moon) data load test, on the wired-in data (index.js; ids.js after its /* ch5 */ marks).
+// Every ch5 id is listed once and resolves; the route map keeps its rules and every place can be reached (Drill Cart
+// gate included); the town, the dungeon and every quest can be finished; the boss sheet is complete; story words are
+// short and safe.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
+const fs = require('fs');
 const RPG = require('../games/rpg/engine/rpg.js');
 const Check = require('../tools/rpg-check.js');
 const star = require('../games/rpg/scenario/star/star.js');
 const S = require('../games/rpg/scenario/star/index.js');
 const IDS = require('../games/rpg/scenario/star/ids.js');
 const C5 = require('../games/rpg/scenario/star/ch5/files.js');
-const IDS5 = require('../games/rpg/scenario/star/ch5/ids.js');
 const dir = path.join(__dirname, '..', 'games', 'rpg', 'scenario', 'star');
 
-// Stand-ins for ids other chapters own (REVIEW B): defined here only so ch5 can load before ch3/ch4 land.
-const UP = { file: 'test-upstream', heroes: {
-  lumo: { name: 'Lumo', role: 'Sage', color: '#8f5cff', join: 12, base: { hp: 30, atk: 8, def: 3, aim: 10, dodge: 8, will: 5, en: 14 },
-    grow: { hp: 4.5, atk: 1.6, def: 1, aim: 0.8, dodge: 0.8, will: 0.6, en: 1.8 }, learn: [[1, 'spark'], [16, 'song']], gear: {} },
-  rook: { name: 'Rook-7', role: 'Android', color: '#9aa6b8', join: 17, back: 24, base: { hp: 60, atk: 12, def: 8, aim: 10, dodge: 4, will: 4, en: 0 },
-    grow: { hp: 7, atk: 2, def: 1.6, aim: 0.8, dodge: 0.4, will: 0.3, en: 0 }, learn: [[20, 'shieldwall']], gear: {} } },
-  techs: { spark: { name: 'Spark', kind: 'tech', el: 'spark', cost: 3, power: 12, target: 'foe' }, song: { name: 'Song', kind: 'skill', uses: 2, target: 'hero' },
-    mendall: { name: 'Mend All', kind: 'tech', cost: 8, heal: 20, target: 'heroes' }, shieldwall: { name: 'Shield Wall', kind: 'skill', uses: 2, buff: 'half', target: 'hero' } },
-  status: { chill: { name: 'Chill', rounds: 2, text: 'stand-in' } } };
-const UPIDS = { heroes: ['lumo', 'rook'], techs: ['spark', 'song', 'mendall', 'shieldwall'], status: ['chill'] };
-
+// The ids after "/* ch5 */" in each ids.js list (up to the next mark or the list's end).
+function chIds(n) {
+  const src = fs.readFileSync(path.join(dir, 'ids.js'), 'utf8'), out = {};
+  for (const t of Object.keys(IDS)) {
+    const k = src.indexOf('    ' + t + ': ['), e = src.indexOf(']', k), body = src.slice(k, e), m = body.indexOf('/* ch' + n + ' */');
+    out[t] = m < 0 ? [] : (body.slice(m + 9).split('/* ch')[0].match(/'([a-z0-9_]+)'/g) || []).map((x) => x.slice(1, -1));
+  }
+  return out;
+}
+const IDS5 = chIds(5);
+const MAIN = {};
+for (const t of Object.keys(IDS)) MAIN[t] = IDS[t].filter((id) => !IDS5[t].includes(id));
 const parts5 = C5.FILES.map((f) => require(path.join(dir, f)));
-const mainParts = S.FILES.filter((f) => f !== 'ids.js').map((f) => require(path.join(dir, f)));
-const D = star.join(mainParts.concat([UP], parts5));
-Object.keys(C5.learnAdd).forEach((h) => { D.heroes[h] = Object.assign({}, D.heroes[h], { learn: D.heroes[h].learn.concat(C5.learnAdd[h]) }); });
-const ids = {};
-star.TABLES.forEach((t) => { ids[t] = [].concat(IDS[t] || [], UPIDS[t] || [], IDS5[t] || []); });
+const D = S.data;
+const ids = IDS;
 const M = D.maps.ch5;
 const FROZEN = { heroes: ['joss'], techs: ['survey', 'steady', 'cometshot', 'frost3', 'mendall2', 'charge3'], combos: ['starfall', 'greenshield'], maps: ['ch5'] };
 const EL = ['frost', 'gust', 'spark', 'snap'];
@@ -47,14 +44,14 @@ function game(seed) {
 // local stand-in for the engine need "a link may need a key item"
 function open(st, a, b) { const L = M.links.find((l) => (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a)); return !(L[2] && L[2].need) || st.items[L[2].need] > 0; }
 
-test('ch5 ids: ch5/ids.js lists exactly what the ch5 files define; prefixes; no clash with main; all refs resolve', () => {
+test('ch5 ids: ids.js /* ch5 */ lists exactly what the ch5 files define; prefixes; no clash with main; all refs resolve', () => {
   const have = def5();
   for (const t of star.TABLES) assert.deepStrictEqual((have[t] || []).slice().sort(), (IDS5[t] || []).slice().sort(), t);
   for (const t of Object.keys(IDS5)) for (const id of IDS5[t]) {
     assert.match(id, /^[a-z0-9_]+$/);
     if (FROZEN[t]) assert.ok(FROZEN[t].includes(id), t + ' ' + id + ' is not a frozen REVIEW B id');
     else assert.ok(id.startsWith('c5_'), t + ' ' + id + ' needs the c5_ prefix');
-    assert.ok(!(IDS[t] || []).includes(id), t + ' ' + id + ' is already on main');
+    assert.ok(!(MAIN[t] || []).includes(id), t + ' ' + id + ' is already on main');
   }
   assert.deepStrictEqual(RPG.checkIds(D, ids, star.TABLES), []);
   assert.deepStrictEqual(Check.reachable(D, 'c5_icevents'), []);
