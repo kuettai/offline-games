@@ -106,8 +106,9 @@
     void D;
   }
   function wait(ms) { return ui.anim.fast ? Promise.resolve() : ui.wait(ms); }
-  // One event: its animation, then the pause after it.
-  function one(e, b) {
+  // One event: its animation, then the pause after it. A combo first plays its burst cut-scene (ui/cuts.js).
+  function one(e, b) { return e.t === 'combo' && ui.comboCut ? ui.comboCut(e.id).then(function () { return oneNow(e, b); }) : oneNow(e, b); }
+  function oneNow(e, b) {
     var D = ui.D, look = RPG.actLook(D, e), t = ui.fx.text(e, b);
     if (e.t === 'spend') { heroBars(e.hero, null, e.en); return Promise.resolve(); }
     if (e.t === 'en') { heroBars(e.target, null, e.en); addLog(t); return wait(300); }

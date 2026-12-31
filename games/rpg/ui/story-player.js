@@ -125,6 +125,8 @@
     ui.$('st-next').onclick = tap;
     ui.$('st-skip').onclick = function () { RPG.sceneSkip(sc, sp); finish(); };
     ui.$('st-auto').onclick = function () { auto = !auto; this.setAttribute('aria-pressed', auto); if (auto && !timer) autoT = setTimeout(tap, 300); };
-    setTimeout(typeOn, ui.calm() ? 0 : 450);
+    // A scene with a cut-scene (sc.cut, ui/cuts.js) plays it first, then the panels.
+    if (sc.cut && ui.cutPlay) ui.cutPlay(sc.cut, function () { if (ui.cur === 'story' && sc === ui.D.scenes[sceneId]) typeOn(); });
+    else setTimeout(typeOn, ui.calm() ? 0 : 450);
   } };
 })(typeof window !== 'undefined' ? window : globalThis);

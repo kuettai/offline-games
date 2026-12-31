@@ -69,8 +69,9 @@
     }).join('');
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0; }).map(function (i) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(D.items[i].name) + ' x' + S.items[i] + '</b><small>' + ui.esc(D.items[i].text || '') + '</small></div></div>'; }).join('');
     var techs = S.party.map(function (h) { return '<div class="rp-card rp-line"><div><b>' + ui.esc(ui.name(h)) + '</b><small>' + RPG.known(D, S, h).map(function (t) { var T = D.techs[t]; return ui.esc(T.name + (T.cost ? ' (' + T.cost + ' EN)' : ' (' + (S.heroes[h].uses[t] || 0) + '/' + T.uses + ')')); }).join(', ') + '</small></div></div>'; }).join('');
-    el.innerHTML = ui.top('Book', (combos ? 'Combos, items' : 'Items') + ' and techs', ui.gold()) + '<div class="rp-pad">' + (combos ? '<h3 class="rp-h">Combo Book</h3>' + combos : '') + '<h3 class="rp-h">Techs and skills</h3>' + techs + '<h3 class="rp-h">Items</h3>' + (items || '<p class="rp-note">No items.</p>') + '</div>' +
+    el.innerHTML = ui.top('Book', (combos ? 'Combos, items' : 'Items') + ' and techs', ui.gold()) + '<div class="rp-pad">' + (combos ? '<h3 class="rp-h">Combo Book</h3>' + combos : '') + '<h3 class="rp-h">Techs and skills</h3>' + techs + '<h3 class="rp-h">Items</h3>' + (items || '<p class="rp-note">No items.</p>') + (ui.cutSettings ? ui.cutSettings() : '') + '</div>' +
       '<div class="rp-row rp-foot"><button class="rp-btn go" id="bk-back" type="button">Back</button></div>';
     ui.$('bk-back').onclick = goBack;
+    if (ui.cutSettingsWire) ui.cutSettingsWire(el);
   } };
 })(typeof window !== 'undefined' ? window : globalThis);
