@@ -1,35 +1,39 @@
 // Pip Rails: Hollowmere Vale B, the night map of Hollowmere Vale (v1.212.0). Tables only; the rest (districts, names, rule) is
 // Hollowmere Vale's (data/maps/vale.js). Drafted by tools/piprails-mapb.js (seed 11, draft 6): the landmarks, starts, shapes and flyovers moved.
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-starts.js): blue 6,6 -> 5,9, orange 1,1 -> 1,4, purple 2,11 -> 0,8 (the set with the smallest pencil spread in the sim, tools/piprails-startpick.js).
+// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 6 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): W 6,3 b<->3,0 d; W 2,9 k<->2,10 w; G 6,6 w->5,0; N 2,1 d->2,3; W 1,4 d<->6,8
+// w; D 5,8 .->x.
 (function (root) {
   'use strict';
   var M = {
-    id: 'valeb', base: 'vale', ver: 2, name: 'Hollowmere Vale B', night: true,
-    bands: [90, 110, 130, 150, 170],   // v1.222.0: +5 (the new starts lift the bot mean 137 -> 143; A 141)
+    id: 'valeb', base: 'vale', ver: 3, name: 'Hollowmere Vale B', night: true,
+    bands: [95, 115, 135, 155, 175],   // v1.222.0: +5 (the new starts lift the bot mean 137 -> 143; A 141); ver 3: +5 (143 -> 149)
     shapes: [
-      'w-Mdd--k',
-      '-kd##wkb',
+      'w-Mbdw-k',
+      '-k-##wkb',
       'd--##-kM',
-      '---wbkb-',
-      'wdbbM-k-',
+      '--dwbkd-',
+      'wwbbM-k-',
       'Mb....d-',
-      '-w....wM',
+      '-w....-M',
       '-b....w-',
-      'kw-wkMwd',
-      'd-k--kb-',
-      '--w--Mkb',
+      'kw-wkMdd',
+      'd-w--kb-',
+      '--k--Mkb',
       'dbbMd--d'
     ],
     diagonals: [
       'x///xxx',
       'xxx.x\\x',
       'x..x\\x.',
-      '..xOx\\/',
+      '.xxOx\\/',
       'O\\.x///',
       'xx.xxxx',
       'xx//\\x.',
       '/xx\\/x.',
-      'O\\.\\\\..',
+      'O\\.\\\\x.',
       '.x\\.O/.',
       'x.\\x./x'
     ],

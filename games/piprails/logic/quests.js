@@ -49,10 +49,10 @@
       Q('ln', 'districts', 8, 3, 'Grand tour', 'One line through 8 districts.'),
       Q('hd', 'noWildTotal', 125, 3, 'No shortcuts', 'Score 125 or more and never use a Jalan-Jalan.')
     ],
-    wilds: [
-      Q('s1', 'total', 150, 1, 'Good start', 'Score 150 or more in one game.'),
+    wilds: [   // map check fixes (Pebble Wilds ver 3, bot mean +7): s1 and s2 +5
+      Q('s1', 'total', 155, 1, 'Good start', 'Score 155 or more in one game.'),
       Q('fl', 'flyTwice', 2, 1, 'Over and under', 'Use both ways of 2 flyovers.'),
-      Q('s2', 'total', 170, 2, 'Champion', 'Score 170 or more in one game.'),
+      Q('s2', 'total', 175, 2, 'Champion', 'Score 175 or more in one game.'),
       Q('ln', 'districts', 7, 2, 'Long line', 'One line through 7 districts.'),
       Q('lm', 'landmarks', 8, 2, 'Every arena', 'Visit all 8 arenas in one game.'),
       Q('jn', 'junc3', 2, 2, 'Busy junctions', '2 stops each on 3 or more of your lines.'),
@@ -90,10 +90,10 @@
       Q('hd', 'noWildTotal', 125, 3, 'No shortcuts', 'Score 125 or more and never use a Secret Passage.')
     ],
     // v1.238.0 (Phase 7.2): casual bot rates, Day / Night, in offline-apps-design/linked-games/phase7-2/kite/NOTES.md
-    kite: [
-      Q('s1', 'total', 140, 1, 'Good start', 'Score 140 or more in one game.'),
+    kite: [   // map check fixes (Kite Coast ver 2, bot mean +12): s1 +5, s2 +10
+      Q('s1', 'total', 145, 1, 'Good start', 'Score 145 or more in one game.'),
       Q('wd', 'lanes', 6, 1, 'Catch the wind', 'Draw 6 squares of track along the wind lanes in one game.'),
-      Q('s2', 'total', 160, 2, 'High flyer', 'Score 160 or more in one game.'),
+      Q('s2', 'total', 170, 2, 'High flyer', 'Score 170 or more in one game.'),
       Q('ln', 'districts', 7, 2, 'Long line', 'One line through 7 districts.'),
       Q('lm', 'landmarks', 8, 2, 'Every sight', 'Visit all 8 landmarks in one game.'),
       Q('fl', 'flyTwice', 3, 2, 'Over and under', 'Use both ways of 3 flyovers.'),

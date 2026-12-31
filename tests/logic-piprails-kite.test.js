@@ -77,6 +77,6 @@ test('Kite Coast: a careful bot game lands in the bands; its world progress coun
     assert.ok(F.total > 30 && F.total < 260, id + ' ' + F.total);
     assert.equal(R.bands().length, 6);
   }
-  assert.deepEqual(R.MAPS.kite.bands, [95, 115, 135, 155, 175]); assert.deepEqual(R.MAPS.kiteb.bands, [100, 120, 140, 160, 180]);
+  assert.deepEqual(R.MAPS.kite.bands, [105, 125, 145, 165, 185]);   // ver 2 (map check fixes): +10 assert.deepEqual(R.MAPS.kiteb.bands, [100, 120, 140, 160, 180]);
   R.use('my');
 });

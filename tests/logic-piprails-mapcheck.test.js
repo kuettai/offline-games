@@ -1,6 +1,6 @@
 // Pip Rails map check (tools/piprails-mapcheck.js): the owner's 3 play-test problems with Malaysia ver 3 (few ways into
 // KL Sentral, starts without all 4 shapes, 3 Wau in a row on row 0) are fails of the check, and Malaysia ver 4 (Day and
-// Night, the Paris board's balance) clears it. Run: node --test tests/logic-piprails-mapcheck.test.js
+// Night, the Paris board's balance) and every other map clear it. Run: node --test tests/logic-piprails-mapcheck.test.js
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,15 +27,29 @@ test('map check: Malaysia ver 4, Day and Night, has the Paris board\'s numbers a
   R.use('my');
 });
 
-test('map check: it fails a map on each of the 3 problems, and the hub floor is a parameter', () => {
-  // Pebble Wilds (8 x 12): 9 ways out of its hub, starts without a shape one stretch away, 2 Leaf clusters
-  const x = C.check(R, 'wilds');
-  assert.ok(x.fails.some((f) => /^hub: 9 exits/.test(f)), 'hub');
-  assert.ok(x.fails.some((f) => /^starts: /.test(f)), 'starts');
-  assert.ok(x.fails.some((f) => /^cluster: Leaf at 0,3: 2 of its 4 links/.test(f)), 'cluster');
-  assert.ok(!C.check(R, 'wilds', 9).fails.some((f) => /^hub/.test(f)), 'floor 9: no hub fail');
-  // a cluster: a stop where half its links or more go to its own shape, as many as the deck has cards of it
-  const c = x.clusters.find((k) => k.at === '0,3');
+// Malaysia ver 3, the map of the owner's play-test (v1.222.0-v1.323.0): the table the 3 fails were found on.
+const V3 = { shapes: ['k-w-w-wk-w', '-d-kMbb-Md', 'bM-w-d-kb.', '.-k-b-w-b.', '.M-M##-dk.', 'w-b-##kM-d', '.kd-d-wb-k', '.-w-db--w-', 'dM-k-Mw-db', 'b-..k-..-d'],
+  diagonals: ['xxxx/\\\\xx', '.x/\\.//O.', './/x/\\x/.', '.\\x...x..', '/x....//\\', '\\/x...//x', '.Ox\\\\/xOx', '/xxxxOx/x', 'x...//.\\x'],
+  flyPoints: [[2, 2], [4, 2], [8, 5], [3, 7]], lm: [[4, 1], [8, 1], [1, 2], [1, 4], [3, 4], [7, 5], [1, 8], [5, 8]],
+  starts: { blue: [3, 2], green: [6, 1], orange: [4, 7], purple: [8, 4] } };
+
+test('map check: it fails Malaysia ver 3 on each of the 3 problems, and the hub floor is a parameter', () => {
+  const A = R.MAPS.my;
+  const T = Object.assign({}, A, { id: 'myv3', shapes: V3.shapes, diagonals: V3.diagonals, flyPoints: V3.flyPoints, starts: V3.starts,
+    landmarks: A.landmarks.map((m, i) => Object.assign({}, m, { c: V3.lm[i][0], r: V3.lm[i][1] })) });
+  const x = C.checkTable(R, T);
+  assert.equal(x.hubExits, 11);
+  assert.ok(x.fails.some((f) => /^hub: 11 exits/.test(f)), 'hub');
+  assert.ok(x.fails.some((f) => /^starts: blue at 3,2 has no Wau/.test(f)), 'starts');
+  assert.ok(x.fails.some((f) => /^cluster: Wau at 4,0: 2 of its 4 links/.test(f)), 'the 3 Wau on row 0');
+  assert.ok(!C.checkTable(R, T, 11).fails.some((f) => /^hub/.test(f)), 'floor 11: no hub fail');
+  const c = x.clusters.find((k) => k.at === '4,0');
   assert.ok(c.same >= 2 && c.same >= c.deck && 2 * c.same >= c.links);
+  delete R.MAPS.myv3; R.forget('myv3'); R.MAP_ID = null; R.use('my');
+});
+
+// v1.325.0: every map clears the check (the 10 world maps got small fixes, tools/piprails-mapcheck.js)
+test('map check: all 12 maps pass', () => {
+  for (const id of R.ALL_IDS) assert.deepEqual(C.check(R, id).fails, [], id);
   R.use('my');
 });

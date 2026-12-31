@@ -2,13 +2,17 @@
 // Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +3 each. Only the longest run of a line counts.
 // Districts: one letter a point; '.' sea; 'K' the hub's 2 x 2 block. Shapes: d k w b, M landmark, '#' hub, '-' gap.
 // v1.222.0 (ver 2): start areas opened up (tools/piprails-startfix.js): purple start 6,11 -> 4,8; orange start 0,8 -> 0,7.
+// ver 3 (map check, tools/piprails-mapcheck.js): 12 hub exits, all 4 shapes next to every start, no cluster; 7 small
+// moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
+// stop moves to a gap, S a start moves): G 2,3 d->6,5; W 1,6 w<->3,9 k; W 2,1 w<->6,0 d; G 3,4 k->2,4; G 6,7 d->6,6;
+// D 0,6 \->x; W 1,6 k<->5,4 b.
 (function (root) {
   'use strict';
   var M = {
-    id: 'wilds', ver: 2, name: 'Pebble Wilds', W: 8, H: 12, place: 'region', rule: 'gyms', chainPts: 3,
+    id: 'wilds', ver: 3, name: 'Pebble Wilds', W: 8, H: 12, place: 'region', rule: 'gyms', chainPts: 3,
     ruleText: 'Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +3 each. Only the longest run of a line counts.',
     wildName: 'Lucky Map', switchName: 'Shortcut',
-    bands: [105, 125, 145, 165, 185],   // tuned by sim: bot mean 157 (Malaysia 154); the arena runs lift the top
+    bands: [110, 130, 150, 170, 190],   // tuned by sim: bot mean 157 (Malaysia 154); the arena runs lift the top; ver 3: +5 (mean 159 -> 165)
     districts: [
       'APPPFFFB',
       'PPPPFFFF',
@@ -24,16 +28,16 @@
       'CHHHRRRE'
     ],
     shapes: [
-      'k-kbbMdw',
-      '-Mw--b--',
+      'k-kbbMww',
+      '-Md--b--',
       '-wd-k--b',
-      'd-dw--Mk',
-      '-M-kwbbk',
-      '-k-##--.',
-      '-ww##--.',
-      'd-w--Mdw',
+      'd--w--Mk',
+      '-Mk-wkbk',
+      '-k-##-d.',
+      '-bw##-d.',
+      'd-w--M-w',
       'kM-ddb--',
-      'b--k-b--',
+      'b--w-b--',
       '-wd--wM-',
       'b-Mkkbdd'
     ],
@@ -44,7 +48,7 @@
       '/x/xx.\\',
       '\\x/\\Ox/',
       '.\\x.x\\\\',
-      '\\O.x/xx',
+      'xO.x/xx',
       'xxx/x./',
       '\\.\\O.x.',
       '\\...x\\/',

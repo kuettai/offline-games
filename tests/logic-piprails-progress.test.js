@@ -41,7 +41,7 @@ test('progress: a world sums its 2 maps, counts quests, crowns at 8/8', () => {
   assert.equal(W.all, true);
   assert.equal(W.games, 10);
   assert.equal(W.old, false);
-  assert.deepEqual([W.maps.A.id, W.maps.A.best, W.maps.A.band.name], ['wilds', 188, 'Rail master']);
+  assert.deepEqual([W.maps.A.id, W.maps.A.best, W.maps.A.band.name], ['wilds', 188, 'Smooth ride']);   // Wilds ver 3 bands +5 (171-190)
   assert.deepEqual([W.maps.B.id, W.maps.B.best, W.maps.B.band.name], ['wildsb', 164, 'Well run']);
   const M = R.worldProgress(all, s, 'my');
   assert.deepEqual([M.quests, M.all, M.games, M.maps.A.best, M.maps.B.best, M.maps.B.band], [[0, 8], false, 1, 99, null, null]);

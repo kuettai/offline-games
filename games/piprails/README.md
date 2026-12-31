@@ -37,6 +37,18 @@ every start 4 of 4 shapes one stretch away, no cluster. A saved game on ver 3 ge
 - `tools/piprails-sim.js` prints `deadPerGame` (shape cards with no move at all) and plays a draft table from
   `TABLE=<file.js>`.
 
+## Every map passes the map check (world maps ver +1)
+
+After Malaysia ver 4, the 10 world maps (Day and Night) were fixed to pass `tools/piprails-mapcheck.js` (12 hub exits,
+all 4 shapes one stretch from every start, no cluster) with 2-7 small moves each, keeping every stop count, landmark,
+flyover, coast and rule link: a cell gets both diagonals, two stops trade shapes, a stop moves to a gap (on a hub guide
+that ran into the water, or next to a start), a start moves at most 2 points (a rule's own start stays). Each map file
+lists its moves. Drafted with `offline-apps-design/next-station/maps-v2/fix.js` (greedy, seeded), pencil spread
+picked by the sim. The bot mean rose on some maps, so their bands moved: Pebble Wilds +5, Sundered Shores +5,
+Hollowmere Vale +5, Hollowmere Vale B +5, Kite Coast +10; Solo quests Good start / the second score quest: Pebble
+Wilds 155 / 175 (150 / 170), Kite Coast 145 / 170 (140 / 160). Saves on the old versions get the "map was updated"
+note. `tests/logic-piprails-mapcheck.test.js` holds all 12 maps to the check.
+
 ## Kite Coast (v1.238.0, Linked games Phase 7.2)
 
 The 6th world (`data/maps/kite.js`, Night `kite-b.js`, id `kite` / `kiteb`): an 8 x 12 coast with a bay on the east,
@@ -120,7 +132,7 @@ check of `tests/logic-piprails-worlds.test.js`; the kept draft had the lowest pe
 | Pebble Wilds B | 163 (157) | 110 130 150 170 190 |
 | Sundered Shores B | 149 (148); 156 since v1.222.0 | 100 120 140 160 180 (v1.222.0: +5) |
 | Banner Realms B | 138 (142) | 85 105 125 145 165 |
-| Hollowmere Vale B | 139 (141); 143 since v1.222.0 | 90 110 130 150 170 (v1.222.0: +5) |
+| Hollowmere Vale B | 139 (141); 143 since v1.222.0; 149 at ver 3 | 95 115 135 155 175 (v1.222.0: +5; ver 3: +5) |
 
 Sims and notes: `offline-apps-design/next-station/night/`.
 

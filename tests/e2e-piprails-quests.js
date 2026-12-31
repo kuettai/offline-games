@@ -63,7 +63,7 @@ module.exports = async function quests(p, t) {
   check(/Score 157 or more/.test(night), `${tag} quests: Night shows its own number ${night}`);
   await p.click('#quests-x'); await p.click('#side-pick [data-side="A"]');
   await p.click('#b-quests');
-  check(/Score 150 or more/.test(await p.$eval('#quests-list [data-q="s1"]', (e) => e.textContent)), `${tag} quests: Day shows the Day number`);
+  check(/Score 155 or more/.test(await p.$eval('#quests-list [data-q="s1"]', (e) => e.textContent)), `${tag} quests: Day shows the Day number`);
   await p.click('#quests-x');
   await Pick.world(p, 'my'); await p.click('[data-pen="green"]'); await p.click('[data-goals="off"]'); await p.click('#b-start');
   await p.waitForSelector('#v-play:not([hidden])');

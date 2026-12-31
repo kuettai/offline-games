@@ -9,6 +9,21 @@ in the menu footer):
 
 
 
+## v1.326.0
+
+- Pip Rails: every world map passes the map check (it_a6cfd849; report:
+  offline-apps-design/next-station/malaysia-v4/REPORT.md, part 2). Game-only (`games/piprails/data/maps/`, the Solo
+  quests of 2 worlds in `games/piprails/logic/quests.js`, README) plus tests.
+  - The 10 world maps (Day and Night: Pebble Wilds, Sundered Shores, Banner Realms, Hollowmere Vale, Kite Coast) now
+    have 12 hub exits (9-11 on 8 of them), all 4 shapes one stretch from every start (2-3 of 4 before) and no
+    cluster, with 2-7 small moves each (both diagonals in a cell, two stops trading shapes, a stop to a gap, a start
+    at most 2 points); stops, landmarks, flyovers, coasts and rule links stay. Each map's `ver` +1: older saves get
+    the "map was updated" note.
+  - Bands: Pebble Wilds, Sundered Shores, Hollowmere Vale and Vale B +5, Kite Coast +10 (the bot mean rose 5-12).
+    Quests: Pebble Wilds Good start 155 / Champion 175, Kite Coast Good start 145 / High flyer 170.
+  - `tests/logic-piprails-mapcheck.test.js` holds all 12 maps to the check and keeps Malaysia ver 3 as the failing
+    example.
+
 ## v1.325.0
 
 - Pip Ember & Ribbon chapter 7, The Last Stage, the last chapter (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
