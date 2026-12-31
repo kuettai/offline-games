@@ -20,8 +20,8 @@
 .pause-btn { min-width: 52px; min-height: 52px; padding: 0; }
 .pause-btn .ic { width: 18px; height: 18px; }
 
-/* With the on-screen pad shown, the board gives up some height so the pad fits under it. */
-.snake:has(.gpad-face:not([hidden])) { --board: min(94vw, 440px, calc(100vh - 500px)); --board: min(94vw, 440px, calc(100dvh - 500px)); }
+/* With the on-screen pad shown, the board gives up some height so the pad fits under it (:where keeps the wide layout in css/wide.css first). */
+.snake:where(:has(.gpad-face:not([hidden]))) { --board: min(94vw, 440px, calc(100vh - 500px)); --board: min(94vw, 440px, calc(100dvh - 500px)); }
 .board-wrap { position: relative; width: var(--board); height: var(--board); min-width: 260px; min-height: 260px; }
 #board {
   display: block; width: 100%; height: 100%;

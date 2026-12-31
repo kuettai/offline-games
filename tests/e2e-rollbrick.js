@@ -79,7 +79,7 @@ const ARROW = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
       await new Promise((r2) => setTimeout(r2, 250));
     }
     await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 20000 });
-    check(await page.locator('#view-mine a[href="games/rollbrick/"]').count() === 0, 'not in My games for a new player');
+    check(await page.locator('#mine-list a[href="games/rollbrick/"]').count() === 0, 'not in My games for a new player');
     await page.goto(BASE + '#categories');
     await page.waitForSelector('#view-cats:not([hidden])');
     const card = page.locator('a.card[href="games/rollbrick/"]');
