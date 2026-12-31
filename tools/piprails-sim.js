@@ -11,6 +11,8 @@ const R = require(path.join(G, 'map.js'));
 require(path.join(G, 'rules.js')); require(path.join(G, 'score.js')); require(path.join(G, 'quests.js'));
 function arg0(n, d) { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }
 // STARTS='{"blue":[c,r],...}' in the environment tries other starts on the map (tools/piprails-startpick.js)
+// TABLE=<file.js> in the environment plays a draft table (its id names the map it stands in for) (malaysia-v4/gen.js)
+if (process.env.TABLE) { const T = require(path.resolve(process.env.TABLE)); R.MAPS[T.id] = T; R.forget(T.id); R.MAP_ID = null; }
 { const id0 = arg0('map', 'my'); if (process.env.STARTS && R.MAPS[id0]) R.MAPS[id0] = Object.assign({}, R.MAPS[id0], { starts: JSON.parse(process.env.STARTS) }); R.use(id0); }
 const MAP = R.MAP, D = R.DATA, STAIRS = arg0('stairs', 'fixed'), CASUAL = process.argv.includes('--casual'), NOWILD = process.argv.includes('--nowild');
 
@@ -19,7 +21,8 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 
 // Bot weights (careful, not perfect: it looks one segment ahead only).
 const W = { mob: 0.12, cover: 0.7, junc: 1, fly: 1 };
-const tours = { n: 0 };   // Jalan-Jalan stretches the bot took to a landmark (then one more stretch)
+const tours = { n: 0 };
+const dead = { n: 0 };   // shape cards (not the wild, not the switch) with no move at all: a dead end   // Jalan-Jalan stretches the bot took to a landmark (then one more stretch)
 function value(S) {
   const L = S.lines[S.round], ls = R.lineScore(L).total;
   const prev = S.lines.slice(0, S.round + 1);
@@ -37,7 +40,7 @@ function value(S) {
 function botTurn(S, r) {
   while (S.card && S.phase === 'play') {
     const ms = R.moves(S);
-    if (!ms.length) { R.skip(S); break; }
+    if (!ms.length) { if (S.step === 0 && 'dkwb'.includes(R.card(S.card).t)) dead.n++; R.skip(S); break; }
     if (NOWILD && S.step === 0 && R.card(S.card).t === 'any') { R.skip(S); break; }
     // a casual player: now and then (1 in 8) just takes a stretch that looks fine, without weighing them all
     if (CASUAL && r() < 0.125) { R.draw(S, ms[Math.floor(r() * ms.length)].link); S.hist = []; continue; }
@@ -63,7 +66,7 @@ function play(seed, first, goalsOn) {
   const goals = goalsOn ? R.dealGoals(r) : [];
   const H = R.newHost(r, STAIRS), S = R.newSheet(first, goals, { stairs: STAIRS, open: H.open });
   const cardsUsed = {};
-  tours.n = 0;
+  tours.n = 0; dead.n = 0;
   while (S.phase !== 'over') {
     while (S.phase === 'play') {
       const got = R.hostFlip(H);
@@ -82,7 +85,7 @@ function play(seed, first, goalsOn) {
   const rule = { bonus: F.lines.reduce((a, l) => a + l.bonus, 0), n: F.lines.reduce((a, l) => a + l.bonusN, 0),
     gates: MAP.stops.filter((x) => x.excl && S.lines.some((L) => L.some((id) => MAP.links[id].a === x.id || MAP.links[id].b === x.id))).length };
   const qs = R.questStats(S), quest = R.quests().map((q) => (qs[q.k] >= q.n ? 1 : 0));
-  return { quest, qs, route: F.lines[bi].list.slice().sort().join(''), rule, total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n };
+  return { quest, qs, route: F.lines[bi].list.slice().sort().join(''), rule, total: F.total, lines: F.lines.map((l) => l.total), byColor: S.order.map((c, i) => [c, F.lines[i].total]), junc: F.junc.pts, fly: F.fly.pts, goals: F.goalPts, shapes, tours: tours.n, dead: dead.n };
 }
 function runRange(a, b, goalsOn, seed0) {
   const out = [];
@@ -113,7 +116,7 @@ if (process.argv[2] === '--child') {
     const pencil = Object.values(byFirst).map(mean);
     const res = {
       games: all.length, goals, mean: +mean(tot).toFixed(1), min: tot[0], p10: tot[Math.floor(tot.length * 0.1)], median: tot[Math.floor(tot.length / 2)], p90: tot[Math.floor(tot.length * 0.9)], max: tot[tot.length - 1],
-      lineMean: +mean([].concat(...all.map((x) => x.lines))).toFixed(1), junc: +mean(all.map((x) => x.junc)).toFixed(1), fly: +mean(all.map((x) => x.fly)).toFixed(1), goalPts: +mean(all.map((x) => x.goals)).toFixed(1), toursPerGame: +mean(all.map((x) => x.tours)).toFixed(2),
+      lineMean: +mean([].concat(...all.map((x) => x.lines))).toFixed(1), junc: +mean(all.map((x) => x.junc)).toFixed(1), fly: +mean(all.map((x) => x.fly)).toFixed(1), goalPts: +mean(all.map((x) => x.goals)).toFixed(1), toursPerGame: +mean(all.map((x) => x.tours)).toFixed(2), deadPerGame: +mean(all.map((x) => x.dead)).toFixed(2),
       byFirstPencil: Object.fromEntries(Object.entries(byFirst).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       lineByColor: Object.fromEntries(Object.entries(byCol).map(([k, v]) => [k, +mean(v).toFixed(1)])),
       stopsVisitedPerGame: Object.fromEntries(Object.entries(sh).map(([k, v]) => [k, +(v / all.length).toFixed(1)])),

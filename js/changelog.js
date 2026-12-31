@@ -6,8 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
-    { version: 'v1.324.0', date: '2027-01-01', items: [
+    { version: 'v1.325.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
+    ] },
+    { version: 'v1.324.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Malaysia map, rebalanced', t: 'Pip Rails: Malaysia Day and Night have a new, fairer layout. 12 ways into KL Sentral, all 4 shapes next to every start, no more 3 Wau in a row. Old saved games end with a note.' }
     ] },
     { version: 'v1.323.0', date: '2027-01-01', items: [
       { g: ['piptints'], h: 'Pip Tints: 3 big pictures', t: 'Pip Tints: three big new pictures, Balloon Day (240 spots), Harbour Town (300) and Garden Day (362). Zoom in up to 16x so every tiny spot is easy to tap.' }
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.316.0', date: '2026-12-31', items: [
       { g: ['snake', 'rollbrick', '2048', 'pipburrow'], h: 'A big on-screen pad', t: 'Snake, Roll Brick, 2048 and Pip Burrow get a big pad under the board. X-Pad: tap anywhere in a triangle to move that way. 2x2: four big squares. Pad Off hides it. Swipes and keys still work.' }
-    ] },
-    { version: 'v1.315.0', date: '2026-12-31', items: [
-      { g: ['pipsuds'], h: 'New: Pip Suds', t: 'New in Quick play: Pip Suds. Drag to aim, let go to shoot soap bubbles. Match 3 to pop; bubbles left hanging drop. Misses bring the sponge bar down. 30 levels and Endless.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -9,7 +9,7 @@ in the menu footer):
 
 
 
-## v1.324.0
+## v1.325.0
 
 - Pip Ember & Ribbon chapter 7, The Last Stage, the last chapter (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
   Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
@@ -20,6 +20,19 @@ in the menu footer):
   - Tuned with `tools/rpg-ribbon-chapters-sim.js`: both Twin Knights ATK 36 (42), Cross Cut 40% (45%), Gate Shut 55%
     (70%); Varek HP 4400 (5200), ATK 39 (46); the Shade Storm HP 4200 (5000), ATK 43 (50), Storm Wing 50% (55%).
   - Tests: `e2e-rpg-ribbon` through the credits, the page test for 7 chapters, ch7 band test with the tuned sizes.
+
+## v1.324.0
+
+- Pip Rails: Malaysia map ver 4, the Paris board's balance (it_a6cfd849; report:
+  offline-apps-design/next-station/malaysia-v4/REPORT.md). Game-only (`games/piprails/data/maps/my.js`, `my-b.js`,
+  README) plus tests, tools and release files.
+  - The owner's play-test: few ways into KL Sentral, starts without all 4 shapes, 3 Wau in a row on row 0. Day and
+    Night now lay the Paris board's stop, landmark, flyover and start pattern (from the owner's photo, turned and
+    flipped) on our own districts and coast, with diagonals both ways in every cell: 12 hub exits (11), 149 / 151
+    links (128), every start 4 of 4 shapes one stretch away (3 of 4), no cluster. A ver 3 save gets the "map was
+    updated" note.
+  - New `tools/piprails-mapcheck.js` (+ `tests/logic-piprails-mapcheck.test.js`): a map's balance numbers and the 3
+    fails, on all 12 maps. `tools/piprails-sim.js` counts dead ends (`deadPerGame`) and plays a draft (`TABLE=`).
 
 ## v1.323.0
 
