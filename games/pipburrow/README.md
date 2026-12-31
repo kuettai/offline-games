@@ -27,7 +27,7 @@ Not shipped: `tools/pipburrow-bot.js` (plays a whole run, lists every press) and
 |---|---|
 | Maze | Code `B1007` = the same maze, foes, loot and dice. 2 floors of 7 x 7. A backtracker tree, then about 16% extra doors (at least 2). Floor 1 starts top left; floor 2 starts under the ladder. |
 | Lock and key | One gold door per floor, into the ladder room (floor 1) or the exit room (floor 2). The key is in another far dead end, never behind the lock. |
-| Moves | Go, Left, Right, Round. Turning is free. With the shared on-screen pad on (`js/pad.js`, v1.314.0; X-Pad on touch screens) up is Go, left / right turn, down is Round, and Mark and Travel stay as buttons; Off shows the old 6 buttons. Quick Travel: tap a seen room on the big map; the way must pass only seen rooms with no living foe, and never the turning room. |
+| Moves | Go, Left, Right, Round. Turning is free. With the shared on-screen pad on (`js/pad.js`, v1.315.0; X-Pad on touch screens) up is Go, left / right turn, down is Round, and Mark and Travel stay as buttons; Off shows the old 6 buttons. Quick Travel: tap a seen room on the big map; the way must pass only seen rooms with no living foe, and never the turning room. |
 | Auto-map | Entering a room inks its 4 sides. Your marks: ✕, ? and walls (pencil blue). |
 | Foes | Floor 1: Grub, Toadstool, Moth (6). Floor 2: Moth, Toadstool, Crab (7) and the Gloom in the exit. Every third is MUST (no Back off). No foe can be walked past. |
 | A roll | The face lights on the strip: hit (Twig 1, Club 2, Blade 3), miss, or lose hearts. Pot Lid stops the first ouch each fight. Clover: an ouch waits for Take it or Re-roll, once a fight. |

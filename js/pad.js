@@ -1,4 +1,4 @@
-// Shared on-screen pad for the games that move by 4 directions (v1.314.0). Two modes, one app-wide setting:
+// Shared on-screen pad for the games that move by 4 directions (v1.315.0). Two modes, one app-wide setting:
 // X-Pad (one card cut into 4 triangles by its diagonals) and 2x2 (4 big squares, clockwise: up, right, left, down).
 // Pure parts (hit, pick) run in node for tests/logic-pad.test.js; mount() needs a page. Keys and swipes stay the game's own.
 (function (root) {
