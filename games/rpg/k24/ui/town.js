@@ -18,17 +18,34 @@
   function itemLine(kind, e) {
     if (kind === 'items') return e.heal ? 'Heals ' + e.heal + ' HP' : e.cure ? 'Cures ' + e.cure : e.raise ? 'Wakes a fallen hero' : 'Item';
     if (kind === 'armor') return (e.slot ? e.slot[0].toUpperCase() + e.slot.slice(1) : 'Gear') + ' · DEF +' + (e.def || 0);
+    if (kind === 'mats') return 'Material for the Smithy';
+    if (kind === 'runes') return e.kind === 'attach' ? (e.text || 'Attach rune') + ' · ' + (e.on === 'weapon' ? 'weapon slot' : 'head or hand') : 'Spell rune · ' + (e.levels && e.levels[0] ? e.levels[0].name + ' first' : '');
     if (kind === 'accs') return 'Accessory' + (e.mods ? ' · ' + Object.keys(e.mods).map(function (k) { return k.toUpperCase() + ' +' + e.mods[k]; }).join(', ') : '') + (e.pct ? ' · ' + e.pct + '%' : '');
     return KIND_WORD[kind] || '';
   }
-  // shopRows(D, kinds) -> [{ kind, id, name, price, line }] from the data tables, cheapest first.
-  K24UI.shopRows = function (D, kinds) {
-    var out = [];
-    (kinds || ['items', 'armor', 'accs']).forEach(function (k) {
-      var T = D[k] || {};
-      Object.keys(T).forEach(function (id) { if (T[id].price > 0) out.push({ kind: k, id: id, name: K24UI.name('items', id), price: T[id].price, line: itemLine(k, T[id]) }); });
+  // thing(kind, id): the shown name of an item / armor / accessory / material / rune (data .name first).
+  K24UI.thing = function (kind, id) { var D = K24UI.D && K24UI.D(), e = D && D[kind] && D[kind][id]; return (e && e.name) || K24UI.name('items', id); };
+  // shopStock(D, st, shopId) -> { items: [ids], armor, accs, runes, mats }: K5's D.shops list plus 'later' stock whose
+  // flag is set. No shop entry: everything priced in the asked tables (a preview fallback).
+  K24UI.shopStock = function (D, st, shopId, kinds) {
+    var S = D.shops && D.shops[shopId], out = {};
+    kinds = kinds || ['items', 'armor', 'accs', 'runes', 'mats'];
+    kinds.forEach(function (k) {
+      if (!S) { out[k] = Object.keys(D[k] || {}).filter(function (id) { return (D[k][id].price || 0) > 0 && !(k === 'runes' && D[k][id].fixed); }); return; }
+      var l = (S.sells && S.sells[k] || []).slice();
+      (S.later || []).forEach(function (x) { if (st.flags && st.flags[x.flag] && x.add && x.add[k]) x.add[k].forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); }); });
+      out[k] = l.filter(function (id) { return D[k] && D[k][id]; });
     });
-    return out.sort(function (a, b) { return a.price - b.price; });
+    return out;
+  };
+  // shopRows(D, st, shopId, kinds) -> [{ kind, id, name, price, line }], grouped by kind, cheapest first in each.
+  K24UI.shopRows = function (D, st, shopId, kinds) {
+    var stock = K24UI.shopStock(D, st, shopId, kinds), out = [];
+    Object.keys(stock).forEach(function (k) {
+      stock[k].map(function (id) { var e = D[k][id]; return { kind: k, id: id, name: e.name || K24UI.name('items', id), price: e.price || 0, line: itemLine(k, e) }; })
+        .sort(function (a, b) { return a.price - b.price; }).forEach(function (r) { out.push(r); });
+    });
+    return out;
   };
   // buy(D, st, kind, id) -> { ok, why }. Pays the listed price and puts one in st.bag.
   // shortcut: no engine call for shops in CONTRACT sec 5. Bag shape is K1's (st.bag = { id: count } for items, armor,
@@ -69,12 +86,14 @@
   };
 
   // ---- DOM helpers ----
-  K24UI.shopView = function (host, kinds, onBuy) {
-    var D = K24UI.D(), st = K24UI.st, list = h('div', { class: 'k24-shop' });
+  var KIND_HEAD = { items: 'Items', armor: 'Armor', accs: 'Accessories', runes: 'Runes', mats: 'Materials' };
+  K24UI.shopView = function (host, shopId, kinds, onBuy) {
+    var D = K24UI.D(), st = K24UI.st, list = h('div', { class: 'k24-shop' }), lastKind = '';
     var gold = h('p', { class: 'k24-note k24-shop-gold', text: 'You have ' + st.gold + ' g' });
-    var rows = K24UI.shopRows(D, kinds);
+    var rows = K24UI.shopRows(D, st, shopId, kinds);
     if (!rows.length) list.appendChild(h('p', { class: 'k24-note', text: 'Nothing for sale yet.' }));
     rows.forEach(function (r) {
+      if (r.kind !== lastKind) { lastKind = r.kind; list.appendChild(h('h3', { class: 'k24-h3', text: KIND_HEAD[r.kind] || r.kind })); }
       var have = st.bag[r.id] || 0;
       var b = btn('Buy ' + r.price + ' g', function () {
         var res = K24UI.buy(D, st, r.kind, r.id);
@@ -135,7 +154,7 @@
         body.appendChild(who);
       } else if (tab === 'shop') {
         body.appendChild(h('p', { class: 'k24-note', text: 'Items, armor and accessories. Weapons grow only at the castle Smithy.' }));
-        K24UI.shopView(body, ['items', 'armor', 'accs']);
+        K24UI.shopView(body, place, ['items', 'armor', 'accs', 'runes', 'mats']);
       } else {
         var cost = 20;   // shortcut: town inn price is a ui preview number; move to D (K5) or tune.js when a line owns it
         body.appendChild(K24UI.card('Rest the night', 'Everyone back to full HP. ' + cost + ' g.', btn('Rest', function () {

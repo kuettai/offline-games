@@ -1,1 +1,55 @@
-/* Pip Knights24 seatboard screen styles (K6). Light mode only. Loaded by @import from ../k24.css. */
+/* Pip Knights24 Seat Board (Round Oak) and the Bonds tab (K6-B). Light mode only. Every tap target >= 44 px. */
+.k24-ringwrap { max-width: 360px; margin: 0 auto; }
+.k24-ring { display: block; width: 100%; height: auto; }
+.k24-ringno { font-size: 10px; font-weight: 700; fill: #6f5a4a; }
+.k24-ringcount { font-family: Georgia, serif; font-size: 26px; font-weight: 700; fill: #3b2617; }
+.k24-seatdetail { display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin: 10px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; }
+.k24-seatdetail.dark { border-style: dashed; }
+.k24-sd-face { flex: none; }
+.k24-sd-t { display: flex; flex-direction: column; min-width: 0; }
+.k24-sd-t .k24-h2 { margin: 0; }
+.k24-sd-t .k24-note { margin: 0; }
+.k24-sd-hint, .k24-sd-line { font-style: italic; }
+.k24-seatlist { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.k24-seatrow { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 6px 2px; text-align: left; font: inherit; color: var(--ink);
+  background: transparent; border: 0; border-bottom: 1.5px solid var(--stoneD); cursor: pointer; min-width: 0; }
+.k24-seatrow[aria-pressed="true"] { background: #f6e6b4; border-radius: 8px; }
+.k24-seatrow:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.k24-sr-no { flex: none; width: 20px; text-align: right; color: var(--mute); font-size: 13px; }
+.k24-sr-face { flex: none; display: inline-flex; }
+.k24-sr-t { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; line-height: 1.25; }
+.k24-sr-t span { color: var(--mute); overflow-wrap: anywhere; }
+.k24-seatrow.dark .k24-sr-t { font-style: italic; }
+@media (max-width: 340px) { .k24-seatlist { grid-template-columns: 1fr; } }
+
+.k24-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.k24-lg { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; font: inherit; font-size: 13px; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 999px; cursor: pointer; box-shadow: none; }
+.k24-lg i { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }
+.k24-lg[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+.k24-lg.all { background: var(--ink); color: var(--paper); font-weight: 700; }
+.k24-graphwrap { margin: 8px 0; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; }
+.k24-graph { display: block; width: 100%; height: auto; }
+.k24-gname { font-size: 10px; font-weight: 700; fill: #3b2617; paint-order: stroke; stroke: #fffaf0; stroke-width: 3px; }
+.k24-edge.unite { filter: drop-shadow(0 0 2px #d8a43a); }
+.k24-namechips { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.k24-namechip { display: flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 3px 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; cursor: pointer; text-align: left; overflow: hidden; }
+.k24-namechip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k24-namechip.foe { border-style: dashed; }
+.k24-namechip[aria-pressed="true"] { background: #f3d488; box-shadow: 0 2px 0 var(--ink); }
+.k24-namechip:focus-visible, .k24-lg:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24-bondpanel { margin-top: 10px; }
+.k24-ph { display: flex; gap: 10px; align-items: center; }
+.k24-ph .k24-h2 { margin: 0; }
+.k24-ph .k24-note { margin: 2px 0; }
+.k24-bondcard { margin: 8px 0; padding: 8px 12px; background: var(--card); border: 2px solid var(--ink); border-left: 7px solid var(--c); border-radius: 12px; }
+.k24-bondcard h3 { margin: 4px 0 2px; font-size: 16px; }
+.k24-bc-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.k24-tchip { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--c); color: #fff; }
+.k24-unite { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); }
+.k24-unite.on { background: var(--wheat); }
+.k24-unite.off { color: var(--mute); border-style: dashed; }
+.k24-beat { margin: 4px 0 0; font-size: 14px; }
+.k24-pair { margin: 2px 0; color: var(--mute); }
+.k24-jump { padding: 4px 8px; min-height: 44px; text-decoration: underline; }
