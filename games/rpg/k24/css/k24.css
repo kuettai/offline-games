@@ -1,2 +1,76 @@
-/* Pip Knights24 (K6): base look "Oak and Banner", light mode only. One css file per part: css/castle.css, css/fight5.css, ... */
-.k24 { background: #f4ecd8; color: #3b2a1a; }
+/* Pip Knights24 (K6): base look "Oak and Banner" (DESIGN 11), light mode only. One css file per part, pulled in here.
+   shortcut: the part sheets load by @import because files.js CSS (KI-owned) lists k24.css only; once KI adds the
+   css/files.js list, play.html links each sheet and these @imports go. */
+@import url("menus.css");
+@import url("muster.css");
+@import url("board.css");
+@import url("town.css");
+@import url("castle.css");
+@import url("seatboard.css");
+@import url("fight5.css");
+@import url("duel.css");
+@import url("cuts.css");
+
+.k24 { --ink: #3b2617; --paper: #f3e8cf; --card: #fffaf0; --stone: #ddd4c2; --stoneD: #b9ad99; --red: #b8392c; --blue: #4b6b8c;
+  --moss: #5f8a3a; --wheat: #d8a43a; --gold: #c9962a; --wood: #a7774b; --mute: #6f5a4a; --night: #2b3350;
+  color-scheme: light; background: var(--paper); color: var(--ink); margin: 0;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(59, 38, 23, .05) 27px 28px); }
+.k24 *, .k24 *::before, .k24 *::after { box-sizing: border-box; }
+html, body.k24 { overflow-x: hidden; max-width: 100%; }
+.k24 h1, .k24 h2, .k24 h3, .k24 .serif { font-family: Georgia, "Times New Roman", "Noto Serif", "DejaVu Serif", serif; }
+.k24-main { max-width: 440px; margin: 0 auto; padding: 0 10px 28px; min-height: 100vh; position: relative; }
+
+/* top bar: Back at the top left, title, gold */
+.k24-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 0 6px;
+  border-bottom: 2px solid var(--ink); margin-bottom: 10px; }
+.k24-title { margin: 0; font-size: 19px; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.k24-back-gap { width: 44px; }
+.k24-gold { font-weight: 700; color: var(--mute); min-width: 44px; text-align: right; font-size: 14px; }
+
+/* buttons: 44 px tap targets */
+.k24-btn { min-height: 44px; min-width: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card);
+  color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); touch-action: manipulation; }
+.k24-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.k24-btn[disabled], .k24-btn[aria-disabled="true"] { opacity: .5; cursor: default; box-shadow: none; }
+.k24-btn.k24-main-btn, .k24-btn.primary { background: var(--red); color: #fff8ec; }
+.k24-btn.k24-ghost { box-shadow: none; background: transparent; }
+.k24-btn.k24-back { padding: 6px 10px; font-size: 14px; }
+.k24-btn:focus-visible, .k24-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.k24-col { display: flex; flex-direction: column; gap: 8px; }
+
+/* cards */
+.k24-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--card);
+  border: 2px solid var(--ink); border-radius: 12px; margin-bottom: 8px; }
+.k24-card-t { display: flex; flex-direction: column; min-width: 0; }
+.k24-card-t span { color: var(--mute); font-size: 13px; }
+.k24-card.dim { opacity: .62; border-style: dashed; }
+.k24-note { color: var(--mute); font-size: 13px; margin: 4px 0 10px; }
+
+/* toggle switch (On/Off that looks like a real toggle) */
+.k24-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--card); font: inherit; color: var(--ink); cursor: pointer; }
+.k24-toggle-k { position: relative; flex: none; width: 50px; height: 28px; border-radius: 14px; background: var(--stoneD); border: 2px solid var(--ink); transition: background .2s; }
+.k24-toggle-k::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); transition: transform .2s; }
+.k24-toggle[aria-checked="true"] .k24-toggle-k { background: var(--moss); }
+.k24-toggle[aria-checked="true"] .k24-toggle-k::after { transform: translateX(22px); }
+
+/* sheet (modal) and toast */
+.k24-sheet-bg { position: fixed; inset: 0; background: rgba(59, 38, 23, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.k24-sheet { width: 100%; max-width: 440px; max-height: 86vh; overflow-y: auto; background: var(--paper); border: 2px solid var(--ink);
+  border-bottom: 0; border-radius: 16px 16px 0 0; padding: 10px 12px 18px; }
+.k24-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.k24-sheet-top h2 { margin: 0; font-size: 18px; }
+.k24-toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; background: var(--ink); color: var(--paper);
+  padding: 8px 14px; border-radius: 10px; max-width: 90vw; z-index: 60; transition: opacity .2s, transform .2s; pointer-events: none; }
+.k24-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* bunting: the small themed decoration along a screen's top */
+.k24-bunting { height: 14px; margin: 0 -10px; background:
+  linear-gradient(135deg, var(--red) 25%, transparent 25%) 0 0 / 20px 14px repeat-x,
+  linear-gradient(225deg, var(--red) 25%, transparent 25%) 0 0 / 20px 14px repeat-x; border-top: 2px solid var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .k24 *, .k24 *::before, .k24 *::after { transition: none !important; animation: none !important; } }
+.k24.k24-calm *, .k24.k24-calm *::before, .k24.k24-calm *::after { transition: none !important; animation: none !important; }
+.k24 [tabindex="-1"]:focus { outline: none; }

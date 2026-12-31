@@ -1,12 +1,94 @@
-// Pip Knights24 screens (games/rpg/k24/ui/, games/pipknights24/play.html) tests (OWNER: K6). Stub test from the contract step; the owner grows it.
+// Pip Knights24 screens (games/rpg/k24/ui/, games/pipknights24/play.html) tests (OWNER: K6): registry, names,
+// save state, saves and settings. Screen files have their own tests/logic-k24-ui-<part>.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
 const RPG = require('../games/rpg/k24/index.js');
 const D = RPG.k24D;
 const K24UI = require('../games/rpg/k24/ui/screens.js');
-test('screen registry opens a screen', () => {
+for (const f of require('../games/rpg/k24/ui/files.js')) require('../games/rpg/k24/ui/' + f);
+const mem = () => ({ d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = String(v); } });
+
+test('screen registry opens a screen and throws on an unknown one', () => {
   const host = { textContent: '' };
-  K24UI.open('castle', host, {});
-  assert.ok(host.textContent.length > 0);
+  K24UI.screens.__t = { open(h) { h.textContent = 'ok'; }, close() {} };
+  K24UI.open('__t', host, {});
+  assert.strictEqual(host.textContent, 'ok');
   assert.throws(() => K24UI.open('nope', host));
+  delete K24UI.screens.__t;
+});
+
+test('every screen the contract names is registered', () => {
+  for (const n of ['title', 'saves', 'settings', 'menus', 'muster', 'castle', 'rooms', 'smithy', 'runehall', 'seatboard', 'fight5', 'duel', 'board', 'town', 'cut', 'voidenter']) {
+    if (!K24UI.screens[n]) { assert.fail('no screen ' + n); }
+    assert.strictEqual(typeof K24UI.screens[n].open, 'function', n);
+    assert.strictEqual(typeof K24UI.screens[n].close, 'function', n);
+  }
+});
+
+test('names: cast renames and fallbacks', () => {
+  assert.strictEqual(K24UI.name('heroes', 'corvane'), 'Sir Gloamwell');
+  assert.strictEqual(K24UI.name('people', 'varn'), 'Captain Banwick');
+  assert.strictEqual(K24UI.name('people', 'kroll'), 'Warden Hask');
+  assert.strictEqual(K24UI.name('foes', 'claspforeman'), 'Foreman Harl');
+  assert.strictEqual(K24UI.name('places', 'lowferry'), 'Low Ferry');
+  assert.strictEqual(K24UI.name('items', 'smokebomb'), 'Smokebomb');
+  for (const id of RPG.k24Ids.heroes) assert.ok(K24UI.NAMES.heroes[id], id);
+  for (const id of RPG.k24Ids.rooms) assert.ok(K24UI.NAMES.rooms[id], id);
+  for (const id of RPG.k24Ids.places) assert.ok(K24UI.NAMES.places[id], id);
+});
+
+test('fresh game: Aled alone, full HP, valid save shape', () => {
+  const st = K24UI.fresh(D);
+  assert.deepStrictEqual(st.party, ['aled']);
+  assert.deepStrictEqual(st.formation, { front: ['aled'], back: [] });
+  assert.strictEqual(st.heroes.aled.hp, D.heroes.aled.hp);
+  assert.strictEqual(st.heroes.aled.runes.head, 'heartwood');
+  assert.ok(K24UI.validSave(st));
+  JSON.parse(JSON.stringify(st));
+});
+
+test('demo saves: every tag is valid, party of 5 in 3 + 2 at ch3', () => {
+  for (const tag of K24UI.DEMO_TAGS) assert.ok(K24UI.validSave(K24UI.demo(D, tag)), tag);
+  const st = K24UI.demo(D, 'ch3');
+  assert.strictEqual(st.party.length, 5);
+  assert.strictEqual(st.formation.front.length, 3);
+  assert.strictEqual(st.formation.back.length, 2);
+  assert.strictEqual(Object.keys(st.seats).length, 11);
+  for (const h of st.party) assert.ok(st.heroes[h].hp > 0, h);
+  assert.strictEqual(Object.keys(K24UI.demo(D, 'full').seats).length, 24);
+  assert.strictEqual(K24UI.demo(D, 'nope'), null);
+});
+
+test('saves: 3 slots, write / read / last, junk ignored', () => {
+  const box = mem();
+  assert.strictEqual(K24UI.lastSave(D, box), -1);
+  const st = K24UI.demo(D, 'ch2');
+  K24UI.writeSave(D, box, 1, st);
+  assert.strictEqual(K24UI.lastSave(D, box), 1);
+  const back = K24UI.loadSave(D, box, 1);
+  assert.deepStrictEqual(back.party, st.party);
+  assert.strictEqual(K24UI.readSaves(D, box).slots.length, 3);
+  assert.throws(() => K24UI.writeSave(D, box, 3, st));
+  box.setItem(D.saveKey, '{bad json');
+  assert.deepStrictEqual(K24UI.readSaves(D, box).slots, [null, null, null]);
+  box.setItem(D.saveKey, JSON.stringify({ v: 1, slots: [{ v: 1 }, null, null], last: 0 }));
+  assert.strictEqual(K24UI.loadSave(D, box, 0), null);
+  assert.match(K24UI.saveLine(D, st), /Chapter 2 · Lv 7 · 4\/24 seats/);
+});
+
+test('settings: bluffs default from D.rules, round trip', () => {
+  const box = mem();
+  const s = K24UI.readSettings(D, box);
+  assert.strictEqual(s.bluffs, !!D.rules.duelBluffs);
+  assert.strictEqual(s.cuts, true);
+  K24UI.writeSettings(D, box, { bluffs: true, cuts: false, motion: 'calm' });
+  assert.deepStrictEqual(K24UI.readSettings(D, box), { bluffs: true, cuts: false, motion: 'calm' });
+});
+
+test('stand-ins only fill ids the data lacks', () => {
+  assert.strictEqual(K24UI.heroData(D, 'aled'), D.heroes.aled);
+  assert.ok(K24UI.heroData(D, 'wyn').demo);
+  assert.strictEqual(K24UI.heroData(D, 'wyn').reach, 'L');
+  assert.strictEqual(K24UI.foeData(D, 'reedrat'), D.foes.reedrat);
+  assert.strictEqual(K24UI.foeData(D, 'claspbow').row, 'back');
 });

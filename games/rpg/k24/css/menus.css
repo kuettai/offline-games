@@ -1,0 +1,11 @@
+/* Pip Knights24 menus: title, saves, settings, in-game menu (K6). Light mode only. Loaded by @import from k24.css. */
+.k24-title-screen { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.k24-title-art { width: 132px; margin: 26px auto 4px; }
+.k24-crest { width: 100%; height: auto; display: block; }
+.k24-big { font-size: 34px; margin: 6px 0 2px; letter-spacing: .5px; }
+.k24-sub { margin: 0 0 6px; color: var(--mute); }
+.k24-preview-tag { display: inline-block; margin: 2px 0 18px; padding: 2px 10px; border: 2px dashed var(--wood); border-radius: 999px; font-size: 12px; color: var(--wood); }
+.k24-title-btns { width: 100%; max-width: 300px; }
+.k24-center { text-align: center; }
+.k24-bag h2 { font-size: 16px; margin: 10px 0 6px; }
+.k24-chip { display: inline-block; margin: 0 6px 6px 0; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--card); font-size: 13px; }
