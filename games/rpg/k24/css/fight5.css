@@ -16,6 +16,7 @@
 /* foe stage: back band above, front band below (front bigger and nearer); the rows overlap at the line */
 .f5-stage { position: relative; border: 2px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; overflow: hidden; background: var(--paper); }
 .f5-cv { display: block; }
+.f5 .back { justify-self: auto; }   /* common.css .back (the Back button) would shrink these abspos rows */
 .f5-band { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
 .f5-band.rowtgt { background: rgba(216, 164, 58, .2); box-shadow: inset 0 0 0 3px var(--gold); pointer-events: auto; cursor: pointer; border: 0; padding: 0; width: 100%; }
 .f5-tag { position: absolute; left: 0; top: 0; bottom: 0; width: 16px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg);
@@ -101,7 +102,7 @@
 .f5-cmd small { font-size: 9.5px; font-weight: 600; color: var(--soft); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .f5-cmd:disabled { opacity: .45; cursor: default; }
 .f5-cmd.on { background: var(--goldL); }
-.f5-red { background: var(--red); color: var(--white); }
+.f5 .f5-red { background: var(--red); color: var(--white); }
 .f5-sub { border: 2px solid var(--ink); border-radius: 10px; background: var(--white); padding: 7px 8px 8px; box-shadow: 3px 3px 0 rgba(59, 38, 23, .25); }
 .f5-sub h3 { margin: 0 0 5px; font: 700 14px Georgia, serif; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .f5-sub h3 small, .f5-rh small { font: 600 11px system-ui, sans-serif; color: var(--soft); }
@@ -122,8 +123,8 @@
 .f5-subrow .f5-cmd { flex: 1; font-size: 13.5px; }
 .f5-go { display: grid; grid-template-columns: 1fr 2fr; gap: 6px; margin-top: 6px; }
 .f5-go:empty { display: none; }
-.f5-gobtn { background: var(--red); color: var(--white); font-size: 15px; }
-.f5-gobtn:disabled { background: var(--foeBg); color: var(--soft); }
+.f5 .f5-gobtn { background: var(--red); color: var(--white); font-size: 15px; }
+.f5 .f5-gobtn:disabled { background: var(--foeBg); color: var(--soft); }
 .f5-log { margin: 5px 2px 0; font-size: 12.5px; color: var(--soft); min-height: 32px; }
 .f5-fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; }
 .f5-banner { position: absolute; left: 50%; transform: translate(-50%, -50%); background: var(--ink); color: var(--white); font: 800 14px Georgia, serif; padding: 6px 18px; white-space: nowrap;
