@@ -27,7 +27,7 @@
 .gpad[data-mode="x"] [data-dir="left"] { clip-path: polygon(0 0, 0 100%, 50% 50%); justify-content: flex-start; }
 .gpad[data-mode="x"] [data-dir="right"] { clip-path: polygon(100% 0, 100% 100%, 50% 50%); justify-content: flex-end; }
 /* 2x2: four big squares, clockwise up, right / left, down. */
-.gpad[data-mode="2x2"] .gpad-face { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; background: none; border: 0; overflow: visible; }
+.gpad[data-mode="2x2"] .gpad-face { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 6px; background: none; border: 0; overflow: visible; }
 .gpad[data-mode="2x2"] .gpad-lines, .gpad[data-mode="2x2"] .gpad-dot { display: none; }
 .gpad[data-mode="2x2"] .gpad-z {
   position: static; gap: 6px; background: var(--card); border: 1px solid var(--fg); border-radius: var(--radius);
@@ -40,10 +40,10 @@
 .gpad[data-mode="2x2"] [data-dir="left"] { grid-area: 2 / 1; }
 .gpad[data-mode="2x2"] [data-dir="down"] { grid-area: 2 / 2; }
 /* Mode switch: small, always there, so Off can be turned back on. */
-.gpad-modes { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--fs-min); }
+.gpad-modes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; font-size: var(--fs-min); }
 .gpad-k { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-right: 2px; }
 .gpad-m {
-  min-height: 32px; min-width: 52px; padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+  min-height: 32px; min-width: 48px; padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius);
   background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer;
 }
 .gpad-m[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--card); }

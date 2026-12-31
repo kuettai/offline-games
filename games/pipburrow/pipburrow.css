@@ -61,11 +61,16 @@ html, body { overflow-x: clip; }
 .pad .note { grid-column: 1; grid-row: 1; } .pad .trav { grid-column: 3; grid-row: 1; }
 .pad .tl { grid-column: 1; grid-row: 2; } .pad .ta { grid-column: 2; grid-row: 2; } .pad .tr { grid-column: 3; grid-row: 2; }
 /* The shared on-screen pad (js/pad.js, X-Pad or 2x2) takes over Go, Left, Round and Right; Mark and Travel stay. Off keeps the old 6. */
-.padcol:has(.gpad-face:not([hidden])) .pad { grid-template-columns: 1fr 1fr; grid-template-rows: var(--k, 48px); }
-.padcol:has(.gpad-face:not([hidden])) .pad :is(.fw, .tl, .ta, .tr) { display: none; }
-.padcol:has(.gpad-face:not([hidden])) .pad .trav { grid-column: 2; }
+.lower:has(.gpad-face:not([hidden])) .pad { grid-template-columns: 1fr 1fr; grid-template-rows: var(--k, 48px); }
+.lower:has(.gpad-face:not([hidden])) .pad :is(.fw, .tl, .ta, .tr) { display: none; }
+.lower:has(.gpad-face:not([hidden])) .pad .trav { grid-column: 2; }
+.padcol { min-width: 0; }
 .padcol .pad-host { margin-top: 6px; }
-.padcol .gpad-face { height: 120px; }
+.padcol .gpad-face { height: 100px; }
+.padcol .gpad-k { display: none; }
+.padcol .gpad-m { flex: 1; min-width: 0; padding: 2px 4px; }
+.padcol .gpad[data-mode] .gpad-z { padding: 4px 8px; gap: 2px; font-size: var(--fs-min); }
+.padcol .gpad[data-mode] .gpad-z .ic { width: 22px; height: 22px; }
 .hint { font-size: var(--fs-min); color: var(--muted); margin: 6px 0 0; line-height: 1.3; }
 
 /* the card over the map and pad: fight, stall, Pile Up, map scrap, waking up */

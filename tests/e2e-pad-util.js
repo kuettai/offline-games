@@ -9,6 +9,7 @@ async function tapPad(page, dir, sel) {
   const d = LONG[dir] || dir;
   const face = page.locator((sel || '') + ' .gpad-face').first();
   const mode = await face.evaluate((f) => f.closest('.gpad').getAttribute('data-mode'));
+  await face.scrollIntoViewIfNeeded();
   const b = await face.boundingBox();
   if (!b || !AT[mode]) throw new Error('pad not shown (mode ' + mode + ')');
   const [u, v] = AT[mode][d];
