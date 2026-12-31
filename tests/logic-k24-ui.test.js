@@ -93,3 +93,27 @@ test('stand-ins only fill ids the data lacks', () => {
   assert.ok(K24UI.foeData(D, 'nobow').demo);
   assert.strictEqual(K24UI.foeData(D, 'nobow').row, 'back');
 });
+
+test('muster plan: place swaps, bench, add, groups', () => {
+  const P = K24UI.musterPlan;
+  const f = { front: ['aled', 'ewan', 'hedda'], back: ['wyn', 'saffi'] };
+  assert.deepStrictEqual(P.place(f, 'wyn', 'front', 0), { front: ['wyn', 'ewan', 'hedda'], back: ['aled', 'saffi'] });
+  assert.deepStrictEqual(P.place(f, 'tansy', 'front', 1), { front: ['aled', 'tansy', 'hedda'], back: ['wyn', 'saffi'] });
+  assert.deepStrictEqual(P.bench(f, 'ewan'), { front: ['aled', 'hedda'], back: ['wyn', 'saffi'] });
+  assert.strictEqual(P.add(f, 'tansy', 'front'), null);
+  assert.deepStrictEqual(P.add({ front: ['aled'], back: [] }, 'wyn', 'back'), { front: ['aled'], back: ['wyn'] });
+  assert.deepStrictEqual(P.groups({ aled: 0, ewan: 1, wyn: 0, saffi: -1 }, 2), [['aled', 'wyn'], ['ewan']]);
+  const st = K24UI.demo(D, 'ch3');
+  const ros = P.roster(D, st);
+  assert.deepStrictEqual(ros.slice(0, 5), st.party);
+  assert.ok(ros.length > 5);
+});
+
+test('muster: k24SetParty accepts a demo swap (real K1 when merged)', () => {
+  const st = K24UI.demo(D, 'ch3');
+  const nf = K24UI.musterPlan.place(K24UI.rows(st), 'tansy', 'front', 2);
+  const r = RPG.k24SetParty(D, st, nf.front, nf.back);
+  if (r.why === 'stub') return;
+  assert.ok(r.ok, r.why);
+  assert.deepStrictEqual(st.formation.front, ['aled', 'ewan', 'tansy']);
+});

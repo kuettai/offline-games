@@ -1,1 +1,30 @@
-/* Pip Knights24 muster screen styles (K6). Light mode only. Loaded by @import from ../k24.css. */
+/* Pip Knights24 Muster: party rows and split groups (K6). Light mode only. Loaded by @import from k24.css. */
+.k24-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.k24-tab { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 10px 10px 0 0; background: var(--stone); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.k24-tab[aria-selected="true"] { background: var(--card); border-bottom-color: var(--card); }
+.k24-m-row { border: 2px solid var(--ink); border-radius: 12px; padding: 6px 8px 8px; margin-bottom: 10px; background: rgba(255, 250, 240, .7); }
+.k24-m-front { border-color: var(--red); }
+.k24-m-back { border-color: var(--blue); }
+.k24-m-row h2 { font-size: 15px; margin: 0 0 6px; }
+.k24-m-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.k24-m-hero, .k24-m-empty { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 4px 8px; border: 2px solid var(--ink);
+  border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.k24-m-empty { border-style: dashed; justify-content: center; color: var(--mute); background: transparent; }
+.k24-m-hero.sel { outline: 3px solid var(--wheat); outline-offset: 1px; background: #fff3d1; }
+.k24-m-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.k24-m-txt span { font-size: 12px; color: var(--mute); }
+.k24-m-face { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 2px solid var(--ink); background: var(--stone); display: flex; align-items: center; justify-content: center; }
+.k24-m-face svg { width: 100%; height: 100%; }
+.k24-m-init { font-weight: 800; font-size: 18px; }
+.k24-reach { flex: none; min-width: 26px; text-align: center; padding: 2px 6px; border-radius: 6px; border: 2px solid var(--ink); font-weight: 800; font-size: 12px; background: #fff; }
+.k24-reach.rS { background: #f6c9bf; } .k24-reach.rM { background: #f3e1a8; } .k24-reach.rL { background: #c9dcec; }
+.k24-m-acts { position: sticky; bottom: 8px; background: var(--paper); padding: 6px 0; }
+.k24-m-split { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--stoneD); }
+.k24-m-split b { flex: 1; min-width: 80px; }
+.k24-m-chips { display: flex; gap: 4px; }
+.k24-m-chip { min-width: 44px; min-height: 44px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.k24-m-chip[aria-checked="true"].g-1 { background: var(--stoneD); }
+.k24-m-chip[aria-checked="true"].g0 { background: var(--red); color: #fff; }
+.k24-m-chip[aria-checked="true"].g1 { background: var(--blue); color: #fff; }
+.k24-m-chip[aria-checked="true"].g2 { background: var(--moss); color: #fff; }
+.k24-m-split + .k24-btn { margin-top: 10px; width: 100%; }
