@@ -92,7 +92,7 @@
           { who: 'c4_shadow', pose: 'flat', text: 'I guard your family. I always have.' },
           { who: 'c4_shadow', pose: 'sad', text: 'Anger makes me wild. Calm makes me a shield.' },
           { who: 'soren', pose: 'open', text: 'Then Varek has one too. That is why he was afraid.' },
-          { who: 'soren', pose: 'flat', text: 'He took the throne because his Shade scared him.' },
+          { who: 'soren', pose: 'flat', text: 'He grabbed the crown. His Shade scared him.' },
           { who: 'say', text: 'The Shade fades into his hand. The cracks glow warm.' },
           { who: 'say', text: 'Dawn. Soren and Bram reach the Old Ferry.' },
           { who: 'soren', pose: 'smile', text: 'A ship comes up the river. Pink sails?' }
