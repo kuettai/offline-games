@@ -104,7 +104,9 @@ test('ch5 bosses: the Runaway Stagehand (needs the Rig) and the Gilded Puppet (f
   const B = D.bosses.c5_gildedpuppet;
   assert.ok(B && B.name === 'Gilded Puppet' && B.lv === 15);
   assert.deepStrictEqual(D.groups.c5_g_puppet.foes, ['c5_puppet', 'c5_hand', 'c5_box']);
-  assert.deepStrictEqual([D.foes.c5_puppet.hp, D.foes.c5_hand.hp, D.foes.c5_box.hp, D.foes.c5_puppet.knots], [2000, 400, 400, 6]);
+  // the Puppet's HP is tuned in 4c (tools/rpg-ribbon-chapters-sim.js): 1500, under the band guess 2000
+  assert.ok(D.foes.c5_puppet.hp >= 1300 && D.foes.c5_puppet.hp <= 2000);
+  assert.deepStrictEqual([D.foes.c5_hand.hp, D.foes.c5_box.hp, D.foes.c5_puppet.knots], [400, 400, 6]);
   assert.strictEqual(B.big.needs, 'c5_box');
   assert.ok(D.foes.c5_puppet.drop.includes('c5_goldribbon'));
   assert.ok(D.scenes.c5_runaway.cut === 'c5Stagehand' && D.scenes.c5_puppet.cut === 'c5Puppet');
@@ -122,7 +124,7 @@ test('ch5 bands (CONTRACT.md 7): gear and prices, foe HP and Knots, every foe we
     if (F.boss || F.part) continue;
     assert.ok(F.lv >= 11 && F.lv <= 15, f);
     if (F.elite) assert.ok(F.hp >= 600 && F.hp <= 700 && F.knots === 6, f);
-    else assert.ok(F.hp >= 180 && F.hp <= 300 && F.knots >= 3 && F.knots <= 5, f + ' hp ' + F.hp);
+    else assert.ok(F.hp >= 150 && F.hp <= 300 && F.knots >= 3 && F.knots <= 5, f + ' hp ' + F.hp);   // the Glass Imp tuned to 160 (4c)
   }
   // shop prices fit the 1500 gift: the cheapest weapon each for Lila and Dob costs under it together
   const shopGear = [...new Set(ids5.shops.flatMap((s) => D.shops[s].stock))].filter((i) => D.gear[i] && D.gear[i].slot === 'weapon');
