@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.310.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Chapter 5: Cold Moon', t: 'Pip Star Crew chapter 5: fly to the cold moon with Joss while Rook-7 keeps the doors. Walk Brindle Base, ride the Drill Cart and beat the Frost Titan with Star Fall.' }
+    ] },
     { version: 'v1.309.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 4: Buried Lab', t: 'Pip Star Crew chapter 4: Rook-7 the robot joins. Walk Lab Camp, hold the Pod Hall doors and beat the Hush Warden with Rust Breaker. Kip finds his dad.' }
     ] },
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.301.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Try-out: Pip Star Crew', t: 'Pip Star Crew: a small sci-fi party RPG, chapter 1 only. Kip and Oda walk a fixed map, explore the Old Pump Works and face the Pump Golem. Put Frost and Ward side by side for a combo.' }
-    ] },
-    { version: 'v1.300.0', date: '2026-12-31', items: [
-      { g: ['dice'], np: 1, h: 'Long Bow and Crossbow on threat runs', t: 'Pip Climb: the Long Bow box Quiver of Four and the Crossbow box Last Bolt also give +1 max health for each threat point you pick (23 with every threat). Runs with no threats: no change.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
