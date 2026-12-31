@@ -280,6 +280,11 @@ test('cheers: a Charmed cheer acts at the strip end (its kind cuts a Knot), cann
 test('town moves: rank from level and story points, locked when the owner is away, pay once per person across towns, Show leave and wary until an inn rest, a Challenge duel', () => {
   const D = data();
   assert.deepStrictEqual(RPG.checkMoves(D), []);
+  const X = data(), xt = X.towns.c1_millbrook.rooms.find((r) => Object.values(r.npcs || {}).some((n) => n.moves && n.moves.challenge));
+  Object.values(xt.npcs).find((n) => n.moves && n.moves.challenge).moves.challenge.group = 'c1_g_husk2';
+  Object.values(xt.npcs).find((n) => n.moves && n.moves.challenge).moves.charm = { rank: 1, cheer: 'soren' };
+  const bad = RPG.checkMoves(X);
+  assert.ok(bad.some((x) => /not a duel group/.test(x)) && bad.some((x) => /not a guest cheer/.test(x)), bad.join('; '));
   const st = game(D, [], 1);
   const town = RPG.townPeople(D, 'c1_millbrook');
   const key = Object.keys(town).find((k) => town[k].moves && town[k].moves.read && town[k].moves.read.rank === 2);
