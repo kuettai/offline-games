@@ -8,7 +8,7 @@
     file: 'ch6/ids.js',
     ids: {
       foes: ['c6_ironmaw', 'c6_wasp', 'c6_mole', 'c6_pike', 'c6_captain', 'c6_tull', 'c6_shell', 'c6_catapult', 'c6_general'],
-      groups: ['c6_g_maw2', 'c6_g_wasp2', 'c6_g_mole2', 'c6_g_pike2', 'c6_g_pikemaw', 'c6_g_waspmole', 'c6_g_mawwasp', 'c6_g_pikemole',
+      groups: ['c6_g_maw2', 'c6_g_wasp3', 'c6_g_mole2', 'c6_g_pike3', 'c6_g_pikemaw', 'c6_g_waspmole', 'c6_g_mawwasp', 'c6_g_pikemole',
         'c6_g_captain', 'c6_g_duel', 'c6_g_tortoise', 'c6_g_hask'],
       bosses: ['c6_tortoise', 'c6_hask'],
       items: ['c6_muzzle', 'c6_wing', 'c6_claw', 'c6_plume', 'c6_pikehead', 'c6_drumskin', 'c6_letters'],

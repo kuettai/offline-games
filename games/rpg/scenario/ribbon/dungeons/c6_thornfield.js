@@ -14,7 +14,7 @@
           doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }],
           foes: [{ id: 'f1', group: 'c6_g_waspmole', route: row(3, 1, 7), sight: 1 },
             { id: 'f2', group: 'c6_g_maw2', route: row(6, 1, 7), sight: 1 },
-            { id: 'f3', group: 'c6_g_wasp2', route: row(1, 1, 7), sight: 1 }],
+            { id: 'f3', group: 'c6_g_wasp3', route: row(1, 1, 7), sight: 1 }],
           chests: { c1: { at: [1, 9], items: ['bigsalve', 'tea'], gold: 300 } },
           npcs: { ivy: { at: [6, 9], who: 'c6_ivy', lines: ['The Siege Tortoise is up ahead. Huge!', 'Its Catapult throws stones at your back row.',
             'Break the Catapult, and the stones stop.', 'Drum and Frost cut the Shell\'s Knots.', 'Half hurt, it hides its head: four more Knots.'] } } },
@@ -22,7 +22,7 @@
           tiles: ['#########', '#.......#', '#.......#', '#.......#', '##.....##', '#.X.....#', '#.#.....#', '###.....#', '#.......#', '#.......#', '####D####'],
           doors: [{ at: [4, 10], to: 0, toAt: [4, 1] }],
           camp: [6, 7],
-          foes: [{ id: 'f4', group: 'c6_g_pike2', route: [[3, 8], [4, 8], [5, 8], [6, 8], [5, 8], [4, 8]], sight: 1 }],
+          foes: [{ id: 'f4', group: 'c6_g_pike3', route: [[3, 8], [4, 8], [5, 8], [6, 8], [5, 8], [4, 8]], sight: 1 }],
           boss: { at: [4, 1], group: 'c6_g_tortoise', scene: 'c6_tortoise', after: 'c6_shellbroke' },
           chests: { c2: { at: [1, 6], items: ['c6_stormdrum'], gold: 0, secret: true } } }
       ] }

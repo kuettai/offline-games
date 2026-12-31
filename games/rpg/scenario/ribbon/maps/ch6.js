@@ -16,8 +16,8 @@
         end: { title: 'Chapter 6 cleared!', text: 'Two armies put down their spears. Next: home, to Cinder Vale.' },
         places: {
           c6_p0: { row: 0, x: 0.5, kind: 'camp', name: 'Old Ferry' },
-          c6_p1: { row: 1, x: 0.28, kind: 'fight', name: 'River road', group: 'c6_g_pike2' },
-          c6_p2: { row: 1, x: 0.72, kind: 'fight', name: 'Reed bank', group: 'c6_g_wasp2' },
+          c6_p1: { row: 1, x: 0.28, kind: 'fight', name: 'River road', group: 'c6_g_pike3' },
+          c6_p2: { row: 1, x: 0.72, kind: 'fight', name: 'Reed bank', group: 'c6_g_wasp3' },
           c6_p3: { row: 2, x: 0.5, kind: 'scene', name: 'Drum hill', scene: 'c6_drums' },
           c6_p4: { row: 3, x: 0.5, kind: 'town', name: 'Thornfield Camp', town: 'c6_camp' },
           c6_p5: { row: 4, x: 0.15, kind: 'fight', name: 'Wheat rows', group: 'c6_g_mawwasp' },
