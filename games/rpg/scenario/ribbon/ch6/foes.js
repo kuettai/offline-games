@@ -8,7 +8,7 @@
   var T = {
     file: 'ch6/foes.js',
     foes: {
-      c6_ironmaw: { name: 'Ironmaw', lv: 18, hp: 380, atk: 30, def: 20, aim: 26, dodge: 12, will: 6, gold: 90, drop: ['c6_muzzle'],
+      c6_maskhound: { name: 'Mask Hound', lv: 18, hp: 380, atk: 30, def: 20, aim: 26, dodge: 12, will: 6, gold: 90, drop: ['c6_muzzle'],
         knots: 5, weak: ['ember', 'drum'],
         moves: [{ name: 'Maul', power: 1.1, target: 'front', status: 'burn', base: 25, look: 'bite' },
           { name: 'Pack Howl', wait: true, knotAll: 1 }] },
@@ -33,13 +33,13 @@
         moves: [{ name: 'Practice Poke', power: 1, target: 'front', look: 'slash' }, { name: 'Big Helm', wait: true, knot: 2 }] }
     },
     groups: {
-      c6_g_maw2: { foes: ['c6_ironmaw', 'c6_ironmaw'] },
+      c6_g_maw2: { foes: ['c6_maskhound', 'c6_maskhound'] },
       c6_g_wasp3: { foes: ['c6_wasp', 'c6_wasp', 'c6_wasp'] },
       c6_g_mole2: { foes: ['c6_mole', 'c6_mole'] },
       c6_g_pike3: { foes: ['c6_pike', 'c6_pike', 'c6_pike'] },
-      c6_g_pikemaw: { foes: ['c6_pike', 'c6_ironmaw', 'c6_pike'] },
+      c6_g_pikemaw: { foes: ['c6_pike', 'c6_maskhound', 'c6_pike'] },
       c6_g_waspmole: { foes: ['c6_wasp', 'c6_mole', 'c6_wasp'] },
-      c6_g_mawwasp: { foes: ['c6_ironmaw', 'c6_wasp', 'c6_wasp'] },
+      c6_g_mawwasp: { foes: ['c6_maskhound', 'c6_wasp', 'c6_wasp'] },
       c6_g_pikemole: { foes: ['c6_pike', 'c6_mole', 'c6_pike'] },
       c6_g_captain: { foes: ['c6_pike', 'c6_captain'] },
       c6_g_duel: { foes: ['c6_tull'], duel: true }
