@@ -558,6 +558,12 @@
     if (e.key === 'x' || e.key === 'X') { mapTool = 'X'; mapUse(cursor, null); }
     if (e.key === '?') { mapTool = '?'; mapUse(cursor, null); }
   });
+  // The shared on-screen pad (js/pad.js): the same 4 directions the arrow keys send (up go, left / right turn, down turn round).
+  if (window.Pad) Pad.mount($('gpad'), {
+    onDir: function (d) { if (d === 'up') doGo(); else doTurn(d === 'left' ? -1 : d === 'right' ? 1 : 2); },
+    name: 'Move', labels: { up: 'Go forward', left: 'Turn left', right: 'Turn right', down: 'Turn round' },
+    texts: { up: 'Go', left: 'Left', right: 'Right', down: 'Round' }
+  });
   // swipe on the view
   var sw = null;
   $('vb').addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; sw = { x: e.clientX, y: e.clientY }; });

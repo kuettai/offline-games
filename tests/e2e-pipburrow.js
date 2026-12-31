@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { padMode } = require('./e2e-pad-util.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-pipburrow');
@@ -34,6 +35,8 @@ const SIZES = [[390, 844], [320, 568], [844, 390]];
     o = o || {};
     const cx = await browser.newContext({ viewport: { width: o.W || 390, height: o.H || 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true,
       reducedMotion: o.motion ? 'no-preference' : 'reduce' });
+    // These checks drive the game's own 6 buttons, so the shared pad starts Off here (tests/e2e-pad.js covers the pad).
+    await padMode(cx, o.pad || 'off');
     const page = await cx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

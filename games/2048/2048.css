@@ -143,4 +143,7 @@
   .top .btn { padding-left: 10px; padding-right: 10px; }
 }
 
+.pad-host { width: var(--board); }
+/* With the on-screen pad shown, the board gives up some height so the pad fits under it. */
+.g2048:has(.gpad-face:not([hidden])) { --board: min(94vw, 440px, calc(100vh - 400px)); --board: min(94vw, 440px, calc(100dvh - 400px)); }
 .hint { color: var(--muted); font-size: .85rem; margin: 0; text-align: center; }

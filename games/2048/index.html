@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="../../icons/icon-192.png">
   <link rel="stylesheet" href="../../css/common.css">
   <link rel="stylesheet" href="../../css/rewards.css">
+  <link rel="stylesheet" href="../../css/pad.css">
   <link rel="stylesheet" href="2048.css">
   <link rel="stylesheet" href="../../css/wide.css">
 </head>
@@ -30,12 +31,13 @@
       <button id="undo" class="btn" type="button" title="Undo once (U)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Undo</button>
       <button id="new" class="btn primary" type="button" title="New game (N)">New</button>
     </div>
-    <div id="board" class="board no-zoom wide-board" tabindex="0" aria-label="2048 board. Use arrow keys or swipe to move tiles.">
+    <div id="board" class="board no-zoom wide-board" tabindex="0" aria-label="2048 board. Use arrow keys, swipe or the pad to move tiles.">
       <div class="grid" aria-hidden="true"></div>
       <div class="tiles" id="tiles" aria-hidden="true"></div>
     </div>
+    <div id="pad" class="pad-host"></div>
     <p id="live" class="sr-only" role="status" aria-live="polite"></p>
-    <p class="hint">Swipe or use arrow keys / WASD. Join equal tiles to reach 2048.</p>
+    <p class="hint">Swipe, the pad, or arrow keys / WASD. Join equal tiles to reach 2048.</p>
   </main>
   <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
     <div class="panel">
@@ -51,6 +53,7 @@
   <script defer src="../../js/fx.js"></script>
   <script defer src="../../js/penny-fx.js"></script>
   <script defer src="game2048.js"></script>
+  <script defer src="../../js/pad.js"></script>
   <script defer src="2048-ui.js"></script>
   <script defer src="../../js/app.js" data-root="../../"></script>
   <script defer src="../../js/mail.js"></script>
