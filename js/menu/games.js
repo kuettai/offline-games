@@ -24,6 +24,7 @@
     '2048': 'numbers slide merge', snake: 'arcade', fence: 'trap cat', tackwheel: 'arcade timing', carpark: 'sliding puzzle cars traffic', rollbrick: 'block roll puzzle', pipswap: 'match 3 swap buttons sewing levels puzzle',
     pipfarm: 'idle clicker dice farm', piprows: 'dice roll and write cross bots ' + TWO,
     piphatchery: 'dice roll write draft park beasts ' + TWO,
+    pipbricks: 'arcade brick breaker paddle ball bricks blocks bounce levels',
     chess: 'chess ' + TWO, xiangqi: 'chess xiangqi ' + TWO, animalchess: 'chess jungle dou shou qi ' + TWO,
     stacktac: 'tic tac toe noughts crosses ' + TWO, fivemoves: 'cards strategy ' + TWO, seabattle: 'ships guess ' + TWO,
     kingdoms: 'strategy map ' + TWO, mancala: 'oware sowing ' + TWO, gomoku: 'five in a row gobang renju ' + TWO,
@@ -192,6 +193,11 @@
         var s = get('og.piphatchery.v1'), G = s && s.G, who = { solo: 'Solo', pass: 'Pass the phone', hostplay: 'Host + Play', player: 'Player' }, sn = ['Spring', 'Summer', 'Autumn'];
         if (s && s.v === 1 && !G && s.host && !s.host.over) return { code: 'Host only', time: 'Round ' + (s.host.r + 1) + '/6' };
         return s && s.v === 1 && G && G.phase !== 'over' && who[G.mode] ? { code: who[G.mode], time: sn[Math.floor(G.r / 2)] || '' } : null;
+      } },
+    { id: 'pipbricks', name: 'Pip Bricks', sub: 'Bounce Pip off your bat, break the blocks. 30 levels or Rising.', group: 'quick',
+      open: function (get) {
+        var s = get('og.pipbricks.v1'), c = s && s.cur;  // kept while a game is paused
+        return c && c.launched && !c.over && !c.won ? { code: c.mode === 'rise' ? 'Rising' : 'Level ' + c.level, time: 'Score ' + c.score } : null;
       } },
     { id: 'chess', name: 'Chess', sub: 'Play a friend, the computer or puzzles.', group: 'two',
       stats: ['chess', 'chess-puzzle'],

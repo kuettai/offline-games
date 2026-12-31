@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.304.0', date: '2026-12-31', items: [
+      { g: ['pipstarcrew'], h: 'Walk the town, read the fight', t: 'Pip Star Crew: walk Ember Dome and talk to people who teach and give jobs. Two new side jobs and route events. Fights get a battle log, smooth HP bars and hit effects.' }
+    ] },
     { version: 'v1.303.0', date: '2026-12-31', items: [
       { g: ['piprails', 'piphatchery', 'pipatlas', 'gomoku', 'fence', 'codewords'], h: 'Pinch to zoom', t: 'Pip Rails, Pip Hatchery, Pip Atlas, Gomoku, Hem In and Codewords: pinch the board to zoom in, so small cells are easier to tap.' },
       { g: ['bugpath', 'dice', 'kingdoms', 'pipatlas', 'pipburrow', 'pipdefenders', 'piphatchery', 'pipparade', 'piprails', 'piprows', 'pipswirl', 'porch', 'seabattle', 'tile'], np: 1, h: 'Back goes one step up', t: 'Back at the top now goes one step up, like from a game to its map, setup or cover. Your game is kept.' }

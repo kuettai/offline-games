@@ -157,8 +157,8 @@ function check(ok, msg) {
   // ---- 390: home, setup, the first (starter) solo game, by taps ----
   {
     const { c, p } = await ctx(390);
-    await p.goto(BASE);
-    check((await p.content()).includes('piphatchery'), 'menu lists Pip Hatchery');
+    await p.goto(BASE + '#categories');   // a card in Categories (the home strip only shows the 7 newest)
+    check(await p.waitForSelector('a.card[href="games/piphatchery/"]', { timeout: 8000 }).then(() => true, () => false), 'menu lists Pip Hatchery');
     await p.goto(GAME);
     await p.waitForSelector('#v-home:not([hidden])');
     check(await p.title() === 'Pip Hatchery \u00b7 Pip Games', 'page title');

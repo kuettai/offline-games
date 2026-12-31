@@ -6,8 +6,11 @@
 (function (root) {
   'use strict';
   var C = [
-    { version: 'v1.313.0', date: '2026-12-31', items: [
+    { version: 'v1.314.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'New: Pip Ember & Ribbon', t: 'New in Adventure: Pip Ember & Ribbon, a story RPG. Prince Soren flees, Lila dances in Pell. Cut foes\' Knots with the kind they are weak to, save Steps for big hits. Chapters 1 and 2.' }
+    ] },
+    { version: 'v1.313.0', date: '2026-12-31', items: [
+      { g: ['pipbricks'], h: 'New: Pip Bricks', t: 'New in Quick play: Pip Bricks. Drag the bat, bounce Pip the ball and break the toy blocks. 30 levels with stars, or Rising: new rows slide down, keep them off the red line. Six power-ups. Light mode.' }
     ] },
     { version: 'v1.312.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 6: The Drift, the end', t: 'Pip Star Crew chapter 6, the last one: fly to the Ring Station and calm the Hush Core in three forms. Rook-7 comes back mid-fight. Then the ending and credits.' }
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.305.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 2: Wind Road', t: 'Pip Star Crew chapter 2: Bex and Captain Mara join. Walk Wellspring, do 3 side jobs, cross the Moth Cave and beat the Dust Queen with Arc Rush.' }
-    ] },
-    { version: 'v1.304.0', date: '2026-12-31', items: [
-      { g: ['pipstarcrew'], h: 'Walk the town, read the fight', t: 'Pip Star Crew: walk Ember Dome and talk to people who teach and give jobs. Two new side jobs and route events. Fights get a battle log, smooth HP bars and hit effects.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

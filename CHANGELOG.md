@@ -9,7 +9,7 @@ in the menu footer):
 
 
 
-## v1.313.0
+## v1.314.0
 
 - New game: Pip Ember & Ribbon (`games/pipribbon/`, Home id `pipribbon`), the second story on the shared RPG engine,
   chapters 1-2 playable (it_3b56843d engine 4a + it_f22168c0 shell 4b; reports: offline-apps-design/new-ideas/
@@ -22,6 +22,23 @@ in the menu footer):
   - Tuned with `tools/rpg-ribbon-ch12-sim.js`: the Lantern Eel HP 340, ATK 11, Lure Light 33%, Lure 80 HP.
   - Home: games, alias, icon, Stats, What's new; Linked games: one `js/link-data.js` GAMES line and the standard link
     scripts on the page (like every game). No Passport change.
+
+## v1.313.0
+
+- New game: Pip Bricks (`games/pipbricks`, Quick play; it_43151de0; report:
+  offline-apps-design/new-ideas/paddle-breaker/REPORT.md). A ball-and-paddle brick breaker, two modes.
+  - Name: the working title "Paddle Breaker" is taken by other games (itch.io, the Offgrid site, "Alien Paddle
+    Breaker"), so Pip Bricks; Brick Breaker, Paddle Breaker, Breakout, Arkanoid, DX-Ball are search aliases only.
+  - Rules: `logic/engine.js` (pure): sub-stepped ball moves, circle-box hits, bat angle by hit spot (60° at the
+    edge, never under 22° from flat), 1-3 hit, gift and steel blocks, 6 power-ups, 3 lives, stars, Rising rows
+    and the red line, a no-hit nudge, JSON saves. `data/levels.js`: 30 levels.
+  - Page: `ui/play.js` (drag or keys, tap or Space to launch, Pause / P, Continue), `ui/art.js` (toy blocks, Pip,
+    a wooden bat on a pale sky), `ui/fx.js` (shards, rings, words, red edge, confetti; off with Effects / reduced
+    motion), `css/pipbricks.css`. Light mode only.
+  - App hooks: menu (Quick play, icon, tags, Continue), aliases, Stats `pipbricks`, linked games (GAMES line, Quick
+    page stamp), What's new v1.313.0, poster strip (pipbricks shows its icon), sw precache + sw-files.json.
+  - Tuning: `tools/pipbricks-bot.js` (human-like) + `tools/pipbricks-sim.js`.
+  - Tests: `logic-pipbricks` (14), `e2e-pipbricks` (390 + 320, offline, 0 outside requests).
 
 ## v1.312.0
 
