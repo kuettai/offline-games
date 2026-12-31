@@ -9,7 +9,9 @@
     maps: {
       ch1: { name: 'Ember Pass', leg: 'Cinder Keep to the Ember Bridge', start: 'p0', boss: 'p17', main: ['c1_flee', 'c1_ember'], chapter: 1,
         bg: 'pass', party: { only: ['soren'], lv: 1 },
-        scenery: { look: 'pass', deco: [] },
+        scenery: { look: 'pass', deco: [['pine', 0, -0.5], ['rock', 1, -0.5], ['tower', 0, 0.5], ['banner', 1, 0.5], ['ember', 0, 1.5], ['cliff', 1, 1.5],
+          ['mill', 0, 4.5], ['pine', 1, 4.5], ['rock', 0, 5.5], ['tower', 1, 5.5], ['banner', 0, 6.5], ['ember', 1, 6.5], ['cliff', 0, 7.5],
+          ['mill', 1, 7.5], ['pine', 0, 8.5], ['rock', 1, 8.5], ['tower', 0, 9.5], ['banner', 1, 9.5], ['ember', 0, 10.5], ['cliff', 1, 10.5]] },
         end: { title: 'Chapter 1 cleared!', text: 'The river carries Soren south, to the sea. Next: Lila of Pell.' },
         places: {
           p0: { row: 0, x: 0.5, kind: 'camp', name: 'Back stair' },
