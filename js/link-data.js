@@ -30,6 +30,7 @@
       ['kingdoms', 'two', 'Map Rivals', '\u2691'], ['mancala', 'two', 'Mancala', '\u2237'], ['gomoku', 'two', 'Gomoku', '\u25cf'],
       ['porch', 'two', 'Pip Porch', '\u201c'],
       ['dice', 'adventure', 'Pip Climb', '\u2684'], ['pipburrow', 'adventure', 'Pip Burrow', '\u2229'], ['tile', 'adventure', 'Tile Crawler', '\u2b23'],
+      ['pipribbon', 'adventure', 'Pip Ember & Ribbon', '\u273f'],
       ['bugpath', 'adventure', 'Bug Path', '\u2731'], ['pipparade', 'adventure', 'Pip Parade', '\u2691'], ['pipswirl', 'adventure', 'Pip Swirl', '\u25cc'], ['pipstarcrew', 'adventure', 'Pip Star Crew', '\u2605']
     ],
     // Pip Pennies. CAP: most a day from play (first win, daily, 3 dailies in a page). Stamps and pages are on top.

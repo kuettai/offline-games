@@ -1,7 +1,7 @@
 // The Pip Ember & Ribbon page (games/pipribbon/index.html): engine tags match RPG.PARTS, data tags are the base files
 // plus chapters 1-2 in index.js order (chapters 3-7 stay in the repo, not on the page yet), the art load order
-// (SCENARIO-KIT 3h: kit, portrait, cut player, theme, then scenario art), the dusk look and light mode only, no linked
-// games or Passport scripts, every file the page loads is precached, and the page builds a scenario with no ch3 map.
+// (SCENARIO-KIT 3h: kit, portrait, cut player, theme, then scenario art), the dusk look and light mode only, the
+// linked-games scripts, every file the page loads is precached, and the page builds a scenario with no ch3 map.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -36,10 +36,11 @@ test('load order: kit, portrait and the cut player before the theme; the theme b
   ['fight-steps.js', 'moves.js'].forEach((u) => assert.ok(at('../rpg/ui/' + u) > 0, u));
 });
 
-test('the page: dusk look, light mode only, no linked-game or Passport scripts, no outside URL, every file precached', () => {
+test('the page: dusk look, light mode only, the linked-games scripts like every game page, no outside URL, every file precached', () => {
   assert.match(page, /<html lang="en" class="rpg2" data-theme-only="light">/);
   assert.match(page, /href="\.\.\/rpg\/css\/rpg2\.css"/);
-  assert.doesNotMatch(page, /link[a-z-]*\.js|passport|collect-/i);
+  const star = fs.readFileSync(path.join(ROOT, 'games/pipstarcrew/index.html'), 'utf8'), tail = (h) => h.slice(h.indexOf('js/app.js'));
+  assert.strictEqual(tail(page), tail(star), 'app, mail, link-data, link and the other link scripts: the same tags as Pip Star Crew');
   assert.doesNotMatch(page.replace('http://www.w3.org/2000/svg', ''), /https?:\/\//);
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const refs = [...page.matchAll(/(?:src|href)="(\.\.\/rpg\/[^"]+|hooks\.js)"/g)].map((m) => m[1].startsWith('../rpg/') ? './games/rpg/' + m[1].slice(7) : './games/pipribbon/' + m[1]);

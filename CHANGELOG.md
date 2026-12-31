@@ -20,7 +20,8 @@ in the menu footer):
     hooks (`RPGArt.theme`, `RPGPortrait.theme`), the cut player's ink. UI: `ui/fight-steps.js`, `ui/moves.js`.
   - Chapters 3-7 data are in the repo; the page loads chapters 1-2, and chapter 2's end says "More chapters soon!".
   - Tuned with `tools/rpg-ribbon-ch12-sim.js`: the Lantern Eel HP 340, ATK 11, Lure Light 33%, Lure 80 HP.
-  - Menu entries only: games, alias, icon, Stats, What's new. No linked-game or Passport change.
+  - Home: games, alias, icon, Stats, What's new; Linked games: one `js/link-data.js` GAMES line and the standard link
+    scripts on the page (like every game). No Passport change.
 
 ## v1.312.0
 

@@ -11,9 +11,6 @@ const D = require('../js/link-data.js');
 const M = require('../js/mail.js');
 const Menu = require('../js/menu.js');
 const ROOT = path.join(__dirname, '..');
-// Games on Home that are not in Linked games yet (owner ruling 2026-12-31: a new game ships by day with menu entries
-// only; js/link-data.js changes go with the night batch). Remove an id here when its link-data line lands.
-const NOT_LINKED = ['pipribbon'];
 
 function mem(init) {
   const d = Object.assign({}, init || {});
@@ -27,8 +24,8 @@ const fb = (c) => (c && c.fb) || 0;
 
 test('data: every menu game is on its page, with its stats ids', () => {
   const pages = D.PAGES.map((p) => p.id);
-  assert.equal(D.GAMES.length, Menu.GAMES.filter((g) => !NOT_LINKED.includes(g.id)).length);
-  for (const g of Menu.GAMES.filter((x) => !NOT_LINKED.includes(x.id))) {
+  assert.equal(D.GAMES.length, Menu.GAMES.length);
+  for (const g of Menu.GAMES) {
     const o = L.BY_ID[g.id];
     assert.ok(o, g.id);
     assert.equal(o.page, g.group, g.id);
@@ -249,7 +246,7 @@ test('every page that loads js/stats.js loads mail, and link-data then link', ()
   let n = 0;
   for (const p of pages) {
     const html = fs.readFileSync(p, 'utf8'), i = html.search(/js\/stats\.js"/);
-    if (i < 0 || NOT_LINKED.some((g) => p.endsWith(path.join('games', g, 'index.html')))) continue;
+    if (i < 0) continue;
     n++;
     const at = (f) => html.indexOf('js/' + f + '.js"'), last = at('link');
     assert.ok(at('mail') >= 0 && at('link-data') >= 0 && at('link-data') < last, path.relative(ROOT, p) + ': mail, link-data, then link');
