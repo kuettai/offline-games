@@ -9,6 +9,24 @@ in the menu footer):
 
 
 
+## v1.315.0
+
+- New game: Pip Suds (`games/pipsuds`, Quick play; it_931ffc89; report: offline-apps-design/new-ideas/bubble-shooter/REPORT.md).
+  A bubble shooter in a tiled bath. "Bubble Shooter" is a trademark (Ilyon), so the game has its own name; "bubble
+  shooter" is a search alias only.
+  - Rules (`logic/grid.js`, `logic/shot.js`, `logic/game.js`, pure): hex grid 8 / 7 across, 12 rows to the line;
+    shots bounce off the side walls and snap to the nearest free joined cell; 3+ of a colour pop, unjoined bubbles
+    drop; k shots that pop nothing bring the sponge bar down a row (Endless: a new row pushes in); hand colours come
+    from the board; swap any time. Score 10 a pop, 20 a drop, +50 for a drop of 5+, +200 a clear; stars by shots.
+  - Levels (`data/levels.js`): 30 in 4 bands (Rinse, Lather, Scrub, Soak), tuned with a human-like bot
+    (`tools/pipsuds-sim.js`: about 3 degrees of aim error, few bank shots, no look-ahead). Endless with a best.
+  - Page: `ui/play.js` (one canvas loop, drag to aim / release to shoot, keys), `ui/levels.js` (level grid),
+    `ui/art.js` (bubbles with a white mark each, wall, sponge, pump, duck), `ui/fx.js` (pops, drops, banner, shake;
+    off with Effects and reduced motion), `css/pipsuds.css`, `css/levels.css`. Light mode only. Save `og.pipsuds.v1`.
+  - App hooks: menu (Quick play, icon, tags, Continue), aliases, Stats `pipsuds`, Passport (link-data GAMES), What's
+    new, README, sw.js precache, sw-files.json.
+  - Tests: `logic-pipsuds` (new), `e2e-pipsuds` (new); logic.test quick list, e2e-dice boards, e2e-smallscreen, e2e-ipad.
+
 ## v1.314.0
 
 - New game: Pip Tints (`games/piptints`, Pictures; it_386c572d). Colour by number with our own name, words and art.

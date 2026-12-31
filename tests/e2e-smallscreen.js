@@ -32,17 +32,18 @@ const KEYS = {
   barmodels: ['#pad', '#hint', '#more-btn'],
   fractions: ['#pad', '#hint', '#more-btn'],
   shapearea: ['#pad', '#hint', '#more-btn'],
+  pipsuds: ['#cv', '#restart', '#swap', '#more-btn'],
   dotlanes: ['#undo', '#more-btn'],
   fivemoves: ['#hand-bot'],
 };
 // A fixed puzzle for games whose keys depend on the puzzle (v1.251.4). Fraction Pieces hides #pad on Steps-only
 // and tray kinds (fractions-ui.js typedKind), so a random puzzle made the #pad check flaky; 4-00001 is an 'equal'
 // puzzle, which is typed and shows the pad.
-const QUERY = { fractions: '?p=4-00001' };
+const QUERY = { fractions: '?p=4-00001', pipsuds: '?level=1' };
 // Games with the More sheet: the tools row holds at most 4 buttons, More last.
 const MORE = ['sudoku', 'calcudoku', 'futoshiki', 'skyscrapers', 'codewords', 'klondike', 'spider', 'suitsort', 'golf',
   'dotlanes', 'hidden', 'letters', 'hive', 'nonogram', 'target', 'tiptoe', 'pipnaps', 'wordhunt', 'anglehunt', 'barmodels',
-  'fractions', 'shapearea', 'chess', 'xiangqi', 'animalchess', 'gomoku', 'fivemoves', 'stacktac', 'mancala', 'carpark', 'fence'];
+  'fractions', 'shapearea', 'chess', 'xiangqi', 'animalchess', 'gomoku', 'fivemoves', 'stacktac', 'mancala', 'carpark', 'fence', 'pipsuds'];
 const ORDER = ['new', 'restart', 'daily', 'code', 'random', 'share', 'opt', 'learn', 'fx'];
 
 let failures = 0;

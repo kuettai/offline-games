@@ -1,0 +1,36 @@
+/* Pip Suds: the board page. Light mode only (html data-theme-only="light"): a tiled bath wall in the canvas,
+   plain app chrome around it. */
+.sds {
+  --w: min(calc(100vw - 16px), 460px);
+  width: var(--w); margin: 0 auto; padding: 4px 0 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  --sds-accent: #2f7fc1;
+}
+.sds-play { display: flex; flex-direction: column; gap: 6px; }
+.sds-play[hidden], .sds-start[hidden] { display: none; }
+.sds .status { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+.sds .stat { line-height: 1.1; min-width: 0; }
+.sds .stat.c { text-align: center; }
+.sds .stat.r { text-align: right; }
+.sds .stat small { display: block; font-size: var(--fs-min); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.sds .stat b { font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drops { display: inline-flex; gap: 3px; align-items: center; justify-content: flex-end; min-height: 1.3rem; flex-wrap: wrap; }
+.drops i { width: 9px; height: 9px; border-radius: 50%; background: #cfdde2; display: inline-block; }
+.drops i.on { background: var(--sds-accent); }
+
+.sds .board-wrap { display: flex; justify-content: center; }
+.sds-cv { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  border-radius: 10px; box-shadow: 0 1px 0 var(--line), 0 0 0 1px #c9dbe1; cursor: crosshair; }
+.sds-cv:focus-visible { outline: 3px solid var(--sds-accent); outline-offset: 3px; }
+
+.sds .tools { display: flex; gap: 6px; }
+.sds .tools .btn { flex: 1 1 0; padding-left: 6px; padding-right: 6px; font-size: .95rem; white-space: nowrap; min-height: 44px; }
+
+.ov-stars { display: flex; gap: 6px; justify-content: center; margin: 2px 0 10px; }
+.ov-stars[hidden] { display: none; }
+.ov-stars i { width: 30px; height: 30px; background: #d9e3e6;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.ov-stars i.on { background: #f2b632; }
+@media (max-width: 360px) { .drops { gap: 2px; } .drops i { width: 7px; height: 7px; } }
+@media (max-height: 700px) { .sds { gap: 4px; padding-bottom: 8px; } .sds .stat b { font-size: 1.05rem; } .sds .tools .btn { min-height: 40px; } }
+.overlay .row .btn[hidden] { display: none; }
