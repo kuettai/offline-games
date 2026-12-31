@@ -293,13 +293,15 @@ test('scenario check: api range and bad refs are refused with the bad path', () 
   assert.deepStrictEqual(RPG.check(D2), []);
 });
 
-// Data field names the engine reads (a foe move's `shade: N`) that are also a Star scene id ('shade'): not content.
-const FIELDS = ['shade'];
+// Engine words that a scenario id or name happens to share: a foe move's `shade: N` field (a Star scene id), the
+// buff kind 'cover' (a Ribbon tech id) and the ui's own 'Job Board' panel (a Ribbon person's name). Not content.
+const FIELDS = ['shade', 'cover', 'Job Board'];
 test('engine, ui, art and css name nothing from a scenario; node entry PARTS match the page tags', () => {
   const S = require('../games/rpg/scenario/star/index.js'), D = S.data, words = new Set();
-  ['heroes', 'foes', 'items', 'gear', 'combos', 'techs', 'bosses', 'maps', 'dungeons', 'scenes', 'jobs'].forEach((t) => {
-    Object.keys(D[t]).forEach((id) => { words.add(id); if (D[t][id].name) words.add(D[t][id].name); });
-  });
+  const RB = require('../games/rpg/scenario/ribbon/index.js').data;   // Pip Ember & Ribbon too (all seven chapters)
+  [D, RB].forEach((X) => ['heroes', 'foes', 'items', 'gear', 'combos', 'techs', 'bosses', 'maps', 'dungeons', 'scenes', 'jobs', 'towns', 'people'].forEach((t) => {
+    Object.keys(X[t] || {}).forEach((id) => { words.add(id); if (X[t][id].name) words.add(X[t][id].name); });
+  }));
   FIELDS.forEach((w) => words.delete(w));   // engine field names (Ribbon CONTRACT.md) that a Star id happens to share
   const bad = [];
   for (const dir of ['engine', 'ui', 'art', 'css']) {
