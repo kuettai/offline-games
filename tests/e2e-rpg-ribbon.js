@@ -1,4 +1,4 @@
-// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-4. Dev-only, not shipped.
+// Browser test for Pip Ember & Ribbon (games/pipribbon/), chapters 1-5. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-ribbon.js [outDir]
 // 390 x 844: a new game (the opening scene), the Ember Pass map, a fight with Knot pips and '?' weak icons, Ember Cut
 // cuts a Knot (and finds the weak kind), the Steps picker ("1 Step: 2 hits") puts an extra Hit on the slot, the fight is
@@ -7,7 +7,8 @@
 // Lantern Eel beaten; "Chapter 2 cleared!" with a Chapter 3 button; chapter 3 (Soren back, Dob joins on the road);
 // Big Moss, the mid boss on the map, goes back to the route (row 4.3); Hunter Thorne, the split (Soren away),
 // "Chapter 3 cleared!"; chapter 4 (Soren alone, Bram joins), the Lantern Stag, a mid boss in its own dungeon, goes back
-// to the route (row 4.3); The Shade, "Chapter 4 cleared!" and "More chapters soon!" with Start again. 320 x 640: map, town, fight with the Steps picker: no
+// to the route (row 4.3); The Shade, "Chapter 4 cleared!"; chapter 5 (Lila and Dob, +1500 gold), the Stagehand
+// (mid-boss dungeon, back to the route), the Gilded Puppet, "Chapter 5 cleared!" and "More chapters soon!". 320 x 640: map, town, fight with the Steps picker: no
 // sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
 const path = require('path');
 const fs = require('fs');
@@ -272,12 +273,29 @@ function check(ok, msg) {
     check(await boss(page, 'c4_shrine', 18) === 'win', 'The Shade is calmed');
     await skipStory(page);
     endTxt = await page.textContent('[data-scr="end"]');
-    check(await scr(page) === 'end' && endTxt.includes('Chapter 4 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 4 cleared! and More chapters soon!');
-    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 5 button yet; Start again');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 4 cleared!') && !(await page.$('#end-more')), 'end screen: Chapter 4 cleared!');
+    check(/Chapter 5/.test(await page.textContent('#end-next')), 'a Chapter 5 button');
     await shot(page, 'ch4-end-390');
+    // ---- chapter 5: Star of Bellmarch (Lila's road) ----
+    const gold4 = (await S(page)).gold;
+    await page.click('#end-next');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && st.map.id === 'ch5' && st.party.join() === 'lila,dob' && st.heroes.lila.lv >= 11 && st.heroes.soren.away && st.heroes.bram.away, 'chapter 5: Lila and Dob at Lv 11, Soren and Bram away');
+    check(st.gold === gold4 + 1500, 'the opening scene: Ostra\'s signing fee, +1500 gold');
+    check(await boss(page, 'c5_backstage', 17) === 'win', 'the Runaway Stagehand is beaten');
+    await skipStory(page);
+    st = await S(page);
+    check(await scr(page) === 'route' && !st.done && !st.dg && st.dgs.c5_backstage.boss, 'the Stagehand (a mid-boss dungeon): back on the route map');
+    check(await boss(page, 'c5_grandstage', 18) === 'win', 'the Gilded Puppet is beaten');
+    await skipStory(page);
+    endTxt = await page.textContent('[data-scr="end"]');
+    check(await scr(page) === 'end' && endTxt.includes('Chapter 5 cleared!') && (await page.textContent('#end-more')).includes('More chapters soon!'), 'end screen: Chapter 5 cleared! and More chapters soon!');
+    check(!(await page.$('#end-next')) && await page.$('#end-new') !== null, 'no Chapter 6 button yet; Start again');
+    await shot(page, 'ch5-end-390');
     await page.reload();
     await page.click('#t-cont');
-    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch4', 'reload + Continue: the chapter 4 end');
+    check(await scr(page) === 'end' && (await S(page)).map.id === 'ch5', 'reload + Continue: the chapter 5 end');
     await context.close();
 
     // ---- 320 x 640 ----

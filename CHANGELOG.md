@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.321.0
+
+- Pip Ember & Ribbon chapter 5, Star of Bellmarch (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).
+  Game-only (`games/pipribbon/index.html`, `games/rpg/scenario/ribbon/`) plus tests, tools and release files.
+  - Chapter 4's end leads on to chapter 5: Lila and Dob at Lv 11 (Soren and Bram away), Ostra's signing fee (+1500
+    gold), Bellmarch, Backstage and the Runaway Stagehand (a mid-boss dungeon: winning goes back to the map), the Grand
+    Stage and the Gilded Puppet. Chapter 5's end says "More chapters soon!".
+  - Tuned with `tools/rpg-ribbon-chapters-sim.js`: every plain ch5 foe ATK about 3 lower (two heroes meet groups of
+    three), the Glass Imp HP 160 (180); the Gilded Puppet HP 1500 (2000), ATK 24 (33), Ostra's Cue 38% (60%).
+  - Tests: `e2e-rpg-ribbon` through chapter 5, the page test for 5 chapters, ch5 band test with the tuned sizes.
+
 ## v1.320.0
 
 - Pip Ember & Ribbon chapter 4, The Shade Wood (it_056deb8c; report: offline-apps-design/new-ideas/rpg2-prince-dancer/ch3-7/REPORT.md).

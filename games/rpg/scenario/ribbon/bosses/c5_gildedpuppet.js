@@ -7,13 +7,14 @@
 //   Ostra's Box and the cue never comes. Or Undo the Puppet first (6 Knots: Gust and Frost Note cut one each; Gale Spin and Ice Chorus
 //   cut one too, while they hit every part).
 //   The Hand's Strings Bind one hero. Below half HP the Puppet takes a Grand Bow: +2 Knots.
+// Tuned in 4c (tools/rpg-ribbon-chapters-sim.js): HP 1500 (was 2000), ATK 24 (33), Ostra's Cue 38% (60%).
 (function (root) {
   'use strict';
   var GOLD = 'c5_goldribbon';
   var T = {
     file: 'bosses/c5_gildedpuppet.js',
     foes: {
-      c5_puppet: { name: 'Gilded Puppet', lv: 15, hp: 2000, atk: 33, def: 15, aim: 24, dodge: 6, will: 10, part: true, core: true, boss: true,
+      c5_puppet: { name: 'Gilded Puppet', lv: 15, hp: 1500, atk: 24, def: 15, aim: 24, dodge: 6, will: 10, part: true, core: true, boss: true,
         gold: 600, drop: [GOLD], knots: 6, weak: ['gale', 'frost'],
         moves: [{ name: 'Grand Bow', power: 0.8, target: 'all', look: 'bonk' }, { name: 'Gold Kick', power: 1.2, target: 'front', look: 'bonk' }] },
       c5_hand: { name: 'Left Hand', lv: 15, hp: 400, atk: 20, def: 14, aim: 24, dodge: 6, will: 8, part: true, exp: 0, gold: 0,
@@ -26,7 +27,7 @@
     groups: { c5_g_puppet: { foes: ['c5_puppet', 'c5_hand', 'c5_box'], boss: 'c5_gildedpuppet' } },
     bosses: {
       c5_gildedpuppet: { name: 'Gilded Puppet', lv: 15,
-        big: { name: "Ostra's Cue", at: 3, every: 4, warn: 3, pct: 60, needs: 'c5_box', hint: "break Ostra's Box, or Undo the Puppet first" },
+        big: { name: "Ostra's Cue", at: 3, every: 4, warn: 3, pct: 38, needs: 'c5_box', hint: "break Ostra's Box, or Undo the Puppet first" },
         phases: [{ below: 50, knot: 2, text: 'The Gilded Puppet takes a Grand Bow. Gold strings pull tight: +2 Knots.' }] }
     }
   };
