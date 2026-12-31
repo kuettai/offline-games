@@ -20,7 +20,7 @@ all Knights24 code AND data live in `games/rpg/k24/` (not `games/rpg/scenario/kn
 | K6 screens | `games/rpg/k24/ui/`, `games/rpg/k24/css/`, `games/pipknights24/play.html`, `games/pipknights24/play-hooks.js` | `tests/logic-k24-ui*.test.js` |
 
 Nobody edits: `games/rpg/engine|ui|css|art` (read and load them, never change them), Star Crew, Ribbon,
-`games/pipknights24/index.html` and `status.js` (the placeholder item owns those until it lands), `js/link*`, Passport.
+`games/pipknights24/index.html` and `status.js` (the placeholder item owns those until it lands), the shared linked-games and stamp-book scripts.
 
 Each folder has its own `files.js` (page order, node only). The owner adds every new file there; `games/rpg/k24/files.js`
 joins them, and the contract test checks play.html loads exactly that list. A new CSS file: tell KI (KI owns `files.js` CSS list).

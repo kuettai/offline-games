@@ -162,7 +162,6 @@ const PRECACHE = [
   // posters (tools/posters.js writes these lines): start
   './img/posters/piprails.webp',
   // posters: end
-  // Pip Knights24 preview page (play.html) and its k24 files (KI join)
   './games/pipknights24/play.html',
   './games/pipknights24/play-hooks.js',
   './games/rpg/k24/k24.js',
