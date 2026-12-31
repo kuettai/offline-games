@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.328.0
+
+- Pip Knights24 preview, joined (it_52d0291f; report: offline-apps-design/new-ideas/rpg3-knights/build/KI-HANDOVER.md).
+  Game-only: `games/rpg/k24/` (engine, army, story, world, data, ui), `games/pipknights24/play.html` + `play-hooks.js`,
+  their precache entries, `tools/rpg-k24-*.js` and tests. Home stays Coming soon (`status.js` not changed).
+  - The 6 lines (engine, army, story, world, data, screens) joined: one id set, the seat rule and the board lookup
+    split, story stops on the real boards, the story flow (duels, bosses, recruits, jobs, army battles, chapter starts,
+    a dungeon room list, choices, endings).
+  - Balance by the casual bot: bosses 71-82% first try, chapters 96-99% clear, army 72-81% with powers and 22-34%
+    without, duels won by reading tells and lost by guessing.
+
 ## v1.327.0
 
 - Pip Knights24 placeholder (it_dfa318a4; report: offline-apps-design/new-ideas/rpg3-knights/placeholder/REPORT.md).

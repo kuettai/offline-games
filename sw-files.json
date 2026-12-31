@@ -1,5 +1,5 @@
 {
-  "version": "v1.327.0",
+  "version": "v1.328.0",
   "files": {
     "./index.html": ["47e33553ffa161a1",19624,"",4746],
     "./manifest.webmanifest": ["29aa0238d652de40",715,"",288],
@@ -129,8 +129,8 @@
     "./whatsnew/index.html": ["459fa28e23c7b55f",3350,"",1311],
     "./whatsnew/whatsnew.js": ["60aee13596504cf3",5952,"",2255],
     "./credits.html": ["60f84c90dae067c1",10079,"",3844],
-    "./js/changelog.js": ["62d2d1314844e116",4088,"",1665],
-    "./js/changelog-old.js": ["e9b74448efdb8214",234799,"",68477],
+    "./js/changelog.js": ["204f781adc70424e",4065,"",1662],
+    "./js/changelog-old.js": ["cc00edd2b06da30b",235111,"",68601],
     "./js/whatsnew-card.js": ["3c3cad6221bf8182",2698,"",1342],
     "./stats/index.html": ["4aa31692810f1364",968,"",493],
     "./stats/redirect.js": ["9e4edd72fe4cdae7",370,"",259],
@@ -158,7 +158,7 @@
     "./games/rpg/k24/data/foes-ch4.js": ["66f17122ab4cc7ae",4219,"pipknights24 rpg",1506],
     "./games/rpg/k24/data/foes-ch5.js": ["8feceeb5f3b61028",4580,"pipknights24 rpg",1556],
     "./games/rpg/k24/data/foes-ch6.js": ["50b296a838f48113",4772,"pipknights24 rpg",1675],
-    "./games/rpg/k24/data/foes-ch7.js": ["7accc0fb17b004c9",4724,"pipknights24 rpg",1590],
+    "./games/rpg/k24/data/foes-ch7.js": ["c6b7054ca5628ee1",4724,"pipknights24 rpg",1591],
     "./games/rpg/k24/data/foes-ch8.js": ["525f2850b8390f64",5298,"pipknights24 rpg",1681],
     "./games/rpg/k24/data/foes-ch9.js": ["c6ca280d94f99445",4850,"pipknights24 rpg",1590],
     "./games/rpg/k24/data/foes-void.js": ["27362f368428c58f",3646,"pipknights24 rpg",1370],
