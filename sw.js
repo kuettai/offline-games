@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.312.0';
+const CACHE_VERSION = 'v1.313.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -162,7 +162,6 @@ const PRECACHE = [
   './img/posters/piprails.webp',
   './img/posters/pipatlas.webp',
   './img/posters/fence.webp',
-  './img/posters/piphatchery.webp',
   // posters: end
   './games/sudoku/',
   './games/sudoku/index.html',
@@ -501,6 +500,14 @@ const PRECACHE = [
   './games/piphatchery/logic/learn.js',
   './games/piphatchery/ui/learn.js',
   './games/piphatchery/css/learn.css',
+  './games/pipbricks/',
+  './games/pipbricks/index.html',
+  './games/pipbricks/css/pipbricks.css',
+  './games/pipbricks/logic/engine.js',
+  './games/pipbricks/data/levels.js',
+  './games/pipbricks/ui/art.js',
+  './games/pipbricks/ui/fx.js',
+  './games/pipbricks/ui/play.js',
   './games/mancala/',
   './games/mancala/index.html',
   './games/mancala/mancala.css',

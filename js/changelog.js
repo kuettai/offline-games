@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.313.0', date: '2026-12-31', items: [
+      { g: ['pipbricks'], h: 'New: Pip Bricks', t: 'New in Quick play: Pip Bricks. Drag the bat, bounce Pip the ball and break the toy blocks. 30 levels with stars, or Rising: new rows slide down, keep them off the red line. Six power-ups. Light mode.' }
+    ] },
     { version: 'v1.312.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Chapter 6: The Drift, the end', t: 'Pip Star Crew chapter 6, the last one: fly to the Ring Station and calm the Hush Core in three forms. Rook-7 comes back mid-fight. Then the ending and credits.' }
     ] },
@@ -32,10 +35,6 @@
     ] },
     { version: 'v1.304.0', date: '2026-12-31', items: [
       { g: ['pipstarcrew'], h: 'Walk the town, read the fight', t: 'Pip Star Crew: walk Ember Dome and talk to people who teach and give jobs. Two new side jobs and route events. Fights get a battle log, smooth HP bars and hit effects.' }
-    ] },
-    { version: 'v1.303.0', date: '2026-12-31', items: [
-      { g: ['piprails', 'piphatchery', 'pipatlas', 'gomoku', 'fence', 'codewords'], h: 'Pinch to zoom', t: 'Pip Rails, Pip Hatchery, Pip Atlas, Gomoku, Hem In and Codewords: pinch the board to zoom in, so small cells are easier to tap.' },
-      { g: ['bugpath', 'dice', 'kingdoms', 'pipatlas', 'pipburrow', 'pipdefenders', 'piphatchery', 'pipparade', 'piprails', 'piprows', 'pipswirl', 'porch', 'seabattle', 'tile'], np: 1, h: 'Back goes one step up', t: 'Back at the top now goes one step up, like from a game to its map, setup or cover. Your game is kept.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
