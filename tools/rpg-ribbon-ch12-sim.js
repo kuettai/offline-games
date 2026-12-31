@@ -13,7 +13,7 @@ const PATH = {
   ch1: { route: ['p1', 'p2', 'p4', 'p7', 'p8', 'p11', 'p12', 'p15', 'p16', 'p17'], dg: 'c1_bridge', boss: 'c1_g_hound' },
   ch2: { route: ['q1', 'q2', 'q3', 'q6', 'q9', 'q10', 'q13', 'q15', 'q16', 'q17'], dg: 'c2_seacave', boss: 'c2_g_lantern' }
 };
-const OPTS = { slip: 0.1, early: 0.15 };
+const OPTS = process.env.SLOPPY ? { slip: 0.25, early: 0.35 } : { slip: 0.1, early: 0.15 };   // SLOPPY=1: a first-timer
 const val = (g) => (g.atk || 0) * 1.2 + (g.def || 0) + (g.hp || 0) / 3;
 function equipBest(st) {
   for (const h of st.party) for (let i = st.bag.length - 1; i >= 0; i--) {
@@ -38,13 +38,13 @@ function go(st, g, rnd, out, tries) {
   for (let t = 0; t < (tries || 4); t++) {
     const r = Bot.fight(D, st, g, OPTS, rnd);
     if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return t + 1; }
-    out.losses++; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
   }
   return 0;
 }
 // Play one chapter from the save st (already on its map). Returns { clear, lvBoss, bossTries, losses }.
 function chapter(st, ch, rnd) {
-  const P = PATH[ch], M = D.maps[ch], out = { clear: false, losses: 0, lvBoss: 0, bossTries: 0 };
+  const P = PATH[ch], M = D.maps[ch], out = { clear: false, losses: 0, lvBoss: 0, bossTries: 0, lost: {} };
   for (const p of P.route) {
     RPG.walk(D, st, p);
     const X = M.places[p];
@@ -86,7 +86,7 @@ function main(n) {
   }
   const sum = (L) => {
     const pct = (k) => Math.round(L.filter(k).length * 1000 / n) / 10, avg = (f) => L.length ? Math.round(L.reduce((s, r) => s + f(r), 0) * 100 / L.length) / 100 : 0;
-    return { reach: L.length, clear: pct((r) => r.clear), bossFirstTry: pct((r) => r.bossTries === 1), lvAtBoss: avg((r) => r.lvBoss), lossesOnTheWay: avg((r) => r.losses) };
+    return { reach: L.length, clear: pct((r) => r.clear), bossFirstTry: pct((r) => r.bossTries === 1), lvAtBoss: avg((r) => r.lvBoss), lossesOnTheWay: avg((r) => r.losses), lostTo: L.reduce((m, r) => { Object.keys(r.lost).forEach((g) => { m[g] = (m[g] || 0) + r.lost[g]; }); return m; }, {}) };
   };
   return { runs: n, ch1: sum(res.ch1), ch2: sum(res.ch2) };
 }
