@@ -12,7 +12,7 @@
     id: 'shores', ver: 3, name: 'Sundered Shores', W: 8, H: 12, place: 'shores', rule: 'bridges', tollPts: 5, barrier: 5.5,
     ruleText: 'The Strait: only the 3 bridges and Freeport cross the water. Bridge toll: a bridge can carry one line in the whole game, and pays +5 to that line.',
     wildName: 'Scout\'s Map', switchName: 'Fork Trail',
-    bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 148 (Malaysia 154); about as many games per band as Malaysia
+    bands: [100, 120, 140, 160, 180],   // tuned by sim: bot mean 148 (Malaysia 154); about as many games per band as Malaysia; ver 3: +5 (149 -> 157)
     districts: [
       'AFFFOOOB',
       'FFFFOOOO',

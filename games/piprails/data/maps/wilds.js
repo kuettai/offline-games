@@ -12,7 +12,7 @@
     id: 'wilds', ver: 3, name: 'Pebble Wilds', W: 8, H: 12, place: 'region', rule: 'gyms', chainPts: 3,
     ruleText: 'Arena run: arenas with numbers in a row on one line (3-4, or 6-7-8), visited in any order, score +3 each. Only the longest run of a line counts.',
     wildName: 'Lucky Map', switchName: 'Shortcut',
-    bands: [105, 125, 145, 165, 185],   // tuned by sim: bot mean 157 (Malaysia 154); the arena runs lift the top
+    bands: [110, 130, 150, 170, 190],   // tuned by sim: bot mean 157 (Malaysia 154); the arena runs lift the top; ver 3: +5 (mean 159 -> 165)
     districts: [
       'APPPFFFB',
       'PPPPFFFF',

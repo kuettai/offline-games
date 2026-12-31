@@ -12,7 +12,7 @@
     id: 'vale', ver: 3, name: 'Hollowmere Vale', W: 8, H: 12, place: 'valley', rule: 'stairs', stairPts: 4,
     ruleText: 'Moving stairs: 3 sets of stairs cross Glasswater Lake. Each round only one set is open: Sun, then Moon, then Star (or random). A stair pays +4.',
     wildName: 'Secret Passage', switchName: 'Side Door',
-    bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 141 (Malaysia 154)
+    bands: [100, 120, 140, 160, 180],   // tuned by sim: bot mean 141 (Malaysia 154); ver 3: +5 (142 -> 147)
     districts: [
       'AGGGOOOB',
       'GGGKKOOO',

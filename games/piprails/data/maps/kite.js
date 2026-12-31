@@ -13,7 +13,7 @@
     id: 'kite', ver: 2, name: 'Kite Coast', W: 8, H: 12, place: 'coast', rule: 'wind', lanes: [3, 8], lanePts: 2,
     ruleText: 'Wind lanes: 2 rows of the coast are wind lanes, with a kite at each end. Track along a wind lane scores +2 a square.',
     wildName: 'Sea Breeze', switchName: 'Tide Turn',
-    bands: [95, 115, 135, 155, 175],   // tuned by sim: bot mean 149 (Malaysia 156, the same run)
+    bands: [105, 125, 145, 165, 185],   // tuned by sim: bot mean 149 (Malaysia 156, the same run); ver 2: +10 (149 -> 161)
     districts: [
       'AGGGDDDB',
       'GGGGDDDD',

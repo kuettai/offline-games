@@ -9,7 +9,7 @@
   'use strict';
   var M = {
     id: 'valeb', base: 'vale', ver: 3, name: 'Hollowmere Vale B', night: true,
-    bands: [90, 110, 130, 150, 170],   // v1.222.0: +5 (the new starts lift the bot mean 137 -> 143; A 141)
+    bands: [95, 115, 135, 155, 175],   // v1.222.0: +5 (the new starts lift the bot mean 137 -> 143; A 141); ver 3: +5 (143 -> 149)
     shapes: [
       'w-Mbdw-k',
       '-k-##wkb',
