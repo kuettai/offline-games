@@ -232,7 +232,7 @@
     Object.keys(b.cover).forEach(function (h) { if (--b.cover[h].rounds <= 0) delete b.cover[h]; });
     Object.keys(b.unite.cd).forEach(function (id) { if (b.unite.cd[id] > 0) b.unite.cd[id]--; });
     if (b.fx.frontEmpty > 0) b.fx.frontEmpty--;
-    b.picks = {};
+    b.picks = {}; b.acted = {};
     b.round++;
     b.log = ev; b.last = ev;
     return ev;
