@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.320.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'Chapter 4: The Shade Wood', t: 'Pip Ember & Ribbon chapter 4: Soren\'s road. Find the Queen\'s old guards and Bram, beat the Lantern Stag in its glade, then face The Shade, his own anger, at the old shrine.' }
+    ] },
     { version: 'v1.319.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 3: The Coast Road', t: 'Pip Ember & Ribbon chapter 3: Soren guards Lila on the road to Bellmarch and Dob runs after them with his drum. Beat Big Moss and his bandits, then Hunter Thorne on audition night.' }
     ] },

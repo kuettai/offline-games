@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.332.0', date: '2027-01-01', items: [
+      { g: ['piptints'], h: 'Pip Tints: 5 huge pictures', t: 'Pip Tints: five huge new pictures. Snow Town (533 spots), Camp Night (536), Market Day (543), Space Trip (835) and Rose Window (895). Zoom in up to 16x: every spot fits a finger.' }
+    ] },
     { version: 'v1.329.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Landmarks spread out', t: 'Pip Rails: on Malaysia and Hollowmere Vale, Day and Night, every district now has one landmark. No more 2 in one district and none next door. Saved games go on.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.321.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 5: Star of Bellmarch', t: 'Pip Ember & Ribbon chapter 5: Lila\'s road. Lila is the star of Bellmarch, but Madame Ostra uses her shows for the war. Stop the runaway Stagehand, then the Gilded Puppet on the Grand Stage.' }
-    ] },
-    { version: 'v1.320.0', date: '2026-12-31', items: [
-      { g: ['pipribbon'], h: 'Chapter 4: The Shade Wood', t: 'Pip Ember & Ribbon chapter 4: Soren\'s road. Find the Queen\'s old guards and Bram, beat the Lantern Stag in its glade, then face The Shade, his own anger, at the old shrine.' }
     ] },
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
