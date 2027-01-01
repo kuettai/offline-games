@@ -34,11 +34,11 @@
         { name: 'Lookout',
           tiles: ['######', 'D....#', '#.r..#', '#..~~#', '#....#', '######'],
           doors: [{ at: [0, 1], to: 0, toAt: [7, 2] }],
-          chests: { c3: { at: [4, 4], items: ['salve', 'tea'], gold: 35 } } },
+          chests: { c3: { at: [4, 4], items: ['tea'], gold: 20 } } },
         { name: 'Ember Cache',
           tiles: ['##D##', '#...#', '#...#', '#...#', '#####'],
           doors: [{ at: [2, 0], to: 2, toAt: [2, 5] }],
-          chests: { c4: { at: [2, 3], items: ['salve', 'salve'], gold: 40, secret: true } } }
+          chests: { c4: { at: [2, 3], items: ['salve'], gold: 25, secret: true } } }
       ] }
     }
   };

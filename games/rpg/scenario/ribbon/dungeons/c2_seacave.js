@@ -30,15 +30,15 @@
         { name: 'Tide Pool',
           tiles: ['########', '#..~~..#', '#.~~~~.#', 'D......#', '#.~~~~.#', '#......#', '########'],
           doors: [{ at: [0, 3], to: 0, toAt: [7, 5] }],
-          chests: { c3: { at: [6, 1], items: ['c2_biscuit'], gold: 45, flag: 'c2_cave_shell' } } },
+          chests: { c3: { at: [6, 1], items: ['c2_biscuit'], gold: 25, flag: 'c2_cave_shell' } } },
         { name: 'Crab Nook',
           tiles: ['##D###', '##X..#', '#r...D', '#..r.#', '#....#', '######'],
           doors: [{ at: [5, 2], to: 0, toAt: [1, 8] }, { at: [2, 0], to: 4, toAt: [2, 3] }],
-          chests: { c5: { at: [1, 4], items: ['salve'], gold: 40 } } },
+          chests: { c5: { at: [1, 4], items: ['tea'], gold: 20 } } },
         { name: 'Pearl Grotto',
           tiles: ['#####', '#~.~#', '#...#', '#...#', '##D##'],
           doors: [{ at: [2, 4], to: 3, toAt: [2, 1] }],
-          chests: { c4: { at: [2, 1], items: ['salve', 'c2_biscuit'], gold: 50, secret: true } } }
+          chests: { c4: { at: [2, 1], items: ['c2_biscuit'], gold: 30, secret: true } } }
       ] }
     }
   };

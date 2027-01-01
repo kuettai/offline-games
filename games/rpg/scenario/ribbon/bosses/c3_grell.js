@@ -13,7 +13,7 @@
   var T = {
     file: 'bosses/c3_grell.js',
     foes: {
-      c3_grell: { name: 'Hunter Thorne', lv: 10, hp: 2200, atk: 37, def: 12, aim: 14, dodge: 8, will: 5, part: true, core: true, boss: true,
+      c3_grell: { name: 'Hunter Thorne', lv: 10, hp: 2400, atk: 37, def: 12, aim: 14, dodge: 8, will: 5, part: true, core: true, boss: true,
         gold: 300, drop: ['c3_huntercloak'], knots: 6, weak: ['fan', 'frost'],
         moves: [{ name: 'Crossbow', power: 1.1, target: 'front', look: 'shot' }, { name: 'Net Shot', power: 0.6, target: 'lowest', status: 'daze', base: 50, look: 'shot' },
           { name: 'Bolt Rain', power: 0.7, target: 'all', look: 'shot' }] },
