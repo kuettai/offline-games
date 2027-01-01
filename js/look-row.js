@@ -159,6 +159,15 @@
       bar.replaceChild(g, last); g.appendChild(btn); g.appendChild(last);
       if (last.tagName === 'SELECT') bar.classList.add('lk-tight');
     }
+    // The word "Looks" shows only when the bar still fits it on one line (a long title at 390 px: the icon only).
+    function fit() {
+      if (!bar || !btn.parentNode) return;
+      btn.classList.remove('lk-icon');
+      var h = bar.querySelector('h1'), st = h && root.getComputedStyle(h), lh = st ? parseFloat(st.lineHeight) || parseFloat(st.fontSize) * 1.3 : 0;   // 'normal' is about 1.2
+      if ((h && h.offsetHeight > lh * 1.4) || bar.scrollWidth > bar.clientWidth + 1) btn.classList.add('lk-icon');
+    }
+    fit();
+    root.addEventListener('resize', fit);
     function isOpen() { return !sh.hidden; }
     function mark() {
       var on = ready || note;
