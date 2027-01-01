@@ -109,3 +109,11 @@ test('old saves: a save from before (old gear worn, no resist pieces) loads and 
   assert.strictEqual(RPG.gearResist(D, back, 'kip', 'frost'), 1);
   assert.deepStrictEqual(RPG.heroResist(D, back, 'kip'), {});
 });
+
+test('Scan card: Star says it shows attack elements (peekWords); a peek tech without peekWords keeps the old line', () => {
+  const st = RPG.newGame(D, 'card');
+  const row = (d) => RPG.techInfo(d, st, 'kip', 'scan').rows.find((r) => r[0] === 'Effect')[1];
+  assert.strictEqual(row(D), 'shows HP, weak spots, the next move and the elements it attacks with');
+  const plain = Object.assign({}, D.techs.scan); delete plain.peekWords;
+  assert.strictEqual(row(Object.assign({}, D, { techs: Object.assign({}, D.techs, { scan: plain }) })), 'shows HP, weak spots and the next move');
+});

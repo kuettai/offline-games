@@ -143,7 +143,7 @@ target, power / heal / effect, element, status chance, can it miss, and the comb
 - **Targets**: a tech, skill or combo with `target: 'machines'` hits every foe with `machine: true` (none: "finds no
   machine to hit"). A skill with `power` and no `hits` / `mult` does tech-style damage (Overload); with `hits` it hits
   like a skill and its `power` only counts in combos (Cannon).
-- **Skill fields**: `peek: true` (Scan: HP, weak spots, next move; the foe's HP shows from then on), `powerdown: true`
+- **Skill fields**: `peek: true` (Scan: HP, weak spots, next move, attack elements; the foe's HP shows from then on; `peekWords` sets its card's Effect line), `powerdown: true`
   (every machine that is not a boss part or an elite leaves and pays its EXP), `buff: 'def'` + `pct` (Shield Wall). A
   skill with neither `cost` nor `uses` is free with no limit.
 - **Statuses**: `noTech: true` (Hush): no techs for `rounds` rounds (skills, Hit and items work; a hushed tech joins no

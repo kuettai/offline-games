@@ -124,7 +124,7 @@
     if (T.leave) rows.push(['Effect', T.leave + '% the foe falls asleep and leaves (not bosses)']);
     if (T.unshell) rows.push(['Effect', 'a boss part loses its shell for ' + T.unshell + ' rounds']);
     if (T.buff === 'def') rows.push(['Effect', 'DEF +' + T.pct + '% for ' + (T.rounds || 1) + ' rounds']);
-    if (T.peek) rows.push(['Effect', 'shows HP, weak spots and the next move']);
+    if (T.peek) rows.push(['Effect', T.peekWords || 'shows HP, weak spots and the next move']);   // peekWords: a scenario's own line
     if (T.powerdown) rows.push(['Effect', 'machines power down and leave (not bosses or elites)']);
     if (T.field) rows.push(['Use', T.field === 'light' ? 'out of fights (route map)' : 'out of fights (dungeon screen)']);
     if (T.el) rows.push(['Element', T.el.charAt(0).toUpperCase() + T.el.slice(1)]);

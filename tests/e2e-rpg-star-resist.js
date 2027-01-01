@@ -2,7 +2,7 @@
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-star-resist.js [outDir]
 // A chapter 3 save on the Salt Sea map, the crew in Kelp Wrap (Frost hits -50%) and an Eel Skin Charm in the bag. At
 // 390 x 844 and 320 x 568: the Gear page shows the armor's "Frost hits -50%" and a Resist row, a tapped bag charm says
-// "Snap hits -50%"; a fight with Spray Jellies (Cold Sting, Spray: Frost) shows a "Frost -50%" tag on the hurt hero and
+// "Snap hits -50%"; the Scan card (Skills tab) says it shows attack elements; a fight with Spray Jellies (Cold Sting, Spray: Frost) shows a "Frost -50%" tag on the hurt hero and
 // the log says "Frost cut by gear". No sideways scroll, no text under 12 px, 0 outside requests, no page errors.
 const path = require('path');
 const fs = require('fs');
@@ -33,6 +33,7 @@ function ch3State() {
   for (const h of st.party) { st.heroes[h].lv = 14; if (!RPG.isGuest(st, h)) st.heroes[h].gear.armor = 'c3_kelpwrap'; }
   st.heroes.kip.gear.weapon = 'c3_harpoon'; st.heroes.bex.gear.weapon = 'c3_tidefists';
   st.bag = st.bag.filter((id) => id !== 'c3_eelcharm').slice(0, 20).concat(['c3_eelcharm']);
+  RPG.teach(D, st, 'kip', 'scan');   // Rook-7's Scan, taught to Kip so its card shows in chapter 3
   st.done = false; st.screen = 'route';
   RPG.rest(D, st);
   return st;
@@ -107,6 +108,14 @@ function ch3State() {
       check(await noSide(page), tag + ': gear, no sideways scroll');
       check(await small(page) === 0, tag + ': gear, no text under 12 px');
       await shot(page, 'gear-' + tag);
+      // the Scan card (Skills tab): its Effect line names attack elements
+      await page.click('[data-gtab="skills"]');
+      await page.click('[data-info="scan"]');
+      const card = await page.textContent('#gr-card');
+      check(/Effect/.test(card) && /the elements it attacks with/.test(card), tag + ': Scan card says it shows attack elements: ' + card.replace(/\s+/g, ' ').slice(0, 160));
+      check(await noSide(page), tag + ': Scan card, no sideways scroll');
+      check(await small(page) === 0, tag + ': Scan card, no text under 12 px');
+      await shot(page, 'scan-card-' + tag);
       await page.click('#gr-back');
       // a fight with Frost moves: the tag and the log line
       await page.evaluate(() => {
