@@ -17,9 +17,11 @@
   };
   // RPG-RULES 1: Gear and Book in a thin bar right under the screen title, above the map, so they are on screen
   // without scrolling at 320 x 568 (ids: <p>-gear, <p>-book; extra: more buttons for the same bar; <p>-order, the Party order screen, when rules.lineup).
+  // Order is the icon button Knights24 uses (games/rpg/k24/ui/order.js): up / down arrows, the word for screen readers.
+  var ORDER_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg>';
   ui.tools = function (p, extra) {
     return '<div class="rp-tools"><button class="rp-btn sm" id="' + p + '-gear" type="button">Gear</button><button class="rp-btn sm" id="' + p + '-book" type="button">Book</button>' + (extra || '') +
-      (RPG.lineupOn && RPG.lineupOn(ui.D) ? '<button class="rp-btn sm" id="' + p + '-order" type="button">Order</button>' : '') + '</div>';
+      (RPG.lineupOn && RPG.lineupOn(ui.D) ? '<button class="rp-btn sm rp-orderbtn" id="' + p + '-order" type="button" aria-label="Party order: who stands where" title="Party order">' + ORDER_IC + '<span class="rp-sr">Order</span></button>' : '') + '</div>';
   };
   ui.gold = function () { return ui.S.gold + ' gold'; };
   ui.bar = function (v, max, cls) { var p = max ? Math.max(0, Math.min(100, Math.round(v * 100 / max))) : 0; if (cls === 'hp') cls += ' b-' + RPG.hpBand(v, max); return '<span class="rp-bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></span>'; };
