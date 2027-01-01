@@ -249,7 +249,7 @@
     if (p) act(p); else K24UI.toast('Nothing here. Face a person, door, chest or lever, then press A.');
   }
   K24UI.walkTap = function (x, y) { if (S && !S.dead) tap(x, y); };   // e2e and tours
-  K24UI.walkState = function () { return S && !S.dead ? { at: S.at, room: S.pl.room, x: S.x, y: S.y, dir: S.dir, busy: !!S.busy, idle: !S.mv && !S.queue.length } : null; };
+  K24UI.walkState = function () { return S && !S.dead ? { at: S.at, room: S.pl.room, x: S.x, y: S.y, dir: S.dir, busy: !!S.busy, idle: !S.mv && !S.queue.length && !S.act, cam: S.cam, kind: S.pl.kind } : null; };
 
   // ---- fx: a small spark where loot is taken ----
   function spark() { if (!calm()) S.fx.push({ x: S.x, y: S.y, t: 0, life: 0.7 }); }
