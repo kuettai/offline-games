@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.337.0', date: '2027-01-01', items: [
+      { g: ['pipstarcrew'], h: 'Star Crew: pick your party order', t: 'Pip Star Crew: a new Order button next to Gear and Book. Pick who stands where and who acts first, like Lumo first next to Kip. Every fight starts that way until you change it.' }
+    ] },
     { version: 'v1.336.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Pick where it connects from', t: 'Pip Rails: when 2 stops of your line can reach the same stop, you now pick which one it connects from. Each one gets a number; tap it, or Cancel.' }
     ] },
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.326.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Fairer world maps', t: 'Pip Rails: all 10 world maps, Day and Night, are fairer. 12 ways into each hub, all 4 shapes next to every start, no long runs of one shape. Old saved games end with a note.' }
-    ] },
-    { version: 'v1.325.0', date: '2027-01-01', items: [
-      { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

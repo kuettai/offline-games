@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.337.0
+
+- Pip Star Crew party order (it_22d4e8bc; hand-over: offline-apps-design/new-ideas/starcrew-party-order/HANDOVER.md).
+  Star Crew only: `games/rpg/engine/party.js` (rules.lineup: RPG.lineupOn, setLineup, lineupSwap, lineupMove,
+  lineupApply after scene and chapter party changes), new `games/rpg/ui/order.js` + `games/rpg/css/order.css`, an
+  Order button in `ui.tools` (ui/shell.js) wired in ui/route.js, ui/town.js, ui/dungeon.js, `rules.lineup: true` in
+  scenario/star/skills.js, games/pipstarcrew/index.html. New tests `tests/logic-rpg-lineup.test.js`, `tests/e2e-rpg-star-order.js`.
+  - The owner: "decide starting position of each party member (e.g: i always want Lumo in Ch3 to start first, next to Kip)".
+  - The Party order screen: the fight line from behind, a card per hero with up / down arrows, tap two to swap.
+    Saved at once (`st.lineup`, per hero, so away heroes keep their place); every fight starts in that order.
+    Old saves keep today's order. Ribbon and Knights24 do not turn it on.
+
 ## v1.336.0
 
 - Pip Rails pick from (it_4bbf9a57; hand-over: offline-apps-design/new-ideas/piprails-pick-from/HANDOVER.md).

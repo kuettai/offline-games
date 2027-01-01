@@ -50,6 +50,44 @@
     (g.join || []).forEach(function (h) { RPG.join(D, st, h, false); });
     (g.guest || []).forEach(function (h) { RPG.join(D, st, h, true); });
     (g.leave || []).forEach(function (h) { RPG.leave(D, st, h); });
+    RPG.lineupApply(D, st);
+  };
+  // ---- party order (rules.lineup; only Star Crew turns it on) ----
+  // st.lineup = [hero ids]: the player's own order, kept for every hero ever placed, in the party or not, so a hero
+  // who steps away and comes back takes the same place. st.party (the fight slots left to right and who acts first)
+  // follows it; a hero not in it yet (a new join) goes after the placed ones. No st.lineup = today's order.
+  RPG.lineupOn = function (D) { return !!(D.rules && D.rules.lineup); };
+  RPG.lineupApply = function (D, st) {
+    var L = st.lineup;
+    if (!RPG.lineupOn(D) || !L || !L.length || st.fight || st.duel) return false;
+    var at = function (h) { var i = L.indexOf(h); return i < 0 ? L.length : i; }, was = st.party.slice();
+    st.party = was.map(function (h, i) { return [h, i]; }).sort(function (a, c) { return at(a[0]) - at(c[0]) || a[1] - c[1]; }).map(function (x) { return x[0]; });
+    return true;
+  };
+  // The player sets the party's order: `order` is st.party in a new order (same ids). The current heroes take the
+  // places they held in st.lineup among themselves, so heroes who are away keep theirs. Returns false (and changes
+  // nothing) when it is off, in a fight, or the ids are not the party's.
+  RPG.setLineup = function (D, st, order) {
+    if (!RPG.lineupOn(D) || st.fight || st.duel || !Array.isArray(order) || order.length !== st.party.length) return false;
+    if (order.some(function (h, i) { return st.party.indexOf(h) < 0 || order.indexOf(h) !== i; })) return false;
+    var L = (st.lineup || []).filter(function (h) { return !!D.heroes[h]; });
+    st.party.forEach(function (h) { if (L.indexOf(h) < 0) L.push(h); });
+    var slots = []; L.forEach(function (h, i) { if (order.indexOf(h) >= 0) slots.push(i); });
+    slots.forEach(function (s, k) { L[s] = order[k]; });
+    st.lineup = L;
+    st.party = order.slice();
+    return true;
+  };
+  // Move one hero up (-1) or down (+1) a place, or swap two heroes. Both go through RPG.setLineup.
+  RPG.lineupSwap = function (D, st, a, c) {
+    var o = st.party.slice(), i = o.indexOf(a), j = o.indexOf(c);
+    if (i < 0 || j < 0 || i === j) return false;
+    o[i] = c; o[j] = a;
+    return RPG.setLineup(D, st, o);
+  };
+  RPG.lineupMove = function (D, st, h, d) {
+    var i = st.party.indexOf(h), j = i + d;
+    return i >= 0 && j >= 0 && j < st.party.length ? RPG.lineupSwap(D, st, h, st.party[j]) : false;
   };
   // The away heroes a combo needs: a part only they know (by tech id or its base). [] = nobody it needs is away.
   RPG.comboAway = function (D, st, cid) {
@@ -104,6 +142,7 @@
       if (P.lv && H.lv < P.lv) { H.lv = P.lv; H.exp = 0; }
     });
     st.party.sort(function (a, c) { return P.only.indexOf(a) - P.only.indexOf(c); });
+    RPG.lineupApply(D, st);   // the player's own order wins over the chapter's (rules.lineup)
     return true;
   };
   // A rest at an inn (town Rest, an innkeeper): a rest, and the town settles: a cheer goes home, people who left

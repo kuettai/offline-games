@@ -122,6 +122,7 @@
     ui.$('dg-a').onclick = act;
     ui.$('dg-gear').onclick = function () { ui.show('gear', 'dungeon'); };
     ui.$('dg-book').onclick = function () { ui.show('book', 'dungeon'); };
+    if (ui.$('dg-order')) ui.$('dg-order').onclick = function () { ui.show('order', 'dungeon'); };
     if (ui.$('dg-jobs')) ui.$('dg-jobs').onclick = function () { ui.show('place', { kind: 'jobs', back: 'dungeon' }); };
     if (ui.$('dg-leave')) ui.$('dg-leave').onclick = leave;
     // field techs (Way Back: to the dungeon door)

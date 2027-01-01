@@ -23,7 +23,7 @@
       frozen: { name: 'Frozen', rounds: 2, text: 'Cannot act. Hits do double.' }
     },
     exp: { a: 12, b: 2.4, fa: 6, fb: 1.7, boss: 10 },
-    rules: { enPerWin: 2, combos: true }
+    rules: { enPerWin: 2, combos: true, lineup: true }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;
   else (root.RPGStarParts = root.RPGStarParts || []).push(T);

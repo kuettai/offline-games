@@ -91,6 +91,7 @@
     ui.$('mp-open').hidden = !(at.kind in { town: 1, trader: 1, fight: 1, dungeon: 1, camp: 1 }) && !(at.kind === 'event' && !RPG.placeDone(D, S, S.map.at));
     ui.$('mp-gear').onclick = function () { ui.show('gear', 'route'); };
     ui.$('mp-book').onclick = function () { ui.show('book', 'route'); };
+    if (ui.$('mp-order')) ui.$('mp-order').onclick = function () { ui.show('order', 'route'); };
     if (ui.$('mp-next')) ui.$('mp-next').onclick = ui.nextChapter;
     if (ui.$('mp-light')) ui.$('mp-light').onclick = function () {
       var x = RPG.fieldTechs(D, S).filter(function (f) { return D.techs[f.tech].field === 'light'; })[0];
