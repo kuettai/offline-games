@@ -6,6 +6,8 @@
 // landmark and start and most flyovers sit elsewhere than on A; 6 stops off the sea, 1 flyover cell and 2 flyover gaps moved,
 // and a landmark swapped with the Ketupat next to it so every start has a landmark one stretch away (the worlds' rule);
 // Batu Caves and Kellie's Castle trade spots so no landmark sits where it is on A.
+// v1.329.0 (still ver 4: stop and link ids and old saves stay) (the owner: 2 landmarks in a district, none next door): Kellie's Castle 0,5 (Selangor) trades spots with the
+// Ketupat 5,2 (Perak), Gunung Ledang 6,8 (Johor) with the Durian 8,8 (Tioman): one landmark a district (mapcheck spread).
 (function (root) {
   'use strict';
   var M = {
@@ -14,13 +16,13 @@
     shapes: [
       'kb-w--kw-b',
       'Mk--db--Md',
-      '-w-b-k--d.',
+      '-w-b-M--d.',
       '.dMkb-wd-.',
       '.w--##bkM.',
-      'M--k##-d-k',
+      'k--k##-d-k',
       '.bw-wMw---',
       '.-d-db-kb-',
-      'kw-db-Mkdb',
+      'kw-db-dkMb',
       'dM..-w..-w'
     ],
     diagonals: [
@@ -36,14 +38,14 @@
     ],
     flyPoints: [[2, 8], [3, 1], [8, 6], [7, 2]],
     landmarks: [
-      { c: 0, r: 5, id: 'castle', name: "Kellie's Castle" },
+      { c: 5, r: 2, id: 'castle', name: "Kellie's Castle" },
       { c: 8, r: 1, id: 'mosque', name: "Crystal Mosque" },
       { c: 0, r: 1, id: 'hill', name: "Penang Hill" },
       { c: 2, r: 3, id: 'caves', name: "Batu Caves" },
       { c: 5, r: 6, id: 'towers', name: "Twin Towers" },
       { c: 8, r: 4, id: 'forest', name: "Taman Negara" },
       { c: 1, r: 9, id: 'fort', name: "A Famosa" },
-      { c: 6, r: 8, id: 'peak', name: "Gunung Ledang" }
+      { c: 8, r: 8, id: 'peak', name: "Gunung Ledang" }
     ],
     starts: { blue: [3, 2], green: [2, 6], orange: [7, 3], purple: [7, 7] }
   };

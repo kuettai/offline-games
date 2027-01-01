@@ -5,6 +5,8 @@
 // landmark, flyover and start pattern of the Paris board (the owner's photo), turned and flipped (a photo point x, y goes to 9 - y, x), laid
 // on our districts and coast; 6 stops that fell on the sea moved to land next to them, 1 flyover cell moved; diagonals
 // both ways in every cell, as on the Paris board. Drafts and numbers: offline-apps-design/next-station/malaysia-v4/.
+// v1.329.0 (still ver 4: no stop moves, so stop and link ids and old saves stay) (the owner: Tioman had 2 landmarks, Johor next to it none): the Twin Towers 9,8 (Tioman) trade spots with the
+// Durian 5,8 (Johor), so each of the 8 districts holds one landmark (tools/piprails-mapcheck.js, spread).
 (function (root) {
   'use strict';
   var M = {
@@ -36,7 +38,7 @@
       'Mk-b##--Mw',
       '.-dw-bkdM-',
       '.dw-k-b-w-',
-      'dM-kbd--kM',
+      'dM-kbM--kd',
       'b-..-w..bk'
     ],
     // Diagonal guides per grid cell (9 x 9; cell c,r has corners c..c+1, r..r+1).
@@ -69,7 +71,7 @@
       { c: 7, r: 0, id: 'mosque', name: "Crystal Mosque" },
       { c: 3, r: 0, id: 'hill', name: "Penang Hill" },
       { c: 0, r: 5, id: 'caves', name: "Batu Caves" },
-      { c: 9, r: 8, id: 'towers', name: "Twin Towers" },
+      { c: 5, r: 8, id: 'towers', name: "Twin Towers" },
       { c: 8, r: 5, id: 'forest', name: "Taman Negara" },
       { c: 1, r: 8, id: 'fort', name: "A Famosa" },
       { c: 8, r: 6, id: 'peak', name: "Gunung Ledang" }

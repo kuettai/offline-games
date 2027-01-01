@@ -48,7 +48,22 @@ test('map check: it fails Malaysia ver 3 on each of the 3 problems, and the hub 
   delete R.MAPS.myv3; R.forget('myv3'); R.MAP_ID = null; R.use('my');
 });
 
-// v1.325.0: every map clears the check (the 10 world maps got small fixes, tools/piprails-mapcheck.js)
+// Malaysia Day v1.324.0-v1.328.0: the owner's 4th problem, Tioman (bottom right) with 2 landmarks and Johor next
+// to it none. v1.329.0 moved the Twin Towers from 9,8 to 5,8 (a swap, still ver 4); each main district now holds one.
+test('map check: spread fails Malaysia before v1.329.0 (Tioman 2, Johor 0); now it has one landmark a district; gates do not count', () => {
+  const A = R.MAPS.my, sh = A.shapes.slice();
+  sh[8] = 'dM-kbd--kM';
+  const T = Object.assign({}, A, { id: 'myv4', shapes: sh, landmarks: A.landmarks.map((m) => m.id === 'towers' ? Object.assign({}, m, { c: 9, r: 8 }) : m) });
+  const x = C.checkTable(R, T);
+  assert.deepEqual(x.fails, ['spread: Tioman 2 landmarks, Johor 0 (main districts differ by 1 at most)']);
+  delete R.MAPS.myv4; R.forget('myv4'); R.MAP_ID = null;
+  for (const id of ['my', 'myb', 'vale', 'valeb']) for (const k of R.MAPS[id].mains) assert.equal(C.check(R, id).perDistrict[k], 1, id + ' ' + k);
+  // Banner Realms: Frostmarch holds the Rime Spire and the 2 gates; the gates are the rule's own, so it counts 1
+  assert.equal(C.check(R, 'realms').perDistrict.F, 1);
+  R.use('my');
+});
+
+// v1.325.0: every map clears the check (the 10 world maps got small fixes, tools/piprails-mapcheck.js); v1.329.0 with spread
 test('map check: all 12 maps pass', () => {
   for (const id of R.ALL_IDS) assert.deepEqual(C.check(R, id).fails, [], id);
   R.use('my');

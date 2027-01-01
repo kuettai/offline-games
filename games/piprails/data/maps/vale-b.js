@@ -5,6 +5,8 @@
 // moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
 // stop moves to a gap, S a start moves): W 6,3 b<->3,0 d; W 2,9 k<->2,10 w; G 6,6 w->5,0; N 2,1 d->2,3; W 1,4 d<->6,8
 // w; D 5,8 .->x.
+// v1.329.0 (still ver 3: stop and link ids and old saves stay) (mapcheck spread: Lantern Lane had 2 landmarks, Greenhouse Row none): the Wand Shop 5,8 trades spots with
+// the Feather 3,3, so each of the 8 districts holds one landmark.
 (function (root) {
   'use strict';
   var M = {
@@ -14,12 +16,12 @@
       'w-Mbdw-k',
       '-k-##wkb',
       'd--##-kM',
-      '--dwbkd-',
+      '--dMbkd-',
       'wwbbM-k-',
       'Mb....d-',
       '-w....-M',
       '-b....w-',
-      'kw-wkMdd',
+      'kw-wkwdd',
       'd-w--kb-',
       '--k--Mkb',
       'dbbMd--d'
@@ -45,7 +47,7 @@
       { c: 0, r: 5, id: 'oak', name: 'Gloam Oak' },
       { c: 7, r: 6, id: 'boathouse', name: 'Boat House' },
       { c: 3, r: 11, id: 'inn', name: 'Kettle Inn' },
-      { c: 5, r: 8, id: 'wandshop', name: 'Wand Shop' },
+      { c: 3, r: 3, id: 'wandshop', name: 'Wand Shop' },
       { c: 5, r: 10, id: 'stones', name: 'Ring Stones' }
     ],
     starts: { blue: [5, 9], green: [6, 2], orange: [1, 4], purple: [0, 8] }

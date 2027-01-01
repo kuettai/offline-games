@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.319.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'Chapter 3: The Coast Road', t: 'Pip Ember & Ribbon chapter 3: Soren guards Lila on the road to Bellmarch and Dob runs after them with his drum. Beat Big Moss and his bandits, then Hunter Thorne on audition night.' }
+    ] },
     { version: 'v1.318.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'New: Pip Ember & Ribbon', t: 'New in Adventure: Pip Ember & Ribbon, a story RPG. Prince Soren flees, Lila dances in Pell. Cut foes\' Knots with the kind they are weak to, save Steps for big hits. Chapters 1 and 2.' }
     ] },

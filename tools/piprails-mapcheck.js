@@ -1,5 +1,5 @@
-// Pip Rails map check (v4 of Malaysia): the balance numbers of a map, read the way the Paris board was measured
-// (offline-apps-design/next-station/malaysia-v4/REPORT.md), and three fails the owner found in play:
+// Pip Rails map check (v4 of Malaysia; spread, v1.329.0): the balance numbers of a map, read the way the Paris board was measured
+// (offline-apps-design/next-station/malaysia-v4/REPORT.md), and four fails the owner found in play:
 //   starts  a start without a stop of each of the 4 shapes one link away, so some first card has no shape stop to go
 //           to (landmarks and the hub do not count); the Paris board gives all 4 at every start. shapes2 (within 2
 //           links) is reported too.
@@ -8,6 +8,10 @@
 //           needs both cards of it in one round (Malaysia ver 3, 3 Wau along row 0). The Paris board has stops with 2
 //           neighbours of their own shape, but each has 6-8 links, so none is a cluster.
 //   hub     fewer hub exits (links out of the hub) than the floor (default 12, the Paris board's count)
+//   spread  landmarks bunched in some districts and missing in others (Malaysia ver 4: Tioman 2, Johor next to it 0):
+//           among the main districts, and among the corners, the most and the fewest landmarks differ by 1 at most, so
+//           with 8 landmarks on 8 main districts each holds one. A map rule's own landmarks (excl: Banner Realms's 2
+//           gates on the Rimewall) do not count: they sit where the rule needs them.
 // Dev-only, not shipped. Run: node tools/piprails-mapcheck.js [--map <id>] [--file <table.js>] [--floor 12] [--json]
 'use strict';
 const path = require('path');
@@ -61,12 +65,21 @@ function measure(R, floor) {
   });
   clusters.forEach((x) => fails.push('cluster: ' + D.shapeNames[x.shape] + ' at ' + x.at + ': ' + x.same + ' of its ' + x.links + ' links go to ' + D.shapeNames[x.shape] + ', the deck has ' + x.deck));
   if (hubExits < floor) fails.push('hub: ' + hubExits + ' exits, under the floor of ' + floor);
+  // landmarks a district (the rule's own, excl, not counted), per kind: the main districts and the corners
+  const perDistrict = {};
+  (D.mains + D.corners).split('').forEach((k) => { perDistrict[k] = 0; });
+  real.forEach((s) => { if (s.mon >= 0 && !s.excl && perDistrict[s.d] != null) perDistrict[s.d]++; });
+  [['main', D.mains], ['corner', D.corners]].forEach(([kind, ks]) => {
+    const n = ks.split('').map((k) => perDistrict[k]), hi = Math.max(...n), lo = Math.min(...n);
+    if (hi - lo > 1) fails.push('spread: ' + ks.split('').filter((k, i) => n[i] === hi).map((k) => D.names[k]).join(', ') + ' ' + hi + ' landmarks, ' +
+      ks.split('').filter((k, i) => n[i] === lo).map((k) => D.names[k]).join(', ') + ' ' + lo + ' (' + kind + ' districts differ by 1 at most)');
+  });
   return {
     map: R.MAP_ID, W: D.W, H: D.H, stops: real.length, shapes: sh, landmarks: real.filter((s) => s.mon >= 0).length,
     flyovers: M.flys.length, flyCells: M.flys.filter((f) => !f.gap).length, flyGaps: M.flys.filter((f) => f.gap).length,
     gaps: M.gaps.length, sea, links: M.links.length, linksPerStop: +(deg.reduce((a, b) => a + b, 0) / deg.length).toFixed(2),
     minLinks: Math.min(...deg), crossings, sameShapeLinks: same, shapeLinks: ss, sameShapePct: +(100 * same / (ss || 1)).toFixed(1), maxSameNeighbours: maxSame,
-    hubRing: D.hub.ring.length, hubExits, hubStops, starts, start1All4: starts.filter((x) => x.shapes1.length === 4).length,
+    hubRing: D.hub.ring.length, hubExits, hubStops, perDistrict, starts, start1All4: starts.filter((x) => x.shapes1.length === 4).length,
     clusters, fails
   };
 }

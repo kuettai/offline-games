@@ -6,6 +6,8 @@
 // moves (offline-apps-design/next-station/maps-v2/; D a cell gets both diagonals, W two stops trade shapes, G/N a
 // stop moves to a gap, S a start moves): W 7,2 k<->1,11 d; W 1,4 k<->3,8 w; N 7,8 d->7,5; D 1,3 .->x; G 5,1 d->5,0; N
 // 7,10 w->0,10; S orange 0,9->2,10.
+// v1.329.0 (still ver 3: stop and link ids and old saves stay) (mapcheck spread: Lantern Lane had 2 landmarks, Greenhouse Row none): the Ring Stones 4,11 trade spots with
+// the Feather 0,4, so each of the 8 districts holds one landmark.
 (function (root) {
   'use strict';
   var M = {
@@ -32,14 +34,14 @@
       '-Mw##-bk',
       'k--##-Md',
       '---bbMb-',
-      'wwkbw-w-',
+      'Mwkbw-w-',
       'db....kd',
       '-M....Mk',
       '-w....d-',
       'kd-kkwk-',
       'b-M--Md-',
       'w-w--bb-',
-      'bkddM--d'
+      'bkddw--d'
     ],
     diagonals: [
       'x///xxx',
@@ -74,7 +76,7 @@
       { c: 6, r: 6, id: 'boathouse', name: 'Boat House' },
       { c: 2, r: 9, id: 'inn', name: 'Kettle Inn' },
       { c: 5, r: 9, id: 'wandshop', name: 'Wand Shop' },
-      { c: 4, r: 11, id: 'stones', name: 'Ring Stones' }
+      { c: 0, r: 4, id: 'stones', name: 'Ring Stones' }
     ],
     starts: { blue: [1, 4], green: [6, 5], orange: [2, 10], purple: [5, 10] },
     colors: ['blue', 'green', 'orange', 'purple'],

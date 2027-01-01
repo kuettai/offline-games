@@ -9,6 +9,15 @@ in the menu footer):
 
 
 
+## v1.329.0
+
+- Pip Rails landmarks spread (it_999c7c6b; hand-over: offline-apps-design/new-ideas/piprails/HANDOVER-LANDMARKS.md).
+  Game-only: `games/piprails/data/maps/` (my, my-b, vale, vale-b), `tools/piprails-mapcheck.js`, its test.
+  - The owner: Malaysia Day's Tioman had 2 landmarks, Johor next to it none. The map check gets a 4th fail, spread
+    (main districts, and corners, differ by 1 landmark at most; a rule's own landmarks, the gates, not counted).
+  - It found Malaysia Night and Hollowmere Vale Day and Night too. 6 landmarks trade spots with a shape stop; no stop
+    moves, so map versions, stop and link ids and saved games stay. All 12 maps pass.
+
 ## v1.328.0
 
 - Pip Knights24 preview, joined (it_52d0291f; report: offline-apps-design/new-ideas/rpg3-knights/build/KI-HANDOVER.md).
