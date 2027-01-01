@@ -3,7 +3,7 @@
    (day, then night); the rules under them read the variables. Looks only. */
 .gm.bd-bamboo { --bd-a: #e8d69c; --bd-line: rgba(160, 130, 50, .16); --bd-line-b: rgba(140, 110, 40, .18); --bd-edge: #8a7a3a; }
 :root[data-theme="dark"] .gm.bd-bamboo { --bd-a: #3a3420; --bd-edge: #6a5f30; }
-.gm.bd-bamboo { --paper: var(--bd-a); }
+html:root .gm.bd-bamboo { --paper: var(--bd-a); }
 .gm.bd-bamboo .board { background-image: repeating-linear-gradient(0deg, var(--bd-line) 0 2px, transparent 2px calc(var(--cell) * 1.5)),
   repeating-linear-gradient(90deg, transparent 0 calc(var(--cell) * 3 - 1px), var(--bd-line-b) calc(var(--cell) * 3 - 1px) calc(var(--cell) * 3)); border-color: var(--bd-edge); }
 
@@ -15,4 +15,4 @@
 .gm.st-snow { --pc-a-fill: radial-gradient(ellipse 60% 34% at 50% 18%, #fdfeff 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #4a6e8c, #1f3a52 60%, #10202e);
   --pc-b-fill: radial-gradient(circle at 30% 70%, #d6e8f3 0 9%, transparent 10%), radial-gradient(circle at 68% 40%, #d6e8f3 0 7%, transparent 8%), radial-gradient(circle at 36% 30%, #fff, #f2f8fc 60%, #c9dde9); }
 :root[data-theme="dark"] .gm.st-snow { --pc-a-fill: radial-gradient(ellipse 60% 34% at 50% 18%, #dfe9f0 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #3e5f7a, #172c3e 60%, #0a141e); }
-.gm.st-ink, .gm.st-snow { --blk: var(--pc-a-fill); --wht: var(--pc-b-fill); }
+html:root .gm.st-ink, html:root .gm.st-snow { --blk: var(--pc-a-fill); --wht: var(--pc-b-fill); }

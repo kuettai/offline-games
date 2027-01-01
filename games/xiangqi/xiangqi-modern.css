@@ -13,7 +13,7 @@
 /* Modern disc: a cream token with one team ring. Skins L1 step 3: the look sets variables, the rules read them. */
 .xq.modern { --pc-a-fill: #fbf8f1; }
 :root[data-theme="dark"] .xq.modern { --pc-a-fill: #2e2c28; }
-.xq.modern { --disc: var(--pc-a-fill); }
+html:root .xq.modern { --disc: var(--pc-a-fill); }
 .xq.modern .pc { border-width: 2.5px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 .xq.modern .tray .pc { border-width: 1.5px; box-shadow: none; }
 .xq.modern .pt.sel .pc { background: var(--accent-soft); }
