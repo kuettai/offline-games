@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.351.0', date: '2027-01-02', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'Fights fit small phones', t: 'Ribbon and Star Crew: on a small phone the whole fight fits. GO and every move are on screen, even with a hero down. The first-fight tip no longer hides the foes.' }
+    ] },
     { version: 'v1.350.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Looks sit in the top bar', t: 'Every game with looks has a Looks button in its top bar. Tap it and your looks drop down over the board. Pick one and you see it at once. The board never moves, and a timer stops while Looks is open.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.341.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Ribbon: clearer Knots and Steps', t: 'Pip Ember & Ribbon: foes show their Knots as a big number and weak spots as icons. The last Knot cut: Undone, with a snap. Boosts with Steps show what they do. A tip in the first fight.' }
-    ] },
-    { version: 'v1.340.0', date: '2027-01-01', items: [
-      { g: ['pipstarcrew'], h: 'Gear that blocks an element', t: 'Star Crew: foe attacks like Cold Sting (Frost) or Zap (Snap) now have an element. Six new charms and armor cut one element by half; Scan shows what a foe attacks with.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

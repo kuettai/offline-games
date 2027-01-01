@@ -109,3 +109,86 @@
 .it-line { font-weight: 700; }
 /* while a round plays, a grey button (GO, Repeat, a down foe) lets the tap through to the fight screen, which skips */
 [data-scr="fight"][data-busy="1"] button:disabled { pointer-events: none; }
+/* the tip, spawn tip, party cards and strip (ui/fight.js); a short phone puts the first-fight tip in here */
+.fg-mid { position: relative; display: flow-root; }
+/* A short phone (320x568, 390x664; CODE-STRUCTURE 7): a lower stage, tighter cards and strip, so every move button
+   and the GO row are on screen without scrolling; the GO row also stays stuck to the bottom if a menu grows the page.
+   The tip covers the cards and strip instead of the art (it goes away on the first tap). [data-scr] beats the
+   640 px rules in fight-steps.css, which loads later. */
+@media (max-height: 700px) {
+  [data-scr="fight"] .rp-top { padding-top: 5px; padding-bottom: 4px; min-height: 36px; }
+  [data-scr="fight"] .rp-top > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  [data-scr="fight"] .rp-top .rp-title { white-space: nowrap; }
+  [data-scr="fight"] .rp-top .rp-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  [data-scr="fight"] .rp-top .rp-pill { padding: 1px 8px; }
+  [data-scr="fight"] .fg-stage { height: 222px; }
+  [data-scr="fight"] .fg-stage.boss { height: 232px; }
+  [data-scr="fight"] .fg-hero { width: 22%; }
+  [data-scr="fight"] .fg-stage.boss .fg-hero { width: 17%; }
+  [data-scr="fight"] .fg-stage.boss .fg-heroes { bottom: -16px; padding: 0 8%; }
+  [data-scr="fight"] .fg-stage .fg-hp { position: relative; z-index: 2; }   /* a foe's HP box stays over the heroes' heads */
+  [data-scr="fight"] .fg-stage.boss .fg-foe > svg { width: auto; max-width: 100%; height: auto; max-height: 104px; margin: 0 auto; }
+  [data-scr="fight"] .fg-stage.boss .fg-foe.weak > svg, [data-scr="fight"] .fg-stage.boss .fg-foe:not(.big) > svg { max-height: 72px; }
+  [data-scr="fight"] .fg-party { margin-top: 5px; }
+  [data-scr="fight"] .fg-pc { padding-top: 2px; padding-bottom: 3px; }
+  [data-scr="fight"] .fg-pc small { margin-top: 1px; line-height: 1.15; }
+  [data-scr="fight"] .fg-pc .rp-bar { margin-top: 2px; height: 6px; }
+  [data-scr="fight"] .fg-pc .fg-spips { margin-top: 2px; }
+  /* a fixed card height: every line is one line (ellipsis), and the status line is always there (empty when none),
+     so "Down" or a status never grows the cards and pushes the moves under the GO row */
+  [data-scr="fight"] .fg-pc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-scr="fight"] .fg-pc small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-scr="fight"] .fg-pc small .tgs { display: block; min-height: 1lh; overflow: hidden; text-overflow: ellipsis; }
+  [data-scr="fight"] .fg-pc small .sep:has(+ .tgs) { display: none; }
+  [data-scr="fight"] .fg-strip { margin-top: 5px; }
+  [data-scr="fight"] .fg-slot { padding: 1px 2px 2px; }
+  [data-scr="fight"] .fg-slot .n { display: inline; margin-right: 3px; }
+  [data-scr="fight"] .fg-slot .who { display: inline; }
+  [data-scr="fight"] .fg-combo { margin-top: 5px; padding: 3px 10px; }
+  [data-scr="fight"] .fg-tip { margin-top: 3px; }
+  [data-scr="fight"] .fg-prompt { margin-top: 4px; }
+  [data-scr="fight"] .rp-row.fg-acts, [data-scr="fight"] .rp-row.fg-steps, [data-scr="fight"] .fg-menu { margin-top: 5px; }
+  [data-scr="fight"] .fg-acts .rp-btn { min-height: 40px; }
+  [data-scr="fight"] .rp-row.fg-go { position: sticky; bottom: 0; z-index: 4; margin: 0; padding: 5px 10px 5px; background: var(--cream); }
+  [data-scr="fight"] .fg-go .rp-btn { min-height: 38px; }
+  @media (max-width: 360px) { [data-scr="fight"] .fg-party:has(> .fg-pc:nth-child(3)) .fg-pc small > span:not(.sep) { display: block; overflow: hidden; text-overflow: ellipsis; } [data-scr="fight"] .fg-party:has(> .fg-pc:nth-child(3)) .fg-pc small .sep { display: none; } }
+  /* narrow: Steps and Surge buttons share one row */
+  [data-scr="fight"] .fg-steps { gap: 3px 4px; margin-left: 6px; margin-right: 6px; }
+  [data-scr="fight"] .fg-steps-b { gap: 3px; }
+  [data-scr="fight"] .fg-steps .rp-btn.sm { padding-left: 5px; padding-right: 5px; min-height: 34px; }
+  [data-scr="fight"] .fg-log { margin-top: 2px; }
+  /* over the cards it still blocks nothing: a tap goes through to the card or slot under it (that tap puts it away) */
+  .fg-mid > .fg-learn { bottom: 0; pointer-events: none; }
+  .fg-mid > .fg-learn button { pointer-events: auto; }
+}
+@media (max-height: 600px) {
+  [data-scr="fight"] .fg-stage { height: 164px; }
+  [data-scr="fight"] .fg-stage.boss { height: 168px; }
+  [data-scr="fight"] .fg-stage.boss .fg-foes.boss { top: 20px; }
+  [data-scr="fight"] .fg-stage.boss .fg-foe > svg { max-height: 74px; }
+  [data-scr="fight"] .fg-acts .rp-btn { min-height: 38px; }
+  /* smaller side parts, so a part's Knot plate (it may wrap to 2 rows) ends inside the stage (e2e-rpg-ribbon-plates) */
+  [data-scr="fight"] .fg-stage.boss .fg-foe.weak > svg, [data-scr="fight"] .fg-stage.boss .fg-foe:not(.big) > svg { max-height: 44px; }
+  [data-scr="fight"] .fg-stage.boss .fg-side { margin-top: 0; }
+  [data-scr="fight"] .fg-stage.boss .fg-foes.parts3 .fg-foe.big.core > svg { max-height: 56px; }
+  /* a slimmer big-move badge, so less of the boss hides under it */
+  [data-scr="fight"] .fg-cd { top: 2px; padding: 0 7px 0 2px; gap: 4px; border-width: 2px; box-shadow: 1px 1px 0 var(--n); }
+  [data-scr="fight"] .fg-cd b { width: 20px; height: 20px; font-size: 13px; border-width: 2px; }
+  [data-scr="fight"] .fg-stage.boss .fg-foe.big.weak { margin-top: 4px; }
+  [data-scr="fight"] .fg-stage.boss .fg-hero { width: 15%; }
+}
+/* no Steps row (Star Crew): the line it would take goes to the art */
+@media (max-height: 700px) {
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage { height: 270px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss { height: 280px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-hero { width: 19%; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe > svg { max-height: 140px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe.weak > svg, [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe:not(.big) > svg { max-height: 100px; }
+}
+@media (max-height: 600px) {
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage { height: 208px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss { height: 214px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-hero { width: 17%; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe > svg { max-height: 100px; }
+  [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe.weak > svg, [data-scr="fight"]:not(.fg-steps-on) .fg-stage.boss .fg-foe:not(.big) > svg { max-height: 72px; }
+}

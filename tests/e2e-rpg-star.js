@@ -5,12 +5,14 @@
 // stat change, walking back on the map, the quiet spot, the dungeon (tap-to-walk, pad, chests 3/3, switch gate,
 // cracked wall, refill pad, camp), the boss (countdown badge, "Combo ready: Freeze Lock", frozen part), the end
 // screen, save + Continue after a reload. With motion: typed bubbles, tap finishes the line, Skip. At 320 x 568:
-// no sideways scroll on map, fight, boss and dungeon. The menu card (Try-out), offline play, 0 outside requests.
+// no sideways scroll on map, fight, boss and dungeon. 320 x 568 and 390 x 664 with 4 heroes (tests/e2e-rpg-fit.js): GO and
+// every move button on screen. The menu card (Try-out), offline play, 0 outside requests.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
 const { skipCuts } = require('./e2e-rpg-nocuts');
+const { fightFit } = require('./e2e-rpg-fit');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/star/index.js').data;
 const D_TECH_KIND = Object.fromEntries(Object.entries(D.techs).map(([k, v]) => [k, v.kind]));
@@ -443,6 +445,22 @@ function check(ok, msg) {
       await shot(page, 'boss-320');
       const small = await page.evaluate(() => [...document.querySelectorAll('.rp *')].filter((e) => e.offsetParent && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);
       check(small === 0, '320: no text under 12 px (' + small + ')');
+      await context.close();
+    }
+
+    // ---- short phones, 4 heroes: GO, Repeat, Clear and every move button on screen (F1) ----
+    for (const [w, h] of [[320, 568], [390, 664]]) {
+      const { context, page } = await newPage(w, h, { reducedMotion: 'reduce', serviceWorkers: 'block' });
+      await page.goto(GAME); await page.click('#t-new'); await page.click('#st-skip');
+      const m = await fightFit(page), tag = w + 'x' + h;
+      check(m.party === 4 && m.moves >= 5, tag + ': the Pump Golem with 4 heroes (' + m.moves + ' move buttons)');
+      check(m.go <= h && m.off === 0 && m.under === 0 && !m.side, tag + ': GO, Repeat, Clear and every move button on screen, no sideways scroll (GO bottom ' + m.go + ' of ' + h + ')');
+      check(m.missed === 0, tag + ': a tap at each button centre lands on it (' + m.missed + ' missed)');
+      const L = m.late;
+      check(L.off === 0 && L.under === 0 && L.missed === 0 && !L.side, tag + ': round 5, 2 heroes Down, 3 statuses: every button on screen and tappable (GO bottom ' + L.go + ', ' + L.off + ' off, ' + L.under + ' under GO, ' + L.missed + ' missed)');
+      check(L.cards === m.cards, tag + ': round 5: the party cards keep their height (' + m.cards + ' -> ' + L.cards + ' px)');
+      await shot(page, 'fit-' + tag);
+      await page.screenshot({ path: path.join(OUT, 'fit-late-' + tag + '.png') });
       await context.close();
     }
 
