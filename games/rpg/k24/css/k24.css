@@ -11,6 +11,7 @@
 @import url("duel.css");
 @import url("cuts.css");
 @import url("dungeon.css");
+@import url("book.css");
 
 .k24 { --ink: #3b2617; --paper: #f3e8cf; --card: #fffaf0; --stone: #ddd4c2; --stoneD: #b9ad99; --red: #b8392c; --blue: #4b6b8c;
   --moss: #5f8a3a; --wheat: #d8a43a; --gold: #c9962a; --wood: #a7774b; --mute: #6f5a4a; --night: #2b3350;

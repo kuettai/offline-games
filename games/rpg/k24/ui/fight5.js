@@ -93,9 +93,8 @@
     var D = F.D, bag = F.st.bag || {}, used = {};
     Object.keys(F.u.picks).forEach(function (h) { var a = F.u.picks[h]; if (a.type === 'item') used[a.item] = (used[a.item] || 0) + 1; });
     return Object.keys(bag).filter(function (id) { return D.items[id] && D.items[id].battle && bag[id] > 0; }).map(function (id) {
-      var I = D.items[id], t = I.target === 'party' ? 'the party' : I.target === 'none' ? '' : 'one friend';
-      var w = I.heal ? (I.heal === 'full' ? 'full HP' : '+' + I.heal + ' HP') : I.cure ? 'cures ' + [].concat(I.cure).join(', ') : I.raise ? 'raises a fallen friend' : I.run ? 'escape the fight' : '';
-      return { id: id, name: iname(id), n: bag[id] - (used[id] || 0), words: [t, w].filter(Boolean).join(' \u00b7 '), target: I.target, raise: !!I.raise };
+      var I = D.items[id], T = K24UI.itemInfo(D, id);   // RPG-RULES 2: the Book's item text (ui/book.js)
+      return { id: id, name: iname(id), n: bag[id] - (used[id] || 0), words: T.short, long: T.long, target: I.target, raise: !!I.raise };
     });
   }
   function unites(h) {
@@ -151,6 +150,7 @@
     if (!F || F.busy) return;
     var el = e.target.closest('button'); if (!el) return;
     var d = el.dataset, u = F.u, h = u.act;
+    if (d.info) { if (K24UI.itemSheet) K24UI.itemSheet(F.D, d.info); return; }
     if (d.end != null) return leave();
     if (d.go != null) return play();
     if (d.clear != null) { u.picks = {}; F.b.picks = {}; u.rows = { front: F.b.rows.heroes.front.slice(), back: F.b.rows.heroes.back.slice() }; next(); u.log = 'Cleared. Shifts are undone too.'; return render(); }

@@ -41,6 +41,7 @@
     w.items.forEach(function (id) { RPG.k24BagAdd(st, id); });
     (st.party || []).forEach(function (h) { var H = st.heroes[h]; if (H.down || H.hp <= 0) { H.down = false; H.hp = 1; } });
     w.ups = RPG.k24AddExp(D, st, w.exp);
+    if (RPG.k24CountWin) RPG.k24CountWin(st);   // RPG-RULES 6: won fights recharge used camps
     return w;
   };
   // Full HP, statuses gone (inn, camp). Rune uses are per battle, so nothing else to refill.

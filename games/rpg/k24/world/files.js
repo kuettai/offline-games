@@ -3,5 +3,5 @@
 // ids-more.js first (new ids), then the rules (world.js) and the room shapes, then the data per chapter.
 // check.js is node only (the world check the tests run); it is not a page file.
 'use strict';
-module.exports = ['world.js', 'dg-rooms.js', 'ch1.js', 'ch2.js', 'ch3.js', 'ch4.js', 'ch5.js', 'ch6.js', 'ch7.js', 'ch8.js', 'ch9.js',
+module.exports = ['world.js', 'roadrules.js', 'dg-rooms.js', 'ch1.js', 'ch2.js', 'ch3.js', 'ch4.js', 'ch5.js', 'ch6.js', 'ch7.js', 'ch8.js', 'ch9.js',
   'void.js', 'landmap.js', 'night.js', 'dg-ch1-3.js', 'dg-ch4-9.js'];

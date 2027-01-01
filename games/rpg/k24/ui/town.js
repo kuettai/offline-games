@@ -151,7 +151,7 @@
     open: function (host, a) {
       var D = K24UI.D(), st = K24UI.st, place = a.place || 'lowferry', tab = a.tab || 'talk';
       host.classList.add('k24-town');
-      K24UI.top(host, K24UI.name('places', place), backToRoad);
+      K24UI.topBook(host, K24UI.name('places', place), backToRoad, { screen: 'town', args: { place: place, tab: tab } });
       host.appendChild(h('div', { class: 'k24-bunting' }));
       var tabs = h('div', { class: 'k24-tabs', role: 'tablist', 'aria-label': 'Town' }), body = h('div', { class: 'k24-tabbody' });
       [['talk', 'Talk'], ['shop', 'Shop'], ['inn', 'Inn']].forEach(function (t) {

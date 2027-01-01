@@ -43,6 +43,9 @@
     // rest (KI fix round 1): an inn night costs innGold x the party's average level (min innMin); the castle inn too,
     // so the Menu castle is not a free full rest in the middle of a board or dungeon
     innGold: 4, innMin: 10,
+    // RPG-RULES 6 and 7 (world/roadrules.js): a used camp is ready again after campWins won fights or a new chapter;
+    // a won fight stop starts a fight on a later pass passFight of the time
+    campWins: 3, passFight: 0.3,
     // night (15.11): local phone hours, start inclusive, end exclusive
     nightFrom: 20, nightTo: 4
   };
