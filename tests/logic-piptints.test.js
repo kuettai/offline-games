@@ -3,16 +3,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const PT = require('../games/piptints/logic/piptints.js');
-const PICS = require('../games/piptints/data/pictures-5.js');
+const PICS = require('../games/piptints/data/pictures-10.js');
 const crypto = require('node:crypto');
 
 const lays = {};
 const layOf = (p) => lays[p.id] || (lays[p.id] = PT.layout(p, 1));
 
-test('piptints: eight pictures, own ids, Easy to Hard by spots', () => {
-  assert.deepEqual(PICS.map((p) => p.id), ['apple', 'boat', 'cat', 'lighthouse', 'reef', 'balloons', 'harbour', 'garden']);
-  assert.deepEqual(PICS.map((p) => p.shapes.length), [19, 37, 64, 85, 120, 240, 300, 362], 'spot counts are pinned (saves keep spot numbers)');
-  assert.deepEqual(PICS.map(PT.level), ['easy', 'easy', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard']);
+test('piptints: thirteen pictures, own ids, Easy to Hard by spots, small to big', () => {
+  assert.deepEqual(PICS.map((p) => p.id), ['apple', 'boat', 'cat', 'lighthouse', 'reef', 'balloons', 'harbour', 'garden',
+    'snowtown', 'camp', 'market', 'space', 'rose']);
+  assert.deepEqual(PICS.map((p) => p.shapes.length), [19, 37, 64, 85, 120, 240, 300, 362, 533, 536, 543, 835, 895], 'spot counts are pinned (saves keep spot numbers)');
+  assert.deepEqual(PICS.map(PT.level), ['easy', 'easy', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard']);
+  PICS.slice(8, 11).forEach((p) => assert.ok(p.shapes.length >= 500 && p.shapes.length <= 600, p.id + ': 500 to 600 spots'));
+  PICS.slice(11).forEach((p) => assert.ok(p.shapes.length >= 800 && p.shapes.length <= 900, p.id + ': 800 to 900 spots'));
   PICS.forEach((p) => {
     assert.equal(p.w, 200); assert.equal(p.h, 200);
     assert.ok(p.colors.length >= 9 && p.colors.length <= 20, p.id + ' colours');
@@ -45,6 +48,11 @@ test('piptints: the five first pictures are unchanged (saves keep their spot num
   assert.equal(h, '1a5ec2700dac37c6');
 });
 
+test('piptints: the big three of v1.323.0 are unchanged too', () => {
+  const h = crypto.createHash('sha256').update(JSON.stringify(PICS.slice(5, 8))).digest('hex').slice(0, 16);
+  assert.equal(h, '1c0339af74f3547e');
+});
+
 test('piptints: big pictures zoom far enough that every spot is easy to tap on a 320 px phone', () => {
   const u = 300 / 200;   // the picture is about 300 px wide at 320 (the stage is the page width less its margins)
   PICS.filter((p) => p.shapes.length > 200).forEach((p) => {
@@ -55,6 +63,14 @@ test('piptints: big pictures zoom far enough that every spot is easy to tap on a
       assert.ok(Math.min(12, lay.ls[i]) * u * z >= 18, p.id + ' spot ' + i + ': its number is at least 18 px at the most zoom');
       assert.ok(lay.area[i] * (u * z) ** 2 >= 44 * 44, p.id + ' spot ' + i + ': at least a 44 px square at the most zoom');
     }
+    // a finger fits inside every spot of the newest pictures: some 2 x 2 cells of it are all its own (48 px at 16x on a 320 px phone)
+    const has = new Array(lay.n).fill(false), W = lay.cols;
+    for (let y = 0; y + 1 < p.h; y++) for (let x = 0; x + 1 < W; x++) {
+      const g = lay.grid[y * W + x];
+      if (g >= 0 && lay.grid[y * W + x + 1] === g && lay.grid[(y + 1) * W + x] === g && lay.grid[(y + 1) * W + x + 1] === g) has[g] = true;
+    }
+    assert.ok(2 * u * z >= 44, p.id + ': 2 cells are 44 px or more at the most zoom');
+    if (p.shapes.length > 500) has.forEach((f, i) => assert.ok(f, p.id + ' spot ' + i + ': a 2 x 2 block fits inside it'));   // the 500+ pictures
   });
   PICS.filter((p) => p.shapes.length <= 200).forEach((p) => assert.equal(p.zoom, undefined, p.id + ' keeps the 10x zoom'));
 });
@@ -124,5 +140,5 @@ test('piptints: save and load keep the fill order, drop bad entries, and refuse 
 test('piptints: layout is quick (old phones lay out a picture on open)', () => {
   const t0 = Date.now();
   PICS.forEach((p) => PT.layout(p, 1));
-  assert.ok(Date.now() - t0 < 1500, 'all eight in under 1.5 s in node');
+  assert.ok(Date.now() - t0 < 1500, 'all thirteen in under 1.5 s in node');
 });

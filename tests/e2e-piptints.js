@@ -1,10 +1,12 @@
 // Browser test for Pip Tints. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> E2E_PORTS=8600-8624 node tests/e2e-piptints.js [outDir] [shotsDir]
-// Plays through: menu card, light only, the picker (8 cards), open Red Apple, a wrong tap, a tap fill, a drag that
+// Plays through: menu card, light only, the picker (13 cards), open Red Apple, a wrong tap, a tap fill, a drag that
 // paints, zoom (buttons, wheel, two-finger pinch) and pan, numbers that hide until you zoom, Hint, reload keeps it,
 // finish (replay, done box, Stats, save), Next picture, the picker's tick, Start over, Reef Day at 320,
-// 390 and 320 px; the big pictures (Balloon Day, Harbour Town, Garden Day) zoom to 16x and are coloured to the end
-// with Hint and a real tap on every spot at 320 (Garden Day at 390 too); offline, 0 outside requests, no errors.
+// 390 and 320 px; the big pictures (Balloon Day, Harbour Town, Garden Day, Snow Town, Camp Night, Market Day,
+// Space Trip, Rose Window) zoom to 16x and are coloured to the end with Hint and a real tap on every spot at 320
+// (Garden Day and Rose Window at 390 too); offline, 0 outside requests, no errors.
+// PT_BIG=320:snowtown,camp runs only those big pictures at that width (for a quick rerun).
 // shotsDir: picker / play / done at 390 and 320, and done-<big picture>-<width>.
 // Port: E2E_PORTS range (default 8700-8799), never 8765 (the local games app), never 8000.
 const path = require('path');
@@ -84,7 +86,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.goto(GAME);
     await page.waitForSelector('.pcard');
     check(await page.getAttribute('html', 'data-theme') === 'light', w + ': light only, even when the phone is dark');
-    check(await page.locator('.pcard').count() === 8 && await page.isHidden('#play'), w + ': picker: 8 picture cards');
+    check(await page.locator('.pcard').count() === 13 && await page.isHidden('#play'), w + ': picker: 13 picture cards');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     check(sw <= w, w + ': no sideways scroll on the picker (' + sw + ')');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `picker-${w}.png`), fullPage: true });
@@ -218,7 +220,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---- the big pictures: zoom to 16x, and colour every spot to the end with Hint + a real tap ----
   // At 320 all three, at 390 the biggest. Reduced motion, so a hint jumps at once and a fill shows at once.
-  for (const [w, ids] of [[320, ['balloons', 'harbour', 'garden']], [390, ['garden']]]) {
+  for (const [w, ids] of (process.env.PT_BIG ? [[+process.env.PT_BIG.split(':')[0], process.env.PT_BIG.split(':')[1].split(',')]] : [[320, ['balloons', 'harbour', 'garden', 'snowtown', 'camp', 'market', 'space', 'rose']], [390, ['garden', 'rose']]])) {
     const context = await browser.newContext({ viewport: { width: w, height: w === 320 ? 568 : 844 }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(w + ' big: ' + String(e)));
