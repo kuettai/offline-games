@@ -5,4 +5,13 @@
   var K = root.RPGArt, P = K.P;
   var A = root.RPGStarArt = root.RPGStarArt || {};
   A.tileSets = A.tileSets || {};
+
+  // ---- ch1-3 (dungeons job a) ----
+
+  // (keep this gap)
+  // (keep this gap)
+  // (keep this gap)
+
+  // ---- ch4-6 (dungeons job b) ----
+
 })(typeof window !== 'undefined' ? window : globalThis);
