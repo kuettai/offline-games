@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.345.0
+
+- Pip Climb weapon fx (it_f8f63f13; design and mock: offline-apps-design/new-ideas/pipclimb-weapon-fx/, hand-over
+  HANDOVER.md there). One short drawn effect a play on a canvas over the fight (`games/dice/ui/wfx.js` engine and the
+  card-to-look map, `ui/wfx-draw.js` helpers, `ui/wfx-looks.js` Warrior/Ranger/Mage, `ui/wfx-looks2.js` Guardian,
+  Druid, Magician, Bomb, heal, block, Burn, poison look, the foe's hit). Each ends in its own mark. Other attack cards
+  use their family's look; a Druid Claw follows the beast; the Armsmaster's form plays its own look. Owl Transform
+  850 ms (owner: 0.4 s longer than the mock). Hooks: `ui/play.js` place(), cast(), foeWords(); `ui/foe-dice.js`
+  Time Bomb and Vesicle; `ui/hands.js` handPlay(). The number stamps land at the effect's hit. Speed (og.dice.speed.v1):
+  Fast half, Off none; reduced motion = Off; a tap off the dice and cards, or Esc, skips. UI only: logic/, the sims and
+  the bot unchanged. Test `tests/e2e-dice.js` weapon fx section.
+
 ## v1.344.0
 
 - Pip Ember & Ribbon party order (RPG-RULES 8, it_7ca6a7fc; hand-over: offline-apps-design/new-ideas/rpg-party-order-all/RIBBON-HANDOVER.md).

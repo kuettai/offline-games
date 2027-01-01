@@ -91,6 +91,7 @@ const SECTIONS = [
   { id: 'progress', t: 8, w: 1, tags: ['stats', 'cover', 'daily', 'tree', '320'] },   // v1.154.0 Your progress
   { id: 'fightfit', t: 14, tags: ['fight', 'pause', 'gear', 'shorttext', 'magician', '320'] },   // v1.168.2 the fight fits the screen
   { id: 'evart', t: 10, tags: ['events', 'art', '320'] },   // v1.171.0 a picture per ? event
+  { id: 'wfx', t: 16, w: 1, tags: ['fight', 'motion', 'fightfx', 'wfx', '320'] },   // v1.345.0 weapon fx
   { id: 'offline', t: 3, tags: ['offline'] },
 ]; 
 // --changed: a file picks tags; lines changed in the Pip Climb code pick tags by words.
@@ -508,12 +509,12 @@ async function worker() {
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${await page.evaluate(() => window.__dice.get().gear.length - 1)}"]`);
     await sleep(200); await shotNow('dice-6-heal-mid-dark-390');
     await theme('light');
-    // Effects off: no motion, no floats.
+    // Effects off: no motion; the number still shows (v1.345.0).
     await sleep(900);
     await page.evaluate(() => localStorage.setItem('og.fx.v1', JSON.stringify({ on: false })));
     await setRun(`const f = s.fight; f.hp = f.max = f.turnHp = 60; f.dice.forEach((x) => { x.on = -1; }); f.uses = {}; f.dice[0].v = 5;`);
     await page.click('#tray .die[data-d="0"]'); await page.click(`#gear .eq[data-c="${sw}"]`);
-    check(await page.evaluate(() => !document.querySelector('.dd-float') && !document.getAnimations().some((a) => a.effect && a.effect.target && (a.effect.target.id === 'foe-art' || a.effect.target.id === 'fight'))), 'Effects off: no floats, no shake');
+    check(await page.evaluate(() => !!document.querySelector('.dd-float.hurt') && !document.getAnimations().some((a) => a.effect && a.effect.target && (a.effect.target.id === 'foe-art' || a.effect.target.id === 'fight'))), 'Effects off: the number still shows (v1.345.0), no shake');
     await page.evaluate(() => localStorage.removeItem('og.fx.v1'));
     // Reduced motion: the number still shows, nothing moves.
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -5891,6 +5892,168 @@ async function worker() {
   }
   });
 
+  sec('wfx', async (SEC_W) => {
+  // ---- v1.345.0 weapon fx at 390 and 320 (ui/wfx.js): a play draws its look and ends; the stamps still land; a tap
+  // skips; Speed Off and reduced motion draw nothing; a many-hits turn chains; the foe's hit; nothing cut at 320 ----
+  const SHW = process.env.WFXSHOTS || '';
+  if (SHW) fs.mkdirSync(SHW, { recursive: true });
+  for (const W of SEC_W) {
+    const cx = await browser.newContext({ viewport: { width: W, height: W === 320 ? 640 : 844 }, deviceScaleFactor: 2, hasTouch: W === 320, isMobile: W === 320 });
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => errors.push(String(e))); p.on('dialog', (d) => d.accept());
+    p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    const set = async (fn) => { await p.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, fn); await p.reload(); if (await p.isVisible('#resume')) await p.click('#resume'); await p.waitForSelector('#fight.on'); };
+    const rat = `delete s.gear[0].dn; const f = s.fight; f.foe = 'rat'; f.step = 0; f.stun = false; f.burn = 0; f.block = 0; f.hp = f.max = f.turnHp = 60; f.pBlock = 0; s.hp = 30; s.maxHp = 40; f.dice.forEach((x) => { x.on = -1; }); f.uses = {};`;
+    // Inked pixels on the fx canvas now.
+    const ink = () => p.evaluate(() => { const c = WFX.canvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i]) n++; return n; });
+    const card = (id) => p.evaluate((x) => window.__dice.get().gear.findIndex((g) => g.id === x), id);
+    const put = async (d, c) => { await p.click(`#tray .die[data-d="${d}"]`); await p.click(`#gear .eq[data-c="${c}"]`); };
+    const shot = async (name, id, q, o) => { if (!SHW) return; await p.evaluate(([a, b, c]) => WFX.still(a, b, c), [id, q, o || {}]); await p.screenshot({ path: path.join(SHW, name + '-' + W + '.png') }); await p.evaluate(() => WFX.skip()); };
+    await p.goto(GAME);
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'normal'); });
+    await p.reload(); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RSN-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.click('#go'); await p.waitForSelector('#fight.on');
+    const info = await p.evaluate(() => ({ ids: WFX.ids().length, owl: WFX.def('owl').len, cv: getComputedStyle(WFX.canvas).pointerEvents, aria: WFX.canvas.getAttribute('aria-hidden') }));
+    check(info.ids >= 27 && info.owl === 850 && info.cv === 'none' && info.aria === 'true', W + ' px wfx: 27+ looks, Owl Transform 850 ms, the canvas takes no taps and is aria-hidden: ' + JSON.stringify(info));
+    // The look map: weapons, families, the Druid claw by beast, the Armsmaster's form, a spell by its well, util none.
+    const lk = await p.evaluate(() => {
+      const L = (s, id, ev, x) => WFX.look(Object.assign({ weapon: 'sword' }, s), Object.assign({ id }, x || {}), ev.map((k) => ({ k })));
+      return [L({}, 'sword', ['dmg']), L({}, 'volley', ['dmg']), L({}, 'hammer', ['dmg']), L({}, 'torch', ['burn']), L({ weapon: 'wolf' }, 'claw', ['dmg']), L({ weapon: 'wyvern' }, 'claw', ['dmg']),
+        L({}, 'ujolt', ['dmg'], { box: 3 }), L({}, 'short', ['dmg'], { box: 1 }), L({ weapon: 'rune' }, 'lance', ['dmg']), L({}, 'herbs', ['heal']), L({}, 'shield', ['block']), L({}, 'cleaver', ['split']), L({}, 'bomb', ['dmg']),
+        WFX.look({ weapon: 'owl' }, { id: 'owl' }, [{ k: 'grove' }, { k: 'transform', owl: true }])].join(',');
+    });
+    check(lk === 'sword,short,mace,fire,wolf,wyvern,jolt,short,lance,heal,block,,bomb,owl', W + ' px wfx: card to look (families, beast claw, Armsmaster form, util none, Owl): ' + lk);
+    // A Sword play: the look draws at once, the stamp still lands, the next die lifts at once; it ends by itself.
+    const sw = await card('sword');
+    await set(rat + ' f.dice[0].v = 5; f.dice[1].v = 2; f.dice[2].v = 6; f.dice[3].v = 4;');
+    await put(0, sw);
+    await p.waitForTimeout(60);
+    const a1 = await p.evaluate(() => ({ busy: WFX.busy(), last: WFX.played().pop() }));
+    const i1 = await ink();
+    await p.click('#tray .die[data-d="1"]');
+    const a2 = await p.evaluate(() => ({ lift: document.querySelectorAll('#tray .die.lift').length, st: [...document.querySelectorAll('.dd-float.pf-stamp.hurt')].map((e) => e.textContent) }));
+    check(a1.busy && a1.last === 'sword' && i1 > 20 && a2.lift === 1 && a2.st.includes('\u22125'), W + ' px wfx: a Sword play draws its slash (' + i1 + ' px), stamps \u22125, and the next die lifts at once: ' + JSON.stringify([a1, a2]));
+    await p.waitForFunction(() => !WFX.busy(), null, { timeout: 3000 }).catch(() => {});
+    check(await p.evaluate(() => !WFX.busy()) && await ink() === 0, W + ' px wfx: the Sword effect ends by itself and clears the canvas');
+    // Tap skip: a tap on the fight (not a die or a card) ends it now.
+    await p.click('#tray .die.lift');   // put the lifted die down
+    await set(rat + ' s.gear.push({ id: \'bomb\', up: false }); f.dice[0].v = 6;');
+    const bc = await card('bomb');
+    await put(0, bc);
+    await p.waitForTimeout(40);
+    const b1 = await p.evaluate(() => WFX.busy());
+    await p.click('#foe-name');
+    await p.waitForTimeout(40);
+    const b2 = { busy: await p.evaluate(() => WFX.busy()), ink: await ink() };
+    check(b1 && !b2.busy && b2.ink === 0, W + ' px wfx: a tap on the fight skips the Bomb at once: ' + JSON.stringify([b1, b2]));
+    // A many-hits turn: 3 plays fast (they chain), then the 8-look chain of the design within 1.6 s.
+    await set(rat + ' s.gear.push({ id: \'hammer\', up: false }, { id: \'dual\', up: false }); f.dice[0].v = 6; f.dice[1].v = 5; f.dice[2].v = 3;');
+    const hm = await card('hammer'), du = await card('dual');
+    const n0 = await p.evaluate(() => WFX.played().length);
+    await put(0, hm); await put(1, sw); await put(2, du);
+    const m1 = await p.evaluate((n) => WFX.played().slice(n), n0);
+    check(m1.join(',') === 'mace,sword,dual', W + ' px wfx: three plays in a row chain their looks (Hammer, Sword, Dual): ' + m1.join(','));
+    await p.waitForFunction(() => !WFX.busy(), null, { timeout: 4000 }).catch(() => {});
+    const ch = await p.evaluate(() => new Promise((res) => {
+      const ids = ['sword', 'dual', 'short', 'short', 'mace', 'bomb', 'heal', 'block'], t0 = performance.now(), hits = ids.map((id) => WFX.run(id, { c: 0 }));
+      const tick = () => { if (WFX.busy() && performance.now() - t0 < 5000) requestAnimationFrame(tick); else res({ hits, ms: Math.round(performance.now() - t0) }); };
+      requestAnimationFrame(tick);
+    }));
+    check(ch.hits.every((h, i) => h > 0 && (!i || h >= ch.hits[i - 1])) && ch.hits[7] <= 1700 && ch.ms < 2300, W + ' px wfx: 8 looks in one turn chain in order, the last lands by 1.7 s, all gone in ' + ch.ms + ' ms: ' + ch.hits.join(','));
+    // The foe's hit in the foe turn (its step), then nothing left.
+    await set(rat);
+    const n1 = await p.evaluate(() => WFX.played().length);
+    await p.click('#end');
+    await p.waitForTimeout(250);
+    const fh = await p.evaluate((n) => WFX.played().slice(n), n1);
+    check(fh.includes('foehit'), W + ' px wfx: the foe turn draws the foe\u2019s hit: ' + fh.join(','));
+    await p.waitForFunction(() => !document.getElementById('fight').classList.contains('pf-busy') && !WFX.busy(), null, { timeout: 5000 }).catch(() => {});
+    // Nothing cut: every look, 11 frames, drawn with an 80 px margin round the screen: no ink in the margin.
+    const cut = await p.evaluate((c) => {
+      const out = [], m = 80;
+      WFX.ids().forEach((id) => {
+        let n = 0;
+        for (let i = 0; i <= 10; i++) {
+          const cv = WFX.render(id, i / 10, m, { c }); if (!cv) { n = -1; break; }
+          const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+          for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { if (x >= m && x < w - m && y >= m && y < h - m) continue; if (d[(y * w + x) * 4 + 3] > 8) n++; }
+        }
+        if (n) out.push(id + ':' + n);
+      });
+      return out;
+    }, sw);
+    check(!cut.length, W + ' px wfx: no look is cut at the screen edge (27 looks, 11 frames each): ' + (cut.join(' ') || 'none'));
+    // Shots (WFXSHOTS): still frames on the real fight, the move and the ending.
+    await shot('wfx-sword-hit', 'sword', 0.3, { c: sw }); await shot('wfx-sword-end', 'sword', 0.84, { c: sw });
+    await shot('wfx-bomb-hit', 'bomb', 0.55, { c: sw }); await shot('wfx-mace-end', 'mace', 0.84, { c: sw });
+    await shot('wfx-short-hit', 'short', 0.38, { c: sw }); await shot('wfx-heal', 'heal', 0.5);
+    await shot('wfx-foehit', 'foehit', 0.5); await shot('wfx-owl', 'owl', 0.4);
+    // Speed Off: no look is drawn; the stamp still shows.
+    await p.evaluate(() => localStorage.setItem('og.dice.speed.v1', 'off'));
+    await set(rat + ' f.dice[0].v = 5;');
+    const n2 = await p.evaluate(() => WFX.played().length);
+    await put(0, sw);
+    await p.waitForTimeout(80);
+    const o1 = await p.evaluate((n) => ({ n: WFX.played().length - n, busy: WFX.busy(), st: [...document.querySelectorAll('.dd-float.hurt')].map((e) => e.textContent) }), n2);
+    check(o1.n === 0 && !o1.busy && await ink() === 0 && o1.st.length > 0, W + ' px wfx: Speed Off draws nothing, the hurt stamp still shows: ' + JSON.stringify(o1));
+    // Reduced motion (at Normal): nothing drawn either.
+    await p.evaluate(() => localStorage.setItem('og.dice.speed.v1', 'normal'));
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await set(rat + ' f.dice[0].v = 5;');
+    const n3 = await p.evaluate(() => WFX.played().length);
+    await put(0, sw);
+    await p.waitForTimeout(80);
+    check(await p.evaluate((n) => WFX.played().length === n && !WFX.busy(), n3) && await ink() === 0, W + ' px wfx: reduced motion draws nothing');
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), W + ' px wfx: no sideways scroll');
+    // v1.345.0 fix round 1: the Magician draws one look for each zone that hits (both zones: two, chained).
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.speed.v1', 'normal'); });
+    await p.goto(GAME); if (await p.isVisible('#pz-cover')) await p.click('#pz-cover');
+    await p.waitForSelector('#cover.on');
+    await p.fill('#code-in', 'RK-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await p.click('#go'); await p.waitForSelector('#fight.on');
+    await set('s.fight.dice = [8, 8, 3, 5, 1, 9, 9, 9, 2, 4].map((v, i) => ({ v, on: -1, z: i < 5 ? "A" : "B" })); s.fight.hp = s.fight.max = s.fight.turnHp = 60; s.fight.block = s.fight.guard = 0; s.fight.traits = []; s.fight.fd = [];');
+    const k0 = await p.evaluate(() => WFX.played().length);
+    await p.click('#hand-play');
+    await p.waitForTimeout(60);
+    const kz = await p.evaluate((n) => ({ looks: WFX.played().slice(n), a: /Zone A: .*Hits for/.test(document.getElementById('msg').textContent), b: /Zone B: .*Hits for/.test(document.getElementById('msg').textContent) }), k0);
+    check(kz.a && kz.b && kz.looks.join(',') === 'hands,hands', W + ' px wfx: Magician, both zones hit: two Cardician looks, chained: ' + JSON.stringify(kz));
+    await p.waitForFunction(() => !WFX.busy(), null, { timeout: 3000 }).catch(() => {});
+    await cx.close();
+    // v1.345.0 fix round 1: on a short phone (320 x 568) the fight scrolls and the foe sits above the top edge; the
+    // look still shows on the screen (at the top edge, under the foe).
+    if (W !== 320) continue;
+    const cs = await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const q = await cs.newPage();
+    q.on('pageerror', (e) => errors.push(String(e))); q.on('dialog', (d) => d.accept());
+    await q.goto(GAME);
+    await q.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.tut.v1', '1'); localStorage.setItem('og.theme.v1', 'light'); localStorage.setItem('og.dice.speed.v1', 'normal'); });
+    await q.reload(); if (await q.isVisible('#pz-cover')) await q.tap('#pz-cover');
+    await q.waitForSelector('#cover.on');
+    await q.fill('#code-in', 'RAS-48213'); await q.click('#codeform button'); await q.waitForSelector('#map.on');
+    await q.tap('#go'); await q.waitForSelector('#fight.on');
+    await q.evaluate((f) => { const s = window.__dice.get(); (new Function('s', f))(s); localStorage.setItem('og.dice.v2', JSON.stringify(s)); }, rat + ' f.dice[0].v = 3; f.dice[1].v = 4;');
+    await q.reload(); if (await q.isVisible('#resume')) await q.tap('#resume'); await q.waitForSelector('#fight.on');
+    const sb = await q.evaluate(() => window.__dice.get().gear.findIndex((g) => g.id === 'short'));
+    await q.evaluate(() => window.scrollTo(0, 100000));
+    await q.waitForTimeout(100);
+    await q.tap('#tray .die[data-d="0"]');
+    const pre = await q.evaluate(() => ({ y: Math.round(scrollY), top: Math.round(document.getElementById('foe-art').getBoundingClientRect().top) }));
+    await q.tap(`#gear .eq[data-c="${sb}"]`);
+    await q.waitForTimeout(110);
+    const ik = await q.evaluate(() => {
+      const c = WFX.canvas, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, r = w / innerWidth; let n = 0, y0 = 1e9, y1 = -1;
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 8) { n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { n, y0: Math.round(y0 / r), y1: Math.round(y1 / r), last: WFX.played().pop() };
+    });
+    check(pre.y > 0 && pre.top < 0 && ik.last === 'short' && ik.n > 20 && ik.y0 >= 0 && ik.y1 <= 568, '320 x 568 wfx: scrolled so the foe is above the top (' + JSON.stringify(pre) + '), the Short Bow look still shows on screen: ' + JSON.stringify(ik));
+    await cs.close();
+    continue;
+  }
+  });
   sec('offline', async () => { await main('offline');
   // ---- offline ----
   server.kill();

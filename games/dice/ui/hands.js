@@ -206,6 +206,12 @@
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
+    // v1.345.0 one Cardician look for each zone that hits (ui/wfx.js), chained; each zone's stamps land at its own look's hit.
+    var zh = [], wt = [];
+    r.ev.forEach(function (e) { if (e.k === 'hand') zh.push([]); else if (e.k === 'dmg' && zh.length) zh[zh.length - 1].push(e.n); });
+    zh = zh.filter(function (h) { return h.length; });
+    if (window.WFX) zh.forEach(function (h) { wt.push(WFX.run('hands')); });
+    if (!wt.length || !wt[0] || zh.reduce(function (a, h) { return a + h.length; }, 0) !== hits.length) wt = [];
     var big = r.hands.filter(function (h) { return KBANNER[h.id]; }).pop();
     if (r.ev.some(function (e) { return e.k === 'won'; })) { if (big && window.PF) PF.banner(big.name + '!', 0); won(); return; }
     if (s.phase === 'over') { finish(); return; }
@@ -214,7 +220,8 @@
     if (big && window.PF) PF.banner(big.name + '!', 40);
     else if (shows.length && window.PF) PF.banner('Showman: ' + D.showText(D.SHOW.filter(function (x) { return x.id === shows[0].id; })[0]), 40);   // v1.82.0 the stamp
     if (quests.length) toast(quests.map(function (q) { return q.msg; }).join(' '), qToast(quests));
-    post(s, b0, hits, heals, 120);
+    if (wt.length) { post(s, b0, zh[0], heals, wt[0]); zh.slice(1).forEach(function (h, i) { h.forEach(function (n) { priv.hitFoe(n, wt[i + 1] || wt[0]); }); }); }
+    else post(s, b0, hits, heals, 120);
     if (blk) blockMe(blk, 120);
     say(words.join(' ') + ' End turn: the foe moves.');
   }

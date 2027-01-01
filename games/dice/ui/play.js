@@ -214,12 +214,13 @@
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
+    var wfx = window.WFX ? WFX.play(s, pg, c, r.ev) : 0;   // v1.345.0 the weapon's effect (ui/wfx.js); the stamps land at its hit
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     if (ui.T) ui.tutStep++;
     save();
     renderFight();
     flyIn(c, from);
-    post(s, b0, hits, heals, 120);
+    post(s, b0, hits, heals, wfx || 120);
     if (!ui.T && D.isArms(s)) armsAuto(s);   // v1.108.0 on to the next page with a move
     if (ui.T) tutHint(); else {
       var left = s.fight.dice.some(function (x, i) { return x.on < 0 && s.gear.some(function (g, k) { return !D.why(s, i, k); }); });
@@ -258,12 +259,13 @@
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'trait') words.push(traitWords(e, foeName(s.fight ? s.fight.foe : s.won.foe)));
     });
+    var wfx = window.WFX ? WFX.play(s, s.gear[c], c, r.ev) : 0;
     if (r.ev.some(function (e) { return e.k === 'won'; })) { won(); return; }
     save();
     renderFight();
     var el = document.querySelector('.eq[data-c="' + c + '"]');
     play(el, [{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 4px var(--cls-mage)', offset: 0.3 }, { boxShadow: '0 0 0 0 transparent' }], 360);
-    post(s, b0, hits, heals, 80);
+    post(s, b0, hits, heals, wfx || 80);
     if (r.ev.some(function (e) { return e.k === 'blood' || (e.k === 'nhurt' && e.n); })) floatText($('me-hp'), '\u22121', 'hurt', 60);
     say(words.join(' '));
   }
@@ -331,10 +333,13 @@
     if (heals > 0) { healMe(heals, delay); PF.bar('me', b0.hp, s.hp, s.maxHp, delay); }
     PF.rings();
   }
+  // v1.345.0 a foe-turn step's drawn effect (ui/wfx.js), inside the step's own time (PF.seq).
+  var ZAP = { 'Acid Pool': 'poison', 'Cold Bite': 'lance', 'Rime Bite': 'lance', 'Wall Back': 'bash' };
+  function wfx(id, delay, at) { if (id && window.WFX) WFX.run(id, { delay: delay, at: at }); }
   // The words and effects for the end of a turn (the foe's move).
   function foeWords(ev, foe, words, fx) {
     ev.forEach(function (e) {
-      if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { hitFoe(e.n, 0, true); PF.pop(document.querySelector('#foe-fx .burn')); }); }
+      if (e.k === 'burned') { words.push(foe + ' burns: \u2212' + e.n + '.' + (e.left != null ? ' Burn drops to ' + e.left + '.' : '')); fx.push(function () { wfx('burn'); hitFoe(e.n, 0, true); PF.pop(document.querySelector('#foe-fx .burn')); }); }
       else if (e.k === 'hurt') {
         var soak = e.blocked || e.aura, sw = e.aura ? 'Aura takes ' + e.aura : 'You block ' + e.blocked;
         if (e.leap) words.push(foe + ': ' + e.name + '. ' + (e.dodged ? 'Dodged! One hit misses. ' : '') + 'Leap: took ' + e.n + '.');
@@ -348,6 +353,7 @@
           if (e.dodged) dodgeMe();
           if (soak) blockMe(e.blocked + (e.aura || 0), 170);
           if (e.n) { hitMe(e.n, soak ? 470 : 170); if (window.FX) FX.vibrate(15); }
+          wfx(e.n ? 'foehit' : soak ? 'block' : '', soak && e.n ? 300 : 0);
         };
         hs.ms = soak && e.n ? 650 : 400;
         fx.push(hs);
@@ -357,7 +363,7 @@
       else if (e.k === 'hex') words.push('Hex! Next turn you roll one die less.');
       else if (e.k === 'stunned') words.push(foe + ' is stuck in the net.');
       else if (e.k === 'heldup') words.push('Stalled: ' + foe + '\u2019s ' + e.name + ' waits a turn.');   // v1.56.0
-      else if (e.k === 'bled') { words.push('Bleed: ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }
+      else if (e.k === 'bled') { words.push('Bleed: ' + foe + ' loses ' + e.n + '.'); fx.push(function () { wfx('sword'); hitFoe(e.n, 0); }); }
       else if (e.k === 'phase2') words.push('The boss gets up again! ' + e.n + ' health, and angrier.');
       else if (e.k === 'saved') words.push('Bone Charm: you hang on at 1 health.');
       else if (e.k === 'upagain') { words.push('Up Again: you get back up with ' + e.n + ' health.'); fx.push(function () { healMe(e.n, 100); }); }
@@ -365,12 +371,12 @@
       else if (e.k === 'status') words.push(e.s === 'freeze' ? 'A card will be frozen next turn.' : e.s === 'mute' ? 'Mute next turn: ' + muteText(cur()) + '.' : (e.s === 'weak' ? 'Weak +' + e.n + (cur().fight ? ' (now ' + cur().fight.weak + ': your hits \u2212' + D.weakCut(cur().fight.weak) + ')' : '') + '.' : 'You are ' + D.STATUS[e.s].name + ' for ' + e.n + ' turns: ' + D.STATUS[e.s].text.toLowerCase()));
       else if (e.k === 'zen') words.push('Zen: you cannot fall. Keep going.');
       else if (e.k === 'brace') words.push('Brace: ' + e.dice + (e.dice === 1 ? ' die' : ' dice') + ' left, ' + (e.aura ? 'Aura +' : 'block ') + e.n + '.');
-      else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { hitFoe(e.n, 100); }); }
+      else if (e.k === 'mirrored') { words.push('Mirror! Its ' + e.name + ' goes back at it: \u2212' + e.n + '.'); fx.push(function () { wfx('spiked'); hitFoe(e.n, 100); }); }
       else if (e.k === 'burn') words.push('Fire Coat: ' + foe + ' attacked, burn +' + e.n + '.');
       else if (e.k === 'furyup') { words.push('Fury +' + e.total + ': your next attack deals ' + e.total + ' more.'); fx.push(furyPop); }
-      else if (e.k === 'thorned') { words.push('Thorns! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }
-      else if (e.k === 'parried') { words.push('Parry! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 220); }); }   // v1.32.0
-      else if (e.k === 'zap') { words.push(e.name + ': ' + foe + ' loses ' + e.n + '.'); fx.push(function () { hitFoe(e.n, 0); }); }   // v1.32.0 Cold Bite, Acid Pool
+      else if (e.k === 'thorned') { words.push('Thorns! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { wfx('spiked', 100); hitFoe(e.n, 220); }); }
+      else if (e.k === 'parried') { words.push('Parry! ' + foe + ' loses ' + e.n + '.'); fx.push(function () { wfx('spiked', 100); hitFoe(e.n, 220); }); }   // v1.32.0
+      else if (e.k === 'zap') { words.push(e.name + ': ' + foe + ' loses ' + e.n + '.'); fx.push(function () { wfx(ZAP[e.name] || 'poison'); hitFoe(e.n, 0); }); }   // v1.32.0 Cold Bite, Acid Pool
       else if (e.k === 'chill') words.push('Cold Aura: Chill ' + e.total + '.');
       else if (e.k === 'aura' && e.store) words.push('Rune Hoard: Aura ' + e.total + '.');   // v1.56.0
       else if (e.k === 'grudgeup') { words.push('Grudge ' + e.total + '.'); fx.push(grudgePop); }
@@ -380,7 +386,7 @@
       else if (e.k === 'thornsfade' && e.total) words.push('Thorns drop to ' + e.total + '.');
       else if (e.k === 'corrodefade') words.push(e.total ? 'Corrode drops to ' + e.total + '.' : 'Corrode is gone.');   // v1.132.0
       else if (e.k === 'trait') { words.push(traitWords(e, foe)); if (e.id === 'sting' || e.id === 'gasp') fx.push(function () { hitMe(e.n, 120); });
-        if (e.id === 'fuse' && !e.up) { var bm = function () { floatText($('foe-art'), 'BOOM ' + e.n, 'hurt big', 0); hitMe(e.n, 200); if (window.FX) FX.vibrate(30); }; bm.ms = 650; fx.push(bm); }
+        if (e.id === 'fuse' && !e.up) { var bm = function () { wfx('bomb', 0, 'me'); floatText($('foe-art'), 'BOOM ' + e.n, 'hurt big', 0); hitMe(e.n, 200); if (window.FX) FX.vibrate(30); }; bm.ms = 650; fx.push(bm); }
         if (e.id === 'windup' && e.broke) fx.push(function () { floatText($('foe-art'), 'Stunned!', 'ward', 0); });
         if (e.id === 'wane' && !e.end) fx.push(function () { floatText($('me-fx'), 'Max \u2212' + e.n, 'hurt small', 0); }); }
       else if (e.k === 'drink') { words.push('Drink: ' + e.x + ' damage splits. Back at you ' + e.back + ', ' + foe + ' heals ' + e.heal + ' and blocks ' + e.guard + (e.through ? '; ' + e.through + ' gets through.' : '.')); fx.push(function () { if (e.through) hitFoe(e.through, 0); if (e.back) hitMe(e.back, 200); if (e.heal) floatText($('foe-art'), '+' + e.heal, 'heal', 300); }); }   // foe dice round 2

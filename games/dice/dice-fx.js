@@ -31,7 +31,7 @@
   // A number stamped on an element: slams down tilted, sits, fades. Still (k 0): sits, fades after 1.2 s.
   // cls: hurt, heal, block / guard (grey, the number struck through), small, big.
   function num(anchor, text, cls, delay) {
-    if (!fxOn() || !anchor) return;
+    if (!anchor) return;   // v1.345.0: with the app's Effects switch off the number still shows (still, as Speed Off)
     var r = anchor.getBoundingClientRect(), el = document.createElement('span'), s = k(), m = /^(\D?)(\d+)( .*)$/.exec(text);
     el.className = 'dd-float pf-stamp ' + cls;
     if (m && /block|guard/.test(cls)) { el.appendChild(document.createTextNode(m[1])); var u = document.createElement('s'); u.textContent = m[2]; el.appendChild(u); el.appendChild(document.createTextNode(m[3])); }
