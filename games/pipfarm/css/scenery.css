@@ -1,0 +1,45 @@
+/* Pip Farm scenery (v1.346.0, offline-apps-design/new-ideas/pipfarm-field-plants): each field look has its own ground,
+   plot touch and edge strip (the canvas drawn by ui/scenery.js). Keyed on html.lk-field-<id> (js/looks-auto.js); Meadow
+   is the plain page. Bold Pop, light only. Art only: soil colour (Rich soil), crops, dice, rings and tags stay as they are. */
+
+/* The edge strip along the bottom of the farm, under the fence (outside it): the look's border plants. */
+.farm .edge { display: block; width: 100%; height: 20px; border-top: 2px solid var(--navy); border-radius: 0 0 5px 5px; }
+.farm .p-fence { bottom: 25px; }   /* the gate sign stays on the fence, above the strip */
+/* Soil furrows: the look's ground must not show through them (Rich soil still sets --soil). */
+html[class*="lk-field-"] .plot.dug { --soil-d: color-mix(in srgb, var(--soil), #1f1c4d 30%); }
+
+/* ---- Orchard: grass with fallen blossom; a small stake with a tie by each crop */
+html.lk-field-orchard .field { background:
+  radial-gradient(ellipse 3px 2px, #ff5fa8 0 2px, transparent 2.6px) 7px 9px / 31px 27px,
+  radial-gradient(ellipse 2px 3px, #ffffff 0 2px, transparent 2.6px) 22px 20px / 37px 33px,
+  var(--pop-dots), var(--grass); }
+html.lk-field-orchard .plot.dug::after { content: ""; position: absolute; z-index: 0; left: 5%; top: -5px; width: 4px; height: 44%;
+  background: linear-gradient(transparent 0 30%, #ff5fa8 30% 42%, transparent 42%), #ffb547; border: 1.5px solid var(--navy); border-radius: 2px; pointer-events: none; }
+
+/* ---- Paddy Field: water between the plots, green bunds round the field; furrows hold water */
+html.lk-field-paddy .field { background:
+  repeating-linear-gradient(170deg, transparent 0 10px, rgba(255, 255, 255, .45) 10px 11.5px, transparent 11.5px 23px),
+  var(--pop-dots), #5bb8f7;
+  box-shadow: inset 0 0 0 4px #b9f14d, inset 0 0 0 6px var(--navy); }
+html.lk-field-paddy .plot.dug { --soil-d: rgba(91, 184, 247, .9); }
+html.lk-field-paddy .plot .gap { border-color: rgba(31, 28, 77, .75); background: rgba(255, 255, 255, .18); }
+
+/* ---- Seaside: sand with shells and specks; sandy lines in the soil */
+html.lk-field-seaside .field { background:
+  radial-gradient(circle, #ffffff 0 2.4px, var(--navy) 2.4px 3.4px, transparent 3.8px) 11px 15px / 47px 41px,
+  radial-gradient(circle, #ff5fa8 0 1.8px, var(--navy) 1.8px 2.8px, transparent 3.2px) 33px 4px / 53px 37px,
+  var(--pop-dots), #ffe36e; }
+html.lk-field-seaside .plot.dug { --soil-d: rgba(255, 244, 216, .85); }
+
+/* ---- Mandarin Grove: warm green with gold coins and red petals; a gold corner on each plot */
+html.lk-field-mandarin .field { background:
+  radial-gradient(circle, #ffe36e 0 2.6px, var(--navy) 2.6px 3.6px, transparent 4px) 9px 12px / 43px 39px,
+  radial-gradient(ellipse 3px 2px, #ff4d5e 0 2px, transparent 2.6px) 28px 26px / 41px 35px,
+  var(--pop-dots), var(--grass); }
+html.lk-field-mandarin .plot.dug::after { content: ""; position: absolute; z-index: 0; left: -4px; top: -4px; width: 9px; height: 9px;
+  background: #ffe36e; border: 1.5px solid var(--navy); transform: rotate(45deg); pointer-events: none; }
+
+@media (max-width: 360px) {
+  .farm .edge { height: 18px; }
+  .farm .p-fence { bottom: 23px; }
+}

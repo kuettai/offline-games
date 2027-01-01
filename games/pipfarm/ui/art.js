@@ -56,7 +56,8 @@
   }
 
   // The sky strip behind the buildings: gradient, sun or moon, the day's weather, two hills, a few trees, the ground.
-  function sky(g, w, h, b, wx) {
+  // look (v1.346.0): a field look id; PipFarmArt.backdrop[look] (ui/scenery-art.js) draws its hills, trees and ground.
+  function sky(g, w, h, b, wx, look) {
     var wet = wx === 'rain', night = b === 'night';
     g.fillStyle = wet ? '#a9bff0' : (SKY[b] || SKY.day); g.fillRect(0, 0, w, h);
     g.fillStyle = dots(g); g.fillRect(0, 0, w, h);
@@ -94,7 +95,9 @@
     // pop marks: a + and a ring
     g.strokeStyle = NAVY; g.lineWidth = 1.6; g.beginPath(); g.moveTo(w * 0.6 - 4, 12); g.lineTo(w * 0.6 + 4, 12); g.moveTo(w * 0.6, 8); g.lineTo(w * 0.6, 16); g.stroke();
     g.beginPath(); g.arc(w * 0.08, 14, 3.2, 0, TAU); g.stroke();
-    // hills, trees, ground
+    // hills, trees, ground (Meadow; another look draws its own)
+    var bd = look && A.backdrop && A.backdrop[look];
+    if (bd) { bd(g, w, h, night); return; }
     g.beginPath(); g.moveTo(-4, h - 30); g.quadraticCurveTo(w * 0.25, h - 62, w * 0.5, h - 36); g.quadraticCurveTo(w * 0.75, h - 58, w + 4, h - 34); g.lineTo(w + 4, h + 4); g.lineTo(-4, h + 4); g.closePath();
     ink(g, night ? '#5fc9b2' : C.mint, 2);
     var bend = wx === 'wind' ? 0.25 : 0;

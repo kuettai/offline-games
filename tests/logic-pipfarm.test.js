@@ -281,7 +281,7 @@ test('pipfarm: in the menu, Stats and the offline list; small, no outside addres
       assert.ok(!/Notification|setTimeout\([^)]*\b(3600|86400)/.test(txt), f + ': no notifications or long timers');
     }
   }
-  assert.ok(size < 240 * 1024, 'size ' + size);   // v1.205.0: 200 KB with the farm scene; v1.221.0: 240 KB with the farm props (symbols, pf-props, ui/props)
+  assert.ok(size < 280 * 1024, 'size ' + size);   // v1.205.0: 200 KB with the farm scene; v1.221.0: 240 KB with the farm props (symbols, pf-props, ui/props); v1.346.0: 280 KB with the field scenery (ui/scenery-art, ui/scenery, css/scenery)
 });
 
 test('FARM-1: the first 3 chores pick Tend, Water or Weed; then every chore is Tend', () => {

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.335.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: walk maps', t: 'Pip Knights24 test build: walk around inside every town, dungeon, ruin and the castle. Tap a spot or use the pad. Each place has its own look, and towns get a night look after 8 PM.' }
+    ] },
     { version: 'v1.334.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew', 'pipribbon'], h: 'RPGs: towns, dungeons, maps', t: 'Star Crew and Ember & Ribbon: each town, dungeon and map has its own look. Dungeons have small rooms and locks opened from another room. Book button everywhere; items say what they do.' },
       { g: ['pipstarcrew', 'pipribbon'], h: 'Fairer rests and fights', t: 'A camp heals once, then needs 3 won fights to heal again. Inns cost a little gold. A beaten fight stop has a 30% chance of foes when you pass it again.' }
