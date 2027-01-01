@@ -220,6 +220,13 @@ function wardenState(lv) {
       check(/Quiet Pulse in 3/.test(await page.textContent('#fg-cd')), 'Quiet Pulse countdown badge');
       await page.click('[data-slot="kip"]'); await page.click('[data-act="item"]');
       check(!!(await page.$('[data-item="c4_pass"]')), 'the Caretaker Pass is in the item menu');
+      // RPG-RULES 2: each item says what it does; ? opens its full text
+      check(/Break the shield/.test(await page.textContent('[data-item="c4_pass"] .it-line')), 'the Pass says what it does: ' + await page.textContent('[data-item="c4_pass"] .it-line'));
+      await page.click('[data-iteminfo="c4_pass"]');
+      check(!!(await page.$('#fg-itcard')) && (await page.textContent('#fg-itcard')).length > 20, 'the ? card shows the full item text');
+      await shot(page, 'ch4-items-390');
+      await page.click('[data-iteminfo="c4_pass"]');
+      check(!(await page.$('#fg-itcard')), 'tap ? again: the card closes');
       await page.evaluate(() => { const b = RPGUI.S.fight.b; b.round = 1; b.hs.lumo.hush = 2; RPGUI.show('fight'); });
       await page.click('[data-slot="lumo"]');
       check(await page.$eval('[data-act="tech"]', (x) => x.disabled && /Hushed/.test(x.textContent)), 'Hushed: the Tech button is off');

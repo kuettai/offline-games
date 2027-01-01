@@ -45,7 +45,7 @@ function go(st, g, rnd, out, tries) {
   for (let t = 0; t < (tries || 4); t++) {
     const r = Bot.fight(D, st, g, OPTS, rnd);
     if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return t + 1; }
-    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
   }
   return 0;
 }
@@ -63,8 +63,9 @@ function chapter(st, ch, rnd) {
       st.map.won[p] = 1; scene(st, X.after);
     } else if (X.kind === 'fight') { if (!go(st, X.group, rnd, out)) return out; st.map.won[p] = 1; }
     if (X.kind === 'chest') RPG.takeLoot(D, st, X.chest), equipBest(st);
-    if (X.kind === 'camp') RPG.rest(D, st);
-    if (X.kind === 'town') { RPG.innRest(D, st); shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
+    if (X.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6
+    if (X.kind === 'town') { RPG.innPay(D, st);   // RPG-RULES 6: inns cost gold
+      shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
     if (X.kind === 'trader') shop(st, X.shop);
     if (X.kind === 'dungeon' && p !== M.boss && !dungeon(st, X.dungeon, rnd, out, false)) return out;   // a mid-boss dungeon
   }

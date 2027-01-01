@@ -36,7 +36,7 @@
       else if (s.ask) acts = btn('tk-bye', 'Not now') + btn('tk-ask', 'Ask me!', true);
       else if (s.turnIn) acts = btn('tk-turn', 'Turn in the job', true);
       else if (s.then === 'shop') acts = btn('tk-bye', 'Bye') + btn('tk-shop', 'Shop', true);
-      else if (s.then === 'rest') acts = btn('tk-bye', 'Bye') + btn('tk-rest', 'Rest (free)', true);
+      else if (s.then === 'rest') acts = btn('tk-bye', 'Bye') + btn('tk-rest', 'Rest (' + RPG.innCost(D, ui.S, ui.S.dg && ui.S.dg.id) + ' g)', true);
       else if (s.then === 'jobs') acts = btn('tk-bye', 'Bye') + btn('tk-jobs', 'See jobs', true);
       else acts = btn('tk-bye', 'Bye', true);
       if (last && ui.moveActs) acts = ui.moveActs(T) + acts;   // town moves: Read, Challenge, Charm, Show (ui/moves.js)
@@ -63,7 +63,11 @@
     on('tk-shop', function () { var n = T.npc; ui.talkEnd(); ui.show('place', { kind: 'shop', shop: n.shop, name: person(n.who).name, back: 'dungeon' }); });
     on('tk-jobs', function () { ui.talkEnd(); ui.show('place', { kind: 'jobs', back: 'dungeon' }); });
     if (ui.moveWire) ui.moveWire(T, draw);
-    on('tk-rest', function () { RPG.innRest(D, S); ui.save(); T.end = 'All rested. Full HP and EN, skills refilled.'; draw(true); });
+    on('tk-rest', function () {
+      var c = RPG.innCost(D, S, S.dg && S.dg.id);
+      if (!RPG.innPay(D, S, S.dg && S.dg.id)) { T.end = 'A room is ' + c + ' gold. Come back when you have it.'; return draw(true); }
+      ui.save(); T.end = 'All rested for ' + c + ' gold. Full HP and EN, skills refilled.'; draw(true);
+    });
     Array.prototype.forEach.call(ui.$('dg-talk').querySelectorAll('[data-ans]'), function (b) {
       b.onclick = function () {
         var j = T.q.job, r = RPG.jobAnswer(D, S, j, +b.getAttribute('data-ans'));

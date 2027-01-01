@@ -34,11 +34,11 @@
     if (st.v !== RPG.SAVE_V || !st.heroes || !st.map || !D.maps[st.map.id]) return null;
     return st;
   };
-  // Lost a fight: gold -20%, full rest, back to the last camp or dungeon door (or the town).
+  // Lost a fight: back to the last camp or dungeon door (or the town); gold and HP by RPG.loseWake (engine/rules.js).
+  // Returns { paid, rested }.
   RPG.lose = function (D, st) {
-    st.gold = Math.floor(st.gold * 0.8);
     st.fight = null;
-    RPG.rest(D, st);
+    var w = RPG.loseWake ? RPG.loseWake(D, st) : (st.gold = Math.floor(st.gold * 0.8), RPG.rest(D, st), { rested: true });   // engine/rules.js
     if (st.safe && st.safe.dg && st.dg && st.safe.dg.id === st.dg.id) {
       var g = RPG.copy(st.safe.dg); g.gone = st.dg.gone; st.dg = g;
     } else if (st.dg) {
@@ -46,6 +46,7 @@
     } else {
       st.map.at = st.safe && st.safe.place || D.maps[st.map.id].start; st.map.from = null;
     }
+    return w;
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;

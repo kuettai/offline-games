@@ -8,5 +8,6 @@ module.exports = {
     'dungeons/c7_seacave.js', 'dungeons/c7_forge.js', 'scenes/ch7.js'],
   CUTS: ['cuts/ch7.js'],
   ART: ['art/ch7/places.js', 'art/ch7/people.js', 'art/ch7/foes.js', 'art/ch7/queen.js', 'art/bosses/c7_twinknights.js', 'art/bosses/c7_varek.js',
-    'art/bosses/c7_shadestorm.js', 'art/bosses/c7_shoal.js', 'art/bosses/c7_kiln.js', 'art/ch7/cuts.js']
+    'art/bosses/c7_shadestorm.js', 'art/bosses/c7_shoal.js', 'art/bosses/c7_kiln.js', 'art/ch7/cuts.js',
+    'art/looks-towns.js', 'art/looks-dungeons.js']   // RPG-RULES 3 + 4: every town's and dungeon's own look (all chapters)
 };

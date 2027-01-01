@@ -52,7 +52,7 @@ function run(seed, opts, st) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; lost[g] = (lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; lost[g] = (lost[g] || 0) + 1; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -62,8 +62,8 @@ function run(seed, opts, st) {
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') RPG.sceneEnd(D, st, P.scene);
     if (P.kind === 'event') RPG.sceneChoose(D, st, P.scene, 0);
-    if (P.kind === 'camp') RPG.rest(D, st);
-    if (P.kind === 'town') { RPG.rest(D, st); st.safe = { place: p }; shop(st, 'c6_dockshop'); }
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
+    if (P.kind === 'town') { RPG.innPay(D, st); st.safe = { place: p }; shop(st, 'c6_dockshop'); }
   }
   // the Ring Station, room by room
   RPG.dgEnter(D, st, 'c6_ring');
@@ -93,7 +93,7 @@ function run(seed, opts, st) {
       D.maps.ch6.ending.forEach((s) => RPG.sceneEnd(D, st, s));
       return { clear: true, lvStart, lvBoss, bossTries, losses, lost, rounds: r.rounds, iron, st };
     }
-    losses++; RPG.rest(D, st);
+    losses++; RPG.loseWake(D, st);
   }
   return { clear: false, lvStart, lvBoss, bossTries, losses, lost, iron, form };
 }

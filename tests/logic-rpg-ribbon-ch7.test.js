@@ -47,7 +47,7 @@ test('ch7 map: rules on every path, main scenes in order, town and low keep on e
 });
 
 test('ch7 ending: boss.after is the first ending scene, it sets c7done, every ending scene exists, credits roll', () => {
-  const last = D.dungeons[M.places[M.boss].dungeon].rooms.slice(-1)[0];
+  const last = D.dungeons[M.places[M.boss].dungeon].rooms.find((r) => r.boss);
   assert.deepStrictEqual(M.ending, ['c7_quiet', 'c7_forgive', 'c7_festival', 'c7_sill']);
   assert.strictEqual(last.boss.after, M.ending[0]);
   assert.ok(D.scenes.c7_quiet.gives.flags.includes('c7done'));
@@ -66,7 +66,7 @@ test('ch7 town and dungeons: Cinder Vale (shop, rest, Job Board, clients) and al
   const N = npcs('c7_cinder');
   assert.deepStrictEqual([...new Set(N.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
   for (const n of N) assert.strictEqual(n.room.tiles[n.at[1]][n.at[0]], '.', n.key + ' stands on floor');
-  const boss = (g) => D.dungeons[g].rooms[D.dungeons[g].rooms.length - 1].boss;
+  const boss = (g) => D.dungeons[g].rooms.find((r) => r.boss).boss;
   assert.deepStrictEqual(ids7.dungeons.map((g) => D.groups[boss(g).group].boss), ['c7_twinknights', 'c7_varek', 'c7_shoal', 'c7_kiln']);
   assert.strictEqual(M.places[M.boss].dungeon, 'c7_highkeep');
   for (const g of ids7.dungeons) assert.ok(Object.values(D.dungeons[g].rooms[0].npcs || {}).length, g + ': a boss hint at the way in');

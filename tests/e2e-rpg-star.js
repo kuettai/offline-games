@@ -149,32 +149,33 @@ function check(ok, msg) {
     check(await scr(page) === 'dungeon' && (await S(page)).dg.town && (await page.$$('[data-npc]')).length === 4, 'town: Ember Dome is walkable, 4 people in the Market Ring');
     check(await page.$eval('#dg-me', (g) => g.getAttribute('data-face')) === 'down', 'the lead hero faces you (front view) on the way in');
     const talkTo = async (x, y) => { await go(page, x, y); return !!(await page.$('.tk')); };
-    check(await talkTo(1, 6) && (await page.textContent('#tk-text')) === D.towns.ember.rooms[0].npcs.bo.lines[0], 'walk up to Coach Bo: the talk panel, his first line');
+    const E0 = D.towns.ember.rooms[0].npcs, E3 = D.towns.ember.rooms[3].npcs;
+    check(await talkTo(...E0.bo.at) && (await page.textContent('#tk-text')) === D.towns.ember.rooms[0].npcs.bo.lines[0], 'walk up to Coach Bo: the talk panel, his first line');
     await page.click('#tk-next');
     check((await page.textContent('#tk-text')) === D.towns.ember.rooms[0].npcs.bo.lines[1], 'Next: his next line (fight basics)');
     await shot(page, 'town-390');
     check(await noSide(page), '390: town, no sideways scroll');
     await page.click('#tk-bye');
     check(!(await page.$('.tk')), 'Bye closes the talk');
-    await talkTo(2, 8);
+    await talkTo(...E0.fenn.at);
     while (await page.$('#tk-next')) await page.click('#tk-next');
     await page.click('#tk-take');
     check((await S(page)).jobs.riddle === 'taken' && !!(await page.$('.tk-q')), 'Old Fenn: take the riddle job, question 1');
     await page.click('[data-ans="0"]');
     check((await page.textContent('#tk-text')) === D.jobs.riddle.wrong && !(await S(page)).jobs.riddle.done, 'a wrong answer: "ask around town", nothing lost');
     await page.click('#tk-bye');
-    await talkTo(2, 8);
+    await talkTo(...E0.fenn.at);
     await page.click('#tk-ask');
     for (const k of [1, 1, 2]) await page.click(`[data-ans="${k}"]`);
     check(await scr(page) === 'loot' && (await page.textContent('[data-scr="loot"]')).includes('Wind Charm'), 'three right answers: the job pays (Wind Charm)');
     await page.click('#lt-ok');
     check(await scr(page) === 'dungeon' && (await S(page)).jobs.riddle === 'done', 'back in town, the riddle job done');
     const take = async (x, y) => { await talkTo(x, y); while (await page.$('#tk-next')) await page.click('#tk-next'); await page.click('#tk-take'); await page.click('#tk-bye'); };
-    await take(4, 5);
+    await take(...E0.pell.at);
     // the east gate: the Pipe Yard (Tam, Moll, Ivy)
     check(await go(page, 10, 4, 0) === 'door' && (await S(page)).dg.room === 3 && (await page.textContent('[data-scr="dungeon"] .rp-top')).includes('Pipe Yard'), 'the east gate: the Pipe Yard');
     check(await page.$eval('#dg-me', (g) => g.getAttribute('data-face')) === 'right', 'walking right: the side view, facing right');
-    await take(8, 8);
+    await take(...E3.tam.at);
     check((await S(page)).jobs.tamcrate === 'taken' && (await S(page)).jobs.lostgoggles === 'taken', "Tam's Crate and Lost Goggles taken by talking");
     await shot(page, 'town-pipeyard-390');
     check(await go(page, 0, 4, 3) === 'door' && (await S(page)).dg.room === 0, 'the gate back: the Market Ring');
@@ -183,7 +184,7 @@ function check(ok, msg) {
     check(await go(page, 3, 2, 0) === 'door' && (await S(page)).dg.room === 1, "the shop door: inside Tess's Gear Shop");
     check(await page.$eval('#dg-me', (g) => g.getAttribute('data-face')) === 'up', 'walking up: the back view');
     await shot(page, 'town-shop-390');
-    await talkTo(4, 2); while (await page.$('#tk-next')) await page.click('#tk-next');
+    await talkTo(...D.towns.ember.rooms[1].npcs.tess.at); while (await page.$('#tk-next')) await page.click('#tk-next');
     await page.click('#tk-shop');
     check(await scr(page) === 'place' && !!(await page.$('[data-buy]')), 'Tess: her shop');
     await page.click('#pl-map');
@@ -290,7 +291,7 @@ function check(ok, msg) {
     check(['ok', 'loot'].includes(await go(page, 1, 8)), 'walk to the chest');
     if (await scr(page) === 'loot') await page.click('#lt-ok');
     const c1 = await S(page);
-    check(c1.opened['pumpworks:c1'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('1/3'), 'chest opened: Chest 1/3');
+    check(c1.opened['pumpworks:c1'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('1/6'), 'chest opened: Chest 1/6');
     await page.click('[data-dir="up"]');
     check((await S(page)).dg.y === 7 || (await scr(page)) !== 'dungeon', 'the pad walks one tile');
     if (await scr(page) === 'fight') { await fight(page); }
@@ -307,7 +308,7 @@ function check(ok, msg) {
     check(await go(page, 7, 9) === 'ok', 'walk to the switch');
     check((await S(page)).dgs.pumpworks.sw[1] === true, 'A on the switch: the gate opens');
     await go(page, 1, 9);
-    check((await S(page)).dg.pads[1] === true, 'refill pad used');
+    check((await S(page)).heal && (await S(page)).heal['dg:pumpworks:1:pad'] != null, 'refill pad used (RPG-RULES 6: it now needs 3 wins to refill)');
     const gc = await go(page, 1, 1);
     if (process.env.E2E_VERBOSE) console.log('c2 go', gc, await scr(page), JSON.stringify((await S(page)).dg));
     if (await scr(page) === 'loot') await page.click('#lt-ok');
@@ -317,6 +318,10 @@ function check(ok, msg) {
     await page.click('[data-ghero="kip"]');
     if (ci >= 0) { await page.click(`[data-bag="${ci}"]`); await page.click('#gr-eq'); }
     await page.click('#gr-back');
+    // the Boss Hall's valve lock opens from the Pipe Gallery (a side room east of the Valve Room)
+    check(await go(page, 8, 7, 1) === 'door' && (await S(page)).dg.room === 4, 'east door: the Pipe Gallery');
+    check(await go(page, 1, 6, 4) === 'ok' && (await S(page)).flags.c1_pump_valve === true, 'pull the valve lever in the side room');
+    check(await go(page, 0, 4, 4) === 'door' && (await S(page)).dg.room === 1, 'back to the Valve Room');
     check(await go(page, 4, 0, 1) === 'door', 'door to the Boss Hall');
     // room 2: camp, cracked wall, secret chest, boss
     await go(page, 3, 5);
@@ -325,7 +330,7 @@ function check(ok, msg) {
     check((await S(page)).dgs.pumpworks.wall['2:2,5'] === true, 'the cracked wall opens');
     await go(page, 1, 6);
     if (await scr(page) === 'loot') await page.click('#lt-ok');
-    check((await S(page)).opened['pumpworks:c3'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('3/3'), 'secret chest: Chest 3/3');
+    check((await S(page)).opened['pumpworks:c3'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('3/6'), 'secret chest: Chest 3/6');
     await page.click('#dg-gear'); await page.click('[data-ghero="kip"]');
     const li = (await S(page)).bag.indexOf('frostlens');
     if (li >= 0) { await page.click(`[data-bag="${li}"]`); await page.click('#gr-eq'); }
@@ -357,7 +362,8 @@ function check(ok, msg) {
         // farm like a player: walk out, fight the Pump Works gate again (full EXP), walk back in (foes are back too)
         check(await go(page, 4, 10, 2) === 'door' && await go(page, 4, 10, 1) === 'door' && await go(page, 4, 10) === 'route', 'lost: walk out of the dungeon to farm');
         await walk(page, 'p13');
-        await page.click('#pl-again');
+        // RPG-RULES 7: passing a won stop starts the fight 30% of the time; else Open offers Fight again
+        if (await scr(page) !== 'fight') { await page.click('#mp-open'); await page.click('#pl-again'); }
         check(await fight(page) === 'win', 'farm: the gate fight again');
         await settle(page, 'route');
         await page.click('[data-place="p14"]'); await page.click('#mp-go');

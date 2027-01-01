@@ -14,9 +14,9 @@ function reachable(D, dgId, table) {
     const W = R.tiles[0].length, H = R.tiles.length, seen = new Set(), q = [R.start || (G.rooms.flatMap((x) => x.doors || []).find((d) => d.to === ri) || {}).toAt];
     const solid = (x, y) => {
       const c = (R.tiles[y] || '').charAt(x);
-      if (!c || !'.DEGX'.includes(c)) return true;
+      if (!c || !'.DEGXL'.includes(c)) return true;
       const at = (a) => a && a[0] === x && a[1] === y;
-      return Object.values(R.chests || {}).some((k) => at(k.at)) || (R.sw && [].concat(R.sw).some((s) => at(s.at))) || at(R.camp) || at(R.pad) || (R.boss && at(R.boss.at)) || Object.values(R.npcs || {}).some((n) => at(n.at));
+      return Object.values(R.chests || {}).some((k) => at(k.at)) || (R.sw && [].concat(R.sw).some((s) => at(s.at))) || Object.values(R.levers || {}).some((l) => at(l.at)) || at(R.camp) || at(R.pad) || (R.boss && at(R.boss.at)) || Object.values(R.npcs || {}).some((n) => at(n.at));
     };
     if (!q[0]) { bad.push(dgId + ' room ' + ri + ': no way in'); return; }
     while (q.length) {
@@ -35,6 +35,27 @@ function reachable(D, dgId, table) {
   });
   return bad;
 }
+// Locks from another room (RPG-RULES 4): every 'L' tile has a lock rule, and its flag is set by a lever, a switch
+// or a chest in a DIFFERENT room (of any dungeon or town), never in the lock's own room.
+function lockRules(D) {
+  const bad = [], setBy = {};
+  [['dungeons', D.dungeons], ['towns', D.towns || {}]].forEach(([tn, T]) => Object.keys(T).forEach((g) => T[g].rooms.forEach((R, ri) => {
+    const add = (f) => { if (f) (setBy[f] = setBy[f] || []).push(g + ':' + ri); };
+    Object.values(R.levers || {}).forEach((l) => add(l.flag));
+    [].concat(R.sw || []).forEach((x) => add(x.flag));
+    Object.values(R.chests || {}).forEach((c) => add(c.flag));
+  })));
+  [D.dungeons, D.towns || {}].forEach((T) => Object.keys(T).forEach((g) => T[g].rooms.forEach((R, ri) => {
+    R.tiles.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === 'L' && !(R.locks || []).some((L) => L.at[0] === x && L.at[1] === y)) bad.push(g + ' room ' + ri + ': lock tile ' + x + ',' + y + ' has no lock rule'); });
+    (R.locks || []).forEach((L) => {
+      if ((R.tiles[L.at[1]] || '').charAt(L.at[0]) !== 'L') bad.push(g + ' room ' + ri + ': lock at ' + L.at + " is not an 'L' tile");
+      const by = setBy[L.flag] || [];
+      if (!by.length) bad.push(g + ' room ' + ri + ': lock flag ' + L.flag + ' is never set');
+      else if (by.every((w) => w === g + ':' + ri)) bad.push(g + ' room ' + ri + ': lock flag ' + L.flag + ' is set in the same room');
+    });
+  })));
+  return bad;
+}
 
 function check(name) {
   const dir = path.join(__dirname, '..', 'games', 'rpg', 'scenario', name);
@@ -44,6 +65,7 @@ function check(name) {
   Object.keys(D.maps).forEach((m) => RPG.mapRules(D, D.maps[m]).forEach((x) => bad.push('maps.' + m + ': ' + x)));
   Object.keys(D.dungeons).forEach((g) => reachable(D, g).forEach((x) => bad.push(x)));
   Object.keys(D.towns || {}).forEach((t) => reachable(D, t, 'towns').forEach((x) => bad.push(x)));
+  lockRules(D).forEach((x) => bad.push(x));
   if (D.rules && D.rules.moves) moveRules(D).forEach((x) => bad.push(x));
   return bad;
 }
@@ -77,4 +99,4 @@ if (require.main === module) {
   console.log(bad.length ? bad.join('\n') : 'scenario ok');
   process.exit(bad.length ? 1 : 0);
 }
-module.exports = { check, reachable };
+module.exports = { lockRules, check, reachable };

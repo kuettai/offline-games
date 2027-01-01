@@ -249,7 +249,7 @@ test('ch4 files: data and art files exist, code files under 40 KB', () => {
 test('ch4 art: every ch4 foe, scene background, person and Rook-7 view draws an SVG; fight stage, tiles, map ground', () => {
   globalThis.RPGArt = require('../games/rpg/art/kit.js');
   delete globalThis.RPGStarArt;
-  for (const f of C4.ART) require(path.join(dir, f));
+  for (const f of C4.ART.concat('art/looks-dungeons.js')) require(path.join(dir, f));   // RPG-RULES 4: each lab floor's own look
   const A = globalThis.RPGStarArt, svg = (s, w) => assert.match(s, /^<svg [^>]*viewBox=/, w);
   for (const f of mine.foes) { svg(A.foe[f]({}), f); svg(A.foe[f]({ flash: true, frozen: true }), f + ' frozen'); }
   for (const s of mine.scenes) svg(A.bg[D.scenes[s].bg](), s + ' bg ' + D.scenes[s].bg);
@@ -260,6 +260,7 @@ test('ch4 art: every ch4 foe, scene background, person and Rook-7 view draws an 
   svg(A.bg.fightLab(), 'fight stage');
   assert.strictEqual(M.bg, 'lab');
   for (const g of ['c4_lab0', 'c4_lab1']) { assert.ok(A.tileSets[D.dungeons[g].look]); assert.strictEqual(D.dungeons[g].bg, 'lab'); }
+  assert.notStrictEqual(D.dungeons.c4_lab0.look, D.dungeons.c4_lab1.look, 'each lab floor has its own look');
   assert.match(A.mapBg[M.scenery.look](360, 1060, (r) => 1000 - r * 64), /<rect/);
   delete globalThis.RPGStarArt; delete globalThis.RPGArt;
 });

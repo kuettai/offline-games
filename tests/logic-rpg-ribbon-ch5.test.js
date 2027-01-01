@@ -49,7 +49,7 @@ test('ch5 town and dungeons: Bellmarch (shop, rest, Job Board, clients) and Back
   for (const n of npcs()) { assert.strictEqual(n.room.tiles[n.at[1]][n.at[0]], '.', n.key + ' stands on floor'); assert.ok(!(n.does && n.job), n.key + ': one job a person'); }
   const boss = { c5_backstage: 'c5_stagehand', c5_grandstage: 'c5_gildedpuppet' };
   for (const g of ids5.dungeons) {
-    const G = D.dungeons[g], last = G.rooms[G.rooms.length - 1];
+    const G = D.dungeons[g], last = G.rooms.find((r) => r.boss);   // the boss room (room 1; side rooms come after it)
     assert.ok(last.camp && last.boss && D.groups[last.boss.group].boss === boss[g], g);
     assert.ok(Object.keys(G.rooms[0].npcs).length === 1, g + ': a boss hint at the way in');
     assert.ok(G.rooms.some((r) => r.tiles.some((t) => t.includes('X')) && Object.values(r.chests).some((k) => k.secret)), g + ': a cracked-wall secret');

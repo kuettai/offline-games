@@ -23,12 +23,13 @@
     var L = M.links.filter(function (l) { return (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a); })[0];
     return (L && L[2] && L[2].need) || null;
   };
-  // Places the party can walk to now: linked (and the link's key item held), and either seen already or further up.
+  // Places the party can walk to now: linked (and the link's key item held), and either seen already or on the same
+  // row (a side path of a plaza or loop) or further up.
   RPG.nextPlaces = function (D, st) {
     var M = RPG.curMap(D, st), at = st.map.at, row = M.places[at].row;
     return RPG.linked(M, at).filter(function (p) {
       var n = RPG.linkNeed(M, at, p);
-      return !(n && !(st.items[n] > 0)) && (st.map.seen[p] || M.places[p].row > row);
+      return !(n && !(st.items[n] > 0)) && (st.map.seen[p] || M.places[p].row >= row);   // same row: a side path (loop)
     });
   };
   RPG.canGo = function (D, st, pid) { return RPG.nextPlaces(D, st).indexOf(pid) >= 0; };

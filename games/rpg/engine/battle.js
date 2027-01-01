@@ -435,6 +435,7 @@
       H.en = Math.min(s.en, H.en + (D.rules && D.rules.enPerWin != null ? D.rules.enPerWin : 2));
     });
     w.ups = RPG.addExp(D, st, w.exp);
+    if (RPG.countWin) RPG.countWin(D, st);   // heal spots recharge on wins (engine/rules.js)
     return w;
   };
   var roundR = Math.random;

@@ -13,9 +13,10 @@
     maps: {
       ch7: { name: 'The Last Stage', leg: 'The King Road to the top of Cinder Keep', start: 'c7_p0', boss: 'c7_p22', main: ['c7_road', 'c7_gate'],
         chapter: 7, from: 'ch6', open: 'c7_intro', bg: 'vale', party: { only: ['soren', 'lila', 'dob', 'bram'], lv: 21 },
-        scenery: { look: 'keepvale', deco: [['pine', 0, -0.5], ['lamp', 1, -0.5], ['wall', 0, 1.5], ['pine', 1, 1.5], ['lamp', 0, 2.5], ['tower', 1, 3.5],
-          ['gatepost', 0, 4.5], ['banner', 1, 5.5], ['wall', 0, 6.5], ['lamp', 1, 6.5], ['tower', 0, 8.5], ['gatepost', 1, 8.5], ['banner', 0, 9.5],
-          ['wall', 1, 9.5], ['lamp', 0, 10.5], ['tower', 1, 10.5]] },
+        scenery: { look: 'keepvale', deco: [
+          ['pine', 0.1, 0.2], ['lamp', 0.9, 0.2], ['wall', 0.05, 1.8], ['pine', 0.95, 1.8], ['lamp', 0.2, 2.6], ['tower', 0.8, 2.6],
+          ['gatepost', 0.25, 5.3], ['banner', 0.75, 5.6], ['wall', 0.02, 6.2], ['lamp', 0.98, 6.6], ['tower', 0.28, 8.1],
+          ['tower', 0.72, 8.1], ['banner', 0.02, 9.8], ['wall', 0.98, 10], ['lamp', 0.25, 10.4], ['gatepost', 0.75, 10.4]] },
         end: { title: 'The End', text: 'The Queen is awake. The storm is quiet. Cinder Vale dances.',
           credits: ['Pip Ember & Ribbon', 'Soren, Lila, Dob and Bram', 'With the Queen of Cinder Vale', 'Made by the Offline Games crew',
             'No ads. Plays with no internet.', 'Thank you for playing!'] },
@@ -29,21 +30,21 @@
           c7_p5: { row: 4, x: 0.15, kind: 'fight', name: 'Old orchard', group: 'c7_g_knightshade', job: 'c7_oldbanner' },
           c7_p6: { row: 4, x: 0.5, kind: 'event', name: 'Market lane', scene: 'c7_market' },
           c7_p7: { row: 4, x: 0.8, kind: 'trader', name: 'Pass trader', shop: 'c7_trader' },
-          c7_p8: { row: 5, x: 0.94, kind: 'dungeon', name: 'Pell Sea Cave', dungeon: 'c7_seacave' },
+          c7_p8: { row: 5, x: 0.96, kind: 'dungeon', name: 'Pell Sea Cave', dungeon: 'c7_seacave' },
           c7_p9: { row: 5, x: 0.5, kind: 'scene', name: 'The great gate', scene: 'c7_gate' },
-          c7_p10: { row: 6, x: 0.5, kind: 'dungeon', name: 'Keep, low floors', dungeon: 'c7_lowkeep' },
-          c7_p11: { row: 7, x: 0.2, kind: 'fight', name: 'Inner yard', group: 'c7_g_mirrorknight' },
-          c7_p12: { row: 7, x: 0.5, kind: 'camp', name: 'Old chapel' },
-          c7_p13: { row: 7, x: 0.82, kind: 'event', name: 'Bell tower', scene: 'c7_bells', job: 'c7_lostbells' },
-          c7_p14: { row: 8, x: 0.04, kind: 'dungeon', name: 'Sealed Forge', dungeon: 'c7_forge' },
-          c7_p15: { row: 8, x: 0.3, kind: 'fight', name: 'Wall walk', group: 'c7_g_lanternknight' },
-          c7_p16: { row: 8, x: 0.58, kind: 'chest', name: 'Guard room', chest: { items: ['c7_ribbonfan', 'bigsalve'], gold: 600 } },
-          c7_p17: { row: 8, x: 0.86, kind: 'event', name: 'Old study', scene: 'c7_letter' },
-          c7_p18: { row: 9, x: 0.2, kind: 'fight', name: 'High stair', group: 'c7_g_captain' },
-          c7_p19: { row: 9, x: 0.5, kind: 'fight', name: 'Lantern hall', group: 'c7_g_lanternshade' },
-          c7_p20: { row: 9, x: 0.8, kind: 'fight', name: 'Mirror gallery', group: 'c7_g_mirror' },
-          c7_p21: { row: 9.5, x: 0.92, kind: 'chest', name: 'Gallery chest', chest: { items: ['c7_thunderdrum'], gold: 0 } },
-          c7_p22: { row: 10, x: 0.5, kind: 'dungeon', name: 'Keep, high floors', dungeon: 'c7_highkeep' }
+          c7_p10: { row: 6.2, x: 0.5, kind: 'dungeon', name: 'Keep, low floors', dungeon: 'c7_lowkeep' },
+          c7_p11: { row: 7.2, x: 0.22, kind: 'fight', name: 'Inner yard', group: 'c7_g_mirrorknight' },
+          c7_p12: { row: 7.2, x: 0.5, kind: 'camp', name: 'Old chapel' },
+          c7_p13: { row: 7.2, x: 0.78, kind: 'event', name: 'Bell tower', scene: 'c7_bells', job: 'c7_lostbells' },
+          c7_p14: { row: 7.2, x: 0, kind: 'dungeon', name: 'Sealed Forge', dungeon: 'c7_forge' },
+          c7_p15: { row: 8.2, x: 0.06, kind: 'fight', name: 'Wall walk', group: 'c7_g_lanternknight' },
+          c7_p16: { row: 8.2, x: 0.5, kind: 'chest', name: 'Guard room', chest: { items: ['c7_ribbonfan', 'bigsalve'], gold: 600 } },
+          c7_p17: { row: 8.2, x: 0.94, kind: 'event', name: 'Old study', scene: 'c7_letter' },
+          c7_p18: { row: 9.2, x: 0.22, kind: 'fight', name: 'High stair', group: 'c7_g_captain' },
+          c7_p19: { row: 9.2, x: 0.5, kind: 'fight', name: 'Lantern hall', group: 'c7_g_lanternshade' },
+          c7_p20: { row: 9.2, x: 0.78, kind: 'fight', name: 'Mirror gallery', group: 'c7_g_mirror' },
+          c7_p21: { row: 9.2, x: 1, kind: 'chest', name: 'Gallery chest', chest: { items: ['c7_thunderdrum'], gold: 0 } },
+          c7_p22: { row: 10.2, x: 0.5, kind: 'dungeon', name: 'Keep, high floors', dungeon: 'c7_highkeep' }
         },
         links: [['c7_p0', 'c7_p1'], ['c7_p0', 'c7_p2'], ['c7_p1', 'c7_p3'], ['c7_p2', 'c7_p3'], ['c7_p3', 'c7_p4'],
           ['c7_p4', 'c7_p5'], ['c7_p4', 'c7_p6'], ['c7_p4', 'c7_p7'], ['c7_p7', 'c7_p8'],
@@ -51,7 +52,9 @@
           ['c7_p10', 'c7_p11'], ['c7_p10', 'c7_p12'], ['c7_p10', 'c7_p13'], ['c7_p11', 'c7_p14'],
           ['c7_p11', 'c7_p15'], ['c7_p12', 'c7_p15'], ['c7_p12', 'c7_p16'], ['c7_p13', 'c7_p16'], ['c7_p13', 'c7_p17'],
           ['c7_p15', 'c7_p18'], ['c7_p15', 'c7_p19'], ['c7_p16', 'c7_p19'], ['c7_p17', 'c7_p19'], ['c7_p17', 'c7_p20'], ['c7_p20', 'c7_p21'],
-          ['c7_p18', 'c7_p22'], ['c7_p19', 'c7_p22'], ['c7_p20', 'c7_p22']] }
+          ['c7_p18', 'c7_p22'], ['c7_p19', 'c7_p22'], ['c7_p20', 'c7_p22'],
+          // side paths (same row, walkable both ways)
+          ['c7_p11', 'c7_p12'], ['c7_p12', 'c7_p13'], ['c7_p18', 'c7_p19'], ['c7_p19', 'c7_p20']] }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

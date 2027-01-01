@@ -35,12 +35,12 @@ function equipBest(st) {
 // Chapter 1 main path (same steps as tools/rpg-star-sim.js), returning the save.
 function playCh1(seed) {
   const st = RPG.newGame(D, 'sim' + seed), rnd = RPG.rng(RPG.hash('bot' + seed));
-  const go = (g) => { for (let t = 0; t < 4; t++) { const r = Bot1.fight(D, st, g, {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; } RPG.rest(D, st); } return false; };
+  const go = (g) => { for (let t = 0; t < 4; t++) { const r = Bot1.fight(D, st, g, {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; } RPG.loseWake(D, st); } return false; };
   for (const p of Sim1.ROUTE) {
     RPG.walk(D, st, p);
     const P = D.maps.ch1.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return null; st.map.won[p] = 1; }
-    if (P.kind === 'camp') RPG.rest(D, st);
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
     if (P.kind === 'trader') { if (st.gold >= 60) RPG.buy(D, st, 'brass'); if (st.gold >= 50) RPG.buy(D, st, 'dunecoat'); equipBest(st); }
   }
   const rooms = D.dungeons.pumpworks.rooms, foe = (id) => rooms.flatMap((r) => r.foes || []).find((f) => f.id === id);
@@ -51,7 +51,7 @@ function playCh1(seed) {
     if (s === 'pad' || s === 'camp') RPG.rest(D, st);
     if (s === 'boss') {
       RPG.sceneEnd(D, st, 'roots');
-      for (let t = 0; t < 3; t++) { const r = Bot1.fight(D, st, 'g_golem', {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); st.dgs.pumpworks = { boss: true }; RPG.sceneEnd(D, st, 'hush'); equipBest(st); return st; } RPG.rest(D, st); }
+      for (let t = 0; t < 3; t++) { const r = Bot1.fight(D, st, 'g_golem', {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); st.dgs.pumpworks = { boss: true }; RPG.sceneEnd(D, st, 'hush'); equipBest(st); return st; } RPG.loseWake(D, st); }
       return null;
     }
   }
@@ -77,7 +77,7 @@ function run(seed, opts, st) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -86,8 +86,8 @@ function run(seed, opts, st) {
     const P = D.maps.ch2.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') sceneEnd(st, P.scene);
-    if (P.kind === 'camp') RPG.rest(D, st);
-    if (P.kind === 'town') { RPG.rest(D, st); shop(st, 'wellspring'); }
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
+    if (P.kind === 'town') { RPG.innPay(D, st); shop(st, 'wellspring'); }
   }
   const rooms = D.dungeons.mothcave.rooms, foe = (id) => rooms.flatMap((r) => r.foes || []).find((f) => f.id === id);
   const chest = (id) => rooms.map((r) => r.chests && r.chests[id]).find(Boolean);
@@ -106,7 +106,7 @@ function run(seed, opts, st) {
           RPG.finishFight(D, st, r.b); sceneEnd(st, 'horn');
           return { clear: true, lvStart, lvBoss, bossTries, losses, rounds: r.rounds, lvEnd: st.heroes.kip.lv, party: st.party.join(), st };
         }
-        losses++; RPG.rest(D, st);
+        losses++; RPG.loseWake(D, st);
       }
       return { clear: false, lvStart, lvBoss, bossTries, losses };
     }

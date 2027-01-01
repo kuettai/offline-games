@@ -46,7 +46,7 @@ function run(seed, opts, st) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -55,9 +55,9 @@ function run(seed, opts, st) {
     const P = D.maps.ch3.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') RPG.sceneEnd(D, st, P.scene);
-    if (P.kind === 'camp') { RPG.rest(D, st); st.safe = { place: p }; }
+    if (P.kind === 'camp') { RPG.healUse(D, st, RPG.healKey(st, 'map', p)); st.safe = { place: p }; }
     if (P.kind === 'town') {
-      RPG.rest(D, st); st.safe = { place: p };
+      RPG.innPay(D, st); st.safe = { place: p };
       shop(st, 'c3_market'); shop(st, 'c3_tinker');
       if (seed % 2 === 0) { RPG.jobTake(D, st, 'c3_parrot'); D.jobs.c3_parrot.need.asks.forEach((q) => RPG.jobAnswer(D, st, 'c3_parrot', q.right)); RPG.jobTurnIn(D, st, 'c3_parrot'); }
     }
@@ -82,7 +82,7 @@ function run(seed, opts, st) {
           RPG.finishFight(D, st, r.b); RPG.sceneEnd(D, st, 'c3_iknew');
           return { clear: true, lvStart, lvBoss, bossTries, losses, rounds: r.rounds, goldStart, party: st.party.join(), st };
         }
-        losses++; RPG.rest(D, st);
+        losses++; RPG.loseWake(D, st);
       }
       return { clear: false, lvStart, lvBoss, bossTries, losses };
     }
