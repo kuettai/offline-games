@@ -9,6 +9,23 @@ in the menu footer):
 
 
 
+## v1.339.0
+
+- Pip Star Crew combo effects (it_e1b01e88; hand-over: offline-apps-design/new-ideas/starcrew-combo-fx/HANDOVER.md).
+  Game-only: new `games/rpg/ui/combo-fx.js` (player, Book setting), `games/rpg/scenario/star/combo-fx.js` (13 drawings),
+  `games/rpg/css/combo-fx.css`; `games/rpg/ui/fight-fx.js` (guarded hook), `games/rpg/ui/cuts.js` (burst default),
+  `games/pipstarcrew/index.html`; new tests `tests/logic-rpg-star-combofx.test.js`, `tests/e2e-rpg-star-combofx.js`.
+  - The owner: the big combo cut-in "looks cool once". Now every combo plays its own 0.8-1.2 s effect on the battle
+    stage each time it fires: Thunder Drop (a bolt on each foe), Ice Gale (a 70% opacity blue tornado with spinning ice
+    shards), Freeze Lock (a 50% opacity ice cube in front of the foe), Heat Hammer (a fiery hammer swings in from the
+    left), and Arc Rush, Sun Lance, Rust Breaker, Comet Cannon, Nap Time, Star Fall, Safe Haven, Green Shield, Dawn Break.
+  - The cut-in now plays the first time only by default ("Combo scenes: Always" in the Book still plays it every time).
+    New Book setting "Combo effects: On / Off". Tap the stage to skip; reduced motion or Effects off shows one still.
+  - During a round, a tap anywhere on the fight screen (stage, a foe or hero card, menus) skips the animations and does
+    nothing else (`games/rpg/ui/fight.js`, Ribbon too). Rust Breaker with no machine on the field shows "No machines
+    here" and no combo mark, not "Combo ready".
+  - Visual only: rules, saves and the bot sims are unchanged. Ribbon and Knights24 do not load the effects.
+
 ## v1.338.0
 
 - Party order for Knights24 + Star Crew copy fix (it_f41f6e41; RPG-RULES 8; hand-over:

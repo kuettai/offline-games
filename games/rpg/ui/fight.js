@@ -100,8 +100,11 @@
   function strip() {
     var D = ui.D, b = F().b, s = RPG.fightStrip(D, b, order.map(function (h) { return { hero: h, act: picks[h] }; }));
     var combos = RPG.findCombos(D, s.map(function (x) { return x.pin ? x : { hero: x.hero, act: x.act || { type: 'none' } }; }), function (h) { return RPG.canAct(ui.S, b, h) && !RPG.isGuest(ui.S, h); });
+    // a combo that only hits machines (Rust Breaker) does nothing with no machine here: no combo mark, never "ready"
+    var noMachine = !RPG.targets(D, b).some(function (f) { return RPG.isMachine(D, f); });
+    function dead(c) { return c.state === 'yes' && D.combos[c.id].target === 'machines' && noMachine; }
     var inC = {};
-    combos.forEach(function (c) { if (c.state === 'yes') for (var j = 0; j < c.len; j++) inC[c.at + j] = 1; });
+    combos.forEach(function (c) { if (c.state === 'yes' && !dead(c)) for (var j = 0; j < c.len; j++) inC[c.at + j] = 1; });
     var out = '', n = 0, prev = null;
     s.forEach(function (x, i) {
       // a pin sits between two heroes: the swap button goes after it, so every two heroes next in order can swap
@@ -114,6 +117,10 @@
     var banner = '';
     combos.forEach(function (c) {
       var C = D.combos[c.id];
+      if (dead(c)) {
+        if (ui.S.book[c.id]) banner = '<div class="fg-combo off" id="fg-combo"><span class="k">No machines here</span><b>' + ui.esc(C.name) + '</b><small>It would do nothing</small></div>';
+        return;
+      }
       if (c.state === 'yes') banner = ui.S.book[c.id] ? '<div class="fg-combo" id="fg-combo"><span class="k">Combo ready</span><b>' + ui.esc(C.name) + '</b><small>' + ui.esc(C.parts.map(ui.name).join(' + ')) + '</small></div>' :
         '<div class="fg-combo q" id="fg-combo"><span class="k">?</span><b>Something may happen...</b></div>';
       else if (!banner) banner = '<div class="fg-combo off" id="fg-combo"><span class="k">Wrong order</span><b>' + ui.esc(C.name) + '</b></div>';
@@ -161,6 +168,12 @@
     el.classList.toggle('fg-boss', !!b.boss);
     el.setAttribute('data-ready', intro ? '0' : '1');
     el.onclick = function () { if (intro) introDone(); };   // a tap anywhere skips the intro
+    // mid-round (busy), a tap anywhere on the fight screen (stage, foe or hero card, menus, log) skips the round's
+    // animations and does nothing else: caught before any button sees it
+    if (!el.hasAttribute('data-skipwired')) {
+      el.setAttribute('data-skipwired', '1');
+      el.addEventListener('click', function (e) { if (busy && !intro) { e.stopPropagation(); e.preventDefault(); ui.anim.skip(); } }, true);
+    }
     wire(el);
     ui.fx.logWire();
     ui.$('fg-stage').onclick = function (e) { if (intro) { e.stopPropagation(); return introDone(); } if (busy) ui.anim.skip(); };

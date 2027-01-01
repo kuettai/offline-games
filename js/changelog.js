@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.339.0', date: '2027-01-01', items: [
+      { g: ['pipstarcrew'], h: 'A small effect for every combo', t: 'Pip Star Crew: every combo plays its own short effect in battle, each time. Thunder Drop strikes each foe, Ice Gale spins an icy tornado. The big comic scene plays once.' }
+    ] },
     { version: 'v1.338.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build: party order', t: 'Pip Knights24 test build: a new Order button next to Book. Pick who stands where, and which knight is in the front or back row. Every fight starts that way until you change it.' },
       { g: ['pipstarcrew'], h: 'Star Crew: clearer order words', t: 'Pip Star Crew: the Order screen now says it right. A swap inside a fight lasts for that whole fight, then the saved order comes back.' }
@@ -34,9 +37,6 @@
     ] },
     { version: 'v1.328.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build', t: 'Pip Knights24 is still Coming soon. A test build of chapters 1 to 9 now sits behind it, so the story, fights, duels and army battles can be tried before launch.' }
-    ] },
-    { version: 'v1.327.0', date: '2027-01-01', items: [
-      { g: ['pipknights24'], np: 1, h: 'Coming soon: Pip Knights24', t: 'Coming soon in Adventure: Pip Knights24, a story RPG. Gather 24 knights at the Round Oak and raise the lost castle Ringmoot. Chapter 1 is on its way.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

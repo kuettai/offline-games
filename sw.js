@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.338.0';
+const CACHE_VERSION = 'v1.339.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -1128,6 +1128,7 @@ const PRECACHE = [
   './games/rpg/art/portrait.js',
   './games/rpg/css/base.css',
   './games/rpg/css/cut.css',
+  './games/rpg/css/combo-fx.css',
   './games/rpg/css/dungeon.css',
   './games/rpg/css/fight-anim.css',
   './games/rpg/css/fight-steps.css',
@@ -1237,6 +1238,7 @@ const PRECACHE = [
   './games/rpg/scenario/star/cuts/ch5.js',
   './games/rpg/scenario/star/cuts/ch6.js',
   './games/rpg/scenario/star/cuts/combos.js',
+  './games/rpg/scenario/star/art/combo-fx.js',
   './games/rpg/scenario/star/dungeons/c4_lab0.js',
   './games/rpg/scenario/star/dungeons/c4_lab1.js',
   './games/rpg/scenario/star/dungeons/icevents.js',
@@ -1274,6 +1276,7 @@ const PRECACHE = [
   './games/rpg/ui/boot.js',
   './games/rpg/ui/cut-player.js',
   './games/rpg/ui/cuts.js',
+  './games/rpg/ui/combo-fx.js',
   './games/rpg/ui/dungeon.js',
   './games/rpg/ui/fight-anim.js',
   './games/rpg/ui/fight-fx.js',
