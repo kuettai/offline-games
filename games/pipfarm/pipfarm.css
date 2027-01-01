@@ -117,3 +117,6 @@
   .field.rolled .die { animation: none; }
   .goals summary .ic, .howto summary .ic { transition: none; }
 }
+
+/* The Looks row sits at the top, under the bar (v1.340.0): no extra top margin, so the farm stays on screen at 320x568. */
+.pf > .looks.lk-page { margin-top: 0; }
