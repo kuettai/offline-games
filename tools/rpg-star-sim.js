@@ -25,7 +25,7 @@ function run(seed, opts) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -52,7 +52,7 @@ function run(seed, opts) {
         bossTries++;
         const r = Bot.fight(D, st, 'g_golem', opts, rnd);
         if (r.over === 'win') { RPG.finishFight(D, st, r.b); return { clear: true, lvBoss, bossTries, losses, rounds: r.rounds, lvEnd: st.heroes.kip.lv }; }
-        losses++; RPG.rest(D, st);
+        losses++; RPG.loseWake(D, st);
       }
       return { clear: false, lvBoss, bossTries, losses };
     }

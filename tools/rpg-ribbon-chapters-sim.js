@@ -45,7 +45,7 @@ function go(st, g, rnd, out, tries) {
   for (let t = 0; t < (tries || 4); t++) {
     const r = Bot.fight(D, st, g, OPTS, rnd);
     if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return t + 1; }
-    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+    out.losses++; out.lost[g] = (out.lost[g] || 0) + 1; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
   }
   return 0;
 }

@@ -71,15 +71,23 @@
   // A Challenge duel: the owner alone (the others wait), no Run. Returns the fight.
   RPG.duelStart = function (D, st, npcKey, npc) {
     var own = RPG.moveOwner(D, 'challenge');
-    st.duel = { party: st.party.slice(), npc: npcKey, who: npc.who || null };
+    var H = st.heroes[own];
+    st.duel = { party: st.party.slice(), npc: npcKey, who: npc.who || null, was: { hp: H.hp, en: H.en, down: H.down, uses: RPG.copy(H.uses) } };
     st.party = [own];
     return RPG.startFight(D, st, npc.moves.challenge.group, { noRun: true });
   };
-  // The duel is over: the party comes back; a win pays the move once; a loss: everyone at full HP (no game over).
+  // The duel is over: the party comes back; a win pays the move once; a loss: the duelist is back as before the duel
+  // (HP, EN, uses), no game over and no free heal (RPG-RULES 6, fix round 1). An old save's duel with no `was`: 1 HP.
   RPG.duelEnd = function (D, st, npcKey, npc, won) {
+    var was = st.duel && st.duel.was, own = st.party[0];
     if (st.duel) { st.party = st.duel.party; st.duel = null; }
     st.fight = null;
-    if (!won) { RPG.rest(D, st); return { ok: false, move: 'challenge', why: 'lost', text: 'Not this time. Rest up and try again.' }; }
+    if (!won) {
+      var H = st.heroes[own];
+      if (H && was) { H.hp = was.hp; H.en = was.en; H.down = was.down; H.uses = was.uses; }
+      else if (H) { H.down = false; H.hp = Math.max(1, H.hp); }
+      return { ok: false, move: 'challenge', why: 'lost', text: 'Not this time. Rest up and try again.' };
+    }
     return pay(D, st, npcKey, npc, 'challenge');
   };
   // Check the moves in every town: owners, ranks, a challenge's duel group, a charm's cheer hero, gives refs.

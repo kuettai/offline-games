@@ -317,11 +317,12 @@ test('town moves: rank from level and story points, locked when the owner is awa
   assert.strictEqual(RPG.npcHere(st, pell[wk]), false);
   RPG.innRest(D, st);
   assert.strictEqual(RPG.npcHere(st, pell[wk]), true);
-  // Challenge: a duel, the owner alone, no Run; a loss: full HP, no move paid
+  // Challenge: a duel, the owner alone, no Run; a loss: the duelist is back as before the duel (no free heal), no move paid
   const ck = Object.keys(town).find((k) => town[k].moves && town[k].moves.challenge), cn = town[ck];
   st.heroes.soren.lv = 10;
   r = RPG.tryMove(D, st, ck, cn, 'challenge');
   assert.ok(r.duel);
+  st.heroes.soren.hp = 7;
   const b = RPG.duelStart(D, st, ck, cn);
   assert.deepStrictEqual(st.party, ['soren']);
   assert.strictEqual(b.canRun, false);
@@ -329,7 +330,8 @@ test('town moves: rank from level and story points, locked when the owner is awa
   const lost = RPG.duelEnd(D, st, ck, cn, false);
   assert.strictEqual(lost.why, 'lost');
   assert.deepStrictEqual(st.party, ['soren', 'lila']);
-  assert.strictEqual(st.heroes.soren.hp, RPG.heroStats(D, st, 'soren').hp);
+  assert.strictEqual(st.heroes.soren.hp, 7);
+  assert.strictEqual(st.heroes.soren.down, false);
   assert.ok(RPG.duelEnd(D, st, ck, cn, true).ok);
   assert.ok(RPG.movePaid(st, ck, cn, 'challenge'));
 });

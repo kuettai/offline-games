@@ -59,3 +59,6 @@
 .rp-roll p.big { font-size: 20px; font-weight: 800; }
 @keyframes rp-roll { from { transform: translateY(214px); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .rp-roll { animation: none; padding-top: 12px; } }
+/* RPG-RULES 1: Gear + Book right under the title, above the map, on screen with no scroll at 320 x 568 */
+.rp-tools { display: flex; gap: 6px; justify-content: flex-end; padding: 5px 10px; background: var(--paper); border-bottom: 2px solid var(--n); }
+.rp-tools .rp-btn { padding: 2px 14px; }

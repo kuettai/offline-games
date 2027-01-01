@@ -70,12 +70,11 @@
     var D = ui.D, S = ui.S, M = RPG.curMap(D, S), el = doc.querySelector('[data-scr="route"]');
     if (sel && !RPG.canGo(D, S, sel)) sel = null;
     var at = M.places[S.map.at];
-    el.innerHTML = ui.top('Chapter ' + S.ch + ' · ' + M.name, M.leg + ' · autosaved', ui.gold()) +
+    el.innerHTML = ui.top('Chapter ' + S.ch + ' · ' + M.name, M.leg + ' · autosaved', ui.gold()) + ui.tools('mp') +
       '<div class="mp-box" id="mp-box">' + svg() + '</div>' +
       '<div class="rp-card mp-info" id="mp-here"><span class="mp-k">Here</span>' + info(S.map.at) + '<button class="rp-btn sm" id="mp-open" type="button">Open</button></div>' +
       '<div class="rp-card mp-info' + (sel ? ' on' : '') + '" id="mp-sel">' + (sel ? '<span class="mp-k">Next</span>' + info(sel) : '<small>Tap a place with a blue ring to pick it.</small>') + '</div>' +
-      '<div class="rp-row"><button class="rp-btn" id="mp-gear" type="button">Gear</button><button class="rp-btn" id="mp-book" type="button">Book</button>' +
-      '<button class="rp-btn go" id="mp-go" type="button"' + (sel ? '' : ' disabled') + '>Go</button></div>' +
+      '<div class="rp-row"><button class="rp-btn go" id="mp-go" type="button"' + (sel ? '' : ' disabled') + '>Go</button></div>' +
       lightBtn() +
       (RPG.chapterDone(D, S) && RPG.nextMap(D, S) ? '<div class="rp-row"><button class="rp-btn go" id="mp-next" type="button">On to chapter ' + (D.maps[RPG.nextMap(D, S)].chapter || S.ch + 1) + '</button></div>' : '');
     var box = ui.$('mp-box');

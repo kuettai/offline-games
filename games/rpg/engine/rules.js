@@ -49,6 +49,21 @@
     return true;
   };
 
+  // A lost fight (fix round 1): never cheaper than an inn. It costs 20% of the gold, at least the inn price, and the
+  // crew wakes rested. Short of the inn price, the gold drops 20% and the crew wakes at half HP (fallen heroes too),
+  // with EN and skill uses as they were: no free full heal at 0 gold. Returns { paid, rested }.
+  RPG.loseWake = function (D, st) {
+    var cost = Math.max(Math.floor(st.gold * 0.2), RPG.innCost(D, st));
+    if (st.gold >= cost) { st.gold -= cost; RPG.rest(D, st); return { paid: cost, rested: true }; }
+    var lost = st.gold - Math.floor(st.gold * 0.8);
+    st.gold -= lost;
+    st.party.forEach(function (h) {
+      var H = st.heroes[h], mx = RPG.heroStats(D, st, h).hp;
+      H.down = false; H.hp = Math.max(H.hp, Math.max(1, Math.round(mx / 2)));
+    });
+    return { paid: lost, rested: false };
+  };
+
   // ---- 7: won fight stops ----
   RPG.refightPct = function (D) { return R(D).refight != null ? R(D).refight : 30; };
   // Passing a won fight stop again: does a fight start? Counts the pass. Seeded, so a reload gives the same roll.

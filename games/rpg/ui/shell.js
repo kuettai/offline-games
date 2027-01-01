@@ -15,6 +15,11 @@
     return '<div class="rp-top"><div><b class="rp-title">' + ui.esc(title) + '</b>' + (sub ? '<div class="rp-sub">' + ui.esc(sub) + '</div>' : '') + '</div>' +
       (pill != null ? '<span class="rp-pill">' + ui.esc(pill) + '</span>' : '') + '</div>';
   };
+  // RPG-RULES 1: Gear and Book in a thin bar right under the screen title, above the map, so they are on screen
+  // without scrolling at 320 x 568 (ids: <p>-gear, <p>-book; extra: more buttons for the same bar).
+  ui.tools = function (p, extra) {
+    return '<div class="rp-tools"><button class="rp-btn sm" id="' + p + '-gear" type="button">Gear</button><button class="rp-btn sm" id="' + p + '-book" type="button">Book</button>' + (extra || '') + '</div>';
+  };
   ui.gold = function () { return ui.S.gold + ' gold'; };
   ui.bar = function (v, max, cls) { var p = max ? Math.max(0, Math.min(100, Math.round(v * 100 / max))) : 0; if (cls === 'hp') cls += ' b-' + RPG.hpBand(v, max); return '<span class="rp-bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></span>'; };
   ui.name = function (id) { var D = ui.D; var x = D.items[id] || D.gear[id] || D.techs[id] || D.foes[id] || D.heroes[id] || D.combos[id]; return x ? x.name : id; };

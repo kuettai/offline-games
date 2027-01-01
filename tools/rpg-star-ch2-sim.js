@@ -35,7 +35,7 @@ function equipBest(st) {
 // Chapter 1 main path (same steps as tools/rpg-star-sim.js), returning the save.
 function playCh1(seed) {
   const st = RPG.newGame(D, 'sim' + seed), rnd = RPG.rng(RPG.hash('bot' + seed));
-  const go = (g) => { for (let t = 0; t < 4; t++) { const r = Bot1.fight(D, st, g, {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; } RPG.rest(D, st); } return false; };
+  const go = (g) => { for (let t = 0; t < 4; t++) { const r = Bot1.fight(D, st, g, {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; } RPG.loseWake(D, st); } return false; };
   for (const p of Sim1.ROUTE) {
     RPG.walk(D, st, p);
     const P = D.maps.ch1.places[p];
@@ -51,7 +51,7 @@ function playCh1(seed) {
     if (s === 'pad' || s === 'camp') RPG.rest(D, st);
     if (s === 'boss') {
       RPG.sceneEnd(D, st, 'roots');
-      for (let t = 0; t < 3; t++) { const r = Bot1.fight(D, st, 'g_golem', {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); st.dgs.pumpworks = { boss: true }; RPG.sceneEnd(D, st, 'hush'); equipBest(st); return st; } RPG.rest(D, st); }
+      for (let t = 0; t < 3; t++) { const r = Bot1.fight(D, st, 'g_golem', {}, rnd); if (r.over === 'win') { RPG.finishFight(D, st, r.b); st.dgs.pumpworks = { boss: true }; RPG.sceneEnd(D, st, 'hush'); equipBest(st); return st; } RPG.loseWake(D, st); }
       return null;
     }
   }
@@ -77,7 +77,7 @@ function run(seed, opts, st) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -106,7 +106,7 @@ function run(seed, opts, st) {
           RPG.finishFight(D, st, r.b); sceneEnd(st, 'horn');
           return { clear: true, lvStart, lvBoss, bossTries, losses, rounds: r.rounds, lvEnd: st.heroes.kip.lv, party: st.party.join(), st };
         }
-        losses++; RPG.rest(D, st);
+        losses++; RPG.loseWake(D, st);
       }
       return { clear: false, lvStart, lvBoss, bossTries, losses };
     }

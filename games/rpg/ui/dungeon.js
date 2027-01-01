@@ -103,13 +103,14 @@
     var D = ui.D, S = ui.S, G = RPG.dgDef(D, S), R = RPG.dgRoom(D, S), c = RPG.dgChests(D, S, S.dg.id);
     var town = S.dg.town;
     el().innerHTML = ui.top(G.name + ' · ' + (R.floor ? 'Floor ' + R.floor + ' · ' : '') + R.name, town ? 'Tap a person to talk · tap a tile to walk' : 'Tap a tile or use the pad · saves at each door', town ? ui.gold() : 'Chest ' + c[0] + '/' + c[1]) +
+      ui.tools('dg', town ? '<button class="rp-btn sm" id="dg-jobs" type="button">Jobs</button>' : '') +
       '<div class="dg-box" id="dg-box">' + view() + '</div><div id="dg-talk"></div>' +
       '<div class="dg-ctl"><div class="dg-pad"><span></span><button class="rp-btn" data-dir="up" type="button" aria-label="Up">&#9650;</button><span></span>' +
       '<button class="rp-btn" data-dir="left" type="button" aria-label="Left">&#9664;</button><button class="rp-btn go" id="dg-a" type="button" aria-label="A: open, press, talk">A</button><button class="rp-btn" data-dir="right" type="button" aria-label="Right">&#9654;</button>' +
       '<span></span><button class="rp-btn" data-dir="down" type="button" aria-label="Down">&#9660;</button><span></span></div>' +
       '<div class="dg-info"><div class="rp-card dg-hint" id="dg-hint">' + ui.esc(hint()) + '</div>' +
       '<div class="dg-party">' + S.party.map(function (h) { var st = RPG.heroStats(D, S, h), H = S.heroes[h]; return '<span><b>' + ui.esc(ui.name(h)) + '</b>' + ui.bar(H.hp, st.hp, 'hp') + '<small>' + H.hp + '/' + st.hp + ' HP · ' + H.en + ' EN</small></span>'; }).join('') + '</div>' +
-      '<div class="rp-row"><button class="rp-btn sm" id="dg-gear" type="button">Gear</button><button class="rp-btn sm" id="dg-book" type="button">Book</button>' + (town ? '<button class="rp-btn sm" id="dg-jobs" type="button">Jobs</button>' : '') + (S.dg.room === 0 ? '<button class="rp-btn sm" id="dg-leave" type="button">Leave</button>' : '') +
+      '<div class="rp-row">' + (S.dg.room === 0 ? '<button class="rp-btn sm" id="dg-leave" type="button">Leave</button>' : '') +
       RPG.fieldTechs(D, S).map(function (x, i) { return '<button class="rp-btn sm" data-field="' + i + '" type="button">' + ui.esc(ui.name(x.tech)) + ' <small>' + ui.esc(ui.name(x.hero)) + '</small></button>'; }).join('') + '</div></div></div>';
     var box = ui.$('dg-svg');
     box.onclick = function (e) {

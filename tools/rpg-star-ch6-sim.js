@@ -52,7 +52,7 @@ function run(seed, opts, st) {
     for (let t = 0; t < 4; t++) {
       const r = Bot.fight(D, st, g, opts, rnd);
       if (r.over === 'win') { RPG.finishFight(D, st, r.b); equipBest(st); return true; }
-      losses++; lost[g] = (lost[g] || 0) + 1; RPG.rest(D, st); st.gold = Math.floor(st.gold * 0.8);
+      losses++; lost[g] = (lost[g] || 0) + 1; RPG.loseWake(D, st);   // a loss: 20% gold (at least the inn price), else half HP
     }
     return false;
   };
@@ -93,7 +93,7 @@ function run(seed, opts, st) {
       D.maps.ch6.ending.forEach((s) => RPG.sceneEnd(D, st, s));
       return { clear: true, lvStart, lvBoss, bossTries, losses, lost, rounds: r.rounds, iron, st };
     }
-    losses++; RPG.rest(D, st);
+    losses++; RPG.loseWake(D, st);
   }
   return { clear: false, lvStart, lvBoss, bossTries, losses, lost, iron, form };
 }

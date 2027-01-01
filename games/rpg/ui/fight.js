@@ -259,10 +259,10 @@
       var R = RPG.dgRoom(D, S); S.dg.x = R.start[0]; S.dg.y = R.start[1]; ui.save(); ui.toast('The crew got away.');
       return ui.show('dungeon');
     }
-    RPG.lose(D, S);
+    var lw = RPG.lose(D, S) || { paid: 0, rested: true };
     if (ctx.kind === 'place') RPG.walkBack(D, S);
     ui.save();
-    ui.toast('The crew fell back to the last safe spot. Gold -20%.');
+    ui.toast('The crew fell back to the last safe spot. ' + (lw.rested ? 'Rested for ' + lw.paid + ' gold.' : 'Short of gold: half HP.'));
     ui.show(S.dg ? 'dungeon' : 'route');
   }
   ui.screens.fight = { show: function () {

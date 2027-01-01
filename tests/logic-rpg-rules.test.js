@@ -121,3 +121,21 @@ test('old saves (no wins, heal, pass) still load and play', () => {
   assert.strictEqual(RPG.healWait(D, back, RPG.healKey(back, 'map', 'q0')), 0);
   assert.strictEqual(typeof RPG.refightRoll(D, back, 'q1'), 'boolean');
 });
+
+test('fix round 1: a lost fight is never cheaper than an inn; at 0 gold the crew wakes at half HP, not full', () => {
+  const D = SCEN.star, st = RPG.newGame(D, 'lose');
+  st.ch = 2; st.gold = 300; st.heroes.kip.hp = 1;
+  assert.deepStrictEqual(RPG.loseWake(D, st), { paid: 60, rested: true });
+  assert.strictEqual(st.gold, 240);
+  assert.strictEqual(st.heroes.kip.hp, RPG.heroStats(D, st, 'kip').hp);
+  st.gold = 15; st.heroes.kip.hp = 0; st.heroes.kip.down = true; st.heroes.oda.hp = RPG.heroStats(D, st, 'oda').hp - 1; st.heroes.kip.en = 0;
+  assert.deepStrictEqual(RPG.loseWake(D, st), { paid: 3, rested: false });
+  assert.strictEqual(st.gold, 12);
+  assert.strictEqual(st.heroes.kip.down, false);
+  assert.strictEqual(st.heroes.kip.hp, Math.round(RPG.heroStats(D, st, 'kip').hp / 2));
+  assert.strictEqual(st.heroes.kip.en, 0, 'EN as it was');
+  assert.strictEqual(st.heroes.oda.hp, RPG.heroStats(D, st, 'oda').hp - 1, 'no one loses HP they had');
+  st.gold = 0; st.heroes.kip.hp = 1;
+  RPG.lose(D, st);
+  assert.ok(st.heroes.kip.hp < RPG.heroStats(D, st, 'kip').hp, 'no free full heal at 0 gold');
+});

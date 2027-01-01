@@ -64,8 +64,9 @@
     } else if (c.kind === 'spot') {
       h = ui.top(P.name, 'Quiet spot', ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">' + ui.esc(c.text) + (P.item ? '<br><b>Got: ' + ui.esc(ui.name(P.item)) + '</b>' : '') + '</div></div>';
     }
-    h += '<div class="rp-row rp-foot"><button class="rp-btn" id="pl-gear" type="button">Gear</button><button class="rp-btn" id="pl-book" type="button">Book</button><button class="rp-btn go" id="pl-map" type="button">' + (c.back ? 'Back' : 'Map') + '</button></div>';
+    h += '<div class="rp-row rp-foot"><button class="rp-btn go" id="pl-map" type="button">' + (c.back ? 'Back' : 'Map') + '</button></div>';
     el().innerHTML = h;
+    el().querySelector('.rp-top').insertAdjacentHTML('afterend', ui.tools('pl'));   // Gear + Book under the title (RPG-RULES 1)
     var q = function (s) { return el().querySelectorAll(s); };
     ui.$('pl-map').onclick = function () { ui.show(c.back || 'route'); };
     ui.$('pl-gear').onclick = function () { ui.show('gear', { back: 'place', arg: cur }); };
