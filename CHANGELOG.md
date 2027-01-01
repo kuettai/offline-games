@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.341.0
+
+- Party order for Knights24 + Star Crew copy fix (it_f41f6e41; RPG-RULES 8; hand-over:
+  offline-apps-design/new-ideas/rpg-party-order-all/HANDOVER.md). Ribbon comes later, in its own item.
+  - Knights24: new `games/rpg/k24/engine/lineup.js` (RPG.k24SetLineup, k24LineupNote, k24LineupApply; st.lineup +
+    st.lineupRow, set only by the player), new `games/rpg/k24/ui/order.js` + `css/order.css` (Party order screen:
+    rows as the fight shows them, a card per knight with To back / To front and up / down, tap two to swap; row sizes
+    front 3, back 2), an Order button beside Book (ui/book.js topBook, ui/board.js), ui/flow.js join and ui/muster.js
+    Add keep the saved order, play.html, engine/ui files.js, css/k24.css import. Tests `tests/logic-k24-lineup.test.js`,
+    `tests/e2e-k24-order.js`. Old saves and the bots: no change.
+  - Star Crew: the Order screen said an in-fight swap lasts "for one round"; it lasts the whole fight. Words only
+    (`games/rpg/ui/order.js`), checked in `tests/e2e-rpg-star-order.js`.
+
 ## v1.337.0
 
 - Pip Star Crew party order (it_22d4e8bc; hand-over: offline-apps-design/new-ideas/starcrew-party-order/HANDOVER.md).

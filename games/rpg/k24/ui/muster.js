@@ -63,9 +63,12 @@
   }
   var host0 = null;
   function draw() { if (!host0) return; K24UI.clear(host0); render(host0); }
-  function tryForm(f) {
+  function tryForm(f, added) {
     var st = K24UI.st, r = RPG.k24SetParty(D(), st, f.front, f.back);
     if (!r.ok) { K24UI.toast('Cannot: ' + r.why); return false; }
+    // the player's party order (engine/lineup.js): a knight back from the bench takes their saved row and place;
+    // any other move here is the player's choice too, so the saved order follows it
+    if (st.lineup && RPG.k24LineupNote) { if (added) RPG.k24LineupApply(D(), st); RPG.k24LineupNote(st); }
     (r.ups || []).forEach(function (u) { K24UI.toast(K24UI.who(u.hero) + ' caught up: Lv ' + u.from + ' to ' + u.to); });
     K24UI.save(); return true;
   }
@@ -112,7 +115,7 @@
       var inParty = st.party.indexOf(sel) >= 0, likes = K24UI.heroData(D(), sel).row;
       host.appendChild(K24UI.h('div', { class: 'k24-row k24-m-acts' }, [
         inParty ? K24UI.btn('To the bench', function () { var nf = P.bench(f, sel); sel = null; tryForm(nf); draw(); })
-          : K24UI.btn('Add to party', function () { var nf = P.add(f, sel, likes); if (!nf) { K24UI.toast('Both rows are full. Tap a slot to swap.'); return; } sel = null; tryForm(nf); draw(); }, 'primary'),
+          : K24UI.btn('Add to party', function () { var nf = P.add(f, sel, likes); if (!nf) { K24UI.toast('Both rows are full. Tap a slot to swap.'); return; } sel = null; tryForm(nf, true); draw(); }, 'primary'),
         K24UI.btn('Cancel', function () { sel = null; draw(); }, 'k24-ghost')]));
     }
   }

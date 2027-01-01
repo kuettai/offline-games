@@ -92,6 +92,7 @@ const GROUP = 'c3_g_gull2';
     let sv = await saved(page);
     check(JSON.stringify(sv.party) === JSON.stringify(WANT) && JSON.stringify(sv.lineup) === JSON.stringify(WANT), 'saved at once (party and lineup)');
     check(await noSide(page) && await small(page) === 0, '390: fits, no text under 12 px');
+    check(/swap turns; that lasts only that fight/.test(await page.textContent('[data-scr="order"]')) && !/for one round/.test(await page.textContent('[data-scr="order"]')), 'the in-fight swap words: it lasts that fight (not one round)');
     await shot(page, 'order-done-390');
     await page.click('#po-back');
     check(await scr(page) === 'route', 'Back goes to the map');

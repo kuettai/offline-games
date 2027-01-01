@@ -48,7 +48,7 @@
   };
   // a top bar with the Book button beside the gold (towns, dungeons)
   K24UI.topBook = function (host, title, backFn, back) {
-    var st = K24UI.st, right = h('span', { class: 'k24-topr' }, [K24UI.bookBtn(back), st ? h('span', { class: 'k24-gold', text: st.gold + ' g', 'aria-label': st.gold + ' gold' }) : null]);
+    var st = K24UI.st, right = h('span', { class: 'k24-topr' }, [K24UI.orderBtn ? K24UI.orderBtn(back) : null, K24UI.bookBtn(back), st ? h('span', { class: 'k24-gold', text: st.gold + ' g', 'aria-label': st.gold + ' gold' }) : null]);
     return K24UI.top(host, title, backFn, right);
   };
 
