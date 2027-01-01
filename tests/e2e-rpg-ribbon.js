@@ -12,12 +12,14 @@
 // War Tortoise (mid-boss dungeon, back to the route), General Hask, "Chapter 6 cleared!"; chapter 7: the Twin Gate
 // Knights (mid-boss dungeon), Varek then the Shade Storm (the between scene mid-fight, the Queen joins), the ending
 // scenes, The End and the credits (no "More chapters soon!"), Keep playing back to the ch7 map (optional bosses open). 320 x 640: map, town, fight with the Steps picker: no
-// sideways scroll, no text under 12 px. 0 outside requests, no page errors, no console errors.
+// sideways scroll, no text under 12 px. 320 x 568 and 390 x 664 with 4 heroes (tests/e2e-rpg-fit.js): GO and every move
+// button on screen, the tip off the foe art. 0 outside requests, no page errors, no console errors.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { freePortSync, startServer } = require('./e2e-port');
 const { skipCuts } = require('./e2e-rpg-nocuts');
+const { fightFit } = require('./e2e-rpg-fit');
 const RPG = require('../games/rpg/engine/rpg.js');
 const D = require('../games/rpg/scenario/ribbon/index.js').data;
 const Bot = require('../tools/rpg-ribbon-bot.js');
@@ -424,6 +426,23 @@ function check(ok, msg) {
       await page.evaluate(() => { RPGUI.S.fight = null; RPG.townEnter(RPGUI.D, RPGUI.S, 'c1_millbrook'); RPGUI.save(); RPGUI.show('dungeon'); });
       check(await scr(page) === 'dungeon' && await noSide(page) && await small(page) === 0, '320: town, no sideways scroll, no small text');
       await shot(page, 'ch1-town-320');
+      await context.close();
+    }
+
+    // ---- short phones, 4 heroes: GO, Repeat, Clear and every move button on screen, the tip off the art (F1) ----
+    for (const [w, h] of [[320, 568], [390, 664]]) {
+      const { context, page } = await newPage(w, h);
+      await page.goto(GAME); await page.click('#t-new'); await skipStory(page);
+      const m = await fightFit(page), tag = w + 'x' + h;
+      check(m.party === 4 && m.tip && m.moves >= 5, tag + ': first fight, 4 heroes, tip up, moves and Steps (' + m.moves + ' buttons)');
+      check(m.go <= h && m.off === 0 && m.under === 0, tag + ': GO, Repeat, Clear and every move button on screen (GO bottom ' + m.go + ' of ' + h + ', ' + m.off + ' off, ' + m.under + ' under GO)');
+      check(m.cover === 0 && !m.side, tag + ': the tip covers no foe art, no sideways scroll');
+      check(m.missed === 0, tag + ': a tap at each button centre lands on it (' + m.missed + ' missed)');
+      const L = m.late;
+      check(L.off === 0 && L.under === 0 && L.missed === 0 && !L.side, tag + ': round 5, 2 heroes Down, 3 statuses: every button on screen and tappable (GO bottom ' + L.go + ', ' + L.off + ' off, ' + L.under + ' under GO, ' + L.missed + ' missed)');
+      check(L.cards === m.cards, tag + ': round 5: the party cards keep their height (' + m.cards + ' -> ' + L.cards + ' px)');
+      await shot(page, 'fit-' + tag);
+      await page.screenshot({ path: path.join(OUT, 'fit-late-' + tag + '.png') });
       await context.close();
     }
     const outside = [...requested].filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:'));

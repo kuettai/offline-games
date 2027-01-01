@@ -9,6 +9,20 @@ in the menu footer):
 
 
 
+## v1.351.0
+
+- RPG fight fits short phones (night review F1, it_3253adf2; hand-over:
+  offline-apps-design/new-ideas/night-review-2027-01-02/F1-fight-fit/HANDOVER.md). Game-only (`games/rpg`, Pip Ember &
+  Ribbon and Pip Star Crew). On a short phone (`@media (max-height: 700px)` / `600px` in `games/rpg/css/fight.css`):
+  lower stage with capped boss art (Ribbon, with its Steps row, lower than Star Crew: `fg-steps-on`), tighter top bar,
+  one-line party card lines with a fixed status line (a Down hero or a status never grows the cards), tighter strip,
+  Steps and Surge on one row, a sticky Repeat / Clear / GO row, smaller side parts on 3-part bosses, a slimmer big-move
+  badge. GO bottom at 320x568 / 390x664: Ribbon 694 -> 558 / 828 -> 632, Star Crew 736 -> 552 / 759 -> 607. The
+  first-fight tip moves off the art onto the cards and strip (taps go through it); on a tall phone it stays in the stage,
+  pixel-identical to before. `games/rpg/ui/fight.js`: `.fg-mid` wrapper, tip placement by `matchMedia`, empty `.tgs`.
+  Tests: `tests/e2e-rpg-fit.js` (new helper: round 1 and a late round with 2 heroes Down, at 320x568 and 390x664) in
+  `tests/e2e-rpg-ribbon.js` and `tests/e2e-rpg-star.js`; `tests/e2e-rpg-ribbon-plates.js` tip check by screen height.
+
 ## v1.350.0
 
 - Looks sheet (skins plan steps 0-3, it_f08a7d3d; hand-over: offline-apps-design/new-ideas/skins-plan/L1-sheet/HANDOVER.md).

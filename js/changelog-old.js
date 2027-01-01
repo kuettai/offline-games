@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.340.0', date: '2027-01-01', items: [
+      { g: ['pipstarcrew'], h: 'Gear that blocks an element', t: 'Star Crew: foe attacks like Cold Sting (Frost) or Zap (Snap) now have an element. Six new charms and armor cut one element by half; Scan shows what a foe attacks with.' }
+    ] },
     { version: 'v1.339.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'A small effect for every combo', t: 'Pip Star Crew: every combo plays its own short effect in battle, each time. Thunder Drop strikes each foe, Ice Gale spins an icy tornado. The big comic scene plays once.' }
     ] },

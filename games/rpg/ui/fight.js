@@ -87,7 +87,7 @@
       if (hs.def > 0) tags.push('DEF up');
       if (ui.fsteps) tags = tags.concat(ui.fsteps.partyTags(D, b, id));   // Steps, Shade (ui/fight-steps.js)
       return '<button class="fg-pc' + (id === active ? ' on' : '') + (need === 'hero' || (need === 'down' && H.down) ? ' tgt' : '') + '" data-pc="' + id + '" type="button"><b>' + ui.esc(ui.name(id)) + '<span class="lv"><span class="sep"> · </span>Lv ' + H.lv + '</span></b>' +
-        ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small><span class="hpn">' + H.hp + ' HP</span><span class="sep"> · </span><span class="enn">' + H.en + ' EN</span>' + (tags.length ? '<span class="sep"> · </span><span class="tgs">' + ui.esc(tags.join(', ')) + '</span>' : '') + '</small>' + (ui.fsteps ? ui.fsteps.card(D, b, id) : '') + '</button>';
+        ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small><span class="hpn">' + H.hp + ' HP</span><span class="sep"> · </span><span class="enn">' + H.en + ' EN</span>' + (tags.length ? '<span class="sep"> · </span><span class="tgs">' + ui.esc(tags.join(', ')) + '</span>' : '<span class="tgs"></span>') + '</small>' + (ui.fsteps ? ui.fsteps.card(D, b, id) : '') + '</button>';
     }).join('') + (ui.fsteps ? ui.fsteps.cheer(D, S, b) : '');
   }
   function actLabel(a) {
@@ -160,9 +160,11 @@
     var title = b.boss ? D.bosses[b.boss].name : f.ctx.kind === 'place' ? RPG.curMap(D, S).places[f.ctx.place].name : (RPG.dgDef(D, S) ? RPG.dgDef(D, S).name : 'Fight');
     var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? (ui.fsteps && ui.fsteps.prompt(D, active)) || ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
     var fn = RPG.formNo(b), tip = RPG.spawnTip(D, b) || RPG.surviveTip(D, b) || RPG.regrowTip(D, b);
+    var learn = ui.fsteps ? ui.fsteps.tip(D, S) : '', low = !!(root.matchMedia && root.matchMedia('(max-height: 700px)').matches);
     el.innerHTML = ui.top(title, b.boss ? 'Boss · ' + (fn ? 'Form ' + fn.n + '/' + fn.of + ' · ' : '') + b.foes.filter(function (x) { return D.foes[x.id].part; }).length + ' parts' : RPG.liveFoes(b).map(function (x) { return D.foes[x.id].name; }).join(', '), 'Round ' + b.round) +
-      '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div>' + (ui.fsteps ? ui.fsteps.tip(D, S) : '') + '</div>' +
-      (tip ? '<p class="fg-tip" id="fg-tip">' + ui.esc(tip) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
+      '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div>' + (low ? '' : learn) + '</div>' +
+      // the first-fight tip: on the stage's bottom on a tall phone; over the cards on a short one, off the art (fight.css)
+      '<div class="fg-mid">' + (low ? learn : '') + (tip ? '<p class="fg-tip" id="fg-tip">' + ui.esc(tip) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() + '</div>' +
       '<p class="fg-prompt" id="fg-prompt">' + ui.esc(prompt) + '</p>' + actions() +
       '<div class="rp-row fg-go"><button class="rp-btn" id="fg-repeat" type="button"' + (b.last ? '' : ' disabled') + '>Repeat</button><button class="rp-btn" id="fg-reset" type="button">Clear</button>' +
       '<button class="rp-btn go" id="fg-go" type="button"' + (ready() && !busy ? '' : ' disabled') + '>GO</button></div>' +
@@ -170,6 +172,7 @@
     el.setAttribute('data-busy', busy ? '1' : '0');
     el.classList.toggle('fg-arrive', intro);
     el.classList.toggle('fg-boss', !!b.boss);
+    el.classList.toggle('fg-steps-on', !!ui.fsteps);   // the Steps row takes a line: a short phone gets a lower stage (fight.css)
     el.setAttribute('data-ready', intro ? '0' : '1');
     el.onclick = function () { if (intro) introDone(); };   // a tap anywhere skips the intro
     // mid-round (busy), a tap anywhere on the fight screen (stage, foe or hero card, menus, log) skips the round's

@@ -43,8 +43,16 @@ const BOSSES = Object.keys(D.groups).filter((g) => D.groups[g].boss);
       await p.waitForSelector('[data-scr="fight"][data-ready="1"]');
       let m = await measure();
       check(!!(await p.$('#fg-learn')) && m.acts <= h, tag + ': first fight, tip up (over the stage): moves on screen (bottom ' + Math.round(m.acts) + ')');
-      const tipIn = await p.evaluate(() => { const t = document.getElementById('fg-learn').getBoundingClientRect(), st = document.getElementById('fg-stage').getBoundingClientRect(); return t.top >= st.top && t.bottom <= st.bottom + 0.5 ? 'in' : Math.round(t.top - st.top) + '..' + Math.round(t.bottom - st.top) + ' of ' + Math.round(st.height); });
-      check(tipIn === 'in', tag + ': the tip fits inside the stage (' + tipIn + ')');
+      // tall phone: the tip sits inside the stage (over the heroes' backs); short phone (under 700 px): over the cards
+      // and strip, so it covers no foe art (F1). Either way it ends above the move buttons.
+      const tipIn = await p.evaluate((short) => {
+        const t = document.getElementById('fg-learn').getBoundingClientRect(), st = document.getElementById('fg-stage').getBoundingClientRect(), a = document.querySelector('.fg-acts').getBoundingClientRect();
+        const cover = [...document.querySelectorAll('#fg-stage .fg-foe > svg')].filter((e) => { const f = e.getBoundingClientRect(); return Math.min(f.bottom, t.bottom) - Math.max(f.top, t.top) > 1 && Math.min(f.right, t.right) - Math.max(f.left, t.left) > 1; }).length;
+        if (t.bottom > a.top + 0.5) return 'over the moves';
+        if (short) return cover ? 'covers ' + cover + ' foe' : 'in';
+        return t.top >= st.top && t.bottom <= st.bottom + 0.5 ? 'in' : Math.round(t.top - st.top) + '..' + Math.round(t.bottom - st.top) + ' of ' + Math.round(st.height);
+      }, h <= 700);
+      check(tipIn === 'in', tag + ': the tip fits (' + (h <= 700 ? 'off the foe art' : 'inside the stage') + '): ' + tipIn);
       if (process.env.E2E_SHOTS) await p.screenshot({ path: process.env.E2E_SHOTS + '/' + tag + '-tip.png' });
       await p.click('[data-slot="soren"]');
       check(!(await p.$('#fg-learn')), tag + ': the first tap puts the tip away');
