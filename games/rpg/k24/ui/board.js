@@ -195,7 +195,7 @@
     K24UI.clear(host); host.classList.add('k24b', 'k24b-' + V.style); if (V.night) host.classList.add('k24b-night');
     var menu = K24UI.btn('Menu', function () { if (K24UI.has('menus')) K24UI.go('menus', { back: { screen: 'board', args: { board: V.id } } }); }, 'k24-back');
     host.appendChild(h('header', { class: 'k24-top' }, [menu, h('h1', { class: 'k24-title', text: K24UI.chapterTitle(D, B.chapter || st.ch) }),
-      h('span', { class: 'k24-topr' }, [K24UI.orderBtn ? K24UI.orderBtn({ screen: 'board', args: { board: V.id } }) : null, K24UI.bookBtn({ screen: 'board', args: { board: V.id } }), h('span', { class: 'k24-gold', text: st.gold + ' g', 'aria-label': st.gold + ' gold' })])]));
+      h('span', { class: 'k24-topr' + (K24UI.orderBtn ? ' k24-topr-o' : '') }, [K24UI.orderBtn ? K24UI.orderBtn({ screen: 'board', args: { board: V.id } }) : null, K24UI.bookBtn({ screen: 'board', args: { board: V.id } }), h('span', { class: 'k24-gold', text: st.gold + ' g', 'aria-label': st.gold + ' gold' })])]));
     host.appendChild(h('div', { class: 'k24b-sub' }, [h('b', { text: B.name || K24UI.name('places', B.place) }),
       h('span', { text: ' · ' + K24UI.chapterNo(B.chapter || st.ch) + ' · ' + (STYLE[V.style] || '') }),
       V.night ? h('span', { class: 'k24b-chip', text: 'Night' }) : null, V.preview ? h('span', { class: 'k24b-chip pv', text: 'Stand-in board' }) : null]));

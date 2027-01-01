@@ -41,3 +41,10 @@
   .k24o-mv .k24o-row { min-width: 76px; }
 }
 .k24o-who .k24-m-txt span { white-space: nowrap; }
+/* the Order button in the top bars (ui/order.js K24UI.orderBtn): an icon button (its name is its aria-label), and the
+   gold sits under Order + Book, so the top-bar title keeps the room it had before Order (fix round 1) */
+.k24-btn.k24-orderbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; width: 44px; padding: 4px 0; }
+.k24-orderbtn .k24o-ic svg { display: block; }
+.k24-orderbtn .k24o-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.k24-topr.k24-topr-o { display: grid; grid-template-columns: auto auto; gap: 2px 6px; justify-items: end; align-items: center; }
+.k24-topr.k24-topr-o .k24-gold { grid-column: 1 / -1; min-width: 0; font-size: 12px; line-height: 1.1; }

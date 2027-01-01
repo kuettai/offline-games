@@ -12,8 +12,13 @@
   var ROWS = [['front', 'Front row'], ['back', 'Back row']];
 
   // the Order button (rule 8): beside Book
+  // An icon button (css/order.css; the word Order is for screen readers and the tooltip), and the gold sits under
+  // Order + Book, so the top-bar title keeps the room it has without Order.
+  var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg>';
   K24UI.orderBtn = function (bk) {
-    return K24UI.btn('Order', function () { K24UI.go('order', { back: bk }); }, 'k24-bookbtn k24-orderbtn', { 'aria-label': 'Party order: who stands where', 'data-order': '1' });
+    return K24UI.h('button', { type: 'button', class: 'k24-btn k24-bookbtn k24-orderbtn', 'aria-label': 'Party order: who stands where', title: 'Party order', 'data-order': '1',
+      on: { click: function () { K24UI.go('order', { back: bk }); } } }, [
+      K24UI.h('span', { class: 'k24o-ic', html: ICON, 'aria-hidden': 'true' }), K24UI.h('span', { class: 'k24o-lbl', text: 'Order' })]);
   };
 
   function D() { return K24UI.D(); }
