@@ -32,4 +32,4 @@
 @media (max-width: 340px) { .kw-pad { width: 120px; height: 120px; } .kw-pad button { width: 42px; height: 42px; } .kw-pad-up, .kw-pad-down { left: 39px; } .kw-pad-left, .kw-pad-right { top: 39px; } }
 /* long place names in the top bar: whole words only, smaller at 320 (check nice-to-fix 4) */
 .k24-walk .k24-title { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
-@media (max-width: 360px) { .k24-walk .k24-title { font-size: 15px; } }
+@media (max-width: 360px) { .k24-walk .k24-title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; } }

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.323.0', date: '2027-01-01', items: [
+      { g: ['piptints'], h: 'Pip Tints: 3 big pictures', t: 'Pip Tints: three big new pictures, Balloon Day (240 spots), Harbour Town (300) and Garden Day (362). Zoom in up to 16x so every tiny spot is easy to tap.' }
+    ] },
     { version: 'v1.322.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 6: War Drums', t: 'Pip Ember & Ribbon chapter 6: Soren, Bram, Lila and Dob meet again at the Old Ferry. Break the War Tortoise at Thornfield, then stand before General Hask, Bram\'s old friend.' }
     ] },
