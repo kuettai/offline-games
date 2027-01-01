@@ -8,23 +8,23 @@
   RPG.k24Add('boards', {
     // Low Ferry: home. The Clasp burns the ferry house (c1_brask); Wat rebuilds it after the Causeway (back-visit, ch3);
     // a Clasp deserter family turns up after the mines (ch6); from ch3 a dock edge runs the ferry to the Causeway.
-    b_lowferry: { style: 'A', dir: 'up', place: 'lowferry', chapter: 'ch1', name: 'Low Ferry', start: 'landing', end: 'fenroad', travel: 'landing',
+    b_lowferry: { style: 'A', shape: 'braid', shape: 'braid', shape: 'braid', shape: 'braid', dir: 'up', place: 'lowferry', chapter: 'ch1', name: 'Low Ferry', start: 'landing', end: 'fenroad', travel: 'landing',
       stops: {
-        landing: { x: 50, y: 92, kind: 'camp', name: 'Ferry Landing' },
-        ferryhouse: { x: 24, y: 80, kind: 'town', name: 'Ferry House' },   // burns at c1_brask: gone f_lowferry_burnt
-        reeds: { x: 74, y: 78, kind: 'fight', name: 'Reed Shallows', group: 'lowferry_g1' },
-        traps: { x: 86, y: 62, kind: 'chest', name: 'Eel Traps', loot: { items: ['herb', 'herb'], gold: 20 } },
-        lane: { x: 46, y: 64, kind: 'road', name: 'Willow Lane' },
-        reedbank: { x: 18, y: 54, kind: 'event', name: 'Reed Bank', scene: 'ch1_eeltrap', seat: 'hedda', sets: 'c1_seed', main: true, when: 'c1_brask' },   // KI: after the Brask duel (story order)
-        patrol: { x: 64, y: 46, kind: 'fight', name: 'Clasp Patrol', group: 'lowferry_g2' },
-        willow: { x: 30, y: 34, kind: 'shrine', name: 'Willow Stone', loot: { items: ['salve'] } },
-        brask: { x: 52, y: 24, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask', sets: 'c1_brask', main: true },
-        oldroot: { x: 8, y: 22, kind: 'chest', name: 'Old Oak Root', hidden: true, loot: { items: ['seedlamp'], gold: 50 } },
-        fenroad: { x: 50, y: 8, kind: 'edge', name: 'Fen Edge', to: { board: 'b_fenedge', stop: 'reedgate' }, main: true },
+        landing: { x: 50, y: 90, kind: 'camp', name: 'Ferry Landing' },
+        ferryhouse: { x: 20, y: 78, kind: 'town', name: 'Ferry House' },   // burns at c1_brask: gone f_lowferry_burnt
+        reeds: { x: 80, y: 78, kind: 'fight', name: 'Reed Shallows', group: 'lowferry_g1' },
+        traps: { x: 92, y: 62, kind: 'chest', name: 'Eel Traps', loot: { items: ['herb', 'herb'], gold: 20 } },
+        lane: { x: 50, y: 62, kind: 'road', name: 'Willow Lane' },
+        reedbank: { x: 20, y: 44, kind: 'event', name: 'Reed Bank', scene: 'ch1_eeltrap', seat: 'hedda', sets: 'c1_seed', main: true, when: 'c1_brask' },   // KI: after the Brask duel (story order)
+        patrol: { x: 80, y: 44, kind: 'fight', name: 'Clasp Patrol', group: 'lowferry_g2' },
+        willow: { x: 28, y: 28, kind: 'shrine', name: 'Willow Stone', loot: { items: ['salve'] } },
+        brask: { x: 56, y: 20, kind: 'event', name: 'Ferry Road', duel: 'du_brask', people: 'brask', scene: 'ch1_brask', sets: 'c1_brask', main: true },
+        oldroot: { x: 6, y: 14, kind: 'chest', name: 'Old Oak Root', hidden: true, loot: { items: ['seedlamp'], gold: 50 } },
+        fenroad: { x: 50, y: 4, kind: 'edge', name: 'Fen Edge', to: { board: 'b_fenedge', stop: 'reedgate' }, main: true },
         // later visits
-        hammering: { x: 10, y: 70, kind: 'npc', name: 'Hammering', seat: 'wat', when: 'c3_causeway' },
-        deserters: { x: 88, y: 88, kind: 'npc', name: 'Deserter Family', people: 'deserters', when: 'c6_done', gives: { runes: ['stone'] } },
-        dock: { x: 70, y: 96, kind: 'edge', name: 'Ferry Dock', when: 'c3_causeway', to: { board: 'b_fencauseway', stop: 'ferrypost' } }
+        hammering: { x: 6, y: 62, kind: 'npc', name: 'Hammering', seat: 'wat', when: 'c3_causeway' },
+        deserters: { x: 20, y: 97, kind: 'npc', name: 'Deserter Family', people: 'deserters', when: 'c6_done', gives: { runes: ['stone'] } },
+        dock: { x: 80, y: 97, kind: 'edge', name: 'Ferry Dock', when: 'c3_causeway', to: { board: 'b_fencauseway', stop: 'ferrypost' } }
       },
       edges: [['landing', 'ferryhouse'], ['landing', 'reeds'], ['ferryhouse', 'lane'], ['reeds', 'lane'], ['reeds', 'traps'],
         ['lane', 'reedbank'], ['lane', 'patrol'], ['reedbank', 'willow'], ['patrol', 'brask'], ['willow', 'brask'], ['willow', 'oldroot', { hidden: true }],
@@ -35,7 +35,7 @@
     // Fen Edge: a strip with two zones, each with its own fixed foes; only the eel zone's eels drop Fen Eel.
     // Night (20:00-04:00): the reeds glow, night foes walk, and the Old Crypt (the night knight) and Sorrel's
     // Cure Moss (after the mines) show.
-    b_fenedge: { style: 'B', dir: 'side', place: 'fenedge', chapter: 'ch1', name: 'Fen Edge', start: 'reedgate', end: 'denmouth', travel: 'reedcamp',
+    b_fenedge: { style: 'B', shape: 'strip', shape: 'strip', shape: 'strip', shape: 'strip', dir: 'side', place: 'fenedge', chapter: 'ch1', name: 'Fen Edge', start: 'reedgate', end: 'denmouth', travel: 'reedcamp',
       nightLook: 'night',
       zones: [{ id: 'reed', name: 'Reed Zone', groups: ['fenedge_g1', 'fenedge_g2'], drops: ['fenwood'] },
         { id: 'eel', name: 'Eel Zone', groups: ['fenedge_g3', 'fenedge_g4'], drops: ['fenwood'], only: 'Fen Eels bite only here.' }],

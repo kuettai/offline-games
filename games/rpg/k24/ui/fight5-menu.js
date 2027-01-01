@@ -80,7 +80,9 @@
     var h = '<div class="f5-sub" role="group" aria-label="Items"><h3>Items <small>shared by the party</small></h3>';
     if (!items.length) h += '<p class="f5-none">No battle items in the bag.</p>';
     items.forEach(function (x) {
-      h += '<button class="f5-sp" data-item="' + E(x.id) + '" type="button"' + (x.n > 0 ? '' : ' disabled') + '><i>+</i><span><b>' + E(x.name) + '</b><small>' + E(x.words) + '</small></span><em>x' + x.n + '</em></button>';
+      // RPG-RULES 2: the short line says what it does; the i button shows the full text
+      h += '<div class="f5-itemrow"><button class="f5-sp" data-item="' + E(x.id) + '" type="button"' + (x.n > 0 ? '' : ' disabled') + '><i>+</i><span><b>' + E(x.name) + '</b><small>' + E(x.words) + '</small></span><em>x' + x.n + '</em></button>' +
+        '<button class="f5-info" data-info="' + E(x.id) + '" type="button" aria-label="About ' + E(x.name) + '">i</button></div>';
     });
     return h + back() + '</div>';
   };

@@ -1,0 +1,21 @@
+/* Pip Knights24: the Book button and the Book screen (RPG-RULES 1, 2). Light mode only. */
+.k24-topr { display: inline-flex; align-items: center; gap: 6px; }
+.k24-bookbtn { min-height: 40px; min-width: 52px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--wheat, #f1d78a);
+  color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.k24-bookbtn:focus-visible, .k24-info:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24-book .k24-bookbody { gap: 8px; }
+.k24-booklist { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.k24-booklist li { display: flex; flex-direction: column; padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--card); opacity: .75; }
+.k24-booklist li.lit { opacity: 1; }
+.k24-booklist li span { font-size: 13px; color: var(--mute); }
+.k24-bookduel h3 { margin: 0 0 4px; font-size: 16px; }
+.k24-bookduel ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.k24-bagrow .k24-card-t span { font-size: 13px; }
+.k24-info { flex: none; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--ink);
+  font: italic 700 18px Georgia, serif; cursor: pointer; }
+.k24-iteminfo { font-size: 15px; line-height: 1.4; }
+/* battle item rows: the item button and its info button (RPG-RULES 2) */
+.f5-itemrow { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+.f5-itemrow .f5-sp { flex: 1 1 auto; margin-top: 0; }
+.f5-info { flex: none; width: 44px; min-height: 44px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink);
+  font: italic 800 16px Georgia, serif; cursor: pointer; }

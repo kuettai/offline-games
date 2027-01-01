@@ -8,7 +8,7 @@
   var WAKE = { board: 'return' };   // 'return': back to the board and stop the party entered the Void from
 
   RPG.k24Add('boards', {
-    b_void: { style: 'A', dir: 'side', skin: 'halftone', place: 'voidland', chapter: 'void', name: 'The Void', start: 'whiteshore', end: 'greygate', boss: 'greygate', travel: 'whiteshore',
+    b_void: { style: 'A', shape: 'drift', shape: 'drift', shape: 'drift', shape: 'drift', dir: 'side', skin: 'halftone', place: 'voidland', chapter: 'void', name: 'The Void', start: 'whiteshore', end: 'greygate', boss: 'greygate', travel: 'whiteshore',
       enter: 'v_enter', done: 'v_done',
       stops: {
         whiteshore: { x: 6, y: 60, kind: 'camp', name: 'White Shore', tone: 'paper' },

@@ -35,17 +35,30 @@
     if (screen === 'choice') { return { screen: 'cut', args: { scene: args.options[0][1], then: args.then } }; }
     if (screen === 'voidenter') { return args.then; }
     if (screen === 'dungeon') {
-      const id = args.dungeon, S = K24UI.dgState(st, id), G = D.dungeons[id];
+      // walk the room map (world/dgmap.js k24DgPlan): fight what is in the way, take keys, levers and chests, then the boss
+      const id = args.dungeon, G = D.dungeons[id];
       const dn = K24UI.dgBack(D, st, args); K24UI.flow.sync(D, st);
       if (dn) { return dn; }
+      const S = K24UI.dgState(st, id), base = { dungeon: id, back: args.back };
       if (S.boss) { return args.back; }
-      const rooms = K24UI.dgRooms(D, st, id), r = rooms.find((x) => x.open && x.fights.some((f) => !f.done));
-      if (r) { const f = r.fights.find((x) => !x.done); log.push('fight ' + f.group); ((D.groups[f.group] || {}).foes || []).forEach((x) => (D.drops[x.id] || []).forEach((d) => { if (d.pct >= 30) RPG.k24BagAdd(st, d.id, 1); })); return { screen: 'dungeon', args: Object.assign({}, args, { won: f.key, result: { over: 'win' } }) }; }
-      const last = G.rooms[G.rooms.length - 1].boss, fb = { screen: 'dungeon', args: { dungeon: id, back: args.back, won: 'boss' } };
-      log.push('dungeon boss ' + id);
-      const fight = { screen: 'fight5', args: { group: last.group, back: fb } };
-      ((D.groups[last.group] || {}).foes || []).forEach(() => {});
-      return K24UI.flow.bossBefore(D, st, G.boss, last.scene, fight, fb) || fight;
+      for (let n = 0; n < 300; n++) {
+        const p = RPG.k24DgPlan(D, st, id);
+        if (!p) return { dead: 'dungeon ' + id + ' stuck in ' + S.at };
+        if (p.done) return args.back;
+        if (p.move) { const m = RPG.k24DgMove(D, st, id, p.move); if (!m.ok) return { dead: 'dungeon ' + id + ' move ' + p.move + ': ' + m.why }; log.push('room ' + id + '.' + p.move); continue; }
+        if (p.take) { const t = RPG.k24DgTake(D, st, id, p.take); if (!t.ok) return { dead: 'dungeon ' + id + ' take ' + p.take + ': ' + t.why }; continue; }
+        if (p.fight) {
+          log.push('fight ' + p.group); ((D.groups[p.group] || {}).foes || []).forEach((x) => (D.drops[x.id] || []).forEach((d) => { if (d.pct >= 30) RPG.k24BagAdd(st, d.id, 1); }));
+          return { screen: 'dungeon', args: Object.assign({}, base, { won: p.fight, result: { over: 'win' } }) };
+        }
+        if (p.boss) {
+          const last = RPG.k24DgBossRoom(D, id).boss, fb = { screen: 'dungeon', args: { dungeon: id, back: args.back, won: 'boss' } };
+          log.push('dungeon boss ' + id);
+          const fight = { screen: 'fight5', args: { group: last.group, back: fb } };
+          return K24UI.flow.bossBefore(D, st, G.boss, last.scene, fight, fb) || fight;
+        }
+      }
+      return { dead: 'dungeon ' + id + ': too many room steps' };
     }
     if (screen === 'board') {
       const id = args.board || st.at.board, B = D.boards[id];

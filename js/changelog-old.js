@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.321.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'Chapter 5: Star of Bellmarch', t: 'Pip Ember & Ribbon chapter 5: Lila\'s road. Lila is the star of Bellmarch, but Madame Ostra uses her shows for the war. Stop the runaway Stagehand, then the Gilded Puppet on the Grand Stage.' }
+    ] },
     { version: 'v1.320.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 4: The Shade Wood', t: 'Pip Ember & Ribbon chapter 4: Soren\'s road. Find the Queen\'s old guards and Bram, beat the Lantern Stag in its glade, then face The Shade, his own anger, at the old shrine.' }
     ] },

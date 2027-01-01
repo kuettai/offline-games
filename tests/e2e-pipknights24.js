@@ -69,6 +69,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       if (await cutBtn.count()) { await cutBtn.first().click(); await sleep(900); }
       await shot('06-duel');
 
+      // 2b. RPG-RULES.md in the page: Book one tap away (1), items explain themselves in battle (2), a camp rests once (6),
+      // a won fight stop is quiet 70% of passes with a fought mark (7)
+      await p.evaluate(() => { K24UI.st.bag.herb = 2; K24UI.go('board', { board: 'b_lowferry', stop: 'landing' }); });
+      await sleep(400);
+      check(await p.locator('[data-book]').count() === 1, tag + ' rule 1: Book button on the board');
+      await p.click('[data-book]'); await sleep(300);
+      check(await cur() === 'book', tag + ' rule 1: one tap opens the Book');
+      await p.click('[data-tab="bag"]'); await sleep(250);
+      check(await p.locator('text=Heal 30 HP, one ally').count() > 0, tag + ' rule 2: the Book bag says what Fen Herb does');
+      await shot('07-book-bag');
+      await p.evaluate(() => K24UI.go('town', { place: 'ringmoot', back: { screen: 'board', args: { board: 'b_ringmoot' } } })); await sleep(300);
+      check(await p.locator('[data-book]').count() === 1, tag + ' rule 1: Book button in a town');
+      await p.evaluate(() => K24UI.go('dungeon', { dungeon: 'd_reedden', back: { screen: 'board', args: { board: 'b_fenedge' } } })); await sleep(300);
+      check(await p.locator('[data-book]').count() === 1, tag + ' rule 1: Book button in a dungeon');
+      await p.evaluate(() => K24UI.go('fight5', { group: 'lowferry_g1', back: { screen: 'board', args: { board: 'b_lowferry' } } }));
+      await sleep(500);
+      const itm = p.locator('button[data-cmd="items"]');
+      if (await itm.count()) { await itm.first().click(); await sleep(250); }
+      check(await p.locator('.f5-sp:has-text("Heal 30 HP, one ally")').count() > 0, tag + ' rule 2: battle item list says what Fen Herb does');
+      const info = p.locator('button[data-info="herb"]');
+      if (await info.count()) { await info.first().click(); await sleep(250); }
+      check(await p.locator('.k24-sheet:has-text("Use it in battle")').count() > 0, tag + ' rule 2: the i button shows the full item text');
+      await shot('08-fight-iteminfo');
+      await p.evaluate(() => { const b = document.querySelector('.k24-sheet-bg'); if (b) b.remove(); });
+      const camp = await p.evaluate(() => {
+        const K = K24UI, st = K.st, D = K.D(), h = Object.keys(st.heroes)[0], R = window.RPG;
+        st.rest = null; st.heroes[h].hp = 1;
+        const a1 = K.roam.action(D, st, 'b_lowferry', 'landing', new Date(), K.has);
+        if (a1.camp) R.k24CampUse(D, st, a1.camp);
+        const hp1 = st.heroes[h].hp; st.heroes[h].hp = 1;
+        const a2 = K.roam.action(D, st, 'b_lowferry', 'landing', new Date(), K.has);
+        R.k24Won(D, st, 'b_lowferry', 'reeds'); K.save();
+        return { first: !!a1.rest && hp1 > 1, second: !a2.rest, toast: a2.toast };
+      });
+      check(camp.first && camp.second, tag + ' rule 6: the camp rests once, then "' + camp.toast + '"');
+      await p.evaluate(() => K24UI.go('board', { board: 'b_lowferry', stop: 'landing' })); await sleep(400);
+      check(await p.locator('[data-stop="reeds"] .k24b-fought').count() === 1, tag + ' rule 7: the won stop shows a fought mark');
+      await shot('09-board-fought');
+
       // 3. the scripted player: New game to an ending, every routed screen opened for real
       await p.addScriptTag({ url: `http://127.0.0.1:${PORT}/tests/logic-k24-flow-driver.js` });
       const run = await p.evaluate(() => {

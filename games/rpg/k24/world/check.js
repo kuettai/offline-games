@@ -1,5 +1,5 @@
 // Pip Knights24 world check (K4), node only (not a page file): every board reachable, no soft-locks on the main path,
-// every seat's join stop reachable in its chapter, every dungeon room / chest / boss reachable, every id real.
+// every seat's join stop reachable in its chapter, every dungeon room / chest / boss reachable (room graphs), every id real.
 // RPG.k24WorldCheck(D) -> [problem strings] (empty = fine). tests/logic-k24-world*.test.js runs it.
 'use strict';
 const RPG = require('../index.js');
@@ -21,7 +21,7 @@ const fighter = (h) => RPG.k24Ids.fighters.includes(h);
 function setsOf(D, S) {
   let out = list(S.sets);
   const G = S.dungeon && D.dungeons[S.dungeon];
-  if (G) G.rooms.forEach((R) => { if (R.boss) out = out.concat(list(R.boss.sets)); });
+  if (G) out = out.concat(list(RPG.k24DgBossRoom(D, S.dungeon).boss.sets));
   return out;
 }
 function freshState(flags, seats) {
@@ -93,7 +93,7 @@ function checkIds(D, bad) {
     if (G.boss && !I.bosses.includes(G.boss)) bad.push('group ' + g + ': boss ' + G.boss + ' not in ids');
   });
   I.bosses.forEach((b) => { if (!Object.values(D.groups).some((G) => G.boss === b)) bad.push('boss ' + b + ' is in no group'); });
-  const duels = [].concat(...Object.values(D.boards).map((B) => Object.values(B.stops).map((S) => S.duel))).concat(...Object.values(D.dungeons).map((G) => G.rooms.map((R) => R.boss && R.boss.duel)));
+  const duels = [].concat(...Object.values(D.boards).map((B) => Object.values(B.stops).map((S) => S.duel))).concat(...Object.keys(D.dungeons).map((g) => [RPG.k24DgBossRoom(D, g).boss.duel]));
   I.duels.forEach((d) => { if (!duels.includes(d)) bad.push('duel ' + d + ' has no stop'); });
   const loot = (where, L) => {
     if (!L) return;
@@ -161,85 +161,81 @@ function checkIds(D, bad) {
   });
 }
 
-// Flood a room from its entries: floor, doors, the exit and cracked walls; gates once every switch is in reach.
-function flood(R, entries) {
-  const tile = (x, y) => (R.tiles[y] || '').charAt(x) || '#';
-  const things = [];
-  Object.keys(R.chests || {}).forEach((k) => things.push(['chest ' + k, R.chests[k].at]));
-  if (R.sw) list(R.sw).forEach((s, i) => things.push(['switch ' + i, s.at]));
-  if (R.camp) things.push(['camp', R.camp]);
-  if (R.pad) things.push(['pad', R.pad]);
-  if (R.boss) things.push(['boss', R.boss.at]);
-  const solid = {};
-  things.forEach((t) => { solid[t[1].join()] = t[0]; });
-  let gate = false, seen = {};
-  for (let round = 0; round < 2; round++) {
-    seen = {};
-    const fq = entries.slice();
-    entries.forEach((p) => { seen[p.join()] = true; });
-    while (fq.length) {
-      const [x, y] = fq.shift();
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
-        const nx = x + dx, ny = y + dy, k = nx + ',' + ny, c = tile(nx, ny);
-        if (seen[k] || solid[k]) return;
-        if (c === '.' || c === 'D' || c === 'E' || c === 'X' || (c === 'G' && gate)) { seen[k] = true; fq.push([nx, ny]); }
-      });
-    }
-    const near = (p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen[(p[0] + dx) + ',' + (p[1] + dy)]);
-    if (!gate && R.sw && list(R.sw).every((s) => near(s.at))) gate = true; else break;
-  }
-  return { seen, tile, things };
-}
-
-// A dungeon room: can the party reach every door, the exit, every chest and the boss, from where it comes in?
+// A dungeon map (RPG-RULES 4, dg-rooms.js): rooms on a grid, doors between rooms side by side, every lock's key or
+// lever in ANOTHER room (not either side of its door) and found before the lock opens, every room and the boss
+// reachable (the scripted player's plan walks it to the end), secret rooms only behind a secret door, no two dungeons
+// with the same layout.
 function checkDungeons(D, bad) {
-  const I = RPG.k24Ids;
+  const I = RPG.k24Ids, things = I.items.concat(I.armor, I.accs, I.runes), shapes = {};
   Object.keys(D.dungeons).forEach((id) => {
-    const G = D.dungeons[id];
+    const G = D.dungeons[id], M = G.map;
     if (!CH.includes(G.chapter)) bad.push(id + ': chapter');
     if (!I.bosses.includes(G.boss)) bad.push(id + ': boss ' + G.boss + ' not in ids');
-    // rooms are entered only through doors the party can reach: grow each room's entries until nothing changes
-    const entries = G.rooms.map(() => []), seenBy = [];
-    entries[0].push(G.rooms[0].start);
-    const key = (p) => p[0] + ',' + p[1];
-    for (let pass = 0, moved = true; moved && pass < 50; pass++) {
-      moved = false;
-      G.rooms.forEach((R, n) => {
-        if (!entries[n].length) return;
-        seenBy[n] = flood(R, entries[n]);
-        (R.doors || []).forEach((d) => {
-          if (seenBy[n].seen[key(d.at)] && entries[d.to] && !entries[d.to].some((p) => key(p) === key(d.toAt))) { entries[d.to].push(d.toAt); moved = true; }
-        });
+    if (!RPG.k24DgLook[G.bg]) bad.push(id + ': no palette for bg ' + G.bg);
+    if (!M || !M.rooms || !M.rooms[M.start]) { bad.push(id + ': no map or start room'); return; }
+    const R = M.rooms, ids = Object.keys(R), cell = {};
+    ids.forEach((r) => {
+      const X = R[r], at = id + '.' + r;
+      if (!['hall', 'side', 'dead', 'secret', 'camp', 'boss', 'mouth'].includes(X.kind)) bad.push(at + ': kind ' + X.kind);
+      if (!Array.isArray(X.at) || X.at.length !== 2) { bad.push(at + ': at'); return; }
+      if (cell[X.at.join()]) bad.push(at + ': same cell as ' + cell[X.at.join()]); cell[X.at.join()] = r;
+      (X.foes || []).forEach((f) => { if (!D.groups[f.group]) bad.push(at + ': foe group ' + f.group + ' missing'); });
+      Object.keys(X.chests || {}).forEach((c) => {
+        const C = X.chests[c];
+        list(C.items).forEach((i) => { if (!things.includes(i)) bad.push(at + ': chest ' + c + ' item ' + i + ' not in ids'); });
+        Object.keys(C.mats || {}).forEach((m) => { if (!I.mats.includes(m)) bad.push(at + ': chest ' + c + ' mat ' + m + ' not in ids'); });
       });
-    }
-    const got = {};
-    let bossSeen = false;
-    G.rooms.forEach((R, n) => {
-      if (!entries[n].length) return;
-      got[n] = true;
-      const at = id + ' room ' + n, F = seenBy[n], seen = F.seen, tile = F.tile;
-      const near = (p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen[(p[0] + dx) + ',' + (p[1] + dy)]);
-      if (R.tiles.some((r) => r.length !== R.tiles[0].length)) bad.push(at + ': tiles not square');
-      F.things.forEach((t) => { if (tile(t[1][0], t[1][1]) !== '.') bad.push(at + ': ' + t[0] + ' not on a floor tile'); });
-      (R.doors || []).forEach((d) => { if (tile(d.at[0], d.at[1]) !== 'D') bad.push(at + ': door not on D'); if (!G.rooms[d.to]) bad.push(at + ': door to missing room'); });
-      if (R.exit && tile(R.exit[0], R.exit[1]) !== 'E') bad.push(at + ': exit not on E');
-      entries[n].forEach((p) => { if (tile(p[0], p[1]) !== '.' && tile(p[0], p[1]) !== 'D') bad.push(at + ': entry ' + p + ' not floor'); });
-      F.things.forEach((t) => { if (!near(t[1])) bad.push(at + ': ' + t[0] + ' cannot be reached'); });
-      (R.doors || []).forEach((d) => { if (!seen[key(d.at)]) bad.push(at + ': door ' + d.at + ' cannot be reached'); });
-      if (R.exit && !seen[key(R.exit)]) bad.push(at + ': exit cannot be reached');
-      (R.foes || []).forEach((f) => {
-        if (!D.groups[f.group]) bad.push(at + ': foe group ' + f.group + ' missing');
-        if (f.route.some((p) => tile(p[0], p[1]) !== '.')) bad.push(at + ': foe ' + f.id + ' walks off the floor');
-      });
-      if (R.boss) {
-        bossSeen = true;
-        list(R.boss.forms || R.boss.group).forEach((g) => { if (!D.groups[g]) bad.push(at + ': boss group ' + g + ' missing'); });
-        if (D.groups[R.boss.group] && D.groups[R.boss.group].boss !== G.boss) bad.push(at + ': boss group is not ' + G.boss);
+      if (X.key && !M.keys[X.key]) bad.push(at + ': key ' + X.key + ' has no name');
+      if (X.lever && !M.levers[X.lever]) bad.push(at + ': lever ' + X.lever + ' missing');
+      if (X.boss) {
+        list(X.boss.forms || X.boss.group).forEach((g) => { if (!D.groups[g]) bad.push(at + ': boss group ' + g + ' missing'); });
+        if (D.groups[X.boss.group] && D.groups[X.boss.group].boss !== G.boss) bad.push(at + ': boss group is not ' + G.boss);
       }
     });
-    G.rooms.forEach((R, n) => { if (!got[n]) bad.push(id + ' room ' + n + ': no door leads here'); });
-    if (!bossSeen) bad.push(id + ': no boss room');
-    if (!Object.values(D.boards).some((B) => Object.values(B.stops).some((S) => S.dungeon === id))) bad.push(id + ': no board stop leads in');
+    if (ids.filter((r) => R[r].boss).length !== 1) bad.push(id + ': not one boss room');
+    if (R[M.start].kind !== 'mouth') bad.push(id + ': start is not the mouth');
+    const keyRoom = {}, leverRoom = {};
+    ids.forEach((r) => { if (R[r].key) keyRoom[R[r].key] = r; if (R[r].lever) leverRoom[R[r].lever] = r; });
+    M.doors.forEach((d) => {
+      const o = d[2] || {}, at = id + ' door ' + d[0] + '-' + d[1];
+      if (!R[d[0]] || !R[d[1]]) { bad.push(at + ': room missing'); return; }
+      if (Math.abs(R[d[0]].at[0] - R[d[1]].at[0]) + Math.abs(R[d[0]].at[1] - R[d[1]].at[1]) !== 1) bad.push(at + ': rooms not side by side');
+      const by = o.lock ? keyRoom[o.lock] : (o.lever || o.secret) ? leverRoom[o.lever || o.secret] : null;
+      if ((o.lock || o.lever || o.secret) && !by) bad.push(at + ': nothing opens it');
+      if (by && (by === d[0] || by === d[1])) bad.push(at + ': opened from a room beside its own lock (' + by + ')');
+    });
+    ids.forEach((r) => {
+      const sec = M.doors.filter((d) => d[0] === r || d[1] === r);
+      if (R[r].kind === 'secret' && !sec.every((d) => d[2] && d[2].secret)) bad.push(id + '.' + r + ': a secret room with a plain door');
+    });
+    // play it through: the scripted plan must see every room that holds something, win every fight and the boss,
+    // and take every key / lever before the door it opens is used
+    const st = { flags: {}, bag: {}, gold: 0, dg: {} };
+    let stuck = null;
+    for (let n = 0; n < 400; n++) {
+      const S = RPG.k24DgState(st, id, D), p = RPG.k24DgPlan(D, st, id);
+      if (!p) { stuck = 'stuck in ' + S.at; break; }
+      if (p.done) break;
+      if (p.fight) RPG.k24DgWin(D, st, id, p.fight);
+      else if (p.take) { const t = RPG.k24DgTake(D, st, id, p.take); if (!t.ok) { stuck = 'take ' + p.take + ': ' + t.why; break; } }
+      else if (p.boss) RPG.k24DgBossWin(D, st, id);
+      else if (p.move) { const m = RPG.k24DgMove(D, st, id, p.move); if (!m.ok) { stuck = 'move ' + p.move + ': ' + m.why; break; } }
+    }
+    const S = st.dg[id];
+    if (stuck) bad.push(id + ': ' + stuck);
+    else {
+      if (!S.boss) bad.push(id + ': boss not reached');
+      RPG.k24DgFoes(D, id).forEach((f) => { if (!S.won[f.key]) bad.push(id + ': foe ' + f.key + ' not reached'); });
+      RPG.k24DgChests(D, id).forEach((c) => { if (!S.chest[c.key]) bad.push(id + ': chest ' + c.key + ' not reached'); });
+      ids.forEach((r) => { if (!S.seen[r] && (R[r].key || R[r].lever || Object.keys(R[r].chests || {}).length || (R[r].foes || []).length)) bad.push(id + '.' + r + ': not reached'); });
+      ids.forEach((r) => { if (!S.seen[r] && !M.doors.some((d) => (d[0] === r || d[1] === r))) bad.push(id + '.' + r + ': no door'); });
+    }
+    // the layout: cells (moved to 0, 0) and doors; no other dungeon may have the same one
+    const c0 = Math.min(...ids.map((r) => R[r].at[0])), r0 = Math.min(...ids.map((r) => R[r].at[1]));
+    const pos = (r) => (R[r].at[0] - c0) + ',' + (R[r].at[1] - r0);
+    const shape = ids.map(pos).sort().join(' ') + ' | ' + M.doors.map((d) => [pos(d[0]), pos(d[1])].sort().join('-')).sort().join(' ');
+    if (shapes[shape]) bad.push(id + ': same layout as ' + shapes[shape]); shapes[shape] = id;
+    if (!Object.values(D.boards).some((B) => Object.values(B.stops).some((S2) => S2.dungeon === id))) bad.push(id + ': no board stop leads in');
   });
 }
 

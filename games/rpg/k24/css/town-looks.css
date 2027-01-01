@@ -1,0 +1,132 @@
+/* Pip Knights24 town looks (RPG-RULES.md rule 3): each town its own layout (ui/town-layouts.js) and palette
+   (ui/town-looks.js sets --paper --card --ink --red --mute --tl-a --tl-b on the screen root). Light mode only. */
+.k24-town { background-color: var(--paper); }
+.k24-town .tl-a { fill: var(--tl-a); }
+.k24-town .tl-b { fill: var(--tl-b); }
+.k24-town .tl-c { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.k24-town .tl-i { stroke: var(--ink); }
+.k24-town .tl-fire { fill: var(--red); }
+.k24-town .tl-sail { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.tl-scene { height: 48px; margin: 0 -10px; border-bottom: 2px solid var(--ink); overflow: hidden; }
+.tl-scene-svg { display: block; width: 100%; height: 48px; }
+.tl-note { margin: 8px 0 4px; }
+.k24-card.k24-person { justify-content: flex-start; }   /* town.css says so too, but k24.css's .k24-card comes after its @imports */
+
+/* a door: the service word, the door's own name under it */
+.tl-nav { position: relative; margin: 10px 0 14px; }
+.tl-door { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 44px; min-height: 44px; padding: 6px 8px; font: inherit; color: var(--ink); text-align: center; background: var(--card);
+  border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
+.tl-door-t { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tl-door-n { font-size: 16px; line-height: 1.15; }
+.tl-door-l { font-size: 12px; line-height: 1.2; color: var(--mute); overflow-wrap: anywhere; }
+.tl-door[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.tl-door[aria-selected="true"] .tl-door-l { color: var(--paper); }
+.tl-door:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; z-index: 2; }
+.tl-door:active { transform: translate(1px, 1px); }
+
+/* crossing (Low Ferry): far bank, river with the ferry, near bank */
+.tl-crossing { border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.tl-bank { display: flex; justify-content: center; gap: 12px; padding: 24px 10px 10px;
+  background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, .05) 9px 11px); }
+.tl-hut { flex: 1 1 0; max-width: 150px; border-radius: 3px 3px 8px 8px; }
+.tl-hut::before { content: ""; position: absolute; left: -8px; right: -8px; top: -19px; height: 18px; background: var(--tl-b);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tl-river { position: relative; height: 46px; border-block: 2px solid var(--ink); background: var(--tl-a);
+  background-image: repeating-linear-gradient(170deg, transparent 0 12px, rgba(255, 255, 255, .4) 12px 14px); }
+.tl-ferry { position: absolute; left: 50%; top: 8px; margin-left: -40px; animation: tl-drift 6s ease-in-out infinite alternate; }
+.tl-ferry svg { display: block; }
+@keyframes tl-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+
+/* ring (Ringmoot): three doors in the round wall, the moot stone in the middle */
+.tl-ring { width: min(100%, 300px); aspect-ratio: 1; margin: 10px auto 14px; }
+.tl-ring-wall { position: absolute; inset: 11%; border-radius: 50%; border: 12px solid var(--tl-a);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); background: radial-gradient(circle, var(--card) 0 34%, transparent 35%); }
+.tl-ring-wall::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 3px dashed var(--ink); opacity: .35; }
+.tl-ring-stone { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); }
+.tl-ring-stone svg { display: block; }
+.tl-ring-d { position: absolute; width: 108px; min-height: 58px; border-radius: 29px; }
+.tl-ring-0 { left: 50%; top: 0; margin-left: -54px; }
+.tl-ring-1 { left: 0; bottom: 6%; }
+.tl-ring-2 { right: 0; bottom: 6%; }
+
+/* steps (Copper Steps): terraces going up, one door per step */
+.tl-steps { display: flex; flex-direction: column-reverse; }
+.tl-step { padding: 8px 0 6px; border-bottom: 7px solid var(--tl-a); box-shadow: 0 2px 0 var(--ink); }
+.tl-step-1 { margin-left: 18%; }
+.tl-step-2 { margin-left: 36%; }
+.tl-step-d { width: 100%; flex-direction: row; justify-content: flex-start; border-radius: 8px 8px 2px 2px; box-shadow: 3px 0 0 var(--tl-b); }
+.tl-step-d .tl-door-t { align-items: flex-start; }
+
+/* stilts (Reedwick): huts on legs, planks between them, the fen under */
+.tl-stilt-row { position: relative; z-index: 1; display: flex; align-items: flex-start; }
+.tl-stilt { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.tl-stilt-d { margin-top: 14px; padding-inline: 4px; border-radius: 4px; }
+.tl-stilt-d::before { content: ""; position: absolute; left: -6px; right: -6px; top: -15px; height: 14px; background: var(--tl-b);
+  border: 2px solid var(--ink); clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); }
+.tl-legs { height: 28px; margin: 0 16%;
+  background: linear-gradient(90deg, var(--ink) 0 3px, transparent 3px calc(100% - 3px), var(--ink) calc(100% - 3px)); }
+.tl-plank { flex: 0 0 12px; height: 7px; margin-top: 46px; background: var(--tl-b); border-block: 2px solid var(--ink); }
+.tl-fen { display: block; height: 22px; margin-top: -14px; border: 2px solid var(--ink); border-radius: 4px 4px 12px 12px; background: var(--tl-a);
+  background-image: repeating-linear-gradient(90deg, transparent 0 14px, rgba(255, 255, 255, .45) 14px 22px); }
+
+/* mill (Mill Downs): a windmill, doors at three sail tips */
+.tl-mill { width: min(100%, 320px); aspect-ratio: 1 / .92; margin: 6px auto 14px; }
+.tl-mill-art { position: absolute; inset: 0; }
+.tl-mill-art svg { display: block; width: 100%; height: 100%; }
+.tl-sails { transform-box: view-box; transform-origin: 50px 50px; animation: tl-sway 5s ease-in-out infinite alternate; }
+@keyframes tl-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.tl-sail-d { position: absolute; width: 112px; min-height: 54px; border-radius: 6px; box-shadow: 2px 2px 0 var(--tl-a); }
+.tl-sail-0 { left: 0; top: 0; }
+.tl-sail-1 { right: 0; top: 0; }
+.tl-sail-2 { right: 0; bottom: 12%; }
+
+/* hive (Bramblewick): pointy comb cells, the doors among honey cells */
+.tl-hive { --hx: min(108px, 30vw); display: flex; flex-direction: column; align-items: center; }
+.tl-comb { display: flex; gap: 4px; justify-content: center; }
+.tl-comb-lo { margin-top: calc(var(--hx) * -.26); }
+.tl-hex { display: block; background: var(--ink); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.tl-hex::after { content: ""; position: absolute; inset: 3px; background: var(--card); clip-path: inherit; }
+.tl-comb > .tl-hex { position: relative; flex: none; width: var(--hx); height: calc(var(--hx) * 1.12); }
+.tl-honey::after { background: var(--tl-a); }
+.tl-cell { flex: none; width: var(--hx); height: calc(var(--hx) * 1.12); padding: 0 6px; background: transparent; border: 0; }
+.tl-cell .tl-hex { position: absolute; inset: 0; pointer-events: auto; }
+/* the comb's boxes overlap at their corners: only the hex itself takes a tap (clicks on it reach the button) */
+.tl-cell { pointer-events: none; }
+.tl-cell[aria-selected="true"] { background: transparent; }
+.tl-cell[aria-selected="true"] .tl-hex::after { background: var(--red); }
+
+/* stalls (Tallowmarket): stalls under striped awnings, candles on the counters */
+.tl-stalls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 4px; }
+.tl-stall { min-height: 112px; padding: 36px 4px 10px; justify-content: flex-end; border-radius: 2px 2px 8px 8px; }
+.tl-awning { position: absolute; left: -4px; right: -4px; top: -4px; height: 28px; border: 2px solid var(--ink); border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(90deg, var(--red) 0 12px, var(--card) 12px 24px); }
+.tl-awning::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 8px;
+  background: radial-gradient(circle at 6px 0, var(--red) 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x,
+    radial-gradient(circle at 18px 0, var(--card) 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x; }
+.tl-candles { display: block; width: 38px; height: 12px; margin-bottom: 2px;
+  background: repeating-linear-gradient(90deg, var(--tl-a) 0 6px, transparent 6px 10px); border-bottom: 2px solid var(--ink); }
+
+/* tents (Fen Causeway outpost): tents round the camp fire */
+.tl-tents { display: flex; flex-direction: column; align-items: center; }
+.tl-camp { display: flex; align-items: flex-end; gap: 6px; width: 100%; }
+.tl-tent { flex: 1 1 0; min-width: 0; min-height: 112px; padding: 44px 4px 8px; justify-content: flex-end; background: transparent; border: 0; }
+.tl-tent-1 { min-height: 132px; }
+.tl-canvas { position: absolute; inset: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tl-canvas::after { content: ""; position: absolute; inset: 0; background: var(--tl-a); clip-path: polygon(50% 5%, 96% 97%, 4% 97%); }
+.tl-tent[aria-selected="true"] { background: transparent; color: #fff; }
+.tl-tent[aria-selected="true"] .tl-canvas::after { background: var(--red); }
+.tl-tent[aria-selected="true"] .tl-door-l { color: #fff; }
+.tl-fireplace { display: block; margin-top: 2px; }
+.tl-fireplace svg { display: block; animation: tl-flick 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes tl-flick { from { transform: scaleY(.94); } to { transform: scaleY(1.04); } }
+
+/* track (Mine Road): a cart rail down the hill, one cart per stop */
+.tl-track { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 4px 32px; }
+.tl-rail { position: absolute; left: 4px; top: -6px; bottom: -6px; width: 20px;
+  background: repeating-linear-gradient(0deg, transparent 0 8px, var(--tl-b) 8px 11px),
+    linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 17px, var(--ink) 17px 20px); }
+.tl-cart { flex-direction: row; justify-content: flex-start; gap: 10px; text-align: left; border-radius: 4px; }
+.tl-cart::before { content: ""; position: absolute; left: -22px; top: 50%; width: 20px; height: 3px; background: var(--ink); }
+.tl-cart .tl-door-t { align-items: flex-start; }
+.tl-cart-i svg { display: block; }

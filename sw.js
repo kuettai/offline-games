@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.332.0';
+const CACHE_VERSION = 'v1.333.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -207,6 +207,7 @@ const PRECACHE = [
   './games/rpg/k24/story/links.js',
   './games/rpg/k24/story/story.js',
   './games/rpg/k24/world/world.js',
+  './games/rpg/k24/world/roadrules.js',
   './games/rpg/k24/world/dg-rooms.js',
   './games/rpg/k24/world/ch1.js',
   './games/rpg/k24/world/ch2.js',
@@ -222,6 +223,7 @@ const PRECACHE = [
   './games/rpg/k24/world/night.js',
   './games/rpg/k24/world/dg-ch1-3.js',
   './games/rpg/k24/world/dg-ch4-9.js',
+  './games/rpg/k24/world/dgmap.js',
   './games/rpg/k24/engine/damage.js',
   './games/rpg/k24/engine/rows.js',
   './games/rpg/k24/engine/status.js',
@@ -260,6 +262,8 @@ const PRECACHE = [
   './games/rpg/k24/ui/board-art.js',
   './games/rpg/k24/ui/board.js',
   './games/rpg/k24/ui/dungeon.js',
+  './games/rpg/k24/ui/town-looks.js',
+  './games/rpg/k24/ui/town-layouts.js',
   './games/rpg/k24/ui/town.js',
   './games/rpg/k24/ui/castle-art.js',
   './games/rpg/k24/ui/castle.js',
@@ -274,6 +278,7 @@ const PRECACHE = [
   './games/rpg/k24/ui/void-enter.js',
   './games/rpg/k24/ui/muster.js',
   './games/rpg/k24/ui/menus.js',
+  './games/rpg/k24/ui/book.js',
   './games/rpg/k24/css/k24.css',
   './games/rpg/k24/army/army.css',
   './games/rpg/k24/css/board.css',
@@ -281,11 +286,13 @@ const PRECACHE = [
   './games/rpg/k24/css/cuts.css',
   './games/rpg/k24/css/duel.css',
   './games/rpg/k24/css/dungeon.css',
+  './games/rpg/k24/css/book.css',
   './games/rpg/k24/css/fight5.css',
   './games/rpg/k24/css/menus.css',
   './games/rpg/k24/css/muster.css',
   './games/rpg/k24/css/seatboard.css',
   './games/rpg/k24/css/town.css',
+  './games/rpg/k24/css/town-looks.css',
   './games/pipribbon/',
   './games/pipribbon/hooks.js',
   './games/pipribbon/index.html',

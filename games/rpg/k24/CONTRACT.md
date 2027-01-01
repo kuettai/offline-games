@@ -72,7 +72,7 @@ id that `ids.js` does not list).
 | `duels[id]` (K3) | `{ grit, script: [move], tells: { cut, guard, lunge }, bluff: { from, tic }\|null, rounds, win: 'grit'\|'points'\|'guard' }` |
 | `chapters[chN]` (K3) | `{ title, lv: [lo, hi], start: sceneId, boards: [boardIds], end: flag }`; `scenes[id] = { bg, title, actors, lines: [{ who, text, pose }], gives: { flags, seats, items, take, gold, then }, steps }`. Settled at the join: `lines` + `gives` are the source; `story.js` builds `steps` from them once (read-only, for screens that want the step shape) |
 | `boards[id]` (K4) | engine `route.js` board + `{ style: 'A'\|'B'\|'C', place, chapter, stops, edges, looks: [[flag, scenery]] }`; stops / edges may carry `when`, `gone`, `night: true`, `need: { hero, hint }` |
-| `dungeons[id]` (K4) | engine `dungeon.js` shape + `{ chapter, boss }` |
+| `dungeons[id]` (K4) | `{ name, chapter, boss, bg, map }`: a room graph (`world/dg-rooms.js` shape, RPG-RULES 4), rules in `world/dgmap.js` |
 | `groups[place_gN]` (K4 places, K5 stats via `foes`) | `{ foes: [{ id, row: 'front'\|'back' }], boss? }` |
 | `night[id]`, `gone[id]` (K4) | `{ board, stop, seat, rumour }`; `{ place, after: flag, to: placeId, rumour }` (15.9, 15.11) |
 | `foes[id]` (K5, bosses too) | `{ lv, hp, atk, def, aim, dodge, will, spd, row, reach, el: { el: mult }, gold, exp, drop: [ids], moves: [{ name, power, target, reach? }], rune: claspRule\|null }` |
@@ -85,7 +85,7 @@ Save state (`st`, plain JSON): `heroes[id] = { lv, exp, hp, wlv, gear: { slot: i
 `party`, `formation: { front: [3], back: [2] }`, `split: [[ids]...]`, `seats: { id: true }`, `flags`, `bag`, `gold`, `smithTier`,
 `army`, `armyPrep`, `duelBook: { duelId: { line: move } }`.
 `bag` is one table `{ id: count }` for items, armor, accessories, materials and loose runes (ids never clash). Join adds:
-`seen: { sceneId: true }`, `jobs: { jobId: 'done' }`, `world` (K4 `k24World`), `dg: { dungeonId: { won, chest, boss } }`, `ch` (from flags, `K24UI.flow.sync`).
+`seen: { sceneId: true }`, `jobs: { jobId: 'done' }`, `world` (K4 `k24World`), `dg: { dungeonId: { at, seen, won, chest, keys, levers, boss } }` (old `{ won, chest, boss }` saves move over in `RPG.k24DgState`), `ch` (from flags, `K24UI.flow.sync`).
 
 ## 5. Frozen API (all on `RPG`, pure, node-testable)
 

@@ -9,6 +9,20 @@ in the menu footer):
 
 
 
+## v1.333.0
+
+- Pip Knights24 preview: the owner's RPG rules (RPG-RULES.md, it_83f4fe78; report:
+  offline-apps-design/new-ideas/rpg-rules-fix/HANDOVER-K24.md). Game-only: `games/rpg/k24/`, `games/pipknights24/play.html`,
+  their precache entries, `tools/rpg-k24-sim.js` and k24 tests. Home stays Coming soon. Shared RPG engine not touched.
+  - Book button on every board, dungeon and town (Quest, Seats, Duel Book, Bag).
+  - Items say what they do in battle and in the Book bag; an i button shows the full text.
+  - Each town has its own layout and palette; each route board its own shape (no two alike).
+  - Dungeons are room-graph maps: ch1-3 have 10-12 small rooms with keys, levers and secret rooms opened from
+    another room; ch4-9 and the Void have 5 rooms with one such lock.
+  - Camps rest once, then need 3 won fights or a new chapter. A won fight stop starts a fight on 30% of later passes
+    and shows a fought mark.
+  - Sims unchanged: bosses 71-82% first try, chapters 97-99% by day and night.
+
 ## v1.332.0
 
 - Pip Tints: five huge pictures (it_e026d02a; hand-over: offline-apps-design/new-ideas/piptints-big2/HANDOVER.md).

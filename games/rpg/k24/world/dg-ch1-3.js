@@ -1,61 +1,95 @@
-// Pip Knights24 dungeons, ch1-3 (K4, deep): floors of rooms with walking foes, chests, a gate and switch, a cracked
-// wall with a secret chest, a camp, a refill pad and a boss room. engine/dungeon.js shape + { chapter, boss, floors }.
+// Pip Knights24 dungeons, ch1-3 (K4, deep; RPG-RULES 4): room graphs of 10-12 small rooms each (dg-rooms.js shape):
+// dead ends with loot, side rooms, a secret room shown from another room, locks opened from another room, a camp.
 // Boss groups are '<dungeon>_boss' (K5 fills D.bosses[id].group with the same id). A boss may set a world flag (sets).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./dg-rooms.js') : root.RPG, G = RPG.k24Group;
-  var R = RPG.k24Rooms, row = RPG.k24Patrol, D2 = RPG.k24Doors;
+  var Rm = RPG.k24Room, F = RPG.k24Foe;
 
   RPG.k24Add('dungeons', {
-    // ch1: the Reed Den, under the Fen Edge. 1 floor, 3 rooms. The Bog Warden waits in the pool.
-    d_reedden: { name: 'Reed Den', chapter: 'ch1', boss: 'bogwarden', floors: 1, bg: 'reeds', rooms: [
-      { name: 'Den Mouth', floor: 1, start: [4, 9], exit: [4, 10], tiles: R.mouth, doors: D2(0),
-        foes: [{ id: 'r1', group: 'd_reedden_g1', route: row(6, 1, 7), sight: 1 }, { id: 'r2', group: 'd_reedden_g2', route: row(3, 1, 7), sight: 1 }],
-        chests: { k1: { at: [7, 8], items: ['herb', 'herb'], gold: 30 } } },
-      { name: 'Root Hall', floor: 1, start: [4, 9], tiles: R.gate, doors: D2(1),
-        sw: { at: [7, 8], text: 'The roots pull back. The gate opens.' }, pad: [1, 9],
-        foes: [{ id: 'r3', group: 'd_reedden_g2', route: row(5, 3, 7), sight: 1 }, { id: 'r4', group: 'd_reedden_g3', route: row(2, 1, 7), sight: 1 }],
-        chests: { k2: { at: [7, 1], items: ['salve'], gold: 40 }, k3: { at: [1, 6], items: ['downfeather'], gold: 0, secret: true } } },
-      { name: "Warden's Pool", floor: 1, start: [4, 9], tiles: R.boss, doors: D2(2, true), camp: [2, 7],
-        foes: [{ id: 'r5', group: 'd_reedden_g3', route: row(6, 3, 7), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_reedden_boss', scene: 'ch1_warden', sets: 'c1_done' } }
-    ] },
+    // ch1: the Reed Den under the Fen Edge, a winding reed tunnel (4 x 4). 10 rooms. The Reed Key in the Eel Nook
+    // opens the camp door; the root lever in the Root Store shows the hidden Feather Hollow off the Root Hall.
+    d_reedden: { name: 'Reed Den', chapter: 'ch1', boss: 'bogwarden', bg: 'reeds', map: {
+      start: 'mouth',
+      rooms: {
+        mouth: Rm('Den Mouth', [1, 3], 'mouth', { foes: [F('r1', 'd_reedden_g1')] }),
+        rathole: Rm('Rat Hole', [0, 3], 'dead', { chests: { c_rathole: { items: ['herb'], gold: 0, was: 'k1' } } }),
+        reeds: Rm('Reed Tunnel', [1, 2], 'hall', { foes: [F('r2', 'd_reedden_g2')] }),
+        nook: Rm('Eel Nook', [0, 2], 'dead', { key: 'reedkey', chests: { c_nook: { items: ['herb'], gold: 30, was: 'k1' } } }),
+        bend: Rm('Root Bend', [2, 2], 'hall', { foes: [F('r3', 'd_reedden_g2')] }),
+        store: Rm('Root Store', [3, 2], 'side', { lever: 'roots', chests: { c_store: { items: ['salve'], gold: 40, was: 'k2' } } }),
+        hall: Rm('Root Hall', [2, 1], 'hall', { foes: [F('r4', 'd_reedden_g3')] }),
+        hollow: Rm('Feather Hollow', [3, 1], 'secret', { chests: { c_hollow: { items: ['downfeather'], gold: 0, secret: true, was: 'k3' } } }),
+        camp: Rm('Reed Camp', [2, 0], 'camp'),
+        pool: Rm("Warden's Pool", [1, 0], 'boss', { foes: [F('r5', 'd_reedden_g3')],
+          boss: { group: 'd_reedden_boss', scene: 'ch1_warden', sets: 'c1_done' } })
+      },
+      doors: [['mouth', 'rathole'], ['mouth', 'reeds'], ['reeds', 'nook'], ['reeds', 'bend'], ['bend', 'store'], ['bend', 'hall'],
+        ['hall', 'hollow', { secret: 'roots' }], ['hall', 'camp', { lock: 'reedkey' }], ['camp', 'pool']],
+      keys: { reedkey: 'Reed Key' },
+      levers: { roots: { text: 'The roots pull back. A low door opens in the Root Hall.', verb: 'Pull the root lever' } }
+    } },
 
-    // ch2: the Ringmoot ruin under the drowned arch. 2 floors, 4 rooms. The Gate Hulk holds the inner gate.
-    d_ringmootruin: { name: 'Ringmoot Ruin', chapter: 'ch2', boss: 'gatehulk', floors: 2, bg: 'ruin', rooms: [
-      { name: 'Drowned Arch', floor: 1, start: [4, 9], exit: [4, 10], tiles: R.mouth, doors: D2(0),
-        foes: [{ id: 'g1', group: 'd_ringmootruin_g1', route: row(6, 1, 7), sight: 1 }, { id: 'g2', group: 'd_ringmootruin_g2', route: row(1, 1, 7), sight: 1 }],
-        chests: { k1: { at: [1, 8], items: ['tonic'], gold: 60 } } },
-      { name: 'Flooded Hall', floor: 1, start: [4, 9], tiles: R.gate, doors: D2(1), pad: [1, 9],
-        // three old valves, turned in order (a wrong one resets them), open the hall gate and drain the room
-        sw: [{ at: [1, 8], order: 1, text: 'Water gurgles.' }, { at: [7, 8], order: 2, text: 'The water drops.' }, { at: [7, 4], order: 3, text: 'The gate rises out of the water.' }],
-        wrong: 'The valves stick. Start again.', swScene: 'ch2_valves',
-        foes: [{ id: 'g3', group: 'd_ringmootruin_g2', route: row(6, 3, 6), sight: 1 }, { id: 'g4', group: 'd_ringmootruin_g3', route: row(1, 1, 7), sight: 1 }],
-        chests: { k2: { at: [7, 2], items: ['eyewash', 'herb'], gold: 0 }, k4: { at: [1, 6], items: ['antidote'], mats: { iron: 2 }, gold: 0, secret: true } } },
-      { name: 'Old Stair', floor: 2, start: [4, 9], tiles: R.stair, doors: D2(2),
-        foes: [{ id: 'g5', group: 'd_ringmootruin_g3', route: row(7, 1, 7), sight: 1 }, { id: 'g6', group: 'd_ringmootruin_g1', route: row(1, 1, 7), sight: 1 }],
-        chests: { k3: { at: [7, 4], items: ['downfeather'], mats: { wyrmscale: 1 }, gold: 0, secret: true } } },
-      { name: 'Inner Gate', floor: 2, start: [4, 9], tiles: R.boss, doors: D2(3, true), camp: [6, 7],
-        foes: [{ id: 'g7', group: 'd_ringmootruin_g3', route: row(3, 2, 6), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_ringmootruin_boss', scene: 'ch2_hulk', sets: ['c2_gate', 'c2_done'] } }
-    ] },
+    // ch2: the Ringmoot Ruin, a ring of walks round the drowned Inner Court (4 x 4). 12 rooms. Three old valves in
+    // three rooms, turned in order (a wrong one resets them), drain the court; a cracked stair wall shows the vault.
+    d_ringmootruin: { name: 'Ringmoot Ruin', chapter: 'ch2', boss: 'gatehulk', bg: 'ruin', map: {
+      start: 'arch',
+      rooms: {
+        arch: Rm('Drowned Arch', [1, 3], 'mouth', { foes: [F('g1', 'd_ringmootruin_g1')], chests: { c_arch: { items: ['tonic'], gold: 60, was: 'k1' } } }),
+        swalk: Rm('South Walk', [1, 2], 'hall', { foes: [F('g2', 'd_ringmootruin_g2')] }),
+        wwalk: Rm('West Walk', [0, 2], 'hall', { foes: [F('g3', 'd_ringmootruin_g2')], lever: 'v1' }),
+        wtower: Rm('West Tower', [0, 1], 'dead', { chests: { c_wtower: { items: ['eyewash', 'herb'], gold: 0, was: 'k2' } } }),
+        loft: Rm('Bat Loft', [0, 0], 'side', { foes: [F('g6', 'd_ringmootruin_g1')] }),
+        nwalk: Rm('North Walk', [1, 0], 'hall', { foes: [F('g4', 'd_ringmootruin_g3')] }),
+        etower: Rm('East Tower', [2, 0], 'side', { lever: 'v3' }),
+        cellar: Rm('Dry Cellar', [2, 1], 'camp'),
+        sluice: Rm('Sluice Room', [2, 2], 'side', { lever: 'v2' }),
+        stair: Rm('Old Stair', [3, 1], 'side', { foes: [F('g5', 'd_ringmootruin_g3')], lever: 'crack' }),
+        vault: Rm('Sunken Vault', [3, 2], 'secret', { chests: {
+          c_vault1: { items: ['antidote'], mats: { iron: 2 }, gold: 0, secret: true, was: 'k4' },
+          c_vault2: { items: ['downfeather'], mats: { wyrmscale: 1 }, gold: 0, secret: true, was: 'k3' } } }),
+        court: Rm('Inner Court', [1, 1], 'boss', { foes: [F('g7', 'd_ringmootruin_g3')],
+          boss: { group: 'd_ringmootruin_boss', scene: 'ch2_hulk', sets: ['c2_gate', 'c2_done'] } })
+      },
+      doors: [['arch', 'swalk'], ['swalk', 'wwalk'], ['swalk', 'sluice'], ['wwalk', 'wtower'], ['wtower', 'loft'], ['loft', 'nwalk'],
+        ['nwalk', 'etower'], ['etower', 'cellar'], ['cellar', 'sluice'], ['cellar', 'stair'], ['sluice', 'vault', { secret: 'crack' }],
+        ['nwalk', 'court', { lever: 'v3' }]],
+      keys: {},
+      levers: {
+        v1: { text: 'Water gurgles. One valve of three.', verb: 'Turn the first valve', set: 'valves', order: 1, wrong: 'The valves stick. Start again.' },
+        v2: { text: 'The water drops. Two valves of three.', verb: 'Turn the second valve', set: 'valves', order: 2, wrong: 'The valves stick. Start again.' },
+        v3: { text: 'The court gate rises out of the water.', verb: 'Turn the third valve', set: 'valves', order: 3, wrong: 'The valves stick. Start again.' },
+        crack: { text: 'The cracked wall gives. A way down to the Sluice Room opens.', verb: 'Search the cracked wall' }
+      }
+    } },
 
-    // ch3: the Steps Mine, where the Clasp build the Brass Ram. 2 floors, 4 rooms, ore beetles and Clasp crews.
-    d_stepsmine: { name: 'Steps Mine', chapter: 'ch3', boss: 'brassram', floors: 2, bg: 'mine', rooms: [
-      { name: 'Mine Mouth', floor: 1, start: [4, 9], exit: [4, 10], tiles: R.mouth, doors: D2(0),
-        foes: [{ id: 's1', group: 'd_stepsmine_g1', route: row(6, 1, 7), sight: 1 }, { id: 's2', group: 'd_stepsmine_g2', route: row(3, 1, 7), sight: 1 }],
-        chests: { k1: { at: [1, 8], items: ['tonic'], mats: { blueore: 1 }, gold: 0 } } },
-      { name: 'Cart Gate', floor: 1, start: [4, 9], tiles: R.gate, doors: D2(1),
-        sw: { at: [1, 8], text: 'The winch turns. The cart gate lifts.' }, pad: [7, 9],
-        foes: [{ id: 's3', group: 'd_stepsmine_g2', route: row(4, 1, 7), sight: 1 }, { id: 's4', group: 'd_stepsmine_g3', route: row(1, 1, 7), sight: 1 }],
-        chests: { k2: { at: [1, 6], items: ['smokebomb'], mats: { blueore: 2 }, gold: 0, secret: true } } },
-      { name: 'Beetle Gallery', floor: 2, start: [4, 9], tiles: R.hall, doors: D2(2),
-        foes: [{ id: 's5', group: 'd_stepsmine_g1', route: row(7, 1, 7), sight: 1 }, { id: 's6', group: 'd_stepsmine_g3', route: row(3, 1, 7), sight: 1 }],
-        chests: { k3: { at: [7, 1], items: ['salve', 'salve'], gold: 120 } } },
-      { name: 'Ram Works', floor: 2, start: [4, 9], tiles: R.boss, doors: D2(3, true), camp: [2, 7],
-        foes: [{ id: 's7', group: 'd_stepsmine_g3', route: row(6, 3, 7), sight: 1 }],
-        boss: { at: [4, 1], group: 'd_stepsmine_boss', scene: 'ch3_ram', sets: 'c3_done' } }
-    ] }
+    // ch3: the Steps Mine, a deep shaft with galleries off each side (3 x 5). 11 rooms. The winch in the Winch Room
+    // lifts the cart gate; a search in the Beetle Gallery finds the old seam off the Upper Shaft.
+    d_stepsmine: { name: 'Steps Mine', chapter: 'ch3', boss: 'brassram', bg: 'mine', map: {
+      start: 'mouth',
+      rooms: {
+        mouth: Rm('Mine Mouth', [1, 4], 'mouth', { foes: [F('s1', 'd_stepsmine_g1')] }),
+        lamp: Rm('Lamp Room', [0, 4], 'dead', { chests: { c_lamp: { items: ['tonic'], mats: { blueore: 1 }, gold: 0, was: 'k1' } } }),
+        track: Rm('Cart Track', [1, 3], 'hall', { foes: [F('s2', 'd_stepsmine_g2')] }),
+        pocket: Rm('Ore Pocket', [2, 3], 'dead', { chests: { c_pocket: { items: ['salve'], gold: 60, was: 'k3' } } }),
+        gate: Rm('Cart Gate', [1, 2], 'hall', { foes: [F('s3', 'd_stepsmine_g2'), F('s4', 'd_stepsmine_g3')] }),
+        winch: Rm('Winch Room', [0, 2], 'side', { foes: [F('s5', 'd_stepsmine_g1')], lever: 'winch' }),
+        gallery: Rm('Beetle Gallery', [2, 2], 'side', { foes: [F('s6', 'd_stepsmine_g3')], lever: 'seam',
+          chests: { c_gallery: { items: ['salve'], gold: 60, was: 'k3' } } }),
+        upper: Rm('Upper Shaft', [1, 1], 'hall'),
+        seam: Rm('Old Seam', [2, 1], 'secret', { chests: { c_seam: { items: ['smokebomb'], mats: { blueore: 2 }, gold: 0, secret: true, was: 'k2' } } }),
+        camp: Rm("Miners' Camp", [0, 1], 'camp'),
+        works: Rm('Ram Works', [1, 0], 'boss', { foes: [F('s7', 'd_stepsmine_g3')],
+          boss: { group: 'd_stepsmine_boss', scene: 'ch3_ram', sets: 'c3_done' } })
+      },
+      doors: [['mouth', 'lamp'], ['mouth', 'track'], ['track', 'pocket'], ['track', 'gate'], ['gate', 'winch'], ['gate', 'gallery'],
+        ['gate', 'upper', { lever: 'winch' }], ['upper', 'seam', { secret: 'seam' }], ['upper', 'camp'], ['upper', 'works']],
+      keys: {},
+      levers: {
+        winch: { text: 'The winch turns. The cart gate lifts.', verb: 'Turn the winch' },
+        seam: { text: 'Old ore shines behind the beetles. A seam opens off the Upper Shaft.', verb: 'Search the gallery wall' }
+      }
+    } }
   });
 
   RPG.k24Add('groups', {
