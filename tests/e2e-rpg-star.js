@@ -290,7 +290,7 @@ function check(ok, msg) {
     check(['ok', 'loot'].includes(await go(page, 1, 8)), 'walk to the chest');
     if (await scr(page) === 'loot') await page.click('#lt-ok');
     const c1 = await S(page);
-    check(c1.opened['pumpworks:c1'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('1/3'), 'chest opened: Chest 1/3');
+    check(c1.opened['pumpworks:c1'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('1/6'), 'chest opened: Chest 1/6');
     await page.click('[data-dir="up"]');
     check((await S(page)).dg.y === 7 || (await scr(page)) !== 'dungeon', 'the pad walks one tile');
     if (await scr(page) === 'fight') { await fight(page); }
@@ -317,6 +317,10 @@ function check(ok, msg) {
     await page.click('[data-ghero="kip"]');
     if (ci >= 0) { await page.click(`[data-bag="${ci}"]`); await page.click('#gr-eq'); }
     await page.click('#gr-back');
+    // the Boss Hall's valve lock opens from the Pipe Gallery (a side room east of the Valve Room)
+    check(await go(page, 8, 7, 1) === 'door' && (await S(page)).dg.room === 4, 'east door: the Pipe Gallery');
+    check(await go(page, 1, 6, 4) === 'ok' && (await S(page)).flags.c1_pump_valve === true, 'pull the valve lever in the side room');
+    check(await go(page, 0, 4, 4) === 'door' && (await S(page)).dg.room === 1, 'back to the Valve Room');
     check(await go(page, 4, 0, 1) === 'door', 'door to the Boss Hall');
     // room 2: camp, cracked wall, secret chest, boss
     await go(page, 3, 5);
@@ -325,7 +329,7 @@ function check(ok, msg) {
     check((await S(page)).dgs.pumpworks.wall['2:2,5'] === true, 'the cracked wall opens');
     await go(page, 1, 6);
     if (await scr(page) === 'loot') await page.click('#lt-ok');
-    check((await S(page)).opened['pumpworks:c3'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('3/3'), 'secret chest: Chest 3/3');
+    check((await S(page)).opened['pumpworks:c3'] && (await page.textContent('[data-scr="dungeon"] .rp-pill')).includes('3/6'), 'secret chest: Chest 3/6');
     await page.click('#dg-gear'); await page.click('[data-ghero="kip"]');
     const li = (await S(page)).bag.indexOf('frostlens');
     if (li >= 0) { await page.click(`[data-bag="${li}"]`); await page.click('#gr-eq'); }
