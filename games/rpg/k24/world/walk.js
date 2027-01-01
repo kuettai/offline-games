@@ -143,9 +143,14 @@
 
   // ---- rule 7 on walk maps: a won foe mark starts a fight on a later pass tune.passFight of the time ----
   // roll(st, key) -> 0..99, seeded by the save and a counter (the same walk gives the same rolls)
-  W.roll = function (st, key) {
+  // Each save gets its own seed the first time it rolls (from the clock, or opts seed in tests), so saves do not share
+  // one roll order; the place key and a counter are mixed in (mulberry32), and over many rolls it stays at 30%.
+  W.roll = function (st, key, seed) {
     var S = st.walk = st.walk || {}; S.rolls = (S.rolls || 0) + 1;
-    return Math.floor(W.hash(S.rolls, W.seed(String(key || '')), (st.seed || 11)) * 100);
+    if (S.seed == null) S.seed = seed != null ? seed | 0 : (Date.now() % 2147483647) | 0;
+    var a = (S.seed ^ W.seed(String(key || ''))) + Math.imul(S.rolls, 0x9E3779B9) | 0;
+    a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
+    return Math.floor((((a ^ (a >>> 14)) >>> 0) / 4294967296) * 100);
   };
   W.passFight = function (st, key) { var r = W.roll(st, key); return { roll: r, fight: r < Math.round(RPG.k24Tune.passFight * 100) }; };
   // night look by the phone clock (15.11: 20:00 to 04:00, the same clock as night stops)

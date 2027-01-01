@@ -88,9 +88,15 @@ test('foes: must-fight first (doors to new rooms stay shut), then 30% per pass',
   assert.ok(W.enter(P2.map, P2.vs, f.x, f.y).some((e) => e.type === 'foe' && e.fought), 'won: a fought mark');
   let n = 0; for (let i = 0; i < 2000; i++) if (W.passFight(st, 'x').fight) n++;
   assert.ok(n > 2000 * 0.27 && n < 2000 * 0.33, '30% of passes fight: ' + n);
-  const a = fresh(), b = fresh(); const ra = [], rb = [];
-  for (let i = 0; i < 20; i++) { ra.push(W.roll(a, 'k')); rb.push(W.roll(b, 'k')); }
-  assert.deepStrictEqual(ra, rb, 'the roll is seeded (the same walk gives the same rolls)');
+  const seq = (seed, key) => { const x = fresh(); const r = []; for (let i = 0; i < 20; i++) r.push(W.roll(x, key, seed)); return r.join(); };
+  assert.strictEqual(seq(5, 'k'), seq(5, 'k'), 'the same save seed gives the same rolls');
+  assert.notStrictEqual(seq(5, 'k'), seq(6, 'k'), 'another save rolls in another order');
+  assert.notStrictEqual(seq(5, 'a'), seq(5, 'b'), 'another place rolls in another order');
+  const firsts = new Set(); for (let s = 1; s <= 50; s++) firsts.add(seq(s * 7919, 'dg:d_reedden/mouth.r1').slice(0, 14));
+  assert.ok(firsts.size > 45, 'saves do not share one roll order: ' + firsts.size + ' of 50');
+  let lo = 0; for (let s = 1; s <= 50; s++) { const x = fresh(); let q = 0; for (let i = 0; i < 10; i++) if (W.roll(x, 'dg:d_reedden/mouth.r1', s) < 30) q++; if (q === 0) lo++; }
+  assert.ok(lo < 10, 'a long quiet start is rare: ' + lo + ' of 50 saves had 10 quiet passes');
+  const fr = fresh(); W.roll(fr, 'k'); assert.ok(fr.walk.seed != null, 'a new save takes its own seed');
 });
 
 test('night by the phone clock: 20:00 to 04:00; a town wears its night look', () => {

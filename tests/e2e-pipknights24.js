@@ -158,6 +158,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await p.click('.k24-back'); await sleep(300);
         check(await cur() === 'walk', tag + ' walk: Back from the room comes back to the castle yard (' + (await cur()) + ')');
       }
+      // Continue after a reload comes back into the walk map, on the tile you stood on
+      await p.evaluate(() => K24UI.go('walk', { at: 'town:lowferry', fresh: true, back: { screen: 'board', args: { board: 'b_lowferry' } } })); await sleep(300);
+      await tapTile(6, 5); await walkIdle();
+      const here = await p.evaluate(() => { const s = K24UI.walkState(); return s.x + ',' + s.y; });
+      await p.reload({ waitUntil: 'load' }); await sleep(500);
+      await p.click('text=Continue'); await sleep(500);
+      const back1 = await p.evaluate(() => K24UI.curName + ' ' + (K24UI.walkState() ? K24UI.walkState().x + ',' + K24UI.walkState().y : ''));
+      check(back1 === 'walk ' + here, tag + ' walk: Continue after a reload is back in the walk map at ' + here + ' (' + back1 + ')');
       await p.goto(BASE + 'play.html?night=1', { waitUntil: 'load' }); await sleep(400);
       await p.evaluate(() => { K24UI.st = K24UI.st || K24UI.fresh(K24UI.D()); K24UI.go('walk', { at: 'town:coppersteps', fresh: true, back: { screen: 'board', args: { board: 'b_coppersteps' } } }); }); await sleep(400);
       check(await p.evaluate(() => K24UI.walkPlace(K24UI.D(), K24UI.st, 'town:coppersteps', new Date(2027, 0, 1, 22)).vs.flags.night) && await p.locator('text=Night: lamps are lit.').count() === 1, tag + ' walk: night look after 20:00');

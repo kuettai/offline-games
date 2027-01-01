@@ -58,7 +58,7 @@
     if (A.kind === 'town') {
       var seen = {};
       K24UI.talkLines(D, st, A.id).forEach(function (L) { if (!seen[L.who]) { seen[L.who] = { who: L.who, say: [] }; people.push(seen[L.who]); } seen[L.who].say.push(L.text); });
-      out.title = K24UI.name('places', A.id);
+      out.title = P0.name;
     } else if (A.kind === 'ruin') {
       var G = Object.keys(D.gone || {}).map(function (g) { return D.gone[g]; }).filter(function (g) { return g.place === A.id; })[0] || {};
       if (G.rumour) people.push({ who: 'traveller', name: 'A traveller', say: [G.rumour] });
@@ -126,7 +126,7 @@
   function setPad(on) { var s = K24UI.set(); s.pad = !!on; K24UI.writeSettings(K24UI.D(), K24UI.box(), s); }
   function night() { var n = param('night'); if (n === '1') return new Date(2027, 0, 1, 22); if (n === '0') return new Date(2027, 0, 1, 12); return new Date(); }
   function self() { return { at: S.at, back: S.back, stop: S.stop, shop: S.shop }; }
-  function savePos(disk) { var p = S.pl; WK().put(K24UI.st, S.at, p.room, { x: S.x, y: S.y, dir: S.dir }); if (disk) K24UI.save(); }
+  function savePos(disk) { var p = S.pl, Ws = WK().put(K24UI.st, S.at, p.room, { x: S.x, y: S.y, dir: S.dir }); Ws.back = S.back; Ws.stop = S.stop || null; Ws.shop = S.shop || null; if (disk) K24UI.save(); }
   function go(scr, args) { S.dead = true; savePos(true); K24UI.go(scr, args); }
   function leave() {
     var st = K24UI.st, Wst = WK().state(st);
@@ -154,13 +154,13 @@
         return;
       }
       if (e.type === 'foe') {
-        stop();
         var grp = (e.p.group), fk = e.id;
-        if (e.fought) {
+        if (e.fought) {   // a quiet roll: keep walking the tapped way (check nice-to-fix 1)
           var pr = W.passFight(st, S.at + '/' + fk);
           if (!pr.fight) { var q = 'Fought mark. Quiet this time (roll ' + pr.roll + '; a fight needs under 30).'; K24UI.toast(q); K24UI.say(q); continue; }
           K24UI.toast('Foes again! 30% roll: ' + pr.roll + '.');
         }
+        stop();
         go('fight5', { group: grp, back: { screen: 'walk', args: Object.assign(self(), { won: fk }) } });
         return;
       }
@@ -291,7 +291,7 @@
       if (S.mv.t >= 1) {
         var m = S.mv; S.mv = null; S.x = m.tx; S.y = m.ty; S.hx = S.x; S.hy = S.y;
         if (!S.queue.length && !S.act) S.target = null;
-        savePos(false);
+        savePos(!S.queue.length && !S.pad);   // on disk when the walk stops, so a reload comes back to this tile
         handle(W.enter(M, vs, S.x, S.y), { x: m.fx, y: m.fy });
       }
       return true;
@@ -364,6 +364,7 @@
         if (a.lost) { K24UI.dgWake(D, st, A.id); W.state(st).at = null; }
       }
       if (A.kind === 'castle') st.walkHome = 'castle';
+      if (a.fresh || W.state(st).at !== a.at) { var tEl = root.document.getElementById('k24-toast'); if (tEl) { tEl.classList.remove('on'); tEl.textContent = ''; } }   // no old place's message (check nice-to-fix 6)
       if (a.fresh) W.state(st).at = null;
       S = { at: a.at, back: back, stop: a.stop, shop: a.shop, queue: [], fx: [], pad: null, busy: null, fade: a.enter && !calm() ? 1 : 0, dirty: true };
       S.pl = K24UI.walkPlace(D, st, a.at, night());

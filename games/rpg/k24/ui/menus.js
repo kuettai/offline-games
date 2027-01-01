@@ -9,7 +9,9 @@
 
   // Where a loaded or new game opens: its current board when that screen exists, else the castle.
   K24UI.resume = function () {
-    var st = K24UI.st;
+    var st = K24UI.st, Wk = st.walk;
+    // 15.22: a save made inside a walk map comes back into it, on the tile you stood on
+    if (Wk && Wk.at && S.walk && Wk.back) return K24UI.go('walk', { at: Wk.at, back: Wk.back, stop: Wk.stop || undefined, shop: Wk.shop || undefined });
     if (st.at && st.at.board && S.board) return K24UI.go('board', { board: st.at.board });
     K24UI.go('castle', {});
   };
