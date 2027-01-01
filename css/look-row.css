@@ -53,3 +53,4 @@
 .lk-x .ic { width: 18px; height: 18px; }
 .lk-sheet .lk-page { margin: 0; max-width: none; }
 .lk-sheet .lk-say { width: auto; max-width: none; margin: 2px 0 0; padding: 0 4px; }
+.lk-sheet .lk-l { width: auto; min-width: 3.4em; }

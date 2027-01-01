@@ -141,6 +141,9 @@
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden && ui.S && !U.paused) pausePanel(); });
   window.addEventListener('pagehide', function () { if (ui.S) store(); });
+  // Skins L1: the Looks sheet (js/look-row.js 'oglooks') holds a fight while it is open, and goes on when it closes.
+  var lookHeld = false;
+  window.addEventListener('oglooks', function (e) { if (e.detail && e.detail.open) { lookHeld = !!ui.S && !U.paused; if (lookHeld) pause(); } else if (lookHeld) { lookHeld = false; resume(); } });
 
   window.PQUI = { get: function () { return ui.S; },
     // tests (v1.162.0): the show queue and its counts; bars = [key, shown HP, engine HP]
