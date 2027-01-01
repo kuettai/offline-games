@@ -43,7 +43,7 @@ test('ch1 town and dungeon: Millbrook (shop, rest, Job Board, clients) and the E
   const N = npcs('c1_millbrook');
   assert.deepStrictEqual([...new Set(N.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
   for (const n of N) assert.strictEqual(n.room.tiles[n.at[1]][n.at[0]], '.', n.key + ' stands on floor');
-  const G = D.dungeons.c1_bridge, last = G.rooms[G.rooms.length - 1];
+  const G = D.dungeons.c1_bridge, last = G.rooms.find((r) => r.boss);   // the boss room (room 1; side rooms come after it)
   assert.ok(last.camp && last.boss && D.groups[last.boss.group].boss === 'c1_chainhound');
   assert.ok(G.rooms[0].npcs.nessa, 'a boss hint at the way in');
   assert.ok(G.rooms.some((r) => r.tiles.some((t) => t.includes('X')) && Object.values(r.chests).some((k) => k.secret)), 'a cracked-wall secret');

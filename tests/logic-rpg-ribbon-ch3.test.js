@@ -74,7 +74,7 @@ test('ch3 town and dungeon: Bellmarch (shop, rest, Job Board, clients) and Stage
   const N = npcs('c3_bellmarch');
   assert.deepStrictEqual([...new Set(N.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
   for (const n of N) assert.strictEqual(n.room.tiles[n.at[1]][n.at[0]], '.', n.key + ' stands on floor');
-  const G = D.dungeons.c3_alley, last = G.rooms[G.rooms.length - 1];
+  const G = D.dungeons.c3_alley, last = G.rooms.find((r) => r.boss);   // the boss room (room 1; side rooms come after it)
   assert.ok(last.camp && last.boss && D.groups[last.boss.group].boss === 'c3_grell');
   assert.ok(G.rooms[0].npcs.lark, 'a boss hint at the way in');
   assert.ok(G.rooms.some((r) => r.tiles.some((t) => t.includes('X')) && Object.values(r.chests).some((k) => k.secret)), 'a cracked-wall secret');
