@@ -7,8 +7,8 @@
 .k24-dgdoor { stroke: var(--dgwall); stroke-width: 8; stroke-linecap: round; }
 .k24-dgdoor.shut { stroke-dasharray: 3 5; }
 .k24-dgdoor.fog { stroke: #c9c9c9; }
-.k24-dglock rect { fill: var(--dgmark); stroke: var(--dgink); stroke-width: 1.5; }
-.k24-dglock .k24-dgshackle { fill: none; stroke: var(--dgink); stroke-width: 2; }
+.k24-dglock rect { fill: var(--dgink); stroke: #fff; stroke-width: 1.5; }
+.k24-dglock .k24-dgshackle { fill: none; stroke: var(--dgink); stroke-width: 2.5; }
 .k24-dgroombox rect { fill: #fffdf7; stroke: var(--dgwall); stroke-width: 2.5; }
 .k24-dgroombox .k24-dgname { font: 600 12.5px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--dgink); }
 .k24-dgroombox.open { cursor: pointer; }
@@ -29,7 +29,7 @@
 .k24-dglegend { margin: 2px 4px 4px; font-size: 12px; color: var(--dgink); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .k24-dglegend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--dgink); margin-right: 2px; vertical-align: -1px; }
 .k24-dglegend .lg.foe { border-radius: 50%; }
-.k24-dglegend .lg.lock { background: var(--dgmark); }
+.k24-dglegend .lg.lock { background: var(--dgink); }
 
 .k24-dungeon .k24-dgroom, .k24-choice .k24-card { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 10px 0; }
 .k24-dungeon .k24-dgroom { border-left: 6px solid var(--dgmark); }
