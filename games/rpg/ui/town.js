@@ -71,6 +71,7 @@
     ui.$('pl-map').onclick = function () { ui.show(c.back || 'route'); };
     ui.$('pl-gear').onclick = function () { ui.show('gear', { back: 'place', arg: cur }); };
     ui.$('pl-book').onclick = function () { ui.show('book', { back: 'place', arg: cur }); };
+    if (ui.$('pl-order')) ui.$('pl-order').onclick = function () { ui.show('order', { back: 'place', arg: cur }); };
     if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { if (RPG.innPay(D, S)) { ui.save(); ui.toast('Rested. Full HP and EN.'); } render(); };
     if (ui.$('pl-again')) ui.$('pl-again').onclick = function () { ui.fight(P.group, { kind: 'place', place: c.pid }, RPG.curMap(D, S).bg); };
     Array.prototype.forEach.call(q('[data-peek]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-peek'); peek = peek === id ? null : id; render(); }; });

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.325.0', date: '2027-01-01', items: [
+      { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
+    ] },
     { version: 'v1.324.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Malaysia map, rebalanced', t: 'Pip Rails: Malaysia Day and Night have a new, fairer layout. 12 ways into KL Sentral, all 4 shapes next to every start, no more 3 Wau in a row. Old saved games end with a note.' }
     ] },

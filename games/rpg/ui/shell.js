@@ -16,9 +16,10 @@
       (pill != null ? '<span class="rp-pill">' + ui.esc(pill) + '</span>' : '') + '</div>';
   };
   // RPG-RULES 1: Gear and Book in a thin bar right under the screen title, above the map, so they are on screen
-  // without scrolling at 320 x 568 (ids: <p>-gear, <p>-book; extra: more buttons for the same bar).
+  // without scrolling at 320 x 568 (ids: <p>-gear, <p>-book; extra: more buttons for the same bar; <p>-order, the Party order screen, when rules.lineup).
   ui.tools = function (p, extra) {
-    return '<div class="rp-tools"><button class="rp-btn sm" id="' + p + '-gear" type="button">Gear</button><button class="rp-btn sm" id="' + p + '-book" type="button">Book</button>' + (extra || '') + '</div>';
+    return '<div class="rp-tools"><button class="rp-btn sm" id="' + p + '-gear" type="button">Gear</button><button class="rp-btn sm" id="' + p + '-book" type="button">Book</button>' + (extra || '') +
+      (RPG.lineupOn && RPG.lineupOn(ui.D) ? '<button class="rp-btn sm" id="' + p + '-order" type="button">Order</button>' : '') + '</div>';
   };
   ui.gold = function () { return ui.S.gold + ' gold'; };
   ui.bar = function (v, max, cls) { var p = max ? Math.max(0, Math.min(100, Math.round(v * 100 / max))) : 0; if (cls === 'hp') cls += ' b-' + RPG.hpBand(v, max); return '<span class="rp-bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></span>'; };
