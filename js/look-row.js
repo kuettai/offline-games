@@ -127,8 +127,8 @@
       open: function (on) { if (sh) sh.show(on !== false); } };
   }
   // The Looks sheet (skins L1, offline-apps-design/new-ideas/skins-plan/L1-sheet/DESIGN.md): a box with data-look-sheet
-  // moves into a sheet that drops from under the Looks button row over the board, so the board never moves. The Looks
-  // button sits right-aligned in a row of its own under the top bar (.lk-top), the same in every game. X, Esc or a tap outside closes it; focus goes back to the button.
+  // moves into a sheet that drops from under the top bar over the board, so the board never moves. The Looks
+  // button sits in the top bar (LOOKS-RULES.md 2). X, Esc or a tap outside closes it; focus goes back to the button.
   // Opening fires 'oglooks' { open, game } on window (each timed game listens and pauses; closing: open false). A gold dot on the button: a look is Ready, or a
   // saved look was put back (the message waits in the sheet, so nothing on the page moves).
   var PAL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -145,11 +145,23 @@
     btn.className = 'btn lk-open'; btn.type = 'button';
     btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'lk-sheet');
     btn.innerHTML = PAL + '<span class="lk-ow">Looks</span><i class="lk-dot" hidden></i>';
-    // One place in every game: a slim row of its own right under the top bar, the button on the right.
-    // data-look-bar names a page's own top bar when it is not header.bar (Bug Path's Home: .htop).
-    var bar = doc.querySelector(el.getAttribute('data-look-bar') || 'header.bar'), top = doc.createElement('div');
-    top.className = 'lk-top'; top.appendChild(btn);
-    if (bar && bar.parentNode) bar.parentNode.insertBefore(top, bar.nextSibling); else doc.body.insertBefore(top, doc.body.firstChild);
+    // Where (LOOKS-RULES.md 2): in the top bar, so no game loses board height. Its empty end slot (an empty <span>, or
+    // no third item) takes the button; a bar with its own end control gets the button just before it (.lk-end). Next
+    // to a <select> (Sudoku, Mine Sweep) the bar is tight: at 360 px and less Exit shows its icon only (.lk-tight).
+    // data-look-bar names a page's own top bar when it is not header.bar (Bug Path's Home: #home .hr1).
+    var bar = doc.querySelector(el.getAttribute('data-look-bar') || 'header.bar'), last = bar && bar.lastElementChild;
+    if (!bar) doc.body.insertBefore(btn, doc.body.firstChild);
+    else if (last && last.tagName === 'SPAN' && !last.children.length && !last.textContent.trim()) { btn.classList.add('end'); bar.replaceChild(btn, last); }
+    else if (bar.children.length === 2) { btn.classList.add('end'); bar.appendChild(btn); }
+    else {
+      var g = doc.createElement('span'); g.className = 'lk-end';
+      bar.replaceChild(g, last); g.appendChild(btn); g.appendChild(last);
+      if (last.tagName === 'SELECT') {
+        bar.classList.add('lk-tight');
+        var ex = bar.querySelector('.exit');
+        if (ex) [].slice.call(ex.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) { var w = doc.createElement('span'); w.className = 'lk-exit-w'; ex.replaceChild(w, n); w.appendChild(n); } });
+      }
+    }
     function isOpen() { return !sh.hidden; }
     function mark() {
       var on = ready || note;
