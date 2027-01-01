@@ -79,6 +79,13 @@ const wornClass = (id) => { const [, k, n] = id.split('.'); return (CLS[k] || 'l
           });
           const sh = document.querySelector('.lk-sheet'), bar = b.closest('header.bar, .hr1');
           const board = document.querySelector('.board, #board, #field, #worlds, .scene, #tableau, .tableau');
+          // no two items of the bar overlap (the title, Exit, the game's own control, Looks)
+          const items = bar ? [...bar.querySelectorAll(':scope > *, .lk-end > *')].filter((e) => !e.classList.contains('lk-end') && e.getBoundingClientRect().width) : [];
+          for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+            const p = items[i].getBoundingClientRect(), q = items[j].getBoundingClientRect();
+            if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) hit.push('bar: ' + (items[i].id || items[i].tagName) + '/' + (items[j].id || items[j].tagName));
+          }
+          if (bar && bar.scrollWidth > bar.clientWidth + 1) hit.push('bar scrolls ' + bar.scrollWidth + '>' + bar.clientWidth);
           return { btn: r(b), bar: r(bar), hit, sw: document.documentElement.scrollWidth, sheet: sh && !sh.hidden ? r(sh) : null,
             rows: sh ? sh.querySelectorAll('.lk-row').length : 0, board: r(board), focus: document.activeElement === b };
         });

@@ -147,7 +147,8 @@
     btn.innerHTML = PAL + '<span class="lk-ow">Looks</span><i class="lk-dot" hidden></i>';
     // Where (LOOKS-RULES.md 2): in the top bar, so no game loses board height. Its empty end slot (an empty <span>, or
     // no third item) takes the button; a bar with its own end control gets the button just before it (.lk-end). Next
-    // to a <select> (Sudoku, Mine Sweep) the bar is tight: at 360 px and less Exit shows its icon only (.lk-tight).
+    // to a <select> (Sudoku, Mine Sweep) the bar is tight (.lk-tight): at 360 px and less the title and the select are
+    // a little smaller. Exit never changes (the same spot and size in every game).
     // data-look-bar names a page's own top bar when it is not header.bar (Bug Path's Home: #home .hr1).
     var bar = doc.querySelector(el.getAttribute('data-look-bar') || 'header.bar'), last = bar && bar.lastElementChild;
     if (!bar) doc.body.insertBefore(btn, doc.body.firstChild);
@@ -156,11 +157,7 @@
     else {
       var g = doc.createElement('span'); g.className = 'lk-end';
       bar.replaceChild(g, last); g.appendChild(btn); g.appendChild(last);
-      if (last.tagName === 'SELECT') {
-        bar.classList.add('lk-tight');
-        var ex = bar.querySelector('.exit');
-        if (ex) [].slice.call(ex.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) { var w = doc.createElement('span'); w.className = 'lk-exit-w'; ex.replaceChild(w, n); w.appendChild(n); } });
-      }
+      if (last.tagName === 'SELECT') bar.classList.add('lk-tight');
     }
     function isOpen() { return !sh.hidden; }
     function mark() {
