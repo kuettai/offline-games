@@ -30,6 +30,7 @@
       c6_driftsuit: { name: 'Drift Suit', slot: 'armor', grade: 'c', def: 16, hp: 40, price: 1500 },
       c6_ringplate: { name: 'Ring Plate', slot: 'armor', grade: 'r', who: ['bex', 'rook'], def: 24, hp: 70, price: 2200 },
       c6_starcloak: { name: 'Star Cloak', slot: 'armor', grade: 'e', def: 20, hp: 50, dodge: 6, will: 4, price: 2800 },
+      c6_insulsuit: { name: 'Insul Suit', slot: 'armor', grade: 'r', def: 18, hp: 44, resist: { snap: 0.5 }, price: 2000 },
       c6_postmark: { name: 'Postmark Charm', slot: 'charm', grade: 'r', combo: 5, en: 3, price: 1500 },
       c6_quietbell: { name: 'Calm Bell', slot: 'charm', grade: 'e', will: 6, guard: 'hush', price: 2400 },
       c6_driftpass: { name: 'Drift Pass', slot: 'charm', grade: 'e', hp: 20, en: 6, aim: 2, dodge: 2, price: 2000 },

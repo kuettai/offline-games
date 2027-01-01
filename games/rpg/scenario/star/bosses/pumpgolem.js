@@ -12,9 +12,9 @@
           { name: 'Slam', power: 1.1, target: 'lowest' }] },
       valvearm: { name: 'Valve Arm', lv: 5, hp: 160, atk: 11, def: 14, aim: 12, dodge: 4, will: 4, part: true, hard: 0.5, exp: 0, gold: 0,
         el: { frost: 0.5 },
-        moves: [{ name: 'Steam Jet', power: 0.8, target: 'front' }] },
+        moves: [{ name: 'Steam Jet', el: 'spark', power: 0.8, target: 'front' }] },
       steampuff: { name: 'Steam Puff', lv: 3, hp: 20, atk: 8, def: 2, aim: 10, dodge: 8, will: 0, exp: 10, gold: 0, helper: true,
-        moves: [{ name: 'Puff', power: 0.8, target: 'lowest', status: 'burn', base: 30 }] }
+        moves: [{ name: 'Puff', el: 'spark', power: 0.8, target: 'lowest', status: 'burn', base: 30 }] }
     },
     groups: { g_golem: { foes: ['golembody', 'valvearm'], boss: 'pumpgolem' } },
     bosses: {

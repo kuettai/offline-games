@@ -18,7 +18,7 @@
     },
     shops: {
       c6_dockshop: { name: "Vendy's station stall", stock: ['c6_stargel', 'c6_ringcell', 'c6_lifedew', 'c6_ringblaster', 'c6_gardenwrench',
-        'c6_ringfists', 'c6_skystaff', 'c6_driftsuit', 'c6_ringplate'] },
+        'c6_ringfists', 'c6_skystaff', 'c6_driftsuit', 'c6_ringplate', 'c6_insulsuit'] },
       c6_repairdrone: { name: 'A repair drone', stock: ['c6_stargel', 'c6_ringcell', 'c6_lifedew', 'c6_driftsuit', 'c6_ringplate'] }
     }
   };

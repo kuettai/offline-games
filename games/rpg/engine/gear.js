@@ -31,6 +31,25 @@
     var G = st.heroes[h] && st.heroes[h].gear;
     return !!G && RPG.keys(G).some(function (s) { var g = G[s] && D.gear[G[s]]; return !!g && !!g.guard && [].concat(g.guard).indexOf(status) >= 0; });
   };
+  // Damage taken from a foe move of element el, from the worn gear's `resist` tables ({ frost: 0.5, snap: 1.25 }).
+  // No stacking: the best cut counts, times the worst raise. 1 when the move has no element or no worn gear names
+  // it (Ribbon, Knights24: no change).
+  RPG.gearResist = function (D, st, h, el) {
+    var G = el && st.heroes[h] && st.heroes[h].gear, lo = 1, hi = 1;
+    if (!G) return 1;
+    RPG.keys(G).forEach(function (s) { var g = G[s] && D.gear[G[s]], v = g && g.resist && g.resist[el]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    return lo * hi;
+  };
+  // The battle tag when gear changed an element hit: 'Frost -50%'.
+  RPG.resistTag = function (el, m) { var p = Math.round((m - 1) * 100); return el.charAt(0).toUpperCase() + el.slice(1) + ' ' + (p > 0 ? '+' : '') + p + '%'; };
+  // A resist table as short words: 'Frost hits -50%', 'Snap hits +25%'.
+  RPG.resistWords = function (R) { return RPG.keys(R || {}).map(function (el) { return RPG.resistTag(el, R[el]).replace(' ', ' hits '); }); };
+  // Every element the hero's gear changes, with the total: { frost: 0.5, snap: 1.25 } (the Gear page line).
+  RPG.heroResist = function (D, st, h) {
+    var G = st.heroes[h] && st.heroes[h].gear, out = {};
+    RPG.keys(G || {}).forEach(function (s) { var g = G[s] && D.gear[G[s]]; RPG.keys((g && g.resist) || {}).forEach(function (el) { out[el] = RPG.gearResist(D, st, h, el); }); });
+    return out;
+  };
   RPG.canWear = function (D, hero, id) { var g = D.gear[id]; return !!g && (!g.who || g.who.indexOf(hero) >= 0); };
   // Stat change if the hero wore this gear: { hp: +3, atk: -1, ... } (zeros left out).
   RPG.compare = function (D, st, hero, id) {
@@ -81,6 +100,7 @@
     if (g.tech) out.push('Gives the ' + D.techs[g.tech].kind + ' ' + nm('techs', g.tech) + ' while worn');
     if (g.combo) out.push('Combos +' + g.combo + '%');
     if (g.guard) out.push('Blocks ' + [].concat(g.guard).map(function (s) { return nm('status', s); }).join(', '));
+    if (g.resist) out = out.concat(RPG.resistWords(g.resist));
     return out;
   };
   // Buy a gear item and put it on a hero at once (the old one goes to the bag). Returns true when both happened.

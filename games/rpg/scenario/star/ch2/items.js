@@ -24,7 +24,8 @@
       mothcloak: { name: 'Moth Cloak', slot: 'armor', grade: 'r', def: 4, hp: 8, dodge: 3, will: 2, price: 150 },
       captaincoat: { name: "Captain's Coat", slot: 'armor', grade: 'c', who: ['mara'], def: 3, price: 0 },
       kiteribbon: { name: 'Kite Ribbon', slot: 'charm', grade: 'r', aim: 2, dodge: 2, price: 90 },
-      burrowboots: { name: 'Burrow Boots', slot: 'charm', grade: 'r', def: 2, hp: 12, price: 140 }
+      burrowboots: { name: 'Burrow Boots', slot: 'charm', grade: 'r', def: 2, hp: 12, price: 140 },
+      sandscarf: { name: 'Sand Scarf', slot: 'charm', grade: 'r', hp: 6, dodge: 1, resist: { gust: 0.5 }, price: 110 }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

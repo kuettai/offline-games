@@ -35,7 +35,9 @@
       c3_sailcoat: { name: 'Sail Coat', slot: 'armor', grade: 'r', def: 6, hp: 10, dodge: 3, price: 230 },
       c3_brineboots: { name: 'Brine Boots', slot: 'charm', grade: 'r', def: 3, hp: 16, dodge: 2, price: 200 },
       c3_impcharm: { name: 'Imp Charm', slot: 'charm', grade: 'r', aim: 2, en: 3, price: 150 },
-      c3_pearlcharm: { name: 'Pearl Charm', slot: 'charm', grade: 'r', hp: 8, will: 3, en: 2, price: 160 }
+      c3_pearlcharm: { name: 'Pearl Charm', slot: 'charm', grade: 'r', hp: 8, will: 3, en: 2, price: 160 },
+      c3_kelpwrap: { name: 'Kelp Wrap', slot: 'armor', grade: 'c', def: 6, hp: 10, resist: { frost: 0.5 }, price: 260 },
+      c3_eelcharm: { name: 'Eel Skin Charm', slot: 'charm', grade: 'r', hp: 8, will: 1, resist: { snap: 0.5 }, price: 180 }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

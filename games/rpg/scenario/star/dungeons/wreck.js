@@ -70,7 +70,7 @@
         { name: 'Chart Room',
           tiles: ['######', '#s.c.#', '#....#', '#....D', '#.X..#', '##D###'],
           doors: [{ at: [5, 3], to: 2, toAt: [1, 4] }, { at: [2, 5], to: 7, toAt: [2, 1] }],
-          chests: { s4: { at: [4, 1], items: ['c3_saltrock'], gold: 70 } } },
+          chests: { s4: { at: [4, 1], items: ['c3_saltrock', 'c3_eelcharm'], gold: 70 } } },
         // 7: secret, behind the Chart Room's cracked panel
         { name: "Smugglers' Cubby",
           tiles: ['##D##', '#...#', '#r.~#', '#...#', '#####'],

@@ -14,14 +14,14 @@
     foes: {
       c3_wyrmhead: { name: 'Salt Wyrm', lv: 13, hp: 2400, atk: 56, def: 14, aim: 17, dodge: 6, will: 6, part: true, core: true, boss: true,
         gold: 800, drop: ['c3_brinestaff', 'c3_skiffkey'], el: EL,
-        moves: [{ name: 'Bite', power: 1, target: 'front', look: 'bite' }, { name: 'Brine Spit', power: 0.8, target: 'lowest', status: 'chill', base: 40, look: 'shot' },
+        moves: [{ name: 'Bite', power: 1, target: 'front', look: 'bite' }, { name: 'Brine Spit', el: 'frost', power: 0.8, target: 'lowest', status: 'chill', base: 40, look: 'shot' },
           { name: 'Salt Roar', power: 0.5, target: 'all', look: 'burst' }] },
       c3_wyrmtail: { name: 'Wyrm Tail', lv: 13, hp: 600, atk: 42, def: 12, aim: 15, dodge: 8, will: 5, part: true, exp: 0, gold: 0, el: EL,
         counter: { power: 0.8 },
         moves: [{ name: 'Tail Slam', power: 1.1, target: 'last' }, { name: 'Coil Up', wait: true }] },
       c3_wyrmcrust: { name: 'Salt Crust', lv: 13, hp: 400, atk: 34, def: 30, aim: 14, dodge: 0, will: 8, part: true, exp: 0, gold: 0, el: EL,
         hard: 0, breakBy: 'tech',
-        moves: [{ name: 'Salt Spray', power: 0.4, target: 'all', status: 'chill', base: 30, look: 'burst' }, { name: 'Harden', wait: true }] }
+        moves: [{ name: 'Salt Spray', el: 'frost', power: 0.4, target: 'all', status: 'chill', base: 30, look: 'burst' }, { name: 'Harden', wait: true }] }
     },
     groups: { c3_g_wyrm: { foes: ['c3_wyrmtail', 'c3_wyrmhead', 'c3_wyrmcrust'], boss: 'c3_saltwyrm' } },
     bosses: {

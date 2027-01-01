@@ -20,10 +20,10 @@
         moves: [{ name: 'Swoop', power: 1.1, target: 'last', look: 'bite' }, { name: 'Screech', power: 0.5, target: 'all', look: 'burst' }] },
       c4_drone: { name: 'Sentry Drone', lv: 14, hp: 150, atk: 32, def: 20, aim: 18, dodge: 12, will: 4, machine: true, gold: 28, exp: 370, drop: ['c4_bolt'],
         el: { snap: 1.5, frost: 0.5 },
-        moves: [{ name: 'Zap Bolt', power: 1, target: 'front', look: 'beam' }, { name: 'Lock On', wait: true }, { name: 'Twin Zap', power: 1.4, target: 'lowest', look: 'beam' }] },
+        moves: [{ name: 'Zap Bolt', el: 'snap', power: 1, target: 'front', look: 'beam' }, { name: 'Lock On', wait: true }, { name: 'Twin Zap', el: 'snap', power: 1.4, target: 'lowest', look: 'beam' }] },
       c4_lampbot: { name: 'Lamp Bot', lv: 14, hp: 140, atk: 30, def: 18, aim: 17, dodge: 10, will: 5, machine: true, gold: 26, exp: 370, drop: ['c4_glass'],
         el: { snap: 1.5, frost: 0.5 },
-        moves: [{ name: 'Flash', power: 0.7, target: 'all', status: 'daze', base: 35, look: 'burst' }, { name: 'Bonk', power: 1, target: 'front', look: 'bonk' }] },
+        moves: [{ name: 'Flash', el: 'spark', power: 0.7, target: 'all', status: 'daze', base: 35, look: 'burst' }, { name: 'Bonk', power: 1, target: 'front', look: 'bonk' }] },
       c4_sprout: { name: 'Hush Sprout', lv: 15, hp: 170, atk: 33, def: 14, aim: 17, dodge: 9, will: 6, gold: 30, exp: 420, drop: ['c4_rootbit'],
         el: { spark: 1.5, frost: 0.5 },
         moves: [{ name: 'Shh', power: 0.6, target: 'lowest', status: 'hush', base: 40, look: 'burst' }, { name: 'Thorn', power: 1, target: 'front', look: 'slash' }] },
@@ -45,7 +45,7 @@
       c4_sentry: { name: 'Old Sentry', lv: 19, hp: 1500, atk: 48, def: 28, aim: 21, dodge: 8, will: 8, machine: true, elite: true, gold: 200, exp: 5000,
         drop: ['c4_cell', 'c4_labgel'], el: { snap: 1.5, frost: 0.5 },
         moves: [{ name: 'Alarm', power: 0.7, target: 'all', status: 'daze', base: 35, look: 'burst' }, { name: 'Baton', power: 1.4, target: 'front', look: 'bonk' },
-          { name: 'Scan Beam', power: 1.2, target: 'lowest', look: 'beam' }, { name: 'Reboot', wait: true }] }
+          { name: 'Scan Beam', el: 'snap', power: 1.2, target: 'lowest', look: 'beam' }, { name: 'Reboot', wait: true }] }
     },
     groups: {
       c4_g_flats: { foes: ['c4_crawler', 'c4_mite', 'c4_crawler'] },

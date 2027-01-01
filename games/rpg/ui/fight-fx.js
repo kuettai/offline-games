@@ -93,6 +93,7 @@
       if (e.miss) return pop(he, 'Miss', 'miss');
       ui.anim.hurt([he, card(e.hero)], e.crit);
       pop(he, String(e.dmg), 'ouch' + (e.crit ? ' crit' : ''));
+      if (e.resist) pop(he, RPG.resistTag(e.el, e.resist), 'resist' + (e.resist > 1 ? ' more' : ''));   // worn gear cut (or raised) an element hit
       if (e.hp != null) heroBars(e.hero, e.hp);
     } else if (e.t === 'raise') {
       var rh = heroEl(e.target); if (rh) rh.classList.remove('down');

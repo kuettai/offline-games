@@ -68,7 +68,7 @@
           tiles: ['########', '#r~~~~r#', '#.~~~~.#', '#......D', 'DX.....#', '#.r..r.#', '########'],
           doors: [{ at: [7, 3], to: 3, toAt: [1, 8] }, { at: [0, 4], to: 8, toAt: [4, 2] }],
           walls: [{ at: [1, 4], text: 'The thin ice cracks and falls. A glittering grotto!' }],
-          chests: { k9: { at: [6, 4], items: ['c5_thawgel'], gold: 90 } } },
+          chests: { k9: { at: [6, 4], items: ['c5_thawgel', 'c5_warmstone'], gold: 90 } } },
         { name: 'Crystal Grotto',
           tiles: ['######', '#r.r.#', '#....D', '#.r..#', '######'],
           doors: [{ at: [5, 2], to: 7, toAt: [2, 4] }],

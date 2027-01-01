@@ -10,7 +10,7 @@
   ui.itemText = function (id) {
     var D = ui.D, g = D.gear[id];
     if (!g) return (D.items[id] && D.items[id].text) || '';
-    var s = RPG.STATS.filter(function (k) { return g[k]; }).map(function (k) { return LBL[k] + ' ' + (g[k] > 0 ? '+' : '') + g[k]; }).join(', ');
+    var s = RPG.STATS.filter(function (k) { return g[k]; }).map(function (k) { return LBL[k] + ' ' + (g[k] > 0 ? '+' : '') + g[k]; }).concat(RPG.resistWords(g.resist)).join(', ');
     return s + ' · ' + g.slot + (g.who ? ' · ' + g.who.map(ui.name).join(', ') : '');
   };
   // Moves, one tab each: Skills (Hit, Guard and the skills: uses a rest) or Techs (EN). Tap one for its card.
@@ -36,6 +36,11 @@
       (S.bag.map(function (id, i) { var g = D.gear[id], ok = RPG.canWear(D, hero, id) && !H.guest; return '<button class="rp-card gr-it' + (pick === i ? ' sel' : '') + (ok ? '' : ' no') + '" data-bag="' + i + '" type="button">' + ui.icon(id) + '<b>' + ui.esc(g.name) + '</b><small>' + ui.esc(g.slot) + '</small></button>'; }).join('') || '<p class="rp-note">The bag is empty.</p>') + '</div>' +
       (pick != null ? '<div class="rp-card gr-cmp">' + ui.esc(D.gear[S.bag[pick]].name + ': ' + ui.itemText(S.bag[pick])) + '</div>' : '');
   }
+  // Worn gear that cuts (or raises) an element's hits: one row, 'Frost -50%, Snap +25%' (none: no row).
+  function resistRow(R) {
+    var t = RPG.keys(R).filter(function (el) { return R[el] !== 1; }).map(function (el) { return RPG.resistTag(el, R[el]); });
+    return t.length ? '<div class="gr-st gr-res"><span>Resist</span><b>' + ui.esc(t.join(', ')) + '</b></div>' : '';
+  }
   function render() {
     var D = ui.D, S = ui.S, el = doc.querySelector('[data-scr="gear"]'), st = RPG.heroStats(D, S, hero), H = S.heroes[hero];
     var diff = pick != null ? RPG.compare(D, S, hero, S.bag[pick]) : {};
@@ -43,6 +48,7 @@
       '<div class="rp-tabs">' + S.party.map(function (id) { return '<button class="rp-btn sm' + (id === hero ? ' sel' : '') + '" data-ghero="' + id + '" type="button">' + ui.esc(ui.name(id)) + '</button>'; }).join('') + '</div>' +
       '<div class="gr-top"><div class="rp-card gr-art' + (ui.art.portrait && ui.art.portrait[hero] ? ' pt' : '') + '" style="background-color:' + D.heroes[hero].color + '">' + ui.portrait(hero, 'smile') + '</div><div class="rp-card gr-stats"><h3>' + ui.esc(ui.name(hero) + ' · ' + D.heroes[hero].role) + '</h3>' +
       RPG.STATS.map(function (k) { var d = diff[k]; return '<div class="gr-st"><span>' + LBL[k] + '</span><b>' + st[k] + (d ? ' <em class="' + (d < 0 ? 'dn' : 'up') + '">' + (d > 0 ? '+' : '') + d + '</em>' : '') + '</b></div>'; }).join('') +
+      resistRow(RPG.heroResist(D, S, hero)) +
       (H.guest ? '<div class="gr-st"><span>Guest</span><b>fixed gear, no EXP</b></div>' : '<div class="gr-st"><span>EXP</span><b>' + H.exp + ' / ' + RPG.need(D, H.lv) + '</b></div>') + '</div></div>' +
       '<div class="rp-tabs gr-tabs" role="tablist" aria-label="' + ui.esc(ui.name(hero)) + '">' + TABS.map(function (t) { return '<button class="rp-btn sm' + (tab === t[0] ? ' sel' : '') + '" data-gtab="' + t[0] + '" role="tab" aria-selected="' + (tab === t[0]) + '" type="button">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="gr-pane" role="tabpanel">' + (tab === 'gear' ? gearTab() : moves(tab)) + '</div>' +

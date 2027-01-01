@@ -27,7 +27,7 @@
     },
     shops: {
       c3_market: { name: "Neri's stall", stock: ['cookgel', 'c3_seagel', 'c3_tonic', 'c3_harpoon', 'c3_anchorwrench', 'c3_tidefists', 'c3_coralstaff', 'c3_saltmail'] },
-      c3_tinker: { name: 'Gill the tinker', stock: ['c3_seagel', 'c3_tonic', 'grease', 'c3_sailcoat', 'c3_coralstaff'] },
+      c3_tinker: { name: 'Gill the tinker', stock: ['c3_seagel', 'c3_tonic', 'grease', 'c3_sailcoat', 'c3_kelpwrap', 'c3_coralstaff'] },
       c3_trader: { name: 'Driftwood trader', stock: ['cookgel', 'c3_seagel', 'c3_tonic', 'c3_saltmail', 'c3_harpoon'] }
     }
   };

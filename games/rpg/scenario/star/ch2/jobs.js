@@ -17,7 +17,7 @@
         wait: 'It went to the dune on the right.', thanks: 'My kite! Here, a ribbon for you.', after: 'Look how high it flies!' }
     },
     shops: {
-      wellspring: { name: "Tavi's caravan shop", stock: ['mendgel', 'cookgel', 'grease', 'ironfists', 'pipewrench', 'ridervest', 'dunemail'] },
+      wellspring: { name: "Tavi's caravan shop", stock: ['mendgel', 'cookgel', 'grease', 'ironfists', 'pipewrench', 'ridervest', 'dunemail', 'sandscarf'] },
       tinker2: { name: 'Rudd the tinker', stock: ['cookgel', 'grease', 'arcblaster', 'dunemail'] }
     }
   };

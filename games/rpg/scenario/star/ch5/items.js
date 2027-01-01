@@ -32,6 +32,8 @@
       c5_keepercloak: { name: "Keeper's Cloak", slot: 'armor', grade: 'r', def: 15, hp: 36, will: 4, price: 1600 },
       c5_snowboots: { name: 'Snow Boots', slot: 'charm', grade: 'r', dodge: 4, hp: 16, price: 800 },
       c5_sunstone: { name: 'Sunstone', slot: 'charm', grade: 'e', combo: 15, en: 3, price: 1800 },
+      c5_heatcoat: { name: 'Heater Coat', slot: 'armor', grade: 'r', def: 14, hp: 30, resist: { frost: 0.5, spark: 1.25 }, price: 1500 },
+      c5_warmstone: { name: 'Warm Stone', slot: 'charm', grade: 'r', hp: 12, resist: { frost: 0.5 }, price: 900 },
       c5_surveyrod: { name: "Surveyor's Rod", slot: 'weapon', grade: 'c', who: ['joss'], atk: 10, price: 0 },
       c5_surveycoat: { name: "Surveyor's Coat", slot: 'armor', grade: 'c', who: ['joss'], def: 8, hp: 10, price: 0 }
     }
