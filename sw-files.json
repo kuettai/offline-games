@@ -1,7 +1,7 @@
 {
-  "version": "v1.347.0",
+  "version": "v1.348.0",
   "files": {
-    "./index.html": ["47e33553ffa161a1",19624,"",4746],
+    "./index.html": ["5206249cf6d370ee",20105,"",4845],
     "./manifest.webmanifest": ["29aa0238d652de40",715,"",288],
     "./sw-plan.js": ["9cc3c8969b9cca24",5132,"",2126],
     "./offline.html": ["c06e36652eb9b5f0",2030,"",1003],
@@ -129,9 +129,9 @@
     "./whatsnew/index.html": ["459fa28e23c7b55f",3350,"",1311],
     "./whatsnew/whatsnew.js": ["60aee13596504cf3",5952,"",2255],
     "./credits.html": ["60f84c90dae067c1",10079,"",3844],
-    "./js/changelog.js": ["70e5f342cb6c7dee",4283,"",1720],
-    "./js/changelog-old.js": ["536325536dd840c7",240233,"",70012],
-    "./js/whatsnew-card.js": ["3c3cad6221bf8182",2698,"",1342],
+    "./js/changelog.js": ["83ca508511a7b043",4267,"",1765],
+    "./js/changelog-old.js": ["9759af0d525d9701",240549,"",70102],
+    "./js/whatsnew-card.js": ["701b7f12e64e164e",3720,"",1686],
     "./stats/index.html": ["4aa31692810f1364",968,"",493],
     "./stats/redirect.js": ["9e4edd72fe4cdae7",370,"",259],
     "./icons/icon.svg": ["da684ac714e80f12",1167,"",449],

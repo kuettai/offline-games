@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.348.0', date: '2027-01-02', items: [
+      { g: ['app'], h: 'Turn off the What\u2019s new card', t: 'Configuration has a new switch: What\u2019s new after an update. Turn it off and no card pops up after an update. What\u2019s new in the menu still lists every change.' }
+    ] },
     { version: 'v1.347.0', date: '2027-01-01', items: [
       { g: ['sudoku'], h: 'Assist is fair play', t: 'Sudoku: a win with Assist shading on now counts as a normal win, with a normal best time. Only Next trick and Pip hints mark a puzzle as solved with hints.' }
     ] },
@@ -33,9 +36,6 @@
     { version: 'v1.338.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build: party order', t: 'Pip Knights24 test build: a new Order button next to Book. Pick who stands where, and which knight is in the front or back row. Every fight starts that way until you change it.' },
       { g: ['pipstarcrew'], h: 'Star Crew: clearer order words', t: 'Pip Star Crew: the Order screen now says it right. A swap inside a fight lasts for that whole fight, then the saved order comes back.' }
-    ] },
-    { version: 'v1.337.0', date: '2027-01-01', items: [
-      { g: ['pipstarcrew'], h: 'Star Crew: pick your party order', t: 'Pip Star Crew: a new Order button next to Gear and Book. Pick who stands where and who acts first, like Lumo first next to Kip. Every fight starts that way until you change it.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

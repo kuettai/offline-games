@@ -1,6 +1,7 @@
 // Browser test for What's new (v1.13.0): the footer version link opens the page,
 // the current version is first, the menu card shows once after an update and not
-// after Close, 320 px, dark theme, keyboard, offline. Dev-only, not shipped.
+// after Close, 320 px, dark theme, keyboard, offline,
+// the Configuration switch that turns the card off (v1.348.0). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-whatsnew.js [outDir]
 const path = require('path');
 const fs = require('fs');
@@ -136,6 +137,57 @@ function check(ok, msg) {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= 320), 'page: fits 320 px (dark)');
   await page.goto(BASE);
   check(!(await page.isVisible('#wn-card')), 'See all also counts as seen');
+
+  // v1.348.0 Configuration > What's new after an update (#wn-toggle, og.whatsnew.card.v1): Off, an update shows no card
+  // and the new version is recorded as seen; On again, the card shows once. 390 and 320, light and dark.
+  const SHOTS = process.env.WN_SHOTS || OUT;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  async function openCfg() {
+    await page.click('#menu-open');
+    await page.click('#m-cfg');
+    await page.waitForTimeout(250);
+  }
+  await page.evaluate(() => { localStorage.setItem('og.whatsnew.seen', 'v1.12.0'); localStorage.setItem('og.theme.v1', 'light'); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.waitForSelector('#wn-card');
+  await openCfg();
+  const w0 = await page.$eval('#wn-toggle', (b) => ({ p: b.getAttribute('aria-pressed'), t: b.textContent, k: localStorage.getItem('og.whatsnew.card.v1') }));
+  check(w0.p === 'true' && w0.t === 'What\u2019s new card: On' && w0.k === null, 'switch: On by default ' + JSON.stringify(w0));
+  await page.click('#wn-toggle');
+  const w1 = await page.evaluate(() => ({ p: document.getElementById('wn-toggle').getAttribute('aria-pressed'), t: document.getElementById('wn-toggle').textContent,
+    k: localStorage.getItem('og.whatsnew.card.v1'), card: !!document.getElementById('wn-card'), seen: localStorage.getItem('og.whatsnew.seen') }));
+  check(w1.p === 'false' && w1.t === 'What\u2019s new card: Off' && w1.k === 'off' && !w1.card && w1.seen === CV, 'switch Off: saves off, closes the showing card, seen = ' + CV + ' ' + JSON.stringify(w1));
+  for (const W of [390, 320]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width: W, height: W === 320 ? 640 : 844 });
+    await page.evaluate((t) => { localStorage.setItem('og.theme.v1', t); localStorage.setItem('og.whatsnew.seen', 'v1.12.0'); }, theme);
+    await page.reload();
+    await page.waitForSelector('#app-version');
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ card: !!document.getElementById('wn-card'), seen: localStorage.getItem('og.whatsnew.seen') }));
+    check(!r.card && r.seen === CV, `switch Off ${W}px ${theme}: an update shows no card, seen = ${CV} ` + JSON.stringify(r));
+    await openCfg();
+    await page.$eval('#wn-toggle', (b) => b.scrollIntoView({ block: 'center' }));
+    const f = await page.evaluate((w) => { const b = document.getElementById('wn-toggle').getBoundingClientRect(), d = document.getElementById('cfg-sheet').getBoundingClientRect();
+      return { h: b.height, fit: b.left >= d.left && b.right <= d.right && d.right <= w && document.documentElement.scrollWidth <= w }; }, W);
+    check(f.h >= 44 && f.fit, `switch ${W}px ${theme}: 44 px, fits ` + JSON.stringify(f));
+    await page.screenshot({ path: path.join(SHOTS, `cfg-whatsnew-${theme}-${W}.png`), fullPage: false });
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCfg();
+  await page.click('#wn-toggle');
+  check(await page.evaluate(() => localStorage.getItem('og.whatsnew.card.v1') === null && document.getElementById('wn-toggle').getAttribute('aria-pressed') === 'true'), 'switch On again: the key is removed');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.setItem('og.whatsnew.seen', 'v1.12.0'));
+  await page.reload();
+  await page.waitForSelector('#wn-card');
+  check(await page.isVisible('#wn-card'), 'switch On: an update shows the card again');
+  await page.click('#wn-card .wn-close');
+  await page.reload();
+  await page.waitForSelector('#app-version');
+  check(!(await page.isVisible('#wn-card')), 'switch On: after Close, once only');
+  await page.evaluate(() => localStorage.setItem('og.theme.v1', 'auto'));
 
   // Offline.
   server.kill();

@@ -9,6 +9,15 @@ in the menu footer):
 
 
 
+## v1.348.0
+
+- Configuration: "What's new after an update" switch (it_044e7e47; hand-over:
+  offline-apps-design/new-ideas/whatsnew-off/HANDOVER.md). `index.html` #cfg-sheet row `#wn-toggle` (aria-pressed,
+  On by default); `js/whatsnew-card.js` wires it and saves `og.whatsnew.card.v1` = 'off'. Off: the card never shows
+  after an update and `og.whatsnew.seen` is set to the new version; turning it off also closes a showing card.
+  whatsnew/, the menu's What's new link and per-game news stay. The menu's "N new" mark counts new games, not versions,
+  so it is not touched. Backup: every og. key is backed up, so the new key rides along. Test: `tests/e2e-whatsnew.js`.
+
 ## v1.347.0
 
 - Sudoku: Assist shading is not cheating (it_f1cddbea; hand-over: offline-apps-design/new-ideas/sudoku-assist/HANDOVER.md).
