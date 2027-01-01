@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.344.0', date: '2027-01-01', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'Ribbon: pick your party order', t: 'Pip Ember & Ribbon: pick your party order. An Order button sits with Gear and Book on the map, in towns and dungeons. Star Crew\'s Order button is now the same icon.' }
+    ] },
     { version: 'v1.343.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks on top', t: 'Pip Farm: the Field looks row is now at the top, under the title, so you can pick a field look without scrolling down.' }
     ] },

@@ -9,6 +9,15 @@ in the menu footer):
 
 
 
+## v1.354.0
+
+- Animal Chess: no TypeError when a new game starts while a winning move still slides (night review F, it_5aeb6b1c; hand-over:
+  offline-apps-design/new-ideas/night-review-2027-01-02/F-animalchess-den/HANDOVER.md). `play()` in
+  `games/animalchess/animalchess-ui.js` queued the win banner for after the slide (240/620 ms) and read `st.result` when it
+  fired; New game (or Learn, or Undo) in that gap set `st.result` to null and `winLine(st.result.winner)` threw. The banner
+  now keeps the win it was queued for and skips itself when `st.result` is no longer that win (the same guard `finish()`
+  uses for the overlay). Test: `tests/e2e-animalchess.js` "den win, then a new game before the slide ends".
+
 ## v1.353.0
 
 - Pip Farm: Tend (`#roll`) stays on the first screen on short phones (night review F2, it_e1fbc086; hand-over:

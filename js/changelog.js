@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.354.0', date: '2027-01-02', items: [
+      { g: ['animalchess'], np: 1, h: 'Animal Chess: safe quick restart', t: 'Animal Chess: start a new game right as the last move of a win slides, and the game no longer stops with an error. The old game\u2019s banner stays away.' }
+    ] },
     { version: 'v1.353.0', date: '2027-01-02', items: [
       { g: ['pipfarm'], h: 'Farm: Tend fits on small phones', t: 'Pip Farm: on small phones the Tend button now fits on the first screen, with no scroll. It stays put with a fence, or when crows, a mole or a storm come.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.345.0', date: '2027-01-01', items: [
       { g: ['dice'], h: 'Pip Climb: weapon effects', t: 'Pip Climb: each weapon shows its own move in a fight. Swords slash, bows shoot, spells fly, beasts bite, the Bomb blows up. Each leaves its own mark. A tap skips; Speed Off turns them off.' }
-    ] },
-    { version: 'v1.344.0', date: '2027-01-01', items: [
-      { g: ['pipribbon', 'pipstarcrew'], h: 'Ribbon: pick your party order', t: 'Pip Ember & Ribbon: pick your party order. An Order button sits with Gear and Book on the map, in towns and dungeons. Star Crew\'s Order button is now the same icon.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

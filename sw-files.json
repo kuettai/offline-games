@@ -1,5 +1,5 @@
 {
-  "version": "v1.353.0",
+  "version": "v1.354.0",
   "files": {
     "./index.html": ["2995ee49aac4d6f8",21175,"",5073],
     "./manifest.webmanifest": ["29aa0238d652de40",715,"",288],
@@ -130,8 +130,8 @@
     "./whatsnew/index.html": ["459fa28e23c7b55f",3350,"",1311],
     "./whatsnew/whatsnew.js": ["60aee13596504cf3",5952,"",2255],
     "./credits.html": ["60f84c90dae067c1",10079,"",3844],
-    "./js/changelog.js": ["0df95a3b4db6a234",4091,"",1718],
-    "./js/changelog-old.js": ["9a514ee15cdc9b59",242252,"",70512],
+    "./js/changelog.js": ["8df460386ab78bad",4076,"",1734],
+    "./js/changelog-old.js": ["da2ff58e53ed41f2",242567,"",70571],
     "./js/whatsnew-card.js": ["701b7f12e64e164e",3720,"",1686],
     "./stats/index.html": ["4aa31692810f1364",968,"",493],
     "./stats/redirect.js": ["9e4edd72fe4cdae7",370,"",259],
@@ -590,7 +590,7 @@
     "./games/animalchess/animalchess-looks.css": ["238f670f32d5cf6c",216,"animalchess",171],
     "./games/animalchess/animalchess.js": ["fc37c2a097d34bb1",21457,"animalchess",7257],
     "./games/animalchess/animalchess-draw.js": ["8b84834cef91529d",20938,"animalchess",5856],
-    "./games/animalchess/animalchess-ui.js": ["ed135e7c4b772d28",31318,"animalchess",10017],
+    "./games/animalchess/animalchess-ui.js": ["5b3bc0a9f059a077",31509,"animalchess",10089],
     "./games/animalchess/animalchess-worker.js": ["d6e0efa3c9e5808b",472,"animalchess",317],
     "./games/animalchess/animalchess-learn-steps.js": ["9cd74c1bb80f6c85",2826,"animalchess",1296],
     "./games/animalchess/animalchess-learn.js": ["e8f93a039940a716",8134,"animalchess",2701],
