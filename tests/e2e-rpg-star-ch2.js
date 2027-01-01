@@ -149,15 +149,16 @@ function ch1Save() {
     if (await scr(page) !== 'dungeon' && await page.$('#mp-open')) await page.click('#mp-open');
     st = await S(page);
     check(await scr(page) === 'dungeon' && st.dg && st.dg.town && st.dg.id === 'wellspring' && (await page.$$('[data-npc]')).length === 3, 'Wellspring is walkable, 3 people in Caravan Square');
-    check(await go(page, 4, 4) === 'talk' && (await page.textContent('#tk-text')).length > 0, 'walk up to Nell the cook: she talks');
+    const W0 = D.towns.wellspring.rooms[0];
+    check(await go(page, ...W0.npcs.nell.at) === 'talk' && (await page.textContent('#tk-text')).length > 0, 'walk up to Nell the cook: she talks');
     while (await page.$('#tk-next')) await page.click('#tk-next');
     await page.click('#tk-take');
     check((await S(page)).jobs.water === 'taken', 'job taken: Water for Wellspring');
     await page.click('#tk-bye');
     check(await noSide(page), '390: town, no sideways scroll');
     await shot(page, 'ch2-town-390');
-    await go(page, 5, 3);   // stand below the board, then tap it
-    const gb = await go(page, 5, 2);
+    await go(page, W0.npcs.board.at[0] - 1, W0.npcs.board.at[1]);   // stand beside the board, then tap it
+    const gb = await go(page, ...W0.npcs.board.at);
     if (process.env.E2E_VERBOSE) console.log('board go', gb, await page.$eval('#dg-talk', (e) => e.innerText));
     while (await page.$('#tk-next')) await page.click('#tk-next');
     if (await page.$('#tk-jobs')) await page.click('#tk-jobs');
