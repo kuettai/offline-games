@@ -105,3 +105,5 @@
 .fg-itcard { margin: 6px 10px 0; padding: 7px 10px; background: var(--lemon); font-size: 13px; }
 .fg-itcard p { margin: 4px 0; }
 .it-line { font-weight: 700; }
+/* while a round plays, a grey button (GO, Repeat, a down foe) lets the tap through to the fight screen, which skips */
+[data-scr="fight"][data-busy="1"] button:disabled { pointer-events: none; }

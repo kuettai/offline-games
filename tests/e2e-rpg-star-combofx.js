@@ -2,8 +2,8 @@
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-star-combofx.js [outDir]
 // At 390 x 844 and 320 x 568, in a real fight (g_crab2nib, 3 foes), every combo's event plays its own effect on the
 // stage (data-cfx = the combo id while it draws), the pops and HP bars still land, and a shot is taken mid-effect.
-// A round skip stops the effect; in a real round a tap on the stage, a foe card or a hero card skips it and does
-// nothing else (390 and 320); the stage top stays on screen, and GO is back on screen after. Rust Breaker shows "No machines here" (not ready, no slot mark) with no machine, and fires with machines. The Book setting "Combo effects: Off" plays none; On again plays them.
+// A round skip stops the effect; in a real round a tap on the stage, a foe card, a hero card, or a grey GO or Repeat
+// skips it and does nothing else (390 and 320); the stage top stays on screen, and GO is back on screen after. Rust Breaker shows "No machines here" (not ready, no slot mark) with no machine, and fires with machines. The Book setting "Combo effects: Off" plays none; On again plays them.
 // Reduced motion: one still, no shake, the round still ends. Frame rate while effects draw, CPU slowed 4x, stays >= 24 fps.
 // A real round (Frost + Ward) plays the Freeze Lock effect once the burst is seen (burst default: First time only).
 // 0 outside requests, 0 page errors.
@@ -126,7 +126,7 @@ function check(ok, msg) {
       check(sk && Date.now() - t0 < 700 && await page.evaluate(() => !document.getElementById('fg-stage').hasAttribute('data-cfx')), w + ' a round skip stops the effect (' + (Date.now() - t0) + ' ms)');
       // a real round (Frost + Ward, burst seen): tap a FOE CARD mid-effect -> the effect skips, no target is picked;
       // the whole stage stays on screen while the effect plays
-      for (const where of ['foe', 'hero']) {
+      for (const where of ['foe', 'hero', 'go', 'repeat']) {
         await page.evaluate(() => { RPGUI.S.cuts.combo_freezelock = true; RPGUI.S.book.freezelock = true; });
         await realRound(page, 'g_crab2nib', ['kip', 'oda'], [], [['kip', 'tech', 'frost'], ['oda', 'tech', 'ward']]);
         await page.click('#fg-go');
@@ -136,10 +136,14 @@ function check(ok, msg) {
         check(top >= 0, w + ' real round: the stage top is on screen while the effect plays (top ' + top + ' px)');
         await page.screenshot({ path: path.join(OUT, 'round-freezelock-' + w + '.png') });
         const card = await page.evaluate((k) => {
-          const el = k === 'foe' ? [...document.querySelectorAll('#fg-stage [data-foe]')].filter((e) => !e.disabled)[0] : document.querySelector('button.fg-pc[data-pc="oda"]');
+          const el = k === 'foe' ? [...document.querySelectorAll('#fg-stage [data-foe]')].filter((e) => !e.disabled)[0] : k === 'hero' ? document.querySelector('button.fg-pc[data-pc="oda"]') : document.getElementById(k === 'go' ? 'fg-go' : 'fg-repeat');
+          el.scrollIntoView({ block: 'nearest' });
           const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + Math.min(r.height / 2, 20)];
         }, where);
-        const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.closest('[data-foe]') ? 'foe' : e.closest('[data-pc]') ? 'hero' : e.className); }, card);
+        // what sits under the point (a grey GO / Repeat lets taps through while busy, so look at the boxes)
+        const hit = await page.evaluate(([x, y, k]) => { const e = document.elementFromPoint(x, y); if (!e) return null; if (e.closest('[data-foe]')) return 'foe'; if (e.closest('[data-pc]')) return 'hero';
+          const g = document.getElementById(k === 'go' ? 'fg-go' : 'fg-repeat'), r = g && g.getBoundingClientRect();
+          return r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && g.disabled && e.closest('[data-scr="fight"]') ? k : e.className; }, [card[0], card[1], where]);
         const t1 = Date.now();
         await page.mouse.click(card[0], card[1]);
         await page.waitForFunction(() => !document.getElementById('fg-stage').hasAttribute('data-cfx'), null, { timeout: 3000 }).catch(() => null);
@@ -147,7 +151,7 @@ function check(ok, msg) {
         const mid = await page.evaluate(() => ({ menu: !!document.querySelector('[data-tech]'), active: !!document.querySelector('.fg-slot.on') }));
         await roundEnd(page);
         const after = await page.evaluate(() => { const g = document.getElementById('fg-go').getBoundingClientRect(); return { tgt: !!document.querySelector('.fg-foe.tgt, .fg-pc.tgt'), seen: window.__seen.join(), go: g.top >= 0 && g.bottom <= innerHeight, goB: Math.round(g.bottom) }; });
-        check(hit === where && ms < 500 && after.seen === 'freezelock', w + ' real round: a tap on a ' + where + ' card skips the effect (' + ms + ' ms, hit ' + hit + ', ' + after.seen + ')');
+        check(hit === where && ms < 500 && after.seen === 'freezelock', w + ' real round: a tap on ' + ({ foe: 'a foe card', hero: 'a hero card', go: 'the grey GO', repeat: 'the grey Repeat' })[where] + ' skips the effect (' + ms + ' ms, hit ' + hit + ', ' + after.seen + ')');
         check(!after.tgt && !mid.menu && !mid.active, w + ' real round: the ' + where + ' tap did nothing else (no target, no menu, no hero picked)');
         check(after.go, w + ' after the effect: GO is fully on screen again (bottom ' + after.goB + ' px)');
       }
