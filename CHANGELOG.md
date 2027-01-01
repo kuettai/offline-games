@@ -9,6 +9,13 @@ in the menu footer):
 
 
 
+## v1.344.0
+
+- Pip Ember & Ribbon party order (RPG-RULES 8, it_7ca6a7fc; hand-over: offline-apps-design/new-ideas/rpg-party-order-all/RIBBON-HANDOVER.md).
+  `rules.lineup` on for Ribbon (Star Crew's engine/party.js as is), the shared Party order screen on the Ribbon page, an
+  Order icon button in the map, town and dungeon bars (`ui/shell.js` ui.tools; Star Crew's button is now the same icon
+  as Knights24's). New `tests/e2e-rpg-ribbon-order.js`; `tests/logic-rpg-lineup.test.js` covers Ribbon.
+
 ## v1.343.0
 
 - Pip Farm: the Looks (skin) row moves from the bottom of the page to the top, under the bar and above the

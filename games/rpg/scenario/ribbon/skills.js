@@ -58,7 +58,8 @@
       undone: { rounds: 2, mult: 2 },                                   // CONTRACT 2: this round and next, x2
       step: { start: 1, gain: 1, max: 5, spend: 3, power: [1.5, 2, 2.5] }, // CONTRACT 3
       moves: { read: 'soren', challenge: 'soren', charm: 'lila', show: 'lila' }, // CONTRACT 5: who owns each town move
-      extraSlot: 1                                                      // CONTRACT 6: guests and cheers share one slot
+      extraSlot: 1,                                                     // CONTRACT 6: guests and cheers share one slot
+      lineup: true                                                      // RPG-RULES 8: the player's party order (engine/party.js)
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

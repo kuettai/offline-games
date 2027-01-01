@@ -28,3 +28,7 @@
   .po-row .po-face { width: 34px; height: 40px; }
   .po-row .po-mv .rp-btn { width: 36px; min-height: 38px; }
 }
+/* the Order icon button in the Gear / Book bar (ui/shell.js ui.tools), the same look as Knights24's */
+.rp-tools .rp-orderbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 0 10px; }
+.rp-tools .rp-orderbtn svg { display: block; }
+.rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

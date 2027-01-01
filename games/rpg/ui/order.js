@@ -22,7 +22,7 @@
         '<span class="po-mv"><button class="rp-btn sm" type="button" data-mv="' + h + ',-1" aria-label="Move ' + nm + ' up"' + (i === 0 ? ' disabled' : '') + '>&#9650;</button>' +
         '<button class="rp-btn sm" type="button" data-mv="' + h + ',1" aria-label="Move ' + nm + ' down"' + (i === n - 1 ? ' disabled' : '') + '>&#9660;</button></span></li>';
     }).join('') + '</ol>';
-    var tip = pick ? 'Now tap the hero to swap with ' + ui.name(pick) + '.' : 'Place 1 stands on the left and acts first. Tap two heroes to swap them.';
+    var tip = pick ? 'Now tap the hero to swap with ' + ui.name(pick) + '.' : 'Place 1 stands on the left, acts first and takes most foe hits. Tap two heroes to swap them.';
     el().innerHTML = ui.top('Party order', 'Who stands where and acts first', 'Saved') + stage +
       '<p class="rp-note po-tip" id="po-tip">' + ui.esc(tip) + '</p>' + list +
       '<p class="rp-note po-tip">Every fight starts in this order. In a fight you can still swap turns; that lasts only that fight. Heroes who are away keep their place.</p>' +
