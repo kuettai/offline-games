@@ -145,5 +145,6 @@
   .f5-strip { padding: 2px 3px 3px; } .f5-nm b { font-size: 12px; } .f5-pips { gap: 3px; } .f5-pips u { width: 5.5px; height: 5.5px; } .f5-why { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .f5-hero, .f5-fig, .f5-bar i { transition: none !important; } .f5-hero.hurt .f5-fig, .f5-banner { animation: none; } }
+html.fx-off .f5-hero, html.fx-off .f5-fig, html.fx-off .f5-bar i { transition: none !important; } html.fx-off .f5-hero.hurt .f5-fig, html.fx-off .f5-banner { animation: none; }
 .f5-calm .f5-hero, .f5-calm .f5-fig, .f5-calm .f5-bar i { transition: none !important; }
 .f5-calm .f5-hero.hurt .f5-fig, .f5-calm .f5-banner { animation: none; }

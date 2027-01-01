@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.345.0', date: '2027-01-01', items: [
+      { g: ['dice'], h: 'Pip Climb: weapon effects', t: 'Pip Climb: each weapon shows its own move in a fight. Swords slash, bows shoot, spells fly, beasts bite, the Bomb blows up. Each leaves its own mark. A tap skips; Speed Off turns them off.' }
+    ] },
     { version: 'v1.344.0', date: '2027-01-01', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'Ribbon: pick your party order', t: 'Pip Ember & Ribbon: pick your party order. An Order button sits with Gear and Book on the map, in towns and dungeons. Star Crew\'s Order button is now the same icon.' }
     ] },

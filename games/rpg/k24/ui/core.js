@@ -49,7 +49,21 @@
   K24UI.save = function () { if (K24UI.st && K24UI.slot >= 0) K24UI.writeSave(K24UI.D(), K24UI.box(), K24UI.slot, K24UI.st); };
   K24UI.set = function () { return K24UI.readSettings(K24UI.D(), K24UI.box()); };
 
+  // The app-wide Effects switch (js/fx.js, og.fx.v1 { on: false }) sets html.fx-off (same as games/rpg/ui/shell.js),
+  // so the CSS calms down and every calm() check below is true while it is off.
+  K24UI.fxSync = function () {
+    var off = false;
+    try { var s = JSON.parse(root.localStorage.getItem('og.fx.v1')); off = !!(s && s.on === false); } catch (e) { /* default: on */ }
+    if (doc && doc.documentElement) doc.documentElement.classList[off ? 'add' : 'remove']('fx-off');
+    return off;
+  };
+  if (doc && doc.documentElement && root.addEventListener) {
+    K24UI.fxSync();
+    root.addEventListener('storage', function (e) { if (!e.key || e.key === 'og.fx.v1') K24UI.fxSync(); });
+    root.addEventListener('pageshow', K24UI.fxSync);
+  }
   K24UI.calm = function () {
+    if (doc && doc.documentElement && doc.documentElement.classList.contains('fx-off')) return true;
     if (K24UI.set().motion === 'calm') return true;
     return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   };

@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.355.0
+
+- RPG fights honour the app's Effects switch (night review F, it_64efe1c3; hand-over:
+  offline-apps-design/new-ideas/night-review-2027-01-02/F-rpg-fxoff/HANDOVER.md). Game-only (`games/rpg`: Pip Ember &
+  Ribbon, Pip Star Crew, Pip Knights24). Cause: nothing in the RPG pages set `html.fx-off` from the saved Effects
+  setting (`og.fx.v1` `{ on: false }`, js/fx.js), and Knights24's `calm()` only read reduced motion and its own Calm
+  switch, so fight fx kept playing with Effects off. Now `games/rpg/ui/shell.js` (`RPGUI.fxSync`) and
+  `games/rpg/k24/ui/core.js` (`K24UI.fxSync`) set `html.fx-off` on load, on a `storage` change (Configuration in
+  another tab), on `pageshow` and (Ribbon / Star Crew) after an in-page Effects toggle; `K24UI.calm()` and the army
+  `calm()` honour it; the reduced-motion CSS rules in `games/rpg/css/` and `games/rpg/k24/css/` get `html.fx-off`
+  twins. Calm fights: one still frame a move, no shake, damage numbers still show. Test: `tests/e2e-rpg-fxoff.js`.
+
 ## v1.354.0
 
 - Animal Chess: no TypeError when a new game starts while a winning move still slides (night review F, it_5aeb6b1c; hand-over:

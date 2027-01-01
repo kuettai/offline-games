@@ -40,6 +40,7 @@
 .fg-log li.r { font-weight: 900; opacity: .55; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .fg-log.open ol { max-height: 190px; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .fg-party .rp-bar i, .fg-hp .rp-bar i { transition: none; } }
+html.fx-off .fg-party .rp-bar i, html.fx-off .fg-hp .rp-bar i { transition: none; }
 /* the fight intro: stage (0.3s), foes (0.5s; a boss 0.6s with a small shake), heroes rise 0.5s later, then bars and menus */
 @keyframes fgFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fgBoss { 0% { opacity: 0; transform: scale(1.08); } 70% { opacity: 1; transform: scale(.98) translateX(2px); } 85% { transform: translateX(-2px); } 100% { opacity: 1; transform: none; } }
