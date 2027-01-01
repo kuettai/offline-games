@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="css/props.css">
   <link rel="stylesheet" href="../../css/look-row.css">
   <link rel="stylesheet" href="../../css/looks9.css">
+  <link rel="stylesheet" href="css/scenery.css">
 </head>
 <body>
   <svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
@@ -103,6 +104,7 @@
         </div>
         <div class="field no-zoom" id="field" role="button" tabindex="0" aria-label="Your field. Tap a plot for a chore."></div>
         <svg class="fence" id="fence" aria-hidden="true" focusable="false"><rect class="f-stone" x="0" y="12" width="100%" height="10" fill="url(#pf-stone)"/><rect class="f-rail" x="0" y="8" width="100%" height="3"/><rect class="f-rail" x="0" y="16" width="100%" height="3"/><rect class="f-pick" x="0" y="0" width="100%" height="22" fill="url(#pf-pick)"/><rect class="f-pick3" x="0" y="0" width="100%" height="22" fill="url(#pf-pick3)"/><rect class="f-rail f-top" x="0" y="9" width="100%" height="2.4"/></svg>
+        <canvas class="edge" id="edge" aria-hidden="true"></canvas>
         <span class="p-fence" id="p-fence"></span>
       </div>
       <canvas class="fxc" id="fxc" aria-hidden="true"></canvas>
@@ -207,8 +209,10 @@
   <script defer src="pf-seeds-ui.js"></script>
   <script defer src="pf-day-ui.js"></script>
   <script defer src="ui/art.js"></script>
+  <script defer src="ui/scenery-art.js"></script>
   <script defer src="ui/plots.js"></script>
   <script defer src="ui/scene.js"></script>
+  <script defer src="ui/scenery.js"></script>
   <script defer src="ui/props.js"></script>
   <script defer src="ui/fx.js"></script>
   <script defer src="ui/looks-note.js"></script>

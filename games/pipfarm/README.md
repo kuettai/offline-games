@@ -88,6 +88,11 @@ Design `offline-apps-design/pipfarm-ui/` (DESIGN.md, static and animated mocks, 
   only when the band, the weather or the size changes. Four buildings are buttons: Board (Today, done/3), Barn (Shop, a dot
   when a row can be bought), Stall (Seed stall, Gold count), Mail (Trade, the flag is up while a trade can be bought). Each
   scrolls to its panel and focuses its heading.
+- **Field looks** (v1.346.0, `offline-apps-design/new-ideas/pipfarm-field-plants/`): each look (the `lk-field-<id>` class
+  on `<html>`) has its own sky backdrop (`ui/scenery-art.js` `PipFarmArt.backdrop`, Meadow stays in `ui/art.js`), ground
+  and plot touch (`css/scenery.css`) and an edge strip of border plants under the fence (`ui/scenery.js`, canvas `#edge`).
+  Art only: crops, dice, soil colour, rings and tags stay the same; drawn once per look and size. The headland stays in
+  `css/looks9.css`.
 - **Field**: the fence (v1.209.0: a picket strip under the field) follows the Fence level (`data-fence` 0-3); the headland shows the Scarecrow (a bare post at Lv 0,
   once events can start) and the Rain barrel (from Lv 1, a pipe at Lv 3), sized by level. Each plot is tilled soil (Rich soil
   Lv 0 / 1-4 / 5-9 / 10+ is `data-soil` 0-3) with a crop by face (1 sprout ... 6 pumpkin, SVG symbols in `index.html`) and

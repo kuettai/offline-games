@@ -19,13 +19,14 @@
     var r = skyCv.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
     if (!w || !h) return;
     var b = A.band(new Date().getHours()), wx = U.s.wx || 'calm', dpr = Math.min(2, window.devicePixelRatio || 1);
-    var k = [w, h, dpr, b, wx].join(',');
+    var lk = (document.documentElement.className.match(/\blk-field-(\w+)/) || [])[1] || 'meadow';   // v1.346.0: the field look
+    var k = [w, h, dpr, b, wx, lk].join(',');
     if (k === skyKey && !force) return;
     skyKey = k;
     skyCv.width = Math.round(w * dpr); skyCv.height = Math.round(h * dpr);
     var g = skyCv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
-    A.sky(g, w, h, b, wx);
+    A.sky(g, w, h, b, wx, lk);
     skyCv.dataset.band = b;
   }
 

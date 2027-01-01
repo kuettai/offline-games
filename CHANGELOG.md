@@ -9,6 +9,16 @@ in the menu footer):
 
 
 
+## v1.346.0
+
+- Pip Farm: each field look changes the farm's plants and scenery, not just the grass. Orchard: apple trees with
+  blossom, fallen petals, a blossom hedge and a small stake by each crop. Paddy Field: stepped terraces, water between
+  the plots with green bunds, water in the furrows, reeds. Seaside: the sea with a sail, palms, sand with shells, a
+  shell and starfish beach. Mandarin Grove: mandarin trees, a red lantern string, gold coins, potted mandarin shrubs.
+  Meadow keeps today's look and gets a wildflower strip. New `games/pipfarm/ui/scenery-art.js`, `ui/scenery.js`,
+  `css/scenery.css` (precached); `ui/art.js` `sky()` takes the look. Crops, rules, prices and saves do not change; the
+  shared looks files are not touched. Design and mocks: `offline-apps-design/new-ideas/pipfarm-field-plants/`.
+
 ## v1.345.0
 
 - Pip Climb weapon fx (it_f8f63f13; design and mock: offline-apps-design/new-ideas/pipclimb-weapon-fx/, hand-over

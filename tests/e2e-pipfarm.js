@@ -477,6 +477,32 @@ async function pickPort() {
       await c7.close();
     }
 
+    // ---- v1.346.0: each field look has its own scenery (sky backdrop, ground, edge strip); crops and save stay ----
+    {
+      const { context: c8, page: p8 } = await newPage(390);
+      await p8.goto(GAME);
+      await p8.waitForSelector('#field .plot');
+      await p8.click('#roll'); await p8.waitForTimeout(400);
+      const snap = (lk) => p8.evaluate(async (lk) => {
+        const h = document.documentElement;
+        h.className = h.className.replace(/\blk-field-\S+/g, '').trim();
+        if (lk !== 'meadow') h.classList.add('lk-field-' + lk);
+        await new Promise((r) => setTimeout(r, 120));
+        const sum = (cv) => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let s = 0; for (let i = 0; i < d.length; i += 97) s = (s * 31 + d[i]) % 1000000007; return s; };
+        return { look: document.getElementById('farm').dataset.look, sky: sum(document.getElementById('sky')), edge: sum(document.getElementById('edge')),
+          ground: getComputedStyle(document.getElementById('field')).backgroundColor, crops: [...document.querySelectorAll('#field .crop use')].map((u) => u.getAttribute('href')).join(','),
+          save: localStorage.getItem('og.pipfarm.v1') };
+      }, lk);
+      const L = ['meadow', 'orchard', 'paddy', 'seaside', 'mandarin'], got = [];
+      for (const lk of L) got.push(await snap(lk));
+      check(got.every((g, i) => g.look === L[i]), 'looks: the farm carries data-look ' + got.map((g) => g.look).join(','));
+      check(new Set(got.map((g) => g.sky)).size === 5 && new Set(got.map((g) => g.edge)).size === 5, 'looks: 5 different sky backdrops and edge strips');
+      check(got[0].edge !== 0, 'looks: the edge strip is drawn');
+      check(got.every((g) => g.crops === got[0].crops && g.crops.length > 0), 'looks: crops are the same symbols in every look');
+      check(got.every((g) => g.save === got[0].save), 'looks: switching a look leaves the save as it was');
+      await c8.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

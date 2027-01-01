@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.345.0';
+const CACHE_VERSION = 'v1.346.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -160,8 +160,8 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
-  './img/posters/dice.webp',
   './img/posters/pipfarm.webp',
+  './img/posters/dice.webp',
   './img/posters/piprails.webp',
   // posters: end
   './games/pipknights24/play.html',
@@ -964,9 +964,12 @@ const PRECACHE = [
   './games/pipfarm/css/plots.css',
   './games/pipfarm/css/harvest.css',
   './games/pipfarm/css/props.css',
+  './games/pipfarm/css/scenery.css',
   './games/pipfarm/ui/art.js',
+  './games/pipfarm/ui/scenery-art.js',
   './games/pipfarm/ui/plots.js',
   './games/pipfarm/ui/scene.js',
+  './games/pipfarm/ui/scenery.js',
   './games/pipfarm/ui/props.js',
   './games/pipfarm/ui/fx.js',
   './games/pipfarm/ui/looks-note.js',
