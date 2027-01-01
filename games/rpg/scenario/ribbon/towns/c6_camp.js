@@ -28,32 +28,34 @@
   var T = {
     file: 'towns/c6_camp.js',
     towns: {
-      c6_camp: { name: 'Thornfield Camp', look: 'village', rooms: [
-        { name: 'Camp Square', start: [5, 8], exit: [5, 9],
-          tiles: ['###########', '#HHHH.HHHH#', '#HHDH.HDHH#', '#.........#', '#..w......#', '#.........#', '#.........#', '#.........#', '#.........#', '#####E#####'],
-          doors: [{ at: [3, 2], to: 1, toAt: [4, 4] }, { at: [7, 2], to: 2, toAt: [4, 4] }],
+      c6_camp: { name: 'Thornfield Camp', look: 'thornfield', rooms: [
+        { name: 'Camp Square', start: [5, 8], exit: [4, 11],
+          // an army camp in the thorn fields: the mess and command tents up top, a stake palisade round the drill yard
+          // (a training dummy in the middle), thorn bushes along the south track
+          tiles: ['###########', '#HH..r.HHt#', '#HD..r.DHt#', '#.........#', '#.fff.fff.#', '#.f.....f.#', '#.f..r..f.#', '#.f.....f.#', '#..f...f..#', '#t.......t#', '#tt..r..tt#', '####E######'],
+          doors: [{ at: [2, 2], to: 1, toAt: [4, 4] }, { at: [7, 2], to: 2, toAt: [4, 4] }],
           npcs: {
-            board: { at: [5, 1], who: 'board', does: 'jobs', lines: ['Jobs from the camp. Talk to them to start.'] },
-            bess: { at: [8, 5], who: 'c6_bess', does: 'shop', shop: 'c6_camp',
+            board: { at: [4, 1], who: 'board', does: 'jobs', lines: ['Jobs from the camp. Talk to them to start.'] },
+            bess: { at: [9, 5], who: 'c6_bess', does: 'shop', shop: 'c6_camp',
               lines: ['Drum and Frost crack a tortoise shell. Mark my words.', 'Four heroes, four weapons. Let me sharpen them all.'],
               moves: { read: { rank: 4, text: 'She guards an old wagon round the back.', gives: { shop: 'c6_wagon' } } } },
             corin: { at: [1, 4], who: 'c6_corin', job: 'c6_lostskin', lines: ['Dob! You play the drum too? Teach me!'] },
-            ivy: { at: [2, 6], who: 'c6_ivy', job: 'c6_post', lines: ['I scout the hills. I know every goat path.'],
+            ivy: { at: [1, 7], who: 'c6_ivy', job: 'c6_post', lines: ['I scout the hills. I know every goat path.'],
               moves: { charm: { rank: 3, text: 'Kit grins. She shows you her secret cache of supplies.', gives: { items: ['bigsalve', 'bigsalve', 'tea'], flags: ['c6_ivy'] } } } },
             quill: { at: [6, 6], who: 'c6_quill', job: 'c6_riddle', lines: ['Count your Knots and count your Steps.', 'One shield wall wins more than ten swords.'],
               moves: { show: { rank: 5, text: 'Quill forgets his ledger and claps along. He tips you.', gives: { gold: 1200, flags: ['c6_quill'] } } } },
-            tull: { at: [8, 8], who: 'c6_tull', lines: ['Their captains Rally. That ties a Knot on every foe.', 'Spar with me, prince? I want to learn.'],
+            tull: { at: [4, 6], who: 'c6_tull', lines: ['Their captains Rally. That ties a Knot on every foe.', 'Spar with me, prince? I want to learn.'],
               moves: { challenge: { rank: 4, group: 'c6_g_duel', text: 'Tull sits down hard and laughs. "Good match!"', gives: { items: ['c6_scoutcharm'], flags: ['c6_tullwon'] } } } }
           } },
-        { name: 'The Mess Tent', look: 'inside',
-          tiles: ['#########', '#bb...bb#', '#.......#', '#..c.c..#', '#.......#', '####D####'],
-          doors: [{ at: [4, 5], to: 0, toAt: [3, 3] }],
+        { name: 'The Mess Tent', look: 'thornfieldIn',
+          tiles: ['#########', '#rr...rr#', '#.......#', '#.ccc.b.#', '#.......#', '####D####'],
+          doors: [{ at: [4, 5], to: 0, toAt: [2, 3] }],
           npcs: {
             ada: { at: [4, 1], who: 'c6_ada', does: 'rest',
               lines: ['Sit. Eat. Nobody fights hungry in my tent.', 'Hask and Bram were shield brothers once, in the Queen\'s guard.', 'Rest here for full HP and EN?'] }
           } },
-        { name: 'The Command Tent', look: 'inside',
-          tiles: ['#########', '#sss.sss#', '#.......#', '#.c...c.#', '#.......#', '####D####'],
+        { name: 'The Command Tent', look: 'thornfieldIn',
+          tiles: ['#########', '#s.ccc.s#', '#.......#', '#.......#', '#r.....r#', '####D####'],
           doors: [{ at: [4, 5], to: 0, toAt: [7, 3] }],
           npcs: command }
       ] }

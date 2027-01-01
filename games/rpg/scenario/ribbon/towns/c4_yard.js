@@ -8,9 +8,10 @@
   var T = {
     file: 'towns/c4_yard.js',
     towns: {
-      c4_yard: { name: 'Shrine Yard', look: 'c4camp', rooms: [
-        { name: 'Shrine Yard', start: [5, 7], exit: [5, 8],
-          tiles: ['###########', '#HHHH.HHHH#', '#.........#', '#.........#', '#....w....#', '#.........#', '#.........#', '#.........#', '#####E#####'],
+      c4_yard: { name: 'Shrine Yard', look: 'shrineYard', rooms: [
+        { name: 'Shrine Yard', start: [5, 7], exit: [5, 9],
+          // the shrine's red-roofed hall at the top, stone lanterns, two still ponds, a stone basin and blossom trees
+          tiles: ['###########', '#t.HHHHH.t#', '#t.HHHHH.t#', '#...r.r...#', '#~~.....~~#', '#~~~.r.~~~#', '#tw.......#', '#..f...f..#', '#t.......t#', '#####E#####'],
           npcs: {
             keeper: { at: [2, 3], who: 'c4_keeper', does: 'rest',
               lines: ['The shrine wakes at night. Rest here first.', 'Sleep by the stone. Full HP and EN.'],

@@ -8,9 +8,10 @@
   var T = {
     file: 'towns/c2_pell.js',
     towns: {
-      c2_pell: { name: 'Pell', look: 'c2harbour', rooms: [
-        { name: 'Pell Harbour', start: [5, 8], exit: [5, 9],
-          tiles: ['###########', '#HHHH.HHHH#', '#HHDH.HDHH#', '#.........#', '#..w......#', '#.........#', '#.........#', '#.........#', '#.........#', '#####E#####'],
+      c2_pell: { name: 'Pell', look: 'pell', rooms: [
+        { name: 'Pell Harbour', start: [5, 8], exit: [10, 6],
+          // the quay: houses along the top, barrels on the cobbles, the sea along the bottom with a short pier; the coast road leaves east
+          tiles: ['###########', '#HHH..HHHt#', '#HHD..HDH.#', '#.........#', '#.w..r..r.#', '#.........#', '#.........E', '#..r...r..#', '#~~~~..~~~#', '#~~~~..~~~#', '#~~~~~~~~~#', '###########'],
           doors: [{ at: [3, 2], to: 1, toAt: [4, 4] }, { at: [7, 2], to: 2, toAt: [4, 4] }],
           npcs: {
             board: { at: [5, 1], who: 'board', does: 'jobs', lines: ['Jobs from Pell folk. Talk to them to start.'] },
@@ -25,16 +26,16 @@
             wen: { at: [8, 7], who: 'c2_wen', lines: ['The festival lantern is lit every summer.', 'I never leave my post. Unless a dance is good.'],
               moves: { show: { rank: 2, leave: true, text: 'Old Wen leaves his post to watch. His loft is open.', gives: { shop: 'c2_loft', flags: ['c2_wenshow'] } } } }
           } },
-        { name: "Nana Pim's House", look: 'inside',
-          tiles: ['#########', '#sss.sss#', '#.......#', '#.c...c.#', '#.......#', '####D####'],
+        { name: "Nana Pim's House", look: 'pellIn',
+          tiles: ['#########', '#s.s.s.s#', '#.......#', '#.r..c..#', '#.......#', '####D####'],
           doors: [{ at: [4, 5], to: 0, toAt: [3, 3] }],
           npcs: {
             pim: { at: [4, 2], who: 'pim', job: 'c2_riddle',
               lines: ['There you are, my little star.', 'Foes tie Knots. Hit what they are weak to.', 'No Knots left, and they lose their turn.',
                 'Fans and wind. Those are your gifts.'] }
           } },
-        { name: 'The Shell Inn', look: 'inside',
-          tiles: ['#########', '#bb...bb#', '#.......#', '#..c.c..#', '#.......#', '####D####'],
+        { name: 'The Shell Inn', look: 'pellIn',
+          tiles: ['#########', '#bb...rr#', '#.......#', '#.c.c.c.#', '#.......#', '####D####'],
           doors: [{ at: [4, 5], to: 0, toAt: [7, 3] }],
           npcs: {
             ivy: { at: [4, 1], who: 'c2_ivy', does: 'rest',
