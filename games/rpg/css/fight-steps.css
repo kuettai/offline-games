@@ -1,15 +1,114 @@
-/* RPG fight screen: Knots, weak kinds, the Steps picker and the cheer card (ui/fight-steps.js), and town move buttons
-   (ui/moves.js). Only a scenario with rules.knots / rules.steps draws these classes. Light mode only. */
-.fg-knots { display: inline-flex; gap: 2px; align-items: center; background: #fff; border: 2px solid var(--n); border-radius: 6px; padding: 1px 3px; }
-.fg-knot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--n); background: transparent; }
-.fg-knot.on { background: #c8873f; }
+/* RPG fight screen: Knots, weak kinds, the Boost (Steps) picker and the cheer card (ui/fight-steps.js), Knot effects
+   (ui/fight-knots.js), and town move buttons (ui/moves.js). Only the Ribbon page loads this file. Light mode only. */
+/* the Knot plate under a foe's HP box: rope badge + count, weak-kind icons; UNDONE while it is Undone */
+.fg-kp { display: flex; justify-content: center; align-items: center; gap: 3px; margin: 3px 0 0; min-width: 0; flex-wrap: wrap; position: relative; z-index: 2; }
+.fg-kn { display: inline-flex; align-items: center; gap: 1px; height: 22px; padding: 0 6px 0 3px; background: #fff3dc; border: 2.5px solid var(--n); border-radius: 11px; color: var(--n); }
+.fg-kn b { font: 900 16px/1 system-ui, sans-serif; min-width: 10px; text-align: center; }
+.fg-rope { width: 15px; height: 15px; fill: none; stroke: #c8873f; stroke-width: 3; stroke-linecap: round; }
+.fg-kn.cut { animation: kCut .36s ease-out; }
+.fg-kn.cut b { color: #c2410c; }
+@keyframes kCut { 0% { transform: scale(1); } 35% { transform: scale(1.35); background: #ffd9a8; } 100% { transform: scale(1); } }
+.fg-kn.mini { height: 20px; }
+.fg-kn.mini b { font-size: 13px; }
 .fg-weaks { display: inline-flex; gap: 2px; }
-.fg-weak { font: 900 var(--fs-min, 12px) system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; padding: 0 3px; background: #fff; }
-.fg-weak.q { background: #eee; }
-.fg-steps { align-items: center; gap: 4px; flex-wrap: wrap; }
-.fg-steps-k { font: 900 12px system-ui, sans-serif; }
-.fg-steps-w { flex-basis: 100%; font: 700 12px system-ui, sans-serif; }
+.fg-weak { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; box-sizing: border-box; font: 900 13px system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; background: #fff; color: var(--n); }
+.fg-weak.q { background: #e9e6f2; color: #5b5780; }
+.fg-weak.flip { animation: kFlip .45s ease-out; }
+@keyframes kFlip { 0% { transform: rotateY(90deg) scale(1.2); } 60% { transform: rotateY(0) scale(1.25); } 100% { transform: scale(1); } }
+.fg-weak .fg-ki { border: 0; width: 18px; height: 18px; }
+.fg-ki { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; background: var(--kc, #fff); border: 1.5px solid var(--n); box-sizing: border-box; vertical-align: -3px; }
+.fg-ki svg { width: 14px; height: 14px; fill: none; stroke: var(--n); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fg-kis { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.fg-acts .rp-btn { white-space: nowrap; }
+.fg-acts .fg-kis { margin-left: 3px; }
+.fg-und { display: inline-block; font: 900 13px/18px system-ui, sans-serif; color: #fff; background: #e23a58; border: 2.5px solid var(--n); border-radius: 4px; padding: 0 6px; transform: rotate(-4deg); letter-spacing: .02em; }
+.fg-und.mini { font-size: 12px; transform: none; }
+.fg-und { white-space: nowrap; }
+/* the foe HP box sits over the heroes' backs */
+.fg-stage .fg-hp { position: relative; z-index: 2; }
+/* plain fights (up to 3 foes): each foe keeps its width, so a wide plate never squeezes the others */
+.fg-foes:not(.boss) > .fg-foe { flex: 0 0 31%; min-width: 0; }
+/* an Undone foe: greyed, slumped, still tappable */
+.fg-foe.und > svg { filter: grayscale(.85) brightness(1.05); transform: rotate(-7deg) translateY(6px); transform-origin: 50% 100%; transition: transform .3s ease-out, filter .3s; }
+/* while picking a target: the foes this move is known to hit weak */
+.fg-foe.wk::before { content: "Weak!"; position: absolute; top: -2px; left: 50%; transform: translateX(-50%); z-index: 3; font: 900 13px system-ui, sans-serif; color: var(--n); background: var(--lemon); border: 2px solid var(--n); border-radius: 6px; padding: 0 5px; }
+.fg-foe.wk:not(.down) { outline-color: #c2410c; outline-style: solid; }
+.fg-kcv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.fg-shake { animation: kShake .3s linear; }
+@keyframes kShake { 25% { transform: translate(-3px, 1px); } 50% { transform: translate(3px, -1px); } 75% { transform: translate(-2px, 0); } }
+/* the big-move badge when the boss is Undone: the move will not come */
+.fg-cd.off { background: #dff5e6; }
+.fg-cd.off b { background: #3ccf6e; }
+/* Steps: pips on the party card and in the picker */
+.fg-spips { display: inline-flex; align-items: center; gap: 2px; }
+.fg-pc .fg-spips { display: flex; margin-top: 3px; }
+.fg-spips .k { font: 700 12px system-ui, sans-serif; margin-right: 3px; }
+.fg-sp { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid var(--n); background: #fff; box-sizing: border-box; }
+.fg-sp.on { background: #f2b233; }
+.fg-steps { align-items: center; gap: 4px 6px; flex-wrap: wrap; }
+.fg-steps-k { display: inline-flex; align-items: center; gap: 4px; font: 900 12px system-ui, sans-serif; }
+.fg-steps-b { display: inline-flex; gap: 4px; }
+.fg-steps .rp-btn.sm { min-width: 0; padding-left: 7px; padding-right: 7px; }
+.fg-steps { margin-left: 8px; margin-right: 8px; }
+.fg-steps-w { flex-basis: 100%; font: 700 12px/1.3 system-ui, sans-serif; color: #5b5780; }
+.fg-steps-w.on { color: var(--n); font-weight: 900; }
+/* the first-fight tip */
+.fg-learn { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 6; margin: 0; box-shadow: 3px 3px 0 var(--n); padding: 8px 10px; background: #fffbe8; border: 2.5px solid var(--n); border-radius: 10px; font: 600 13px/1.35 system-ui, sans-serif; }
+.fg-learn ol { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 4px; }
+.fg-learn li { display: flex; align-items: center; gap: 6px; }
+.fg-learn li > :first-child { flex: 0 0 auto; min-width: 36px; justify-content: center; }
+.fg-learn li > span:last-child { flex: 1 1 auto; }
+.fg-learn-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+@media (max-width: 340px) { .fg-acts { gap: 4px; margin-left: 6px; margin-right: 6px; } .fg-acts .rp-btn { padding-left: 4px; padding-right: 4px; } .fg-acts [data-act="hit"] .fg-kis { display: none; } }
+.fg-qm { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid var(--n); border-radius: 6px; background: #e9e6f2; font: 900 12px system-ui, sans-serif; }
 .fg-cheer { opacity: .92; border-style: dashed; }
+/* three or four heroes: compact cards. Name, the bars, then HP / EN (and the Shade bar) each on its own line */
+.fg-pc .lv { font-weight: 700; }
+.fg-party:has(> .fg-pc:nth-child(3)) { gap: 4px; margin-left: 6px; margin-right: 6px; }
+.fg-party:has(> .fg-pc:nth-child(3)) .fg-pc { padding: 3px 4px 4px; }
+.fg-party:has(> .fg-pc:nth-child(3)) .fg-pc b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-party:has(> .fg-pc:nth-child(3)) .fg-pc .sep, .fg-party:has(> .fg-pc:nth-child(3)) .fg-spips .k { display: none; }
+.fg-party:has(> .fg-pc:nth-child(3)) .fg-pc small { line-height: 1.2; }
+.fg-party:has(> .fg-pc:nth-child(3)) .fg-pc small > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-party:has(> .fg-pc:nth-child(4)) .fg-pc small > span { letter-spacing: -.02em; }
+.fg-party:has(> .fg-pc:nth-child(4)) .fg-sp { width: 8px; height: 8px; }
+/* narrow, one or two heroes: HP and EN on one line, the Shade bar on the next */
+@media (max-width: 400px) { .fg-pc small > span { white-space: nowrap; } .fg-pc small .sep:has(+ .tgs) { display: none; } .fg-pc small .tgs { display: block; } }
+/* narrow: the level leaves the card (the Gear screen has it); HP and EN share one line when they fit */
+@media (max-width: 400px) { .fg-party:has(> .fg-pc:nth-child(3)) .fg-pc .lv { display: none; } }
+@media (min-width: 401px) { .fg-party:has(> .fg-pc:nth-child(3)) .fg-pc .lv { display: block; } }
+/* a short phone: lower stages (plain fights and bosses) and a tighter strip, so the move buttons are on screen */
+@media (max-height: 640px) {
+  .fg-stage { height: 205px; }
+  .fg-stage.boss { height: 210px; }
+  /* smaller boss art, so its HP box and Knot plate stay inside the lower stage */
+  .fg-stage.boss .fg-foes.boss { top: 24px; }
+  .fg-stage.boss .fg-foe.big.core { flex-basis: 38%; }
+  .fg-stage.boss .fg-foe.big.weak { flex-basis: 24%; margin-top: 18px; }
+  .fg-stage.boss .fg-foes.parts3 .fg-foe.big.core { flex-basis: 32%; }
+  .fg-stage.boss .fg-foes.parts3 .fg-foe.big.weak { flex-basis: 22%; margin-top: 20px; }
+  /* every boss picture gets a height cap, so its HP box and Knot plate end inside the stage (e2e-rpg-ribbon-plates) */
+  .fg-stage.boss .fg-foe > svg { width: auto; max-width: 100%; height: auto; max-height: 92px; margin: 0 auto; }
+  .fg-stage.boss .fg-foe.big.weak, .fg-stage.boss .fg-foes.parts3 .fg-foe.big.weak { margin-top: 8px; }
+  .fg-stage.boss .fg-foe.weak > svg, .fg-stage.boss .fg-foe:not(.big) > svg { max-height: 64px; }
+  .fg-stage.boss .fg-side { margin-top: 6px; }
+  .fg-stage.boss .fg-side.two .fg-foe > svg { max-height: 36px; }
+  /* a tighter plate on the short boss stage (it may wrap to 2 rows on a narrow part) */
+  .fg-stage.boss .fg-kp { gap: 2px; margin-top: 2px; }
+  .fg-stage.boss .fg-kn { height: 20px; }
+  .fg-stage.boss .fg-kn b { font-size: 14px; }
+  .fg-stage.boss .fg-weak { width: 20px; height: 20px; }
+  .fg-stage.boss .fg-weak .fg-ki { width: 16px; height: 16px; }
+  [data-scr="fight"] .rp-top { padding-top: 6px; padding-bottom: 5px; }
+  [data-scr="fight"] .rp-top .rp-sub { display: none; }
+  .fg-learn { font-size: 12px; padding: 5px 8px; }
+  .fg-learn ol { margin: 2px 0 0; gap: 2px; }
+  .fg-learn .rp-btn.sm { min-height: 30px; }
+  .fg-strip { margin-top: 6px; }
+  .fg-slot { padding: 1px 2px 2px; }
+  .fg-prompt { margin-top: 4px; }
+  .fg-party { margin-top: 6px; }
+}
 .tk-move.low, .tk-move.wary { opacity: .75; }
 .tk-move.locked { font-size: 12px; }
-@media (prefers-reduced-motion: reduce) { .fg-knot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fg-kn.cut, .fg-weak.flip, .fg-shake { animation: none; } .fg-foe.und > svg { transition: none; } }

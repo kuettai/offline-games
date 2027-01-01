@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.341.0', date: '2027-01-01', items: [
+      { g: ['pipribbon'], h: 'Ribbon: clearer Knots and Steps', t: 'Pip Ember & Ribbon: foes show their Knots as a big number and weak spots as icons. The last Knot cut: Undone, with a snap. Boosts with Steps show what they do. A tip in the first fight.' }
+    ] },
     { version: 'v1.340.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'Gear that blocks an element', t: 'Star Crew: foe attacks like Cold Sting (Frost) or Zap (Snap) now have an element. Six new charms and armor cut one element by half; Scan shows what a foe attacks with.' }
     ] },
@@ -34,9 +37,6 @@
     ] },
     { version: 'v1.332.0', date: '2027-01-01', items: [
       { g: ['piptints'], h: 'Pip Tints: 5 huge pictures', t: 'Pip Tints: five huge new pictures. Snow Town (533 spots), Camp Night (536), Market Day (543), Space Trip (835) and Rose Window (895). Zoom in up to 16x: every spot fits a finger.' }
-    ] },
-    { version: 'v1.329.0', date: '2027-01-01', items: [
-      { g: ['piprails'], h: 'Landmarks spread out', t: 'Pip Rails: on Malaysia and Hollowmere Vale, Day and Night, every district now has one landmark. No more 2 in one district and none next door. Saved games go on.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

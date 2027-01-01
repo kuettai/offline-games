@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.329.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Landmarks spread out', t: 'Pip Rails: on Malaysia and Hollowmere Vale, Day and Night, every district now has one landmark. No more 2 in one district and none next door. Saved games go on.' }
+    ] },
     { version: 'v1.328.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build', t: 'Pip Knights24 is still Coming soon. A test build of chapters 1 to 9 now sits behind it, so the story, fights, duels and army battles can be tried before launch.' }
     ] },

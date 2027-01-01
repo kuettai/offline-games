@@ -150,17 +150,27 @@ function check(ok, msg) {
     await walk(page, 'p2');
     check(await scr(page) === 'fight', 'Guard hall: a fight');
     await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
-    check(await page.$$eval('.fg-knot.on', (x) => x.length) === 4 && await page.$$eval('.fg-weak.q', (x) => x.length) === 4, 'two Husk Soldiers: 2 Knot pips each, weak kinds show ?');
+    const knotSum = (p) => p.$$eval('.fg-kp .fg-kn', (x) => x.reduce((s, e) => s + +e.getAttribute('data-left'), 0));
+    check(await knotSum(page) === 4 && await page.$$eval('.fg-kp .fg-weak.q', (x) => x.length) === 4, 'two Husk Soldiers: a Knot badge of 2 each, weak kinds show ?');
+    check(await page.$('#fg-learn') !== null && (await page.textContent('#fg-learn')).includes('UNDONE'), 'the first fight: the Knots / Undone / Steps tip');
+    check(await page.$$eval('[data-act="hit"] .fg-ki', (x) => x.length) === 1, 'Hit shows its weapon kind icon');
+    check(await page.$$eval('.fg-pc .fg-sp.on', (x) => x.length) === 1, 'the party card: 1 Step pip lit');
     check((await page.textContent('.fg-steps')).includes('Steps 1'), 'the Steps picker: Steps 1');
     st = await S(page);
     const husk = st.fight.b.foes[0];
     await pick(page, 'soren', { type: 'tech', tech: 'embercut', target: husk.uid });
     await page.click('#fg-go'); rounds++; await idle(page);
+    check(!(await page.$('#fg-learn')) && !(await S(page)).flags.tipKnots, 'round 2 of the first fight: the tip is put away after the first tap, not yet marked seen');
     st = await S(page);
     let h1 = st.fight && st.fight.b.foes[0];
     check(st.weak && st.weak.c1_husk && st.weak.c1_husk.includes('ember') && (!h1 || h1.down || h1.knots === 1 || h1.undone > 0), 'Ember Cut cuts a Knot and finds Ember (saved)');
     if (await scr(page) === 'fight') {
-      check(await page.$$eval('.fg-weak.k-ember', (x) => x.length) >= 1, 'the found weak kind shows its name');
+      check(await page.$$eval('.fg-kp .fg-weak.k-ember .fg-ki', (x) => x.length) >= 1, 'the found weak kind shows its icon');
+      if ((await S(page)).fight.b.foes.filter((f) => !f.down).length > 1) {
+        await page.click('[data-slot="soren"]'); await page.click('[data-act="tech"]'); await page.click('[data-tech="embercut"]');
+        check(await page.$$eval('.fg-foe.tgt.wk', (x) => x.length) >= 1, 'picking a target for Ember Cut: the foes known weak to Ember say Weak!');
+        await page.click('#fg-reset');
+      }
       check(await page.$('[data-step="steps:1"]:not([disabled])') !== null, 'a round later: 2 Steps, 1 can be spent');
       await page.click('[data-slot="soren"]');
       await page.click('[data-step="steps:1"]');
@@ -175,6 +185,7 @@ function check(ok, msg) {
       check(!(await S(page)).fight || ev.filter((e) => e.t === 'hit' && e.hero === 'soren').length === 2 || ev.some((e) => e.t === 'steps'), '1 Step: two Hits this round');
     }
     check(await fight(page) === 'win' || await scr(page) === 'route', 'the Guard hall fight is won');
+    check((await S(page)).flags.tipKnots === true, 'the first fight ended: the tip is marked seen (saved) without Got it');
     // ---- Millbrook ----
     await walk(page, 'p4');
     await walk(page, 'p7');
@@ -345,6 +356,53 @@ function check(ok, msg) {
     check(await scr(page) === 'route' && (await S(page)).map.id === 'ch7', 'reload + Continue: still on the chapter 7 map');
     await context.close();
 
+    // ---- the fight layout with four heroes (Varek, then a plain fight): moves on screen, cards on their lines ----
+    async function layout(w, h) {
+      const { context, page } = await newPage(w, h);
+      await page.goto(GAME); await page.click('#t-new'); await skipStory(page);
+      const four = (g) => page.evaluate((g) => {
+        const S = RPGUI.S, D = RPGUI.D; ['lila', 'dob', 'bram'].forEach((x) => { if (S.party.indexOf(x) < 0) RPG.join(D, S, x, false); });
+        S.party.forEach((x) => { S.heroes[x].lv = 24; S.heroes[x].away = false; }); RPG.rest(D, S); RPGUI.fight(g, { kind: 'place', place: 'p3' }, 'pass');
+      }, g);
+      const tag = w + 'x' + h;
+      // the tip shows in the first fight; Got it closes it and it stays closed
+      await four('c7_g_varek');
+      await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+      check(await page.$('#fg-learn') !== null, tag + ': first fight ever: the tip');
+      await page.click('#fg-learn-ok');
+      check(!(await page.$('#fg-learn')) && (await S(page)).flags.tipKnots === true, tag + ': Got it: the tip closes, saved');
+      for (const g of ['c7_g_varek', 'c6_g_pike3']) {
+        await four(g);
+        await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+        await page.click('[data-slot="soren"]');
+        const m = await page.evaluate(() => {
+          const sm = document.querySelector('.fg-pc small'), spans = [...sm.querySelectorAll(':scope > span:not(.sep)')];
+          return { acts: document.querySelector('.fg-acts').getBoundingClientRect().bottom + scrollY, lines: spans.map((x) => Math.round(x.getBoundingClientRect().height)), steps: document.querySelector('.fg-steps').getBoundingClientRect().height, tip: !!document.getElementById('fg-learn') };
+        });
+        check(!m.tip, tag + ' ' + g + ': no tip after the first fight');
+        check(m.acts <= h, tag + ' ' + g + ': the move buttons are on screen without scrolling (bottom ' + Math.round(m.acts) + ' of ' + h + ')');
+        check(m.lines.length >= 2 && m.lines.every((x) => x <= 18), tag + ' ' + g + ': the first card: HP, EN, Shade each on one line (' + m.lines.join(',') + ' px)');
+        if (w >= 390) check(m.steps <= 44, tag + ' ' + g + ': the Boost picker is one row (' + Math.round(m.steps) + ' px)');
+        check(await noSide(page) && await small(page) === 0, tag + ' ' + g + ': no sideways scroll, no text under 12 px');
+        await shot(page, 'four-' + g + '-' + tag);
+      }
+      // Varek Undone when his big move is due: the badge says it is off (Hask does this in real play: 14 of 100 bot fights)
+      await four('c7_g_varek');
+      await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+      const off = await page.evaluate(() => {
+        const D = RPGUI.D, b = RPGUI.S.fight.b;
+        for (let i = 0; i < 12 && RPG.bigCountdown(D, b) !== 0; i++) b.round++;
+        RPG.bossLeads(D, b).forEach((f) => { f.skip = 1; f.undone = 2; f.knots = 0; });
+        RPGUI.screens.fight.show();
+        const e = document.querySelector('#fg-cd.off'); return e ? e.textContent : null;
+      });
+      check(!!off && /is off/.test(off) && /Undone/.test(off), tag + ': the big move badge while Varek is Undone: ' + off);
+      await shot(page, 'bigoff-' + tag);
+      await context.close();
+    }
+    await layout(320, 568);
+    await layout(390, 844);
+
     // ---- 320 x 640 ----
     {
       const { context, page } = await newPage(320, 640);
@@ -353,10 +411,16 @@ function check(ok, msg) {
       await shot(page, 'ch1-route-320');
       await page.evaluate(() => { RPGUI.S.party.forEach((h) => { RPGUI.S.heroes[h].lv = 3; }); RPG.rest(RPGUI.D, RPGUI.S); RPGUI.fight('c1_g_wraithhusk', { kind: 'place', place: 'p3' }, 'pass'); });
       await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+      check(await page.$('#fg-learn') !== null, '320: the first fight: the tip');
       await page.click('[data-slot="soren"]');
-      check(await page.$('.fg-steps') !== null && await page.$$eval('.fg-knot', (x) => x.length) >= 5 && await noSide(page), '320: fight with Knots and the Steps picker, no sideways scroll');
+      check(await page.$('.fg-steps') !== null && await page.$$eval('.fg-kp .fg-kn', (x) => x.length) >= 1 && await noSide(page), '320: fight with Knots and the Steps picker, no sideways scroll');
       check(await small(page) === 0, '320: fight, no text under 12 px');
       await shot(page, 'ch1-fight-320');
+      const f320 = await fight(page);
+      check((await S(page)).flags.tipKnots === true, '320: the first fight ended (' + f320 + '): the tip is marked seen (no Got it)');
+      await page.evaluate(() => { RPGUI.fight('c1_g_wraithhusk', { kind: 'place', place: 'p3' }, 'pass'); });
+      await page.waitForSelector('[data-scr="fight"][data-ready="1"]');
+      check(!(await page.$('#fg-learn')), '320: the next fight: no tip');
       await page.evaluate(() => { RPGUI.S.fight = null; RPG.townEnter(RPGUI.D, RPGUI.S, 'c1_millbrook'); RPGUI.save(); RPGUI.show('dungeon'); });
       check(await scr(page) === 'dungeon' && await noSide(page) && await small(page) === 0, '320: town, no sideways scroll, no small text');
       await shot(page, 'ch1-town-320');
