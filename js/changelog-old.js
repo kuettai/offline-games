@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.322.0', date: '2026-12-31', items: [
+      { g: ['pipribbon'], h: 'Chapter 6: War Drums', t: 'Pip Ember & Ribbon chapter 6: Soren, Bram, Lila and Dob meet again at the Old Ferry. Break the War Tortoise at Thornfield, then stand before General Hask, Bram\'s old friend.' }
+    ] },
     { version: 'v1.321.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 5: Star of Bellmarch', t: 'Pip Ember & Ribbon chapter 5: Lila\'s road. Lila is the star of Bellmarch, but Madame Ostra uses her shows for the war. Stop the runaway Stagehand, then the Gilded Puppet on the Grand Stage.' }
     ] },

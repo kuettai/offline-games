@@ -9,6 +9,24 @@ in the menu footer):
 
 
 
+## v1.334.0
+
+- Pip Star Crew + Pip Ember & Ribbon: the owner's RPG play-test rules (it_e64c4f0f; report:
+  offline-apps-design/new-ideas/rpg-rules-fix/HANDOVER-SC.md; rules: offline-apps-design/new-ideas/RPG-RULES.md).
+  Game-only: `games/rpg/` engine, ui, css and both scenarios (not `games/rpg/k24/`), the two game pages, their
+  precache entries, tools and tests.
+  - Engine `rules.js`: a full-heal spot (route camp, dungeon camp, refill pad) heals once, then after 3 won fights or
+    a new chapter; inns cost 10 gold x chapter; a won route fight stop starts again on 30% of later passes (seeded,
+    shown as a 30% tag); fight items show a short line and a ? card; Book button in dungeons, towns and place panels.
+  - Dungeons: 'L' locks opened by a lever, switch or key chest in another room (rpg-check enforces it); every dungeon
+    has new small rooms, a secret room and its own look. Towns: new layouts and palettes per chapter. Boards: a
+    different shape per chapter (same-row side paths for plazas and loops).
+  - Balance by the casual bots: Ribbon Hunter Thorne HP 2200 -> 2400 and lighter ch1-2 bonus chests.
+  - Fix round 1 (CHECK-SC.md): Gear + Book sit in a bar under the title on every board, town, dungeon and place
+    panel (on screen at 320 x 568; e2e-rpg-book checks 434 screens at both sizes). A lost fight costs 20% gold but at
+    least the inn price, else the crew wakes at half HP; a lost Challenge duel gives no heal. Star Cave Mouth, Hull
+    Breach and Bridge Three got their own shapes; Saltmarket is on every ch3 path.
+
 ## v1.333.0
 
 - Pip Knights24 preview: the owner's RPG rules (RPG-RULES.md, it_83f4fe78; report:
