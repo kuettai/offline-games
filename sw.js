@@ -974,7 +974,6 @@ const PRECACHE = [
   './games/pipfarm/ui/scenery.js',
   './games/pipfarm/ui/props.js',
   './games/pipfarm/ui/fx.js',
-  './games/pipfarm/ui/looks-note.js',
   './games/piprows/',
   './games/piprows/index.html',
   './games/piprows/css/base.css',
