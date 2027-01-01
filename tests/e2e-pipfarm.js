@@ -448,6 +448,28 @@ async function pickPort() {
       check(!!l.say && /Orchard/.test(l.text), W + ': a locked look shows its message ' + JSON.stringify(l.text));
       check(l.top[0] === a.top[0] && l.farm[1] === a.farm[1], W + ': a locked look tap moves nothing (Pips top, farm bottom) ' + JSON.stringify([a.top, l.top, a.farm, l.farm]));
       check(l.say && l.say[0] >= l.row[1] && l.say[0] >= l.bar[1] && l.say[2] >= 0 && l.say[3] <= W && l.sw === W, W + ': the message floats under the row, inside the screen ' + JSON.stringify(l.say));
+      // fix round 2: the note is a toast over the farm sky; it never covers Pips/Bonus/Pause/weather, taps pass through,
+      // and it hides after 3 s, on a tap outside the row, or on Escape.
+      const hit = await p7.evaluate(() => ['pips', 'bonus', 'pause', 'wx'].filter((id) => {
+        const el = document.getElementById(id), b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !(t === el || el.contains(t));
+      }));
+      check(hit.length === 0 && l.say[0] >= l.top[1], W + ': the note hides none of Pips, Bonus, Pause, weather ' + JSON.stringify([hit, l.say, l.top]));
+      await p7.tap('#pause');
+      await p7.waitForTimeout(150);
+      const pz = await p7.evaluate(() => [document.getElementById('pause').getAttribute('aria-pressed'), getComputedStyle(document.querySelector('.pf > .lk-say')).display]);
+      check(pz[0] === 'true' && pz[1] === 'none', W + ': with the note up, Pause is tappable and the tap closes the note ' + JSON.stringify(pz));
+      await p7.tap('#pause');
+      await tapLook('Orchard');
+      await p7.waitForTimeout(150);
+      await p7.keyboard.press('Escape');
+      check(await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display === 'none'), W + ': Escape closes the note');
+      await tapLook('Orchard');
+      await p7.waitForTimeout(1000);
+      const up = await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display !== 'none');
+      await p7.waitForTimeout(3000);
+      const gone = await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display === 'none');
+      check(up && gone, W + ': the note shows, then is gone by itself after 4 s ' + JSON.stringify([up, gone]));
       await tapLook('Meadow');
       await p7.waitForTimeout(200);
       const o = await at();
