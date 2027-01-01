@@ -54,8 +54,9 @@
   function mount(el, o) {
     var A = root.OGCollectArt, rows = C().ROWS[o.game] || [];
     var say, trial = null;   // trial: { kind, id } while a try is on
+    var sh = el.hasAttribute && el.hasAttribute('data-look-sheet') ? sheet(el, o.game) : null;   // v1.34x: the Looks sheet
     function draw() {
-      el.classList.add('lk');
+      el.classList.add('lk-box');   // was .lk, which games use for 'locked'
       el.innerHTML = rows.map(function (r) {
         return '<div class="lk-row" role="group" aria-label="' + esc(C().KINDS[r.kind]) + '"><span class="lk-l" aria-hidden="true">' + esc(C().KINDS[r.kind]) + '</span>' +
           items(o.game, r.kind).map(function (it) {
@@ -66,6 +67,7 @@
           }).join('') + '</div>';
       }).join('');
       if (!say) { say = doc.createElement('p'); say.className = 'lk-say'; say.setAttribute('aria-live', 'polite'); el.parentNode.insertBefore(say, el.nextSibling); say.addEventListener('click', onSay); }
+      if (sh) sh.dot(!!el.querySelector('.lk-b.ready'));
     }
     function startTry(id) {
       var l = L(), st = store(), it = root.OGLink && root.OGLink.CITEM ? root.OGLink.CITEM[id] : null;
@@ -121,7 +123,63 @@
     if (q) { try { root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* a reload just opens the page */ } }
     var want = t.id && !t.done && t.id.split('.')[0] === o.game ? t.id : q && /^[a-z]+\.[a-z]+\.[a-z]+$/.test(q) && q.split('.')[0] === o.game ? q : '';
     if (want && !open(want)) setTimeout(function () { startTry(want); }, 0);   // after the game has set itself up
-    return { draw: draw, say: function (t2) { if (say) say.textContent = t2; }, trying: function () { return trial ? trial.id : ''; } };
+    return { draw: draw, say: function (t2) { if (say) say.textContent = t2; if (sh && t2) sh.note(); }, trying: function () { return trial ? trial.id : ''; },
+      open: function (on) { if (sh) sh.show(on !== false); } };
+  }
+  // The Looks sheet (skins L1, offline-apps-design/new-ideas/skins-plan/L1-sheet/DESIGN.md): a box with data-look-sheet
+  // moves into a sheet that drops from under the Looks button row over the board, so the board never moves. The Looks
+  // button sits right-aligned in a row of its own under the top bar (.lk-top), the same in every game. X, Esc or a tap outside closes it; focus goes back to the button.
+  // Opening fires 'oglooks' { open, game } on window (each timed game listens and pauses; closing: open false). A gold dot on the button: a look is Ready, or a
+  // saved look was put back (the message waits in the sheet, so nothing on the page moves).
+  var PAL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.4-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6h1.9A4.8 4.8 0 0 0 21 10.7C21 6.4 17 3 12 3z"/>' +
+    '<circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.2" fill="currentColor"/><circle cx="15" cy="7.4" r="1.2" fill="currentColor"/></svg>';
+  function sheet(el, game) {
+    var sh = doc.createElement('div'), btn = doc.createElement('button'), ready = false, note = false;
+    sh.className = 'lk-sheet'; sh.id = 'lk-sheet'; sh.hidden = true;
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Looks');
+    sh.innerHTML = '<div class="lk-sh-head"><h2>Looks</h2><span class="muted">Never changes play.</span>' +
+      '<button class="btn lk-x" type="button" aria-label="Close Looks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
+    el.parentNode.insertBefore(sh, el); sh.appendChild(el);
+    doc.body.appendChild(sh);   // out of the page flow and any board box: fixed, over everything
+    btn.className = 'btn lk-open'; btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'lk-sheet');
+    btn.innerHTML = PAL + '<span class="lk-ow">Looks</span><i class="lk-dot" hidden></i>';
+    // One place in every game: a slim row of its own right under the top bar, the button on the right.
+    // data-look-bar names a page's own top bar when it is not header.bar (Bug Path's Home: .htop).
+    var bar = doc.querySelector(el.getAttribute('data-look-bar') || 'header.bar'), top = doc.createElement('div');
+    top.className = 'lk-top'; top.appendChild(btn);
+    if (bar && bar.parentNode) bar.parentNode.insertBefore(top, bar.nextSibling); else doc.body.insertBefore(top, doc.body.firstChild);
+    function isOpen() { return !sh.hidden; }
+    function mark() {
+      var on = ready || note;
+      btn.querySelector('.lk-dot').hidden = !on;
+      btn.setAttribute('aria-label', on ? 'Looks, something new' : 'Looks');
+    }
+    function place() {
+      var b = bar ? bar.getBoundingClientRect().bottom : 0, r = btn.getBoundingClientRect().bottom, y = Math.round(Math.max(8, b, r) + 4);
+      sh.style.top = y + 'px'; sh.style.maxHeight = Math.max(160, root.innerHeight - y - 12) + 'px';
+    }
+    function show(on, back) {
+      if (on === isOpen()) return;
+      if (on) { place(); note = false; mark(); }
+      sh.hidden = !on;
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      try { root.dispatchEvent(new root.CustomEvent('oglooks', { detail: { open: on, game: game } })); } catch (e) { /* an old browser: no pause */ }
+      if (on) { var f = sh.querySelector('.lk-b[aria-pressed="true"]') || sh.querySelector('.lk-b'); if (f) f.focus({ preventScroll: true }); sh.scrollTop = 0; }
+      else if (back !== false && (sh.contains(doc.activeElement) || back)) btn.focus({ preventScroll: true });
+    }
+    btn.addEventListener('click', function () { show(!isOpen(), true); });
+    sh.querySelector('.lk-x').addEventListener('click', function () { show(false, true); });
+    doc.addEventListener('pointerdown', function (e) { if (isOpen() && !sh.contains(e.target) && !btn.contains(e.target)) show(false, false); });
+    // While it is open the keys belong to the sheet (a game's P or arrows do nothing behind it); Esc closes it.
+    root.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') { e.preventDefault(); show(false, true); }
+      e.stopPropagation();
+    }, true);
+    root.addEventListener('resize', function () { if (isOpen()) place(); });
+    return { show: show, dot: function (r) { ready = r; mark(); }, note: function () { if (!isOpen()) { note = true; mark(); } } };
   }
   // Says which looks were put back: "Marble board: win 3 games vs Medium or Hard to keep it."
   function lostLine(lost) {

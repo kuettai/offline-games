@@ -1,6 +1,9 @@
 /* Linked games Phase 5.0 (v1.229.0): the Looks rows under a two-player board (js/look-row.js). A row a kind
    (Pieces, Board, Stones): a small picture and the name on each button; a locked one has a lock and its count. */
-.lk { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+/* Skins L1: the gold of Ready and Try, as theme variables (3:1 ring, 4.5:1 text on --card; High contrast can set them) */
+:root { --lk-gold: #a87400; --lk-gold-t: #8a5a00; }
+[data-theme="dark"] { --lk-gold: #d9a63a; --lk-gold-t: #f0c86a; }
+.lk-box { display: flex; flex-direction: column; gap: 2px; width: 100%; }
 /* One line a row, scrolling sideways when it is longer than the board, so the rows stay short under the board. */
 .lk-row { display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px; overflow-x: auto; scrollbar-width: none; }
 .lk-row::-webkit-scrollbar { display: none; }
@@ -14,17 +17,39 @@
 .lk-b.lock .ca { filter: grayscale(1) contrast(.6) brightness(1.15); opacity: .55; }
 .lk-b .ca-lock { width: 14px; height: 14px; color: var(--muted); }
 .lk-b small { font-size: var(--fs-min); font-weight: 700; color: var(--muted); }
-.lk-b.ready { border-color: #d9a63a; box-shadow: 0 0 0 3px color-mix(in srgb, #e6ad1f 35%, transparent); }
-.lk-b.ready small { color: #8a5a00; }
+.lk-b.ready { border-color: var(--lk-gold); box-shadow: 0 0 0 3px rgba(230, 173, 31, .35); box-shadow: 0 0 0 3px color-mix(in srgb, #e6ad1f 35%, transparent); }
+.lk-b.ready small { color: var(--lk-gold-t); }
 .lk-say { margin: 0; padding: 0 4px; width: min(var(--board, 100%), 560px); font-size: .8rem; color: var(--muted); }
 .lk-say:empty { display: none; }
 .lk-say a { color: var(--pencil); }
 /* v1.230.0 Phase 5.1: Try it once today (light and dark through the theme colours) */
 .lk-say .lk-try { min-height: 36px; margin: 4px 0 0; padding: 4px 12px; border-radius: 18px; font-size: .8rem; font-weight: 700; }
 .lk-say .lk-tried { display: inline-block; font-style: italic; }
-.lk-b.trying { border-style: solid; border-color: #d9a63a; color: var(--fg); box-shadow: inset 0 0 0 1.5px #d9a63a; }
-.lk-b.trying small { color: #8a5a00; }
-[data-theme="dark"] .lk-b.trying small { color: #f0c86a; }
+.lk-b.trying { border-style: solid; border-color: var(--lk-gold); color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--lk-gold); }
+.lk-b.trying small { color: var(--lk-gold-t); }
 /* v1.232.0 Phase 6: a Looks row on a page of its own look (js/looks-auto.js): card games, Word, Minesweeper, Sudoku */
 .lk-page { width: 100%; max-width: 560px; margin: 6px auto 0; }
 .lk-page + .lk-say { width: 100%; max-width: 560px; margin: 0 auto 4px; }
+
+/* Skins L1 (offline-apps-design/new-ideas/skins-plan/L1-sheet/DESIGN.md): the Looks button, right-aligned in a row of
+   its own under the top bar (the same place in every game), and the sheet it opens: fixed, just under that row, over
+   the board, so the board never moves. At most 2 rows and the message line, so the board still shows the pick. */
+.lk-top { display: flex; justify-content: flex-end; max-width: 560px; margin: 0 auto; padding: 4px 12px 0; box-sizing: border-box; }
+.lk-open { position: relative; gap: 6px; min-height: 40px; padding: 4px 12px; font-size: .85rem; font-weight: 700; }
+.lk-open .ic { width: 18px; height: 18px; }
+.lk-open[aria-expanded="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.lk-dot { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e6ad1f; border: 1.5px solid var(--card); }
+.lk-dot[hidden] { display: none; }
+.lk-sheet { position: fixed; z-index: 60; left: 0; right: 0; width: min(560px, calc(100vw - 16px)); margin: 0 auto; box-sizing: border-box;
+  overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 6px; background: var(--card); color: var(--fg);
+  border: 2px solid var(--fg); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); animation: lk-drop .16s ease-out both; }
+.lk-sheet[hidden] { display: none; }
+@keyframes lk-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lk-sheet { animation: none; } }
+.lk-sh-head { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.lk-sh-head h2 { margin: 0; font-family: var(--serif); font-size: 1.1rem; }
+.lk-sh-head .muted { flex: 1; min-width: 0; font-size: .8rem; color: var(--muted); }
+.lk-x { flex: none; min-width: 44px; min-height: 40px; padding: 0; justify-content: center; }
+.lk-x .ic { width: 18px; height: 18px; }
+.lk-sheet .lk-page { margin: 0; max-width: none; }
+.lk-sheet .lk-say { width: auto; max-width: none; margin: 2px 0 0; padding: 0 4px; }

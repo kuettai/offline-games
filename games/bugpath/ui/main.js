@@ -158,6 +158,9 @@
   function loanSay(n) { return 'Starter help: your first ' + (n === 1 ? 'tower is a free loaner' : n + ' towers are free loaners') + '. Try 2 Pins by a bend.'; }
   function pause() { if (UI.mode === 'play') { setMode('paused'); saveRun(); } }
   function resume() { if (UI.mode === 'paused') { UI.last = 0; setMode('play'); } }
+  // Skins L1: the Looks sheet (js/look-row.js 'oglooks') pauses a wave while it is open, and goes on when it closes.
+  var lookHeld = false;
+  window.addEventListener('oglooks', function (e) { if (e.detail && e.detail.open) { lookHeld = UI.mode === 'play'; pause(); } else if (lookHeld) { lookHeld = false; resume(); } });
   function waveDone(w) {
     if (UI.s.endless && UI.s.over) {   // v1.238.0 Pantry Raid: the run ends; its waves held and best (ui/pantry.js)
       var pr = UI.pantryEnd(); UI.toastEl.textContent = '';

@@ -5,7 +5,6 @@
 
 /* ---- the Looks row on these pages */
 .pq .lk-page, .pf .lk-page, .ps .lk-page, .home .lk-page { margin: 8px auto 0; }
-.ps .wsr.lk { flex-direction: row; width: auto; gap: 4px; }   /* Pip Swap's locked world line is also .lk (css/look-row.css) */
 
 /* ---- Pip Parade: the garland across the top of the scene (behind the heroes and foes) */
 .pq .scene .pq-gar { position: absolute; left: 0; right: 0; top: 0; height: 44px; pointer-events: none; }
