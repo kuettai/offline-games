@@ -307,7 +307,7 @@ function check(ok, msg) {
     check(await go(page, 7, 9) === 'ok', 'walk to the switch');
     check((await S(page)).dgs.pumpworks.sw[1] === true, 'A on the switch: the gate opens');
     await go(page, 1, 9);
-    check((await S(page)).dg.pads[1] === true, 'refill pad used');
+    check((await S(page)).heal && (await S(page)).heal['dg:pumpworks:1:pad'] != null, 'refill pad used (RPG-RULES 6: it now needs 3 wins to refill)');
     const gc = await go(page, 1, 1);
     if (process.env.E2E_VERBOSE) console.log('c2 go', gc, await scr(page), JSON.stringify((await S(page)).dg));
     if (await scr(page) === 'loot') await page.click('#lt-ok');
@@ -357,7 +357,8 @@ function check(ok, msg) {
         // farm like a player: walk out, fight the Pump Works gate again (full EXP), walk back in (foes are back too)
         check(await go(page, 4, 10, 2) === 'door' && await go(page, 4, 10, 1) === 'door' && await go(page, 4, 10) === 'route', 'lost: walk out of the dungeon to farm');
         await walk(page, 'p13');
-        await page.click('#pl-again');
+        // RPG-RULES 7: passing a won stop starts the fight 30% of the time; else Open offers Fight again
+        if (await scr(page) !== 'fight') { await page.click('#mp-open'); await page.click('#pl-again'); }
         check(await fight(page) === 'win', 'farm: the gate fight again');
         await settle(page, 'route');
         await page.click('[data-place="p14"]'); await page.click('#mp-go');
