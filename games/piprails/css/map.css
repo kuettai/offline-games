@@ -100,3 +100,17 @@
 .mapbox.zoomed svg { touch-action: none; }
 /* A night map (v1.212.0): the faded parts stay a little brighter, so dark ground does not swallow them. */
 #map.night.act .guides, #map.night.act .stops, #map.night.act .flys, #map.night.act .line.past, #map.night.act .fly-dot { opacity: .55; }
+/* Pick from (v1.336.0): 2 or more stops of the line reach the stop tapped. Each source pulses in sun yellow with a
+   number chip; the bar under the map lists them (44 px buttons) with Cancel. */
+#map .srcpk { transform-box: fill-box; transform-origin: center; animation: pr-src 1.2s ease-in-out infinite; cursor: pointer; }
+#map .srcpk.on .srcring { stroke: var(--ink); }
+@keyframes pr-src { 50% { transform: scale(1.12); } }
+#map.picking .pop { animation: none; }
+@media (prefers-reduced-motion: reduce) { #map .srcpk { animation: none; } }
+.frombar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; padding: 8px; background: var(--ink); color: #fff; border-radius: 14px; }
+#v-play.picking .side2 .actions { display: none; }
+.frombar .fchip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; padding: 6px 10px; cursor: pointer; }
+.frombar .fchip b { flex: 0 0 24px; height: 24px; border-radius: 50%; background: #f2c94c; display: grid; place-items: center; font-size: .85rem; }
+.frombar .fchip.on, .frombar .fchip:focus-visible { box-shadow: 0 0 0 3px #f2c94c; outline: none; }
+.frombar .fx { min-height: 44px; background: transparent !important; color: #fff !important; border: 1px solid #fff !important; }
+@media (max-width: 360px) { .frombar .fchip { font-size: .8rem; padding: 6px 8px; } }

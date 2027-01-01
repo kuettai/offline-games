@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.336.0
+
+- Pip Rails pick from (it_4bbf9a57; hand-over: offline-apps-design/new-ideas/piprails-pick-from/HANDOVER.md).
+  Game-only: `games/piprails/` (logic/rules.js, ui/play.js, ui/mapview.js, new ui/from.js, ui/main.js, css/map.css,
+  index.html), new tests `tests/logic-piprails-from.test.js`, `tests/e2e-piprails-from.js`.
+  - The owner: when 2 line ends (or, after a Simpang, any stops of the line) reach the same stop, the game picked the
+    source for the player (the one nearer the tap; keys and screen readers always took the first).
+  - Now a tap on such a stop asks: each source pulses with a number chip, a bar lists them with Cancel. Normal Click
+    previews the stretch picked, then Confirm; Quick Click places it. One way to the stop: one tap, as before.
+    Cancel, Esc or a tap off the map change nothing. Saves and the sim are unchanged (the pick is not saved).
+
 ## v1.335.0
 
 - Pip Knights24 preview: walk maps (DESIGN 15.22, it_144cd863; hand-over:

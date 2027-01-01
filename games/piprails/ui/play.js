@@ -4,6 +4,7 @@
   'use strict';
   var U = root.RailsUI, R = U.R, A = U.A, $ = U.$, MAP = R.MAP;
   var pv = null, kb = -1;   // the previewed move (Normal Click) and the key-picked target index
+  var pk = null;   // pick from (v1.336.0): { to, moves } while the player picks the stop a stretch connects from
 
   function flips() { return U.G.role !== 'player'; }   // this phone flips the cards (Solo, Flip + play)
   function color() { var S = U.G.sheet; return A.LINE[S.order[Math.min(3, S.round)]]; }
@@ -30,7 +31,8 @@
     return '<p class="tcap"><b>' + lf.left + '</b> of 11 to come &middot; Express <b>' + lf.express + '</b>/5 &middot; the 5th ends it</p><p class="kcs">' + counts + '</p>' + row('local') + row('express');
   }
   U.toggleTray = function (open) { U.trayOpen = open == null ? !U.trayOpen : !!open; U.renderPlay(); };
-  U.cancelPreview = function () { if (pv) { pv = null; if (U.view === 'v-play') U.renderPlay(); } };
+  U.cancelPreview = function () { if (pv || pk) { pv = null; pk = null; kb = -1; if (U.view === 'v-play') U.renderPlay(); } };
+  U.fromPick = function () { return pk; };
 
   U.renderPlay = function () {
     var G = U.G, S = G.sheet, H = G.host;
@@ -75,12 +77,16 @@
     $('mapbox').classList.toggle('tall', R.DATA.H > R.DATA.W);
     var ms = R.moves(S);
     if (pv && !ms.some(function (m) { return m.link === pv.link; })) pv = null;
+    if (pk) { pk.moves = R.fromChoices(S, pk.to); if (pk.moves.length < 2) pk = null; }   // Undo, Skip or a new card end it
     var hl = U.playHl ? R.highlight(S, { k: U.playHl }) : null;
-    U.drawMap($('map'), S, { moves: ms, preview: pv, color: color(), hl: hl, forks: hl ? [] : U.forkStops(S, ms) });
+    U.drawMap($('map'), S, { moves: pk ? pk.moves : ms, preview: pv, color: color(), hl: hl, forks: hl || pk ? [] : U.forkStops(S, ms), from: pk ? pk.moves : null });
+    $('v-play').classList.toggle('picking', !!pk);   // the bar stands in for Undo / Skip (css/map.css)
+    U.paintFrom(pk);
     // hint
     var hint;
     if (S.phase === 'roundEnd') hint = 'Round over.';
-    else if (pv) hint = 'Preview: ' + R.stopName(pv.to) + (MAP.links[pv.link].flys.length ? ', over a flyover' : '') + '. Tap it again or Confirm.';
+    else if (pk) hint = 'From which stop? Tap ' + pk.moves.map(function (m, i) { return i + 1; }).join(pk.moves.length > 2 ? ', ' : ' or ') + '.';
+    else if (pv) hint = 'Preview: ' + R.stopName(pv.to) + (pv.ok ? ', from ' + R.stopName(pv.from) : '') + (MAP.links[pv.link].flys.length ? ', over a flyover' : '') + '. Tap it again or Confirm.';
     else if (S.branch && !S.card) hint = R.DATA.switchName + (flips() ? '! Flip for the next card.' : '! Now tap the next card the host flips.');
     else if (!S.card) hint = flips() ? 'Tap Flip for the next card.' : 'Tap the card the host flipped.';
     else if (S.step === 1) hint = R.DATA.wildName + ': one more stretch from ' + R.stopName(S.mid) + ', to any stop. Or Skip.';
@@ -111,9 +117,20 @@
   if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (U.G && U.G.sheet && U.view === 'v-play') U.zoomApply(); });
 
   // Place a move: Quick Click places it; Normal Click previews it first (the same stop again, Confirm or Enter places it).
-  U.tapMove = function (m) {
+  U.tapMove = function (m, chosen) {
     U.playHl = null;
     if (!m) { U.cancelPreview(); return; }
+    var two = R.needsFrom(U.G.sheet, m.to);
+    if (pv && pv.to === m.to && !chosen && (pv.ok || !two)) { place(pv); return; }   // the previewed stop again: place the stretch previewed
+    // 2 or more stops of the line reach it: the player picks the one it connects from (ui/from.js paints the pick)
+    if (!chosen && two) {
+      pv = null; kb = -1; pk = { to: m.to, moves: R.fromChoices(U.G.sheet, m.to) };
+      U.renderPlay();
+      U.say(R.stopName(m.to) + ': connect from which stop? ' + pk.moves.map(function (x, i) { return (i + 1) + ', ' + R.stopName(x.from); }).join('; '));
+      return;
+    }
+    pk = null;
+    if (chosen) m = { link: m.link, from: m.from, to: m.to, ok: 1 };   // a picked source: no second ask
     if (U.set.click === 'normal' && !(pv && pv.to === m.to && pv.link === m.link)) {
       pv = m; U.renderPlay();
       U.say('Preview: ' + R.stopName(m.to) + ', tap again to place');
@@ -121,27 +138,33 @@
     }
     place(m);
   };
+  // pick from: the move from stop `from` (a chip, a mark on the map or a key); Normal previews it, Quick places it
+  U.chooseFrom = function (from) {
+    if (!pk) return;
+    var m = pk.moves.filter(function (x) { return x.from === from; })[0];
+    if (m) U.tapMove(m, true);
+  };
   function place(m) {
     var S = U.G.sheet;
-    pv = null; kb = -1;
+    pv = null; kb = -1; pk = null;
     if (!R.draw(S, m.link)) return;
     U.renderPlay();
     U.animateLast($('map'), m.link);
     U.say('Placed: ' + R.stopName(m.to));
   }
-  U.confirm = function () { if (pv) place(pv); };
+  U.confirm = function () { if (pv && !pv.ok && R.needsFrom(U.G.sheet, pv.to)) U.tapMove(pv); else if (pv) place(pv); };
 
   U.pickCard = function (id) {
     var S = U.G.sheet;
     if (!R.canPick(S, id)) { if (S.card) U.toast('Draw or Skip first.'); else if (S.spent.indexOf(id) >= 0) U.toast('That card was used this round.'); return; }
-    pv = null; U.playHl = null;
+    pv = null; pk = null; U.playHl = null;
     R.pick(S, id);
     U.renderPlay();
   };
   U.flipHere = function () {
     var G = U.G, S = G.sheet, H = G.host;
     if (S.card || S.phase !== 'play') return;
-    U.playHl = null;
+    U.playHl = null; pk = null;
     var got = R.hostFlip(H);
     got.forEach(function (id) { R.pick(S, id); });
     U.renderPlay();
@@ -151,12 +174,12 @@
   };
   U.undoBtn = function () {
     var G = U.G, S = G.sheet;
-    pv = null; U.playHl = null;
+    pv = null; pk = null; U.playHl = null;
     if (!R.undo(S)) return;
     if (flips()) G.host.n = Math.min(G.host.n, S.spent.length);   // undoing a card un-flips it
     U.renderPlay();
   };
-  U.skipBtn = function () { pv = null; U.playHl = null; if (R.skip(U.G.sheet)) U.renderPlay(); };
+  U.skipBtn = function () { pv = null; pk = null; U.playHl = null; if (R.skip(U.G.sheet)) U.renderPlay(); };
 
   // Vale, random stairs: a player taps the set the host shows (one tap mirrors it).
   U.pickStairs = function (set) {
@@ -183,6 +206,15 @@
       if (U.trayOpen) { U.toggleTray(false); return; }
       var S = U.G && U.G.sheet;
       if (!S || !S.card) return;
+      if (pk) {   // a numbered source picks it; the asked stop again keeps the pick; another ringed stop asks anew
+        var src = U.stopAt($('map'), e, pk.moves.map(function (x) { return x.from; }));
+        if (src != null) { U.chooseFrom(src); return; }
+        var t = U.moveAt($('map'), e, R.moves(S));
+        if (t && t.to === pk.to) return;
+        pk = null;
+        if (!t) { U.renderPlay(); U.say('Cancelled'); return; }
+        U.tapMove(t); return;
+      }
       U.tapMove(U.moveAt($('map'), e, R.moves(S)));
     });
     $('p-targets').addEventListener('click', function (e) {
@@ -194,11 +226,13 @@
     $('mapbox').addEventListener('keydown', function (e) {
       var S = U.G && U.G.sheet;
       if (!S || !S.card || e.target.closest('.zoombtn')) return;
-      var ts = targets();
-      if (e.key === 'Escape') { if (pv) { e.preventDefault(); U.cancelPreview(); U.say('Cancelled'); } return; }
+      var ts = pk ? pk.moves : targets();
+      if (e.key === 'Escape') { if (pv || pk) { e.preventDefault(); U.cancelPreview(); U.say('Cancelled'); } return; }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
+        if (pv && !pv.ok && R.needsFrom(S, pv.to)) { U.tapMove(pv); return; }   // 2 ways: ask first
         if (pv) { place(pv); return; }
+        if (pk) { if (kb >= 0 && ts[kb]) U.chooseFrom(ts[kb].from); return; }
         if (kb >= 0 && ts[kb]) U.tapMove(ts[kb]);
         return;
       }
@@ -206,9 +240,10 @@
       if (!d || !ts.length) return;
       e.preventDefault();
       kb = (kb + d + ts.length) % ts.length;
+      if (pk) { U.paintFrom(pk, kb); U.say((kb + 1) + ', from ' + R.stopName(ts[kb].from) + ', Enter to pick'); return; }
       pv = ts[kb];   // the key-picked stop shows as a preview in both modes; Enter places it
       U.renderPlay();
-      U.say((U.set.click === 'normal' ? 'Preview: ' : '') + R.stopName(pv.to) + (U.set.click === 'normal' ? ', tap again to place' : ', Enter to place'));
+      U.say(R.needsFrom(S, pv.to) ? R.stopName(pv.to) + ', 2 or more ways: Enter to pick where it connects from' : (U.set.click === 'normal' ? 'Preview: ' : '') + R.stopName(pv.to) + (U.set.click === 'normal' ? ', tap again to place' : ', Enter to place'));
     });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

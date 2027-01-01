@@ -55,6 +55,7 @@ module.exports = async function zoom(p, t) {
     if (!b) { if (!soft) check(false, 'a ring on the board to tap'); return false; }
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     await sleep(60);
+    await Pick.fromFirst(p);
     return true;
   }
 

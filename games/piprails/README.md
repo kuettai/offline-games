@@ -6,6 +6,18 @@ the name, the map of Peninsular Malaysia, the shapes and all the art are our own
 
 Design and research: `offline-apps-design/next-station/DESIGN-malaysia.md`.
 
+## Pick where it connects from (v1.336.0)
+
+The owner: when 2 ends of the line (or, after a Simpang, any stops of it) reach the same stop, the game picked the
+source (`U.moveAt` took the source nearer the tap; keys and screen readers took the first). Now a tap on such a stop
+asks: `R.fromChoices(S, to)` (logic/rules.js) lists one move a source; ui/play.js holds the pick (`pk`, never saved),
+ui/mapview.js draws a pulsing ring and a number chip on each source with a dashed guide, ui/from.js paints the bar under
+the map (a 44 px chip a source, Cancel), which stands in for Undo / Skip while it is open. A tap on a number or a chip:
+Normal Click previews that stretch (Confirm places it), Quick Click places it. Cancel, Esc or a tap off the map change
+nothing. Arrow keys step through the sources, Enter picks. One way to the stop: one tap, as before. `R.drawFrom(S, to,
+from)` draws a chosen source. Tests: `tests/logic-piprails-from.test.js`, `tests/e2e-piprails-from.js` (a part of
+`tests/e2e-piprails.js`). Design and mocks: `offline-apps-design/new-ideas/piprails-pick-from/`.
+
 ## Learn to play (gamer review RAIL-2)
 
 A guided learner round (`logic/learn.js` steps, `ui/learn.js` bubble and ring, `css/learn.css`): Solo on Malaysia,

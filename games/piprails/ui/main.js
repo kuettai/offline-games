@@ -51,7 +51,7 @@
     if (b) { U.setClick(b.getAttribute('data-click')); return; }
     // Normal Click: a tap anywhere off the map (and off Confirm) cancels the preview
     var path = e.composedPath ? e.composedPath() : [];
-    if (U.view === 'v-play' && [$('mapbox'), $('p-ok'), $('p-targets')].every(function (el) { return path.indexOf(el) < 0; })) U.cancelPreview();
+    if (U.view === 'v-play' && [$('mapbox'), $('p-ok'), $('p-targets'), $('p-from')].every(function (el) { return path.indexOf(el) < 0; })) U.cancelPreview();
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && U.isOpen('mapview')) { e.preventDefault(); U.closeMapView(); return; }
@@ -60,6 +60,7 @@
     if (e.key === 'Escape' && U.trayOpen && U.view === 'v-play') { e.preventDefault(); e.stopPropagation(); U.toggleTray(false); $('p-left').focus(); }
   }, true);
   U.wirePlay();
+  U.wireFrom();
   U.wireHistory();
   U.wireZoom();
   U.wireMapView();

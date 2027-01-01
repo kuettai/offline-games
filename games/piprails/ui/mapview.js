@@ -174,7 +174,9 @@
     return h;
   }
 
-  // Draw the map into svg for sheet S (may be null: the bare map). o: { moves, preview, color, hl }.
+  // Draw the map into svg for sheet S (may be null: the bare map). o: { moves, preview, color, hl, from }.
+  // from (v1.336.0 pick from): the moves to one stop from 2 or more stops of the line; each source gets a pulsing
+  // ring and a number chip (1, 2, ...), and a dashed guide to the stop asked.
   U.drawMap = function (svg, S, o) {
     o = o || {};
     layers();
@@ -255,7 +257,19 @@
       forks += '<g class="forkb" data-fork="' + id + '"><circle cx="' + f(x) + '" cy="' + f(y) + '" r="0.22" fill="#f2c94c" stroke="' + A.INK + '" stroke-width="0.05"/>' +
         '<text x="' + f(x) + '" y="' + f(y + 0.1) + '" font-size="0.3" font-weight="900" text-anchor="middle" fill="' + A.INK + '">Y</text></g>';
     });
-    svg.innerHTML = bottom + dyn + via + flys + flyDots + top + ring + pv + ends + forks + (hl ? hlOver(hl) : '');
+    var from = '';
+    (o.from || []).forEach(function (m, i) {
+      var s = MAP.stops[m.from], q = MAP.links[m.link].xy, x = s.hub ? D.hub.c0 + 1 : s.x, y = s.hub ? D.hub.r0 : s.y;
+      var cx = s.hub ? D.hub.c0 - 0.05 : s.x + 0.36, cy = s.hub ? D.hub.r0 - 0.05 : s.y - 0.38;
+      from += '<line class="fromvia" x1="' + q[0] + '" y1="' + q[1] + '" x2="' + q[2] + '" y2="' + q[3] + '" stroke="' + col + '" stroke-width="0.1" stroke-dasharray="0.18 0.12" stroke-linecap="round"/>';
+      from += '<g class="srcpk" data-src="' + m.from + '" data-n="' + (i + 1) + '">' +
+        (s.hub ? '<rect class="srcring" ' + hubBox(0.55) + ' rx="0.42" fill="none" stroke="#f2c94c" stroke-width="0.12"/>'
+          : '<circle class="srcring" cx="' + f(x) + '" cy="' + f(y) + '" r="0.46" fill="' + col + '" fill-opacity=".12" stroke="#f2c94c" stroke-width="0.12"/>') +
+        '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="0.24" fill="' + A.INK + '" stroke="#fff" stroke-width="0.05"/>' +
+        '<text x="' + f(cx) + '" y="' + f(cy + 0.1) + '" font-size="0.3" font-weight="900" text-anchor="middle" fill="#fff">' + (i + 1) + '</text></g>';
+    });
+    svg.classList.toggle('picking', !!from);
+    svg.innerHTML = bottom + dyn + via + flys + flyDots + top + ring + pv + ends + forks + from + (hl ? hlOver(hl) : '');
   };
 
   // A tap on the map: the move whose target stop is nearest (within 0.62 of a grid step), else null.
@@ -277,6 +291,19 @@
         return;
       }
       if (d2 < bd) { bd = d2; best = mv; }
+    });
+    return best;
+  };
+  // A tap near one of the stops ids (pick from): that stop id, else null. The same reach and hub box as moveAt.
+  U.stopAt = function (svg, ev, ids) {
+    var m = svg.getScreenCTM && svg.getScreenCTM(), pt = svg.createSVGPoint ? svg.createSVGPoint() : null;
+    if (!m || !pt || !ids || !ids.length) return null;
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    var p = pt.matrixTransform(m.inverse()), best = null, bd = 0.62 * 0.62;
+    ids.forEach(function (id) {
+      var s = MAP.stops[id], dx = p.x - s.x, dy = p.y - s.y;
+      if (s.hub) { dx = Math.max(0, Math.abs(dx) - 0.9); dy = Math.max(0, Math.abs(dy) - 0.9); }
+      if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = id; }
     });
     return best;
   };
