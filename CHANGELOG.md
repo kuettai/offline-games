@@ -9,6 +9,16 @@ in the menu footer):
 
 
 
+## v1.353.0
+
+- Pip Farm: Tend (`#roll`) stays on the first screen on short phones (night review F2, it_e1fbc086; hand-over:
+  offline-apps-design/new-ideas/night-review-2027-01-02/F2-farm-tend/HANDOVER.md). Under `max-height: 700px` / `600px`
+  (`games/pipfarm/css/scene.css`): tighter gaps, 3:2 plots (44 px floor), lower sky, headland, edge strip and buildings;
+  the event sign floats over the top of the sky (`pf-events-ui.js` sets its top from `#wrap`; hidden under Paused).
+  On v1.352.0 Tend ended at 575 (plain) to 661 (fence + sign) at 320x568; now 491 to 507. 390x664: 632-718 -> 589-605.
+  390x844 unchanged. Tests: `tests/e2e-pipfarm.js` (Tend, Pips, Bonus, Pause on screen and uncovered: plain, fence,
+  sign, both x 5 looks x 4 times of day), `tests/e2e-smallscreen.js` KEYS gets `pipfarm`.
+
 ## v1.352.0
 
 - Pip Ember & Ribbon: each hero move plays its own effect (it_46cc29e3; hand-over:

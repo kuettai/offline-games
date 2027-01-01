@@ -82,6 +82,33 @@
   .g-barrel { height: calc(26px + var(--lv) * 7px); width: calc((26px + var(--lv) * 7px) * .84); }
   .g-bucket { height: 24px; width: 20px; }
 }
+/* Short phones (390 x 664, 320 x 568): Tend stays on the first screen with no scroll. A lower sky and headland, flatter
+   plots, tighter gaps; taps stay at the 44 px floor. Tall phones (390 x 844) keep the full scene. */
+@media (max-height: 700px) {
+  .pf { gap: 6px; padding-top: 6px; }
+  .pause-btn { min-width: 46px; min-height: 46px; }
+  .btn.roll { min-height: 48px; }
+  .farm .field .plot { aspect-ratio: 3 / 2; min-height: 44px; }   /* the plot is the tap target: 44 px floor */
+  .farm .field .plot .gap:not(.flat) { width: 62%; }   /* the empty-plot square fits the flatter plot */
+  /* The event sign floats over the top of the sky (pf-events-ui.js sets its top from #wrap), so Tend does not move
+     down while an event runs. Hidden under the Paused panel. */
+  .pf > .ev-bar { position: absolute; z-index: 6; left: 14px; right: 14px; width: auto; max-width: 540px; margin: 0 auto; }
+  .pf > .scene:has(#panel:not([hidden])) ~ .ev-bar { display: none; }
+}
+@media (max-height: 600px) {
+  .yard, .sky { height: 84px; }
+  .pf { gap: 4px; }
+  .farm canvas.edge { height: 12px; }   /* with a fence too, Tend stays on screen */
+  .headland { height: 44px; padding-bottom: 0; }   /* border-box: 41 px inside, the Lv 3 scarecrow (40 px) fits */
+  .g-scare { height: calc(25px + var(--lv) * 5px); width: calc((25px + var(--lv) * 5px) * .84); }
+  .g-barrel { height: calc(21px + var(--lv) * 5px); width: calc((21px + var(--lv) * 5px) * .84); }
+  .g-bucket { height: 20px; width: 17px; }
+  .bld { min-height: 54px; }
+  .bld svg { width: 46px; height: 35px; }
+  .bld.big svg { width: 60px; height: 45px; }
+  .yard .bld > .p-at { --k: .82; width: 46px; height: 35px; }   /* the props box matches the smaller building (props.css) */
+  .yard .bld.big > .p-at { width: 60px; height: 45px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .headland .g-on { animation: none; }
   .bld:active svg { transform: none; }

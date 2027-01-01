@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.353.0', date: '2027-01-02', items: [
+      { g: ['pipfarm'], h: 'Farm: Tend fits on small phones', t: 'Pip Farm: on small phones the Tend button now fits on the first screen, with no scroll. It stays put with a fence, or when crows, a mole or a storm come.' }
+    ] },
     { version: 'v1.352.0', date: '2027-01-02', items: [
       { g: ['pipribbon'], h: 'Ribbon moves get new looks', t: 'Pip Ember & Ribbon: every hero move now plays its own effect in fights: ember cuts, fans, drums, crests, songs. Bind, Burn, Soot and weak hits too. Tap the stage to skip.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.344.0', date: '2027-01-01', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'Ribbon: pick your party order', t: 'Pip Ember & Ribbon: pick your party order. An Order button sits with Gear and Book on the map, in towns and dungeons. Star Crew\'s Order button is now the same icon.' }
-    ] },
-    { version: 'v1.343.0', date: '2027-01-01', items: [
-      { g: ['pipfarm'], h: 'Farm: looks on top', t: 'Pip Farm: the Field looks row is now at the top, under the title, so you can pick a field look without scrolling down.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

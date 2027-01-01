@@ -54,6 +54,7 @@
     bar.hidden = !c;
     document.body.classList.toggle('pf-ev', !!c);
     if (!c) { lastSec = -1; return; }
+    bar.style.top = ($('wrap').offsetTop + 4) + 'px';   // used on short phones only, where the sign floats over the sky (css/scene.css)
     var k = E.KIND[c.kind], t = E.nextTarget(rt);
     var what = k.id === 'storm' ? 'A storm is coming. Tap Cover to cover the field.' :
       k.id === 'mole' ? 'A mole! Tap ' + plotName(c.plots[0]) + ' twice.' :
