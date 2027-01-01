@@ -193,7 +193,12 @@
   // A try shows its look (classes) but set[kind] and the save keep the saved look.
   // Skins L1 (LOOKS-RULES.md): html[data-contrast="more"] (the High contrast theme, later) shows every look's default.
   // The pick and the save stay; only what is drawn changes. A change of the attribute fires 'oglook' { game: '*' }.
-  function plain() { var h = doc && doc.documentElement; return !!h && h.getAttribute('data-contrast') === 'more'; }
+  // Forced colours (Windows high contrast) too: the default look, which the system colours can paint.
+  function plain() {
+    var h = doc && doc.documentElement;
+    if (h && h.getAttribute('data-contrast') === 'more') return true;
+    try { return !!root.matchMedia && root.matchMedia('(forced-colors: active)').matches; } catch (e) { return false; }
+  }
   var plainSubs = [];
   if (doc && root.MutationObserver) new root.MutationObserver(function () {
     plainSubs.forEach(function (f) { f(); });
