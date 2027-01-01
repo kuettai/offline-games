@@ -35,6 +35,11 @@
     if (c === 'c') s += K.circ(X + 20, Y + 20, 13, C.table || C.wall, { ex: 2, w: 2 });
     if (c === 'p') s += K.tube('M' + X + ' ' + (Y + 22) + 'h' + T, C.pipe || C.wall, 12) + K.rect(X + 16, Y + 12, 8, 20, C.pipe || C.wall, { ex: 0, w: 1.6 });
     if (c === 'f') s += K.line('M' + X + ' ' + (Y + 16) + 'h' + T + ' M' + X + ' ' + (Y + 28) + 'h' + T, 4, K.N) + K.line('M' + X + ' ' + (Y + 16) + 'h' + T + ' M' + X + ' ' + (Y + 28) + 'h' + T, 2, C.fence || C.wall) + K.rect(X + 16, Y + 8, 7, 26, C.fence || C.wall, { ex: 1, w: 1.8 });
+    if (c === 'L') s += '<rect x="' + (X + 6) + '" y="' + (Y + 3) + '" width="' + (T - 12) + '" height="' + (T - 5) + '" rx="5" fill="' + (C.lock || C.gate || C.door) + '" stroke="' + K.N + '" stroke-width="2.4"/>' +
+      '<path d="M' + (X + 15) + ' ' + (Y + 20) + 'v-4a5 5 0 0 1 10 0v4" fill="none" stroke="' + K.N + '" stroke-width="2.4"/><rect x="' + (X + 12) + '" y="' + (Y + 19) + '" width="16" height="12" rx="2" fill="' + K.P.lemon + '" stroke="' + K.N + '" stroke-width="2"/>';   // a lock opened from another room
+    if (c === '~') s = '<rect x="' + X + '" y="' + Y + '" width="' + T + '" height="' + T + '" fill="' + (C.wet || '#9fd8f0') + '"/>' + K.line('M' + (X + 6) + ' ' + (Y + 15) + 'q5 -4 10 0 t10 0 M' + (X + 14) + ' ' + (Y + 28) + 'q5 -4 10 0 t10 0', 1.6);
+    if (c === 't') s += K.circ(X + 20, Y + 18, 14, C.tree || '#8fd36b', { ex: 2, w: 2 }) + K.rect(X + 17, Y + 29, 6, 8, C.trunk || '#b07a4a', { ex: 0, w: 1.6 });
+    if (c === 'r') s += K.rect(X + 5, Y + 7, T - 10, T - 12, C.crate || C.wall, { ex: 2, w: 2 }) + K.line('M' + (X + 5) + ' ' + (Y + 7) + 'l' + (T - 10) + ' ' + (T - 12) + ' M' + (X + T - 5) + ' ' + (Y + 7) + 'l-' + (T - 10) + ' ' + (T - 12), 1.6);
     if (c === 'E') s += '<rect x="' + (X + 4) + '" y="' + (Y + 4) + '" width="' + (T - 8) + '" height="' + (T - 8) + '" rx="6" fill="' + C.exit + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 10) + 'v18 m-7 -7 l7 7 l7 -7', 2.4);
     return s;
   }
@@ -49,8 +54,9 @@
     var badge = function (kind, fill) { return '<g transform="translate(' + (X + 2) + ' ' + (Y + 2) + ') scale(.6)">' + K.badge(fill, A.place[kind]()) + '</g>'; };
     if (t.kind === 'chest') return t.done ? '<g opacity=".45">' + badge('chest', K.P.stone) + '</g>' : badge('chest', A.placeFill.chest);
     if (t.kind === 'switch') return '<rect x="' + (X + 8) + '" y="' + (Y + 14) + '" width="24" height="18" fill="' + K.P.white + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 24) + 'l' + (t.done || t.lit ? 8 : -8) + ' -16', 3) + '<circle cx="' + (X + 20 + (t.done || t.lit ? 8 : -8)) + '" cy="' + (Y + 8) + '" r="4" fill="' + K.P.pink + '" stroke="' + K.N + '" stroke-width="2"/>';
-    if (t.kind === 'camp') return badge('camp', A.placeFill.camp);
-    if (t.kind === 'pad') return '<circle cx="' + (X + 20) + '" cy="' + (Y + 22) + '" r="14" fill="' + (t.done ? K.P.stone : K.P.mint) + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 14) + 'v16 M' + (X + 12) + ' ' + (Y + 22) + 'h16', 3);
+    if (t.kind === 'camp') return t.wait ? '<g opacity=".6">' + badge('camp', K.P.stone) + '</g>' : badge('camp', A.placeFill.camp);
+    if (t.kind === 'lever') return '<rect x="' + (X + 10) + '" y="' + (Y + 26) + '" width="20" height="8" rx="3" fill="' + K.P.white + '" stroke="' + K.N + '" stroke-width="2.2"/>' + K.line('M' + (X + 20) + ' ' + (Y + 28) + 'l' + (t.done ? 9 : -9) + ' -18', 3.2) + '<circle cx="' + (X + 20 + (t.done ? 9 : -9)) + '" cy="' + (Y + 9) + '" r="4.5" fill="' + (t.done ? K.P.lime : K.P.orange) + '" stroke="' + K.N + '" stroke-width="2"/>';
+    if (t.kind === 'pad') return '<circle cx="' + (X + 20) + '" cy="' + (Y + 22) + '" r="14" fill="' + (t.wait ? K.P.stone : K.P.mint) + '" stroke="' + K.N + '" stroke-width="2.4"/>' + K.line('M' + (X + 20) + ' ' + (Y + 14) + 'v16 M' + (X + 12) + ' ' + (Y + 22) + 'h16', 3);
     if (t.kind === 'boss') { var g = ui.D.groups[t.def.group].foes[0]; return sprite(A.foe[g](), x, y, T * 1.6); }
     if (t.kind === 'npc') {
       var j = t.def.job, st = j && RPG.jobState(ui.D, ui.S, j), mark = st === 'open' ? '!' : st === 'ready' ? '?' : '';
@@ -80,11 +86,13 @@
   }
   function hint() {
     var D = ui.D, S = ui.S, g = S.dg;
-    var words = { chest: 'A chest. Press A to open.', switch: 'A switch. Press A.', camp: 'A camp. Press A to rest and save.', pad: 'A refill pad. Press A.', boss: 'Something big is here. Press A.' };
+    var words = { chest: 'A chest. Press A to open.', switch: 'A switch. Press A.', lever: 'A lever. Press A to pull it.', camp: 'A camp. Press A to rest and save.', pad: 'A refill pad. Press A.', boss: 'Something big is here. Press A.' };
     for (var d in RPG.DIRS) {
       var v = RPG.DIRS[d], t = RPG.dgThing(D, S, g.x + v[0], g.y + v[1]);
       if (t && t.kind === 'npc') return RPG.personName(D, t.def.who) + '. Press A to talk.';
+      if (t && (t.kind === 'camp' || t.kind === 'pad') && t.wait) return (t.kind === 'camp' ? 'The camp fire is low' : 'The pad is empty') + ': win ' + t.wait + ' more fight' + (t.wait > 1 ? 's' : '') + ' to rest here.';
       if (t && !(t.done && t.kind !== 'boss')) return words[t.kind] || '';
+      if (RPG.dgTile(D, S, g.x + v[0], g.y + v[1]) === 'L') { var Lh = RPG.dgLock(D, S, g.x + v[0], g.y + v[1]); return (Lh && Lh.hint) || 'Locked. Something in another room opens it.'; }
       if (RPG.dgTile(D, S, g.x + v[0], g.y + v[1]) === 'X') { var Wl = RPG.dgWall(D, S, g.x + v[0], g.y + v[1]); return Wl && Wl.needTech ? 'Thick ice. ' + ui.name(Wl.needTech) + ' could break it. Press A.' : 'This wall has a crack. Press A.'; }
     }
     var R = RPG.dgRoom(D, S);
@@ -101,7 +109,7 @@
       '<span></span><button class="rp-btn" data-dir="down" type="button" aria-label="Down">&#9660;</button><span></span></div>' +
       '<div class="dg-info"><div class="rp-card dg-hint" id="dg-hint">' + ui.esc(hint()) + '</div>' +
       '<div class="dg-party">' + S.party.map(function (h) { var st = RPG.heroStats(D, S, h), H = S.heroes[h]; return '<span><b>' + ui.esc(ui.name(h)) + '</b>' + ui.bar(H.hp, st.hp, 'hp') + '<small>' + H.hp + '/' + st.hp + ' HP · ' + H.en + ' EN</small></span>'; }).join('') + '</div>' +
-      '<div class="rp-row"><button class="rp-btn sm" id="dg-gear" type="button">Gear</button>' + (town ? '<button class="rp-btn sm" id="dg-jobs" type="button">Jobs</button>' : '') + (S.dg.room === 0 ? '<button class="rp-btn sm" id="dg-leave" type="button">Leave</button>' : '') +
+      '<div class="rp-row"><button class="rp-btn sm" id="dg-gear" type="button">Gear</button><button class="rp-btn sm" id="dg-book" type="button">Book</button>' + (town ? '<button class="rp-btn sm" id="dg-jobs" type="button">Jobs</button>' : '') + (S.dg.room === 0 ? '<button class="rp-btn sm" id="dg-leave" type="button">Leave</button>' : '') +
       RPG.fieldTechs(D, S).map(function (x, i) { return '<button class="rp-btn sm" data-field="' + i + '" type="button">' + ui.esc(ui.name(x.tech)) + ' <small>' + ui.esc(ui.name(x.hero)) + '</small></button>'; }).join('') + '</div></div></div>';
     var box = ui.$('dg-svg');
     box.onclick = function (e) {
@@ -112,6 +120,7 @@
     Array.prototype.forEach.call(el().querySelectorAll('[data-dir]'), function (b) { b.onclick = function () { if (!walking) step(b.getAttribute('data-dir')); }; });
     ui.$('dg-a').onclick = act;
     ui.$('dg-gear').onclick = function () { ui.show('gear', 'dungeon'); };
+    ui.$('dg-book').onclick = function () { ui.show('book', 'dungeon'); };
     if (ui.$('dg-jobs')) ui.$('dg-jobs').onclick = function () { ui.show('place', { kind: 'jobs', back: 'dungeon' }); };
     if (ui.$('dg-leave')) ui.$('dg-leave').onclick = leave;
     // field techs (Way Back: to the dungeon door)
@@ -174,8 +183,10 @@
     }
     if (r.kind === 'sealed') ui.toast(r.text || 'The wall will not move.');
     if (r.kind === 'switch') { ui.save(); ui.toast(r.text || 'Click!'); if (r.scene && !S.seen[r.scene]) return ui.play(r.scene, 'dungeon'); }
-    if (r.kind === 'camp') { ui.save(); ui.toast('Rested at camp. Full HP and EN. Saved.'); }
-    if (r.kind === 'pad') { ui.save(); ui.toast('Refill pad: full HP and EN.'); }
+    if (r.kind === 'camp') { ui.save(); ui.toast(r.healed ? 'Rested at camp. Full HP and EN. Saved.' : 'Saved. The fire is low: win ' + r.wait + ' more fight' + (r.wait > 1 ? 's' : '') + ' to rest here.'); }
+    if (r.kind === 'pad') { ui.save(); ui.toast(r.healed ? 'Refill pad: full HP and EN.' : 'The pad is empty: win ' + r.wait + ' more fight' + (r.wait > 1 ? 's' : '') + ' to refill.'); }
+    if (r.kind === 'lever') { ui.save(); ui.toast(r.text || 'Clunk! Something opened somewhere.'); }
+    if (r.kind === 'locked') ui.toast(r.text);
     if (r.kind === 'wall') { ui.save(); ui.toast(r.text || 'The cracked wall crumbles. A hidden nook!'); }
     if (r.kind === 'boss') { var B = r.def; if (B.scene && !S.seen[B.scene]) return ui.play(B.scene, 'boss'); return ui.screens.dungeon.bossFight(); }
     if (r.kind === 'npc') { render(); return ui.talk(r.def, r.key); }

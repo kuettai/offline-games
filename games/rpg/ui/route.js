@@ -43,7 +43,8 @@
         ' aria-label="' + ui.esc((RPG.SHOWN[P.kind] || S.map.seen[pid] ? P.name + ', ' : '') + KIND[k === 'replay' ? 'fight' : k] + (here ? ', you are here' : can ? ', you can go here' : '')) + '">';
       if (can || sel === pid) s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="27" fill="none" stroke="' + (sel === pid ? K.P.pink : K.P.aqua) + '" stroke-width="6"/>';
       s += '<g transform="translate(' + (c[0] - 22) + ' ' + (c[1] - 22) + ') scale(.733)">' + K.badge(A.placeFill[k] || K.P.white, (A.place[k] || A.place.unknown)()) + '</g>';
-      if (k === 'replay') s += '<text x="' + (c[0] + 18) + '" y="' + (c[1] + 26) + '" class="mp-won">x' + S.map.won[pid] + '</text>';
+      if (k === 'replay') s += '<g class="mp-fought"><rect x="' + (c[0] + 8) + '" y="' + (c[1] + 14) + '" width="34" height="15" rx="7"/><text x="' + (c[0] + 25) + '" y="' + (c[1] + 25.5) + '" text-anchor="middle" class="mp-won">' + RPG.refightPct(D) + '%</text></g>';   // fought mark: the re-fight chance
+      if (P.kind === 'camp' && S.map.seen[pid] && RPG.healWait(D, S, RPG.healKey(S, 'map', pid))) s += '<g class="mp-low"><rect x="' + (c[0] + 8) + '" y="' + (c[1] + 14) + '" width="34" height="15" rx="7"/><text x="' + (c[0] + 25) + '" y="' + (c[1] + 25.5) + '" text-anchor="middle" class="mp-won">' + RPG.healWait(D, S, RPG.healKey(S, 'map', pid)) + ' win</text></g>';
       if (P.job && RPG.jobState(D, S, P.job) === 'taken' && !RPG.placeDone(D, S, pid)) s += '<g class="mp-jobpin"><circle class="mp-pin" cx="' + (c[0] + 20) + '" cy="' + (c[1] - 20) + '" r="9"/><text class="mp-pin-t" x="' + (c[0] + 20) + '" y="' + (c[1] - 15.5) + '" text-anchor="middle">!</text></g>';
       if (RPG.SHOWN[P.kind]) s += '<text x="' + c[0] + '" y="' + (P.row ? c[1] - 30 : c[1] + 40) + '" class="mp-lbl" text-anchor="middle">' + ui.esc(P.name) + '</text>';
       s += '</g>';
@@ -54,7 +55,8 @@
   }
   function info(pid) {
     var D = ui.D, S = ui.S, P = RPG.curMap(D, S).places[pid], k = look(pid), known = RPG.SHOWN[P.kind] || S.map.seen[pid];
-    var t = known ? P.name : 'Unknown place', sub = known ? (k === 'replay' ? 'Won x' + S.map.won[pid] + '. Fight again for full EXP.' : KIND[k]) : 'Same thing every time. Walk there to see.';
+    var t = known ? P.name : 'Unknown place', sub = known ? (k === 'replay' ? 'Won x' + S.map.won[pid] + '. ' + RPG.refightPct(D) + '% chance foes are back when you pass.' : KIND[k]) : 'Same thing every time. Walk there to see.';
+    if (known && P.kind === 'camp') { var w = RPG.healWait(D, S, RPG.healKey(S, 'map', pid)); sub = w ? 'Camp · fire is low: win ' + w + ' more fight' + (w > 1 ? 's' : '') + ' to rest here again' : 'Camp · rest ready'; }
     if (P.job && RPG.jobState(D, S, P.job) === 'taken' && !RPG.placeDone(D, S, pid)) sub = 'Job: ' + D.jobs[P.job].name + (known ? ' · ' + sub : '');
     if (P.kind === 'dungeon') { var c = RPG.dgChests(D, S, P.dungeon); sub = 'Dungeon. Chest ' + c[0] + '/' + c[1] + (S.dgs[P.dungeon] && S.dgs[P.dungeon].boss ? ' · boss beaten' : ''); }
     return '<b>' + ui.esc(t) + '</b><small>' + ui.esc(sub) + '</small>';
@@ -97,9 +99,18 @@
     };
   }
   function go(pid) {
-    var r = RPG.walk(ui.D, ui.S, pid);
+    var D = ui.D, S = ui.S, r = RPG.walk(D, S, pid), P;
     sel = null;
     if (!r) return;
+    P = RPG.curMap(D, S).places[pid];
+    // a won fight stop: each later pass may start the fight again (RPG.refightRoll, seeded)
+    if (P.kind === 'fight' && !r.first && S.map.won[pid]) {
+      var again = RPG.refightRoll(D, S, pid);
+      ui.save();
+      if (again) { ui.toast(P.name + ': foes are back!'); return ui.fight(P.group, { kind: 'place', place: pid }, RPG.curMap(D, S).bg); }
+      ui.toast(P.name + ': all clear this time.');
+      return render();
+    }
     ui.save();
     ui.arrive(pid, r.first);
   }
@@ -117,8 +128,8 @@
         ui.toast(P.name + ': all quiet now.'); return render();
       case 'trader': return ui.show('place', { kind: 'trader', pid: pid });
       case 'camp':
-        RPG.rest(D, S); S.safe = { place: pid }; ui.save();
-        return ui.show('place', { kind: 'camp', pid: pid });
+        var hc = RPG.healUse(D, S, RPG.healKey(S, 'map', pid)); S.safe = { place: pid }; ui.save();
+        return ui.show('place', { kind: 'camp', pid: pid, healed: hc.healed, wait: hc.wait });
       case 'scene':
         if (!S.seen[P.scene]) return ui.play(P.scene, 'route');
         ui.toast(P.name + ': all quiet now.'); return render();

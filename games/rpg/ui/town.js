@@ -49,25 +49,28 @@
     if (c.kind === 'shop') h = ui.top(c.name || D.shops[c.shop].name, 'Shop · fixed stock', ui.gold()) + '<div class="rp-pad">' + shop(c.shop) + '</div>';
     else if (c.kind === 'jobs') h = ui.top('Job Board', 'Talk to the client in town to take or turn in a job', ui.gold()) + '<div class="rp-pad">' + jobs() + '</div>';
     else if (c.kind === 'town') {
-      h = ui.top(P.name, 'Town · rest, shop, jobs', ui.gold()) + '<div class="rp-pad"><div class="rp-row"><button class="rp-btn go" id="pl-rest" type="button">Rest (free)</button></div>' +
+      h = ui.top(P.name, 'Town · rest, shop, jobs', ui.gold()) + '<div class="rp-pad"><div class="rp-row"><button class="rp-btn go" id="pl-rest" type="button"' + (S.gold < RPG.innCost(D, S) ? ' disabled' : '') + '>Rest (' + RPG.innCost(D, S) + ' g)</button></div>' +
         jobs() + '<h3 class="rp-h">' + ui.esc(D.shops[P.shop].name) + '</h3>' + shop(P.shop) + '</div>';
     } else if (c.kind === 'trader') {
       h = ui.top(P.name, 'Trader · fixed stock', ui.gold()) + '<div class="rp-pad">' + shop(P.shop) + '</div>';
     } else if (c.kind === 'camp') {
-      h = ui.top(P.name, 'Camp', ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">The crew rests. Full HP and EN, skills refilled. Saved here.</div></div>';
+      h = ui.top(P.name, 'Camp', ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">' + (c.healed === false ?
+        'The fire is low. Win ' + c.wait + ' more fight' + (c.wait > 1 ? 's' : '') + ' to rest here again. Saved here.' :
+        'The crew rests. Full HP and EN, skills refilled. Saved here.<br><small>The fire burns low now: win ' + RPG.healRecharge(D) + ' fights to rest here again.</small>') + '</div></div>';
     } else if (c.kind === 'replay') {
       var g = D.groups[P.group].foes.map(ui.name).join(', ');
-      h = ui.top(P.name, 'Won x' + S.map.won[c.pid], ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">Fight again? Same foes, same drops, full EXP.<br><small>' + ui.esc(g) + '</small></div>' +
+      h = ui.top(P.name, 'Won x' + S.map.won[c.pid], ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">Fight again? Same foes, same drops, full EXP.<br><small>' + ui.esc(g) + '</small><br><small>Passing by: ' + RPG.refightPct(D) + '% chance they are back.</small></div>' +
         '<div class="rp-row"><button class="rp-btn go" id="pl-again" type="button">Fight again</button></div></div>';
     } else if (c.kind === 'spot') {
       h = ui.top(P.name, 'Quiet spot', ui.gold()) + '<div class="rp-pad"><div class="rp-card rp-msg">' + ui.esc(c.text) + (P.item ? '<br><b>Got: ' + ui.esc(ui.name(P.item)) + '</b>' : '') + '</div></div>';
     }
-    h += '<div class="rp-row rp-foot"><button class="rp-btn" id="pl-gear" type="button">Gear</button><button class="rp-btn go" id="pl-map" type="button">' + (c.back ? 'Back' : 'Map') + '</button></div>';
+    h += '<div class="rp-row rp-foot"><button class="rp-btn" id="pl-gear" type="button">Gear</button><button class="rp-btn" id="pl-book" type="button">Book</button><button class="rp-btn go" id="pl-map" type="button">' + (c.back ? 'Back' : 'Map') + '</button></div>';
     el().innerHTML = h;
     var q = function (s) { return el().querySelectorAll(s); };
     ui.$('pl-map').onclick = function () { ui.show(c.back || 'route'); };
     ui.$('pl-gear').onclick = function () { ui.show('gear', { back: 'place', arg: cur }); };
-    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { RPG.innRest(D, S); ui.save(); ui.toast('Rested. Full HP and EN.'); };
+    ui.$('pl-book').onclick = function () { ui.show('book', { back: 'place', arg: cur }); };
+    if (ui.$('pl-rest')) ui.$('pl-rest').onclick = function () { if (RPG.innPay(D, S)) { ui.save(); ui.toast('Rested. Full HP and EN.'); } render(); };
     if (ui.$('pl-again')) ui.$('pl-again').onclick = function () { ui.fight(P.group, { kind: 'place', place: c.pid }, RPG.curMap(D, S).bg); };
     Array.prototype.forEach.call(q('[data-peek]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-peek'); peek = peek === id ? null : id; render(); }; });
     Array.prototype.forEach.call(q('[data-buyeq]'), function (b) { b.onclick = function () { var h = b.getAttribute('data-buyeq'); if (RPG.buyEquip(D, S, peek, h)) { ui.save(); ui.toast('Bought ' + ui.name(peek) + ' for ' + ui.name(h) + '. Old gear is in the bag.'); } render(); }; });

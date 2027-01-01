@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var RPG = root.RPG, ui = root.RPGUI, doc = root.document;
-  var picks = {}, order = [], active = null, menu = null, need = null, busy = false, intro = false, introT = 0;
+  var picks = {}, order = [], active = null, menu = null, itemInfo = null, need = null, busy = false, intro = false, introT = 0;
 
   ui.fight = function (group, ctx, bg) {
     var S = ui.S;
@@ -134,7 +134,13 @@
       return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + '</b><small>' + (T.cost ? T.cost + ' EN' : T.uses ? (S.heroes[active].uses[t] || 0) + ' left' : 'free') + '</small></button>';
     }).join('') + '</div>';
     if (ui.fsteps) h += ui.fsteps.row(D, S, b, active);   // the Steps picker (ui/fight-steps.js)
-    if (menu === 'item') h += '<div class="fg-menu">' + items.map(function (i) { return '<button class="rp-btn sm" data-item="' + i + '" type="button"><b>' + ui.esc(D.items[i].name) + '</b><small>x' + S.items[i] + '</small></button>'; }).join('') + '</div>';
+    if (menu === 'item') {
+      h += '<div class="fg-menu fg-items">' + items.map(function (i) {
+        return '<span class="fg-it"><button class="rp-btn sm" data-item="' + i + '" type="button"><b>' + ui.esc(D.items[i].name) + ' <i>x' + S.items[i] + '</i></b><small class="it-line">' + ui.esc(RPG.itemLine(D, i)) + '</small></button>' +
+          '<button class="rp-btn sm fg-info" data-iteminfo="' + i + '" type="button" aria-label="About ' + ui.esc(D.items[i].name) + '" aria-expanded="' + (itemInfo === i) + '">?</button></span>';
+      }).join('') + '</div>';
+      if (itemInfo && items.indexOf(itemInfo) >= 0) h += '<div class="rp-card fg-itcard" id="fg-itcard" role="note"><b>' + ui.esc(D.items[itemInfo].name) + '</b> <small>x' + S.items[itemInfo] + '</small><p>' + ui.esc(D.items[itemInfo].text || RPG.itemLine(D, itemInfo)) + '</p><small>' + ui.esc(RPG.itemLine(D, itemInfo)) + '</small></div>';
+    }
     return h;
   }
   function render() {
@@ -182,7 +188,8 @@
     });
     on('[data-tech]', function (x) { var t = x.getAttribute('data-tech'); choose({ type: D.techs[t].kind === 'skill' ? 'skill' : 'tech', tech: t }); });
     on('[data-step]', function (x) { var p = x.getAttribute('data-step').split(':'); ui.fsteps.pick(active, p[0], +p[1]); render(); });
-    on('[data-item]', function (x) { choose({ type: 'item', item: x.getAttribute('data-item') }); });
+    on('[data-item]', function (x) { itemInfo = null; choose({ type: 'item', item: x.getAttribute('data-item') }); });
+    on('[data-iteminfo]', function (x) { var i = x.getAttribute('data-iteminfo'); itemInfo = itemInfo === i ? null : i; render(); });
     on('[data-foe]', function (x) { if (need === 'foe') { var a = picks._pending; a.target = +x.getAttribute('data-foe'); set(a); } });
     on('[data-pc]', function (x) {
       var h = x.getAttribute('data-pc');

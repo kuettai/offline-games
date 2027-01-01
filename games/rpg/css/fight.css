@@ -95,3 +95,13 @@
 .fg-foes.parts3 .fg-side.two .fg-foe, .fg-foes.parts3 .fg-side.two .fg-foe.big.weak { width: 48%; }
 .fg-foes.parts3 .fg-side.two .fg-foe .fg-hp { width: 200%; margin-left: -50%; }
 .fg-tip { margin: 4px 0 0; padding: 3px 8px; font: 800 12px system-ui, sans-serif; background: #e7fbff; border: 2px solid var(--n); border-radius: 8px; }
+/* items explain themselves (RPG-RULES 2): a short line on each item, ? opens the full text */
+.fg-menu.fg-items { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.fg-it { display: flex; gap: 6px; align-items: stretch; }
+.fg-it [data-item] { flex: 1; min-width: 0; text-align: left; display: block; }
+.fg-it [data-item] b, .fg-it [data-item] small { display: block; }
+.fg-it [data-item] i { font-style: normal; opacity: .75; }
+.fg-it .fg-info { flex: none; width: 40px; padding: 0; font-weight: 900; }
+.fg-itcard { margin: 6px 10px 0; padding: 7px 10px; background: var(--lemon); font-size: 13px; }
+.fg-itcard p { margin: 4px 0; }
+.it-line { font-weight: 700; }

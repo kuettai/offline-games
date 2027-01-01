@@ -140,6 +140,7 @@
     st.safe = { place: M.start };
     RPG.chapterParty(D, st, M);   // maps.X.party: who is in this chapter
     RPG.rest(D, st);
+    if (RPG.healReset) RPG.healReset(D, st);   // every heal spot is ready again (engine/rules.js)
     return M.open || null;
   };
 
