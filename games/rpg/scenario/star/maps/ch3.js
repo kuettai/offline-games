@@ -14,7 +14,7 @@
         scenery: { look: 'saltsea', deco: [['dune', 0.15, -0.4], ['saltcone', 0.85, -0.3], ['crack', 0.4, 1.4], ['saltcone', 0, 1.9], ['stilt', 1, 1.9],
           ['flag', 0.35, 2.8], ['stilt', 0.15, 3], ['stilt', 0.85, 3], ['crack', 0.42, 4.3], ['saltcone', 0.5, 4.9],
           ['crack', 0.58, 5.4], ['gull', 0, 6.2], ['buoy', 0.95, 6.3], ['reef', 0.15, 6.9], ['reef', 0.85, 6.9],
-          ['buoy', 0.5, 8.4], ['gull', 0, 9.2], ['mast', 0.2, 9.8], ['mast', 0.8, 9.8], ['reef', 1, 9.3]] },
+          ['buoy', 0.65, 9.6], ['gull', 0, 9.2], ['mast', 0.2, 9.8], ['mast', 0.8, 9.8], ['reef', 1, 9.3]] },
         end: { title: 'Chapter 3 cleared!', text: 'The Salt Skiff sails on. The Buried Lab is next.' },
         places: {
           q0: { row: 0, x: 0.5, kind: 'camp', name: 'Wind Road end' },
@@ -30,10 +30,10 @@
           q10: { row: 5.8, x: 0.25, kind: 'fight', name: 'Gull roost', group: 'c3_g_gull2' },
           q11: { row: 4.9, x: 1, kind: 'chest', name: 'Washed-up crate', chest: { items: ['c3_saltmail', 'c3_seagel'], gold: 120 } },
           q12: { row: 6.8, x: 0.5, kind: 'scene', name: 'Rail at dusk', scene: 'c3_drawing' },
-          q13: { row: 7.8, x: 0.05, kind: 'fight', name: 'Reef edge', group: 'c3_g_eelsnail' },
-          q14: { row: 7.8, x: 0.35, kind: 'scene', name: 'Star watch', scene: 'c3_stars' },
+          q13: { row: 7.8, x: 0.35, kind: 'fight', name: 'Reef edge', group: 'c3_g_eelsnail' },
+          q14: { row: 7.8, x: 0.05, kind: 'scene', name: 'Star watch', scene: 'c3_stars' },
           q15: { row: 7.8, x: 0.65, kind: 'fight', name: 'Eel channel', group: 'c3_g_eel2' },
-          q16: { row: 8.8, x: 0.3, kind: 'camp', name: 'Salt dune camp' },
+          q16: { row: 8.8, x: 0.22, kind: 'camp', name: 'Salt dune camp' },
           q17: { row: 7.8, x: 0.95, kind: 'chest', name: 'Old buoy', chest: { items: ['c3_tonic', 'c3_seagel'], gold: 100 } },
           q18: { row: 8.8, x: 0.7, kind: 'fight', name: 'Wreck reef', group: 'c3_g_anchor' },
           q19: { row: 9.8, x: 0.5, kind: 'dungeon', name: 'Wreck of the Gull', dungeon: 'c3_wreck' }
@@ -44,7 +44,7 @@
         links: [['q0', 'q1'], ['q0', 'q2'], ['q1', 'q2'], ['q1', 'q3'], ['q2', 'q3'], ['q3', 'q4'], ['q3', 'q5'], ['q4', 'q5'],
           ['q5', 'q7'], ['q5', 'q8'], ['q7', 'q9'], ['q7', 'q10'], ['q9', 'q10'], ['q8', 'q11'], ['q11', 'q6'], ['q10', 'q6'],
           ['q10', 'q12'], ['q6', 'q12'], ['q12', 'q13'], ['q12', 'q14'], ['q12', 'q15'], ['q12', 'q17'],
-          ['q13', 'q14'], ['q14', 'q15'], ['q15', 'q17'], ['q13', 'q16'], ['q14', 'q16'], ['q15', 'q18'], ['q17', 'q18'],
+          ['q14', 'q13'], ['q13', 'q15'], ['q15', 'q17'], ['q13', 'q16'], ['q13', 'q18'], ['q14', 'q16'], ['q15', 'q18'], ['q17', 'q18'],
           ['q16', 'q18'], ['q16', 'q19'], ['q18', 'q19']] }
     }
   };
