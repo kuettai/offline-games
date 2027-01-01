@@ -55,9 +55,9 @@ function run(seed, opts, st) {
     const P = D.maps.ch3.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') RPG.sceneEnd(D, st, P.scene);
-    if (P.kind === 'camp') { RPG.rest(D, st); st.safe = { place: p }; }
+    if (P.kind === 'camp') { RPG.healUse(D, st, RPG.healKey(st, 'map', p)); st.safe = { place: p }; }
     if (P.kind === 'town') {
-      RPG.rest(D, st); st.safe = { place: p };
+      RPG.innPay(D, st); st.safe = { place: p };
       shop(st, 'c3_market'); shop(st, 'c3_tinker');
       if (seed % 2 === 0) { RPG.jobTake(D, st, 'c3_parrot'); D.jobs.c3_parrot.need.asks.forEach((q) => RPG.jobAnswer(D, st, 'c3_parrot', q.right)); RPG.jobTurnIn(D, st, 'c3_parrot'); }
     }

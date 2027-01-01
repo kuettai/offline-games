@@ -34,7 +34,7 @@ function run(seed, opts) {
     const P = D.maps.ch1.places[p];
     if (P.kind === 'fight' && !go(P.group)) return { clear: false, losses };
     if (P.kind === 'fight') st.map.won[p] = 1;
-    if (P.kind === 'camp') RPG.rest(D, st);
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
     if (P.kind === 'trader') { if (st.gold >= 60) RPG.buy(D, st, 'brass'); if (st.gold >= 50) RPG.buy(D, st, 'dunecoat'); equipBest(st); }
   }
   const rooms = D.dungeons.pumpworks.rooms;

@@ -62,8 +62,8 @@ function run(seed, opts, st) {
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') RPG.sceneEnd(D, st, P.scene);
     if (P.kind === 'event') RPG.sceneChoose(D, st, P.scene, 0);
-    if (P.kind === 'camp') RPG.rest(D, st);
-    if (P.kind === 'town') { RPG.rest(D, st); st.safe = { place: p }; shop(st, 'c6_dockshop'); }
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
+    if (P.kind === 'town') { RPG.innPay(D, st); st.safe = { place: p }; shop(st, 'c6_dockshop'); }
   }
   // the Ring Station, room by room
   RPG.dgEnter(D, st, 'c6_ring');

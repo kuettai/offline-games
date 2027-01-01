@@ -76,7 +76,7 @@ function run(seed, opts, st) {
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; if (p === 'c4_p16') RPG.sceneEnd(D, st, 'c4_doors'); }
     if (P.kind === 'scene') RPG.sceneEnd(D, st, P.scene);
     if (P.kind === 'event') RPG.sceneChoose(D, st, P.scene, 0);
-    if (P.kind === 'town') { RPG.rest(D, st); st.safe = { place: p }; shop(st, 'c4_camp'); }
+    if (P.kind === 'town') { RPG.innPay(D, st); st.safe = { place: p }; shop(st, 'c4_camp'); }
     if (P.kind === 'dungeon' && P.dungeon === 'c4_lab0') { const r = walkDg('c4_lab0', LAB0); if (r !== 'ok') return { clear: false, at: r, losses, lvStart }; st.dg = null; }
   }
   const r1 = walkDg('c4_lab1', LAB1);

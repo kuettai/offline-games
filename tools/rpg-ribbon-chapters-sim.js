@@ -63,8 +63,9 @@ function chapter(st, ch, rnd) {
       st.map.won[p] = 1; scene(st, X.after);
     } else if (X.kind === 'fight') { if (!go(st, X.group, rnd, out)) return out; st.map.won[p] = 1; }
     if (X.kind === 'chest') RPG.takeLoot(D, st, X.chest), equipBest(st);
-    if (X.kind === 'camp') RPG.rest(D, st);
-    if (X.kind === 'town') { RPG.innRest(D, st); shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
+    if (X.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6
+    if (X.kind === 'town') { RPG.innPay(D, st);   // RPG-RULES 6: inns cost gold
+      shop(st, D.towns[X.town].rooms.flatMap((R) => Object.values(R.npcs || {})).map((n) => n.shop).find(Boolean) || ch.replace('ch', 'c') + '_millbrook'); }
     if (X.kind === 'trader') shop(st, X.shop);
     if (X.kind === 'dungeon' && p !== M.boss && !dungeon(st, X.dungeon, rnd, out, false)) return out;   // a mid-boss dungeon
   }

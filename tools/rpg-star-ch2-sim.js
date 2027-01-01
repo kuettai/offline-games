@@ -40,7 +40,7 @@ function playCh1(seed) {
     RPG.walk(D, st, p);
     const P = D.maps.ch1.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return null; st.map.won[p] = 1; }
-    if (P.kind === 'camp') RPG.rest(D, st);
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
     if (P.kind === 'trader') { if (st.gold >= 60) RPG.buy(D, st, 'brass'); if (st.gold >= 50) RPG.buy(D, st, 'dunecoat'); equipBest(st); }
   }
   const rooms = D.dungeons.pumpworks.rooms, foe = (id) => rooms.flatMap((r) => r.foes || []).find((f) => f.id === id);
@@ -86,8 +86,8 @@ function run(seed, opts, st) {
     const P = D.maps.ch2.places[p];
     if (P.kind === 'fight') { if (!go(P.group)) return { clear: false, at: p, losses, lvStart }; st.map.won[p] = 1; }
     if (P.kind === 'scene') sceneEnd(st, P.scene);
-    if (P.kind === 'camp') RPG.rest(D, st);
-    if (P.kind === 'town') { RPG.rest(D, st); shop(st, 'wellspring'); }
+    if (P.kind === 'camp') RPG.healUse(D, st, RPG.healKey(st, 'map', p));   // RPG-RULES 6: heals once, then recharges
+    if (P.kind === 'town') { RPG.innPay(D, st); shop(st, 'wellspring'); }
   }
   const rooms = D.dungeons.mothcave.rooms, foe = (id) => rooms.flatMap((r) => r.foes || []).find((f) => f.id === id);
   const chest = (id) => rooms.map((r) => r.chests && r.chests[id]).find(Boolean);
