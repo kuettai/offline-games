@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.349.0
+
+- Home festival dress (skins plan step 11, it_493da6d3; hand-over:
+  offline-apps-design/new-ideas/skins-plan/L3-festival/HANDOVER.md). In each festival week (`FESTS` via `festAt`: Chinese
+  New Year, Kite, Rain, Lantern, Snow) Home shows a string of festival pieces under the top bar (`#fsg`) and a faint sky
+  canvas (`#fss`) behind the cards, plus the old top-bar drawing; art in the new `js/fest-dress-art.js`. Both sit behind
+  the page (z-index -1, no taps, no room taken). The dress shows with Linked games off; the banner still needs it.
+  Off switch: the banner's X and Configuration row `#fd-toggle` save `og.festdress.v1` (in backups); off stays off until
+  turned back on. Clock set back: hidden. Reduced motion or Effects off: one still frame; the sky runs 14 s then rests.
+  Tests: `tests/e2e-festdress.js` (new), `tests/e2e-link8.js` (Linked games off keeps the drawing).
+
 ## v1.348.0
 
 - Configuration: "What's new after an update" switch (it_044e7e47; hand-over:

@@ -81,6 +81,10 @@
     <div class="cfg-row"><button type="button" class="btn" id="ln-toggle" aria-pressed="true" aria-describedby="ln-about">Linked games</button><button type="button" class="btn" id="ln-all" aria-pressed="false" aria-describedby="ln-all-about">Show all links: Off</button></div>
     <p class="ln-about" id="ln-about">Wins earn Pip Pennies and Passport stamps; Maths dailies send Snaps and Spools to Pip Swap. Off: you keep what you have, and nothing new comes in.</p>
     <p class="ln-about" id="ln-all-about">Show all links: the Passport’s Links page shows every link between games, found or not.</p>
+    <!-- Skins step 11 Festival dress (js/menu/fest-season.js): On by default; the festival banner's X turns it off -->
+    <p class="cfg-l" id="cfg-fd">Festival dress <span class="tag">New</span></p>
+    <div class="cfg-row"><button type="button" class="btn" id="fd-toggle" aria-pressed="true" aria-describedby="fd-about">Festival dress: On</button></div>
+    <p class="ln-about" id="fd-about">In festival weeks Home dresses up: lanterns for Chinese New Year, kites in March, rain in June, lanterns in September, snow in December.</p>
     <!-- v1.225.1 Saves: back up and restore (js/backup.js rules, js/backup-ui.js screens) -->
     <p class="cfg-l" id="cfg-bk">Saves <span class="tag">New</span></p>
     <p class="bk-help" id="bk-help">Moving to a new icon or phone? Back up here, then restore in the new one.</p>
@@ -136,8 +140,12 @@
       <div class="rw-foot"><a class="btn" href="passport/">Passport</a><button type="button" class="btn primary" id="rw-all">Claim all</button></div>
       <p class="vh" id="rw-say" role="status" aria-live="polite"></p>
     </section>
-    <!-- v1.239.0 Seasonal festival banner (js/menu/fest-season.js) -->
-    <a class="fsn" id="fsn" href="passport/#collection" hidden><span class="fsn-st" id="fsn-st" aria-hidden="true"></span><span class="fsn-t"><b id="fsn-n"></b><small id="fsn-s"></small><span class="fsn-g" id="fsn-g" aria-hidden="true"></span></span><span class="fw-go" aria-hidden="true">›</span></a>
+    <!-- v1.239.0 Seasonal festival banner (js/menu/fest-season.js); skins step 11: its X turns the festival dress off -->
+    <div class="fsn-w" id="fsn-w" hidden>
+      <a class="fsn" id="fsn" href="passport/#collection" hidden><span class="fsn-st" id="fsn-st" aria-hidden="true"></span><span class="fsn-t"><b id="fsn-n"></b><small id="fsn-s"></small><span class="fsn-g" id="fsn-g" aria-hidden="true"></span></span><span class="fw-go" aria-hidden="true">›</span></a>
+      <button type="button" class="fsn-x" id="fsn-x" aria-label="Hide the festival dress" title="Hide the festival dress"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    </div>
+    <p class="fsn-say" id="fsn-say" role="status" aria-live="polite"></p>
     <!-- v1.229.0 Festival week and the pinned item (js/menu/fest-card.js) -->
     <a class="fw" id="fw" href="passport/#collection" hidden><span class="fw-st" id="fw-st" aria-hidden="true"></span><span class="fw-t"><b id="fw-n"></b><small id="fw-s"></small></span><span class="fw-go" aria-hidden="true">›</span></a>
     <a class="fw-pin" id="fw-pin" href="passport/#collection" hidden></a>
@@ -207,6 +215,7 @@
   <script defer src="js/offline-ui.js"></script>
   <script defer src="js/app.js" data-root="./"></script>
   <script defer src="js/sfx.js"></script>
+  <script defer src="js/fest-dress-art.js"></script>
   <script defer src="js/mail.js"></script>
   <script defer src="js/link-data.js"></script>
   <script defer src="js/link.js"></script>

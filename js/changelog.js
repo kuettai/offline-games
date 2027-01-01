@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.349.0', date: '2027-01-02', items: [
+      { g: ['app'], h: 'Home dresses up for festivals', t: 'In each festival week Home gets a string of kites, lanterns, rain or snow, and a few slow ones in the sky. Tap X on the festival card to hide it; turn it back on in Configuration.' }
+    ] },
     { version: 'v1.348.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Turn off the What\u2019s new card', t: 'Configuration has a new switch: What\u2019s new after an update. Turn it off and no card pops up after an update. What\u2019s new in the menu still lists every change.' }
     ] },
@@ -32,10 +35,6 @@
     ] },
     { version: 'v1.339.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'A small effect for every combo', t: 'Pip Star Crew: every combo plays its own short effect in battle, each time. Thunder Drop strikes each foe, Ice Gale spins an icy tornado. The big comic scene plays once.' }
-    ] },
-    { version: 'v1.338.0', date: '2027-01-01', items: [
-      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: party order', t: 'Pip Knights24 test build: a new Order button next to Book. Pick who stands where, and which knight is in the front or back row. Every fight starts that way until you change it.' },
-      { g: ['pipstarcrew'], h: 'Star Crew: clearer order words', t: 'Pip Star Crew: the Order screen now says it right. A swap inside a fight lasts for that whole fight, then the saved order comes back.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

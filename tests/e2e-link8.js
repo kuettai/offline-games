@@ -3,7 +3,7 @@
 // banner and top-bar drawing on Home; 28 Dec 2026 shows neither; the Collection's Seasonal festivals block lists 4
 // festivals; out of season the Snowballs sell for 50 (double) and in season the Kite back has no Buy; 5 wins in 3 groups
 // finish Kite Week (its 3 pieces owned, the banner says done); one piece of each festival makes the Festival Book done;
-// Linked games off hides the banner and stops the shop; the 4 looks put their class on 4 games. No sideways scroll,
+// Linked games off hides the banner (the festival dress drawing stays, skins step 11) and stops the shop; the 4 looks put their class on 4 games. No sideways scroll,
 // 0 outside requests, no page errors.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8675-8699] node tests/e2e-link8.js [outDir] [shotsDir]
 const path = require('path');
@@ -123,7 +123,8 @@ const LINK = (x) => JSON.stringify(Object.assign({ v: 1, on: 1, coins: 120, life
       // Linked games off
       await c.put({ 'og.link.v1': LINK({ on: 0 }) });
       await c.go(BASE); await sleep(300);
-      check(!(await c.page.isVisible('#fsn')) && !(await c.page.isVisible('#fsd')), tag + ' Linked games off: no banner, no drawing');
+      // Skins step 11: the festival dress (drawing, string) shows on its own; the banner (the task) needs Linked games.
+      check(!(await c.page.isVisible('#fsn')) && await c.page.isVisible('#fsd'), tag + ' Linked games off: no banner, the festival dress drawing stays');
       await c.page.evaluate(() => { window.OGLink.note(localStorage, 'sudoku', { result: 'win' }); });
       check(await c.page.evaluate(() => window.OGLink.read(localStorage).fz.n) === 0, tag + ' Linked games off: a win does not count');
       await c.context.close();
