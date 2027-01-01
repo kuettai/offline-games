@@ -49,6 +49,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const b = await rs[i || 0].boundingBox();
         await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
         await sleep(60);
+        await Pick.fromFirst(p);
       }
       async function setup(role, pen, goals) {
         await p.click('#b-new');

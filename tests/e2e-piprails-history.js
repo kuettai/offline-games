@@ -20,7 +20,7 @@ module.exports = async function (p, t) {
   const histCards = (sel) => p.$$eval(sel + ' .hc', (a) => a.map((e) => e.getAttribute('aria-label')));
   async function drawOne() {
     const rs = await p.$$('#map .ring');
-    if (rs.length) { const b = await rs[0].boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await sleep(50); if (await p.isVisible('#p-ok')) await p.click('#p-ok'); }
+    if (rs.length) { const b = await rs[0].boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await sleep(50); await Pick.fromFirst(p); if (await p.isVisible('#p-ok')) await p.click('#p-ok'); }
     else await p.click('#p-skip');
     await sleep(60);
   }
