@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.333.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: new maps', t: 'Pip Knights24 test build: each dungeon is now a map of small rooms with keys and levers, each town and road has its own look, a Book button is always on screen, and items say what they do.' }
+    ] },
     { version: 'v1.332.0', date: '2027-01-01', items: [
       { g: ['piptints'], h: 'Pip Tints: 5 huge pictures', t: 'Pip Tints: five huge new pictures. Snow Town (533 spots), Camp Night (536), Market Day (543), Space Trip (835) and Rose Window (895). Zoom in up to 16x: every spot fits a finger.' }
     ] },
@@ -32,10 +35,7 @@
     ] },
     { version: 'v1.322.0', date: '2026-12-31', items: [
       { g: ['pipribbon'], h: 'Chapter 6: War Drums', t: 'Pip Ember & Ribbon chapter 6: Soren, Bram, Lila and Dob meet again at the Old Ferry. Break the War Tortoise at Thornfield, then stand before General Hask, Bram\'s old friend.' }
-    ] },
-    { version: 'v1.321.0', date: '2026-12-31', items: [
-      { g: ['pipribbon'], h: 'Chapter 5: Star of Bellmarch', t: 'Pip Ember & Ribbon chapter 5: Lila\'s road. Lila is the star of Bellmarch, but Madame Ostra uses her shows for the war. Stop the runaway Stagehand, then the Gilded Puppet on the Grand Stage.' }
-    ] },
+    ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
   function cmp(a, b) {
