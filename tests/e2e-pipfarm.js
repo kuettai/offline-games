@@ -425,6 +425,36 @@ async function pickPort() {
       await c3.close();
     }
 
+    // ---- v1.340.0: the Looks row sits at the top; its message (a locked look) floats over the page, nothing moves ----
+    for (const [W, H] of [[390, 844], [320, 568]]) {
+      const { context: c7, page: p7 } = await newPage(W, { viewport: { width: W, height: H } });
+      await p7.goto(GAME);
+      await p7.waitForSelector('#field .plot');
+      await p7.waitForSelector('.pf > .lk-page button');
+      const at = () => p7.evaluate(() => {
+        const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left), Math.round(b.right)]; };
+        const say = document.querySelector('.pf > .lk-say');
+        return { first: document.querySelector('.pf').firstElementChild.classList.contains('lk-page'), top: r(document.querySelector('.pf .top')),
+          farm: r(document.getElementById('farm')), row: r(document.querySelector('.pf > .lk-page')), bar: r(document.querySelector('header.bar')),
+          say: say && getComputedStyle(say).display !== 'none' ? r(say) : null, text: say ? say.textContent : '', sw: document.documentElement.scrollWidth };
+      });
+      const a = await at();
+      check(a.first && a.row[0] >= a.bar[1] && a.row[1] <= a.top[0], W + ': Looks row is first, under the bar, above the Pips row ' + JSON.stringify(a));
+      check(a.farm[1] <= H, W + 'x' + H + ': the farm fits on screen ' + JSON.stringify(a.farm));
+      const tapLook = (re) => p7.evaluate((src) => { const b = [...document.querySelectorAll('.pf > .lk-page button')].find((x) => new RegExp(src).test(x.textContent)); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.click(); }, re);
+      await tapLook('Orchard');
+      await p7.waitForTimeout(200);
+      const l = await at();
+      check(!!l.say && /Orchard/.test(l.text), W + ': a locked look shows its message ' + JSON.stringify(l.text));
+      check(l.top[0] === a.top[0] && l.farm[1] === a.farm[1], W + ': a locked look tap moves nothing (Pips top, farm bottom) ' + JSON.stringify([a.top, l.top, a.farm, l.farm]));
+      check(l.say && l.say[0] >= l.row[1] && l.say[0] >= l.bar[1] && l.say[2] >= 0 && l.say[3] <= W && l.sw === W, W + ': the message floats under the row, inside the screen ' + JSON.stringify(l.say));
+      await tapLook('Meadow');
+      await p7.waitForTimeout(200);
+      const o = await at();
+      check(!o.say && o.top[0] === a.top[0] && o.farm[1] === a.farm[1], W + ': an open look tap moves nothing, message gone ' + JSON.stringify([o.top, o.farm, o.say]));
+      await c7.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);
