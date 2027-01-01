@@ -359,6 +359,34 @@ function check(ok, msg) {
     await rc.close();
   }
 
+  // ---- v1.354.0: a new game started while the winning move still slides: no late banner, no TypeError ----
+  {
+    const dc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
+    await dc.addInitScript(() => localStorage.setItem('og.animalchess.learn.v1', '1'));
+    const dp = await dc.newPage();
+    const dErr = [];
+    dp.on('dialog', (d) => d.accept());
+    dp.on('pageerror', (e) => dErr.push(String(e)));
+    dc.on('request', (r) => requested.add(r.url()));
+    await dp.goto(GAME); await dp.waitForSelector('.sq');
+    await putSave(dp, WIN.slice(0, -1));
+    await dp.waitForSelector('.sq');
+    await dp.click('#resume');
+    const lm = WIN[WIN.length - 1];
+    // One task: the winning move, then New game and Go before the slide ends (the banner waits for the slide).
+    const mid = await dp.evaluate((m) => {
+      const q = (i) => document.querySelector('.sq[data-i="' + i + '"]');
+      q(m[0]).click(); q(m[1]).click();
+      const sliding = !!window.AnimalChessUI.anim && !!window.AnimalChessUI.st.result;
+      document.getElementById('new').click(); document.getElementById('su-go').click();
+      return sliding && !window.AnimalChessUI.st.result && window.AnimalChessUI.st.moves.length === 0;
+    }, lm);
+    await dp.waitForTimeout(1800);
+    check(mid && dErr.length === 0 && await dp.locator('.fx-badge.ac-win').count() === 0 && !(await dp.isVisible('#overlay.show')),
+      'den win, then a new game before the slide ends: no late banner, no error' + (dErr.length ? ': ' + dErr.join(' | ') : '') + (mid ? '' : ' (not mid-slide)'));
+    await dc.close();
+  }
+
   // ---- every file precached, no outside requests ----
   const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const precache = [...swText.matchAll(/'\.\/([^']*)'/g)].map((m) => BASE + m[1]);

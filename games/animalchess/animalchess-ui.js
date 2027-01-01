@@ -354,8 +354,13 @@
     var wait = 0;
     if (effects() && x && window.FX) FX.vibrate(15);
     if (st.result && st.result.winner && effects()) {
+      var won = st.result;
       wait = 1300;
-      later(function () { FaceToFace.badge(boardEl, st.result && st.result.reason === 'den' ? 'Into the den!' : winLine(st.result.winner), { place: 'over', ms: 1100, cls: 'ac-win' }); }, anim ? anim.dur : 0);
+      // The banner waits for the slide. A new game, Learn or Undo in that gap replaces st.result: then no banner (like finish's show).
+      later(function () {
+        if (st.result !== won) return;
+        FaceToFace.badge(boardEl, won.reason === 'den' ? 'Into the den!' : winLine(won.winner), { place: 'over', ms: 1100, cls: 'ac-win' });
+      }, anim ? anim.dur : 0);
     }
     if (st.result) finish(wait);
     else if (cpuTurn()) startThink();
