@@ -33,7 +33,7 @@ Plan and research: `offline-apps-design/new-ideas/skins-plan/PLAN.md` (sections 
 | Sheet | Drops from just under the top bar, over the board (`position: fixed`). The board never moves. |
 | Inside | At most 2 kinds, then the message line (task, Try it once today, Claim). So at 320 x 568 the lower board still shows a pick while the sheet is open. |
 | Pick | Goes on at once, the board redraws behind; the sheet stays open. A pick never ends or resets a game. |
-| Close | X, Esc, or a tap outside. Focus goes back to the Looks button. While open, keys belong to the sheet. |
+| Close | X, Esc, or a tap outside. After X or Esc, focus goes back to the Looks button; a tap outside leaves focus where the tap went (by design). While open, keys belong to the sheet. |
 | Timed games | The sheet fires `oglooks` `{ open: true/false }` on `window`. A game with a clock or a live loop listens: it stops the clock (Sudoku, Klondike, Spider, Mine Sweep) or holds and goes on (Bug Path, Pip Parade). |
 | Dot | A gold dot on the button: a look is Ready to claim, or a saved look was put back (its message waits in the sheet, so the page does not move). |
 | 320 px | No sideways page scroll. Rows scroll sideways inside the sheet. |

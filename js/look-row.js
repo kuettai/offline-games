@@ -128,7 +128,8 @@
   }
   // The Looks sheet (skins L1, offline-apps-design/new-ideas/skins-plan/L1-sheet/DESIGN.md): a box with data-look-sheet
   // moves into a sheet that drops from under the top bar over the board, so the board never moves. The Looks
-  // button sits in the top bar (LOOKS-RULES.md 2). X, Esc or a tap outside closes it; focus goes back to the button.
+  // button sits in the top bar (LOOKS-RULES.md 2). X or Esc closes it and focus goes back to the button;
+  // a tap outside closes it and leaves focus where the tap went (by design: that tap was meant for the game).
   // Opening fires 'oglooks' { open, game } on window (each timed game listens and pauses; closing: open false). A gold dot on the button: a look is Ready, or a
   // saved look was put back (the message waits in the sheet, so nothing on the page moves).
   var PAL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +

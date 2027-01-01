@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.350.0
+
+- Looks sheet (skins plan steps 0-3, it_f08a7d3d; hand-over: offline-apps-design/new-ideas/skins-plan/L1-sheet/HANDOVER.md).
+  All 18 looks games: a Looks button in the top bar (the empty end slot, or a 44 px icon before the bar's own control;
+  Exit never moves) opens a sheet under the bar, over the board (`js/look-row.js`, `data-look-sheet`). X, Esc or a tap
+  outside closes it; `oglooks` {open} pauses Sudoku, Klondike, Spider, Mine Sweep clocks and Bug Path, Pip Parade.
+  Container class `.lk` is now `.lk-box`; Ready/Try gold are `--lk-gold`/`--lk-gold-t`. Pip Farm's v1.343.0 note toast
+  is gone (the message waits in the sheet). Pip Delve drops its unused look includes.
+- Looks as CSS variables (Chess, Gomoku, Mancala, Chinese Chess, Word, Sudoku): same pixels; `html[data-contrast="more"]`
+  and forced colours show each look's default. New `LOOKS-RULES.md`, `tests/logic-looks-contrast.test.js`,
+  `tests/e2e-looks-sheet.js`, `tests/e2e-looks-util.js`.
+
 ## v1.349.0
 
 - Home festival dress (skins plan step 11, it_493da6d3; hand-over:

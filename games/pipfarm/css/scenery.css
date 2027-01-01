@@ -6,7 +6,7 @@
 .farm .edge { display: block; width: 100%; height: 20px; border-top: 2px solid var(--navy); border-radius: 0 0 5px 5px; }
 .farm .p-fence { bottom: 25px; }   /* the gate sign stays on the fence, above the strip */
 /* Soil furrows: the look's ground must not show through them (Rich soil still sets --soil). */
-html[class*="lk-field-"] .plot.dug { --soil-d: color-mix(in srgb, var(--soil), #1f1c4d 30%); }
+html[class*="lk-field-"] .plot.dug { --soil-d: rgba(31, 28, 77, .45); --soil-d: color-mix(in srgb, var(--soil), #1f1c4d 30%); }
 
 /* ---- Orchard: grass with fallen blossom; a small stake with a tie by each crop */
 html.lk-field-orchard .field { background:
