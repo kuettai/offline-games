@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.352.0
+
+- Pip Ember & Ribbon: each hero move plays its own effect (it_46cc29e3; hand-over:
+  offline-apps-design/new-ideas/ribbon-fx-ergo/PORT-HANDOVER.md, play check PORT-CHECK.md). Game-only:
+  `games/pipribbon/fx/` (kit.js, moves-0..5.js, play.js), `games/pipribbon/index.html` tags, sw.js precache; tests
+  `tests/e2e-rpg-ribbon-movefx.js`, `tests/logic-rpg-ribbon-movefx.test.js`.
+  - 43 drawings: the owner-approved Ergo batches B1-B10 (40) copied unchanged, plus the Opus samples Ember Edge,
+    Gust, Ice Chorus. State layers: weak hit, Bind, Burn, Soot, Shade Surge. The Undone sample is not used (the game
+    has its own Undone moment).
+  - Ribbon page only: fx/play.js wraps RPG.actLook, RPGUI.anim.play/skip and RPGUI.fx.play at load; no shared file
+    changed. One drawing a cast; foe moves, items and other cheers keep the shared looks. Calm: one still, 0.5 s.
+
 ## v1.351.0
 
 - RPG fight fits short phones (night review F1, it_3253adf2; hand-over:
