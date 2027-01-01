@@ -42,7 +42,9 @@
   K24UI.shopRows = function (D, st, shopId, kinds) {
     var stock = K24UI.shopStock(D, st, shopId, kinds), out = [];
     Object.keys(stock).forEach(function (k) {
-      stock[k].map(function (id) { var e = D[k][id]; return { kind: k, id: id, name: e.name || K24UI.name('items', id), price: e.price || 0, line: itemLine(k, e) }; })
+      // rule 2: items explain themselves, the same short line the Book and battle show (K24UI.itemInfo, ui/book.js)
+      stock[k].map(function (id) { var e = D[k][id], I = K24UI.itemInfo && K24UI.itemInfo(D, id);
+        return { kind: k, id: id, name: e.name || K24UI.name('items', id), price: e.price || 0, line: (I && I.short) || itemLine(k, e) }; })
         .sort(function (a, b) { return a.price - b.price; }).forEach(function (r) { out.push(r); });
     });
     return out;
@@ -147,21 +149,29 @@
     else K24UI.go('castle', {});
   }
 
+  // town screen (RPG-RULES.md rule 3): the place's look (ui/town-looks.js) sets the palette on the screen root and
+  // picks the layout of the three doors (ui/town-layouts.js). The stop's own shop id (a.shop) wins when D.shops has it.
+  var VARS = [];
   K24UI.screens.town = {
     open: function (host, a) {
-      var D = K24UI.D(), st = K24UI.st, place = a.place || 'lowferry', tab = a.tab || 'talk';
-      host.classList.add('k24-town');
-      K24UI.topBook(host, K24UI.name('places', place), backToRoad, { screen: 'town', args: { place: place, tab: tab } });
-      host.appendChild(h('div', { class: 'k24-bunting' }));
-      var tabs = h('div', { class: 'k24-tabs', role: 'tablist', 'aria-label': 'Town' }), body = h('div', { class: 'k24-tabbody' });
-      [['talk', 'Talk'], ['shop', 'Shop'], ['inn', 'Inn']].forEach(function (t) {
-        tabs.appendChild(h('button', { type: 'button', role: 'tab', class: 'k24-tab', 'aria-selected': t[0] === tab ? 'true' : 'false', text: t[1],
-          on: { click: function () { K24UI.go('town', { place: place, tab: t[0] }); } } }));
-      });
-      host.appendChild(tabs); host.appendChild(body);
+      var D = K24UI.D(), st = K24UI.st, place = a.place || 'lowferry', tab = a.tab || 'talk', look = K24UI.townLook(place);
+      var shopId = a.shop && D.shops && D.shops[a.shop] ? a.shop : place, keep = { place: place, shop: a.shop, back: a.back };
+      var go = function (t) { return function () { K24UI.go('town', Object.assign({}, keep, { tab: t })); }; };
+      host.classList.add('k24-town', 'k24-town-' + (look.palette ? place : 'plain'), 'tl-lay-' + look.layout);
+      var V = K24UI.townVars(look); VARS = Object.keys(V).map(function (k) { host.style.setProperty(k, V[k]); return k; });
+      this.host = host;
+      K24UI.topBook(host, K24UI.name('places', place), backToRoad, { screen: 'town', args: Object.assign({}, keep, { tab: tab }) });
+      host.appendChild(look.scene ? h('div', { class: 'tl-scene', 'aria-hidden': 'true', html: look.scene }) : h('div', { class: 'k24-bunting' }));
+      if (look.note) host.appendChild(h('p', { class: 'k24-note tl-note', text: look.note }));
+      var body = h('div', { class: 'k24-tabbody tl-body', role: 'tabpanel' });
+      host.appendChild(K24UI.townNav(look.layout, [['talk', 'Talk'], ['shop', 'Shop'], ['inn', 'Inn']].map(function (t) {
+        return { id: t[0], name: t[1], door: look.doors[t[0]], sel: t[0] === tab, go: go(t[0]) };
+      })));
+      host.appendChild(body);
+      body.setAttribute('aria-label', look.doors[tab] || tab);
       if (tab === 'talk') {
         var lines = K24UI.talkLines(D, st, place), who = h('div', { class: 'k24-col' });
-        K24UI.talkBox(body, lines, function () { K24UI.toast('Talk done'); K24UI.go('town', { place: place, tab: 'talk' }); });
+        K24UI.talkBox(body, lines, function () { K24UI.toast('Talk done'); go('talk')(); });
         body.appendChild(h('h2', { class: 'k24-h2', text: 'People here' }));
         var seen = {};
         lines.forEach(function (L) {
@@ -172,18 +182,19 @@
         body.appendChild(who);
       } else if (tab === 'shop') {
         body.appendChild(h('p', { class: 'k24-note', text: 'Items, armor and accessories. Weapons grow only at the castle Smithy.' }));
-        K24UI.shopView(body, place, ['items', 'armor', 'accs', 'runes', 'mats']);
+        K24UI.shopView(body, shopId, ['items', 'armor', 'accs', 'runes', 'mats']);
       } else {
         var cost = K24UI.innCost(D, st);
         body.appendChild(K24UI.card('Rest the night', 'Everyone back to full HP. ' + cost + ' g.', btn('Rest', function () {
           if (st.gold < cost) { K24UI.toast('Not enough gold.'); K24UI.say('Not enough gold.'); return; }
-          st.gold -= cost; K24UI.restAll(D, st); K24UI.save(); K24UI.toast('Rested. Full HP.'); K24UI.go('town', { place: place, tab: 'inn' });
+          st.gold -= cost; K24UI.restAll(D, st); K24UI.save(); K24UI.toast('Rested. Full HP.'); go('inn')();
         }, 'primary')));
         body.appendChild(K24UI.card('Save', 'Write the game to a slot.', btn('Save', function () { K24UI.go('saves', { mode: 'save' }); })));
       }
       body.appendChild(btn('\u2190 Back to the road', backToRoad, 'k24-ghost k24-wide'));
     },
-    close: function () {}
+    // the palette vars live on the shared screen root: take them off again so the next screen has its own colours
+    close: function () { var host = this.host; if (host) VARS.forEach(function (k) { host.style.removeProperty(k); }); VARS = []; this.host = null; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = K24UI;
 })(typeof window !== 'undefined' ? window : globalThis);
