@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.336.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Pick where it connects from', t: 'Pip Rails: when 2 stops of your line can reach the same stop, you now pick which one it connects from. Each one gets a number; tap it, or Cancel.' }
+    ] },
     { version: 'v1.335.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build: walk maps', t: 'Pip Knights24 test build: walk around inside every town, dungeon, ruin and the castle. Tap a spot or use the pad. Each place has its own look, and towns get a night look after 8 PM.' }
     ] },
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.325.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
-    ] },
-    { version: 'v1.324.0', date: '2027-01-01', items: [
-      { g: ['piprails'], h: 'Malaysia map, rebalanced', t: 'Pip Rails: Malaysia Day and Night have a new, fairer layout. 12 ways into KL Sentral, all 4 shapes next to every start, no more 3 Wau in a row. Old saved games end with a note.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
