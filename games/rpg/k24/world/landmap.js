@@ -15,7 +15,7 @@
   }
 
   RPG.k24Add('boards', {
-    b_landmap: { style: 'C', shape: 'map', dir: 'map', place: 'brindmarch', chapter: 'ch2', name: 'Brindmarch', start: 'fen', end: 'fen',
+    b_landmap: { style: 'C', shape: 'map', shape: 'map', shape: 'map', shape: 'map', dir: 'map', place: 'brindmarch', chapter: 'ch2', name: 'Brindmarch', start: 'fen', end: 'fen',
       front: [['c3_causeway', 3], ['c5_done', 5], ['c6_done', 6], ['c7_done', 7], ['c8_done', 9], ['c9_done', 11]],
       stops: {
         fen: land(30, 88, 1, 'The Fen', ['b_ringmoot', 'b_lowferry', 'b_fenedge', 'b_mistfen']),

@@ -6,12 +6,12 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
 
   RPG.k24Add('boards', {
-    b_ringmootsiege: { style: 'A', shape: 'rings', dir: 'wide', place: 'ringmoot', chapter: 'ch7', name: 'Siege of Ringmoot', start: 'hallgate', end: 'road', boss: 'keepgate', travel: 'hallgate',
+    b_ringmootsiege: { style: 'A', shape: 'rings', shape: 'rings', shape: 'rings', shape: 'rings', dir: 'wide', place: 'ringmoot', chapter: 'ch7', name: 'Siege of Ringmoot', start: 'hallgate', end: 'road', boss: 'keepgate', travel: 'hallgate',
       stops: {
         hallgate: { x: 50, y: 94, kind: 'camp', name: 'Hall Gate' },
         walls1: { x: 14, y: 80, kind: 'fight', name: 'West Wall', group: 'ringmootsiege_g1' },
         walls2: { x: 86, y: 80, kind: 'fight', name: 'East Wall', group: 'ringmootsiege_g2' },
-        yard: { x: 50, y: 72, kind: 'army', name: 'Siege Yard', battle: 'ab_siege', sets: 'c7_siege', main: true },
+        yard: { x: 50, y: 66, kind: 'army', name: 'Siege Yard', battle: 'ab_siege', sets: 'c7_siege', main: true },
         hornewalk: { x: 94, y: 48, kind: 'npc', name: 'Yield Banner', seat: 'horne', when: [{ flag: 'c7_siege' }, { noSeat: 'horne' }] },
         garden: { x: 6, y: 46, kind: 'npc', name: 'Castle Garden', seat: 'sorrel', when: 'c7_done' },
         tower: { x: 24, y: 24, kind: 'dungeon', name: 'Siege Tower', dungeon: 'd_ringmootwalls', main: true },

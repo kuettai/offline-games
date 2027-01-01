@@ -5,7 +5,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
 
   RPG.k24Add('boards', {
-    b_gallowcrag: { style: 'A', shape: 'arrow', dir: 'up', place: 'gallowcrag', chapter: 'ch9', name: 'Gallowcrag', start: 'fieldcamp', end: 'keep', boss: 'keep', travel: 'fieldcamp',
+    b_gallowcrag: { style: 'A', shape: 'arrow', shape: 'arrow', shape: 'arrow', shape: 'arrow', dir: 'up', place: 'gallowcrag', chapter: 'ch9', name: 'Gallowcrag', start: 'fieldcamp', end: 'keep', boss: 'keep', travel: 'fieldcamp',
       front: [['c9_lastcall', 3], ['c9_done', 11]],
       stops: {
         fieldcamp: { x: 50, y: 92, kind: 'camp', name: 'Field Camp', scene: 'ch9_lastcall', sets: 'c9_lastcall' },

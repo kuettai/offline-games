@@ -8,7 +8,7 @@
     // Copper Steps (roam/board.html): the broken bridge is built once Wat sits (a locked edge that says who opens it);
     // Wilda's Back Room shows at the inn after the mines; the Eyrie Ledge is a climb only Nell can make; the Rune Cairn
     // hides a secret edge the Mapmaker's rune shows. Only the upper zone's ore beetles drop Blue Ore (Ottilie's job).
-    b_coppersteps: { style: 'A', shape: 'terraces', dir: 'up', place: 'coppersteps', chapter: 'ch3', name: 'Copper Steps', start: 'camp', end: 'north', boss: 'minemouth', travel: 'camp',
+    b_coppersteps: { style: 'A', shape: 'terraces', shape: 'terraces', shape: 'terraces', shape: 'terraces', dir: 'up', place: 'coppersteps', chapter: 'ch3', name: 'Copper Steps', start: 'camp', end: 'north', boss: 'minemouth', travel: 'camp',
       zones: [{ id: 'lower', name: 'Lower Steps', groups: ['coppersteps_g1', 'coppersteps_g2'], drops: ['iron'] },
         { id: 'upper', name: 'Upper Steps', groups: ['coppersteps_g3', 'coppersteps_g4'], drops: ['blueore'], only: 'Blue Ore: only the ore beetles up here.' }],
       stops: {
@@ -20,15 +20,15 @@
         orecut: { x: 44, y: 54, zone: 'lower', kind: 'fight', name: 'Ore Cut', group: 'coppersteps_g2' },
         backroom: { x: 6, y: 54, zone: 'lower', kind: 'npc', name: 'Back Room', seat: 'wilda', when: 'c6_mines' },
         bridge: { x: 80, y: 54, zone: 'lower', kind: 'event', name: 'Broken Bridge', turns: [[{ seat: 'wat' }, { name: "Wat's Bridge", kind: 'road' }]] },
-        eastbank: { x: 96, y: 40, zone: 'upper', kind: 'chest', name: 'East Bank', loot: { items: ['tonic', 'eyewash'], mats: { blueore: 1 } } },
+        eastbank: { x: 96, y: 42, zone: 'upper', kind: 'chest', name: 'East Bank', loot: { items: ['tonic', 'eyewash'], mats: { blueore: 1 } } },
         lift: { x: 46, y: 38, zone: 'upper', kind: 'fight', name: 'Rope Lift', group: 'coppersteps_g3' },
         upper: { x: 76, y: 30, zone: 'upper', kind: 'fight', name: 'Beetle Seam', group: 'coppersteps_g4' },
         eyrie: { x: 90, y: 16, zone: 'upper', kind: 'chest', name: 'Eyrie Ledge', loot: { items: ['downfeather'], mats: { blueore: 2 } } },
         cairn: { x: 14, y: 36, zone: 'upper', kind: 'shrine', name: 'Rune Cairn', loot: { runes: ['gust'] } },
-        cairnvault: { x: 6, y: 18, zone: 'upper', kind: 'chest', name: 'Cairn Vault', hidden: true, loot: { runes: ['lamp'], gold: 200 } },
-        minemouth: { x: 30, y: 20, zone: 'upper', kind: 'dungeon', name: 'Steps Mine', dungeon: 'd_stepsmine', main: true },
+        cairnvault: { x: 6, y: 12, zone: 'upper', kind: 'chest', name: 'Cairn Vault', hidden: true, loot: { runes: ['lamp'], gold: 200 } },
+        minemouth: { x: 34, y: 22, zone: 'upper', kind: 'dungeon', name: 'Steps Mine', dungeon: 'd_stepsmine', main: true },
         north: { x: 58, y: 6, zone: 'upper', kind: 'edge', name: 'Fen Causeway', to: { board: 'b_fencauseway', stop: 'stepsfoot' }, main: true },
-        south: { x: 92, y: 98, kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'steps' } }
+        south: { x: 94, y: 72, kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'steps' } }
       },
       edges: [['camp', 'south'], ['camp', 'smithy'], ['camp', 'slag'], ['smithy', 'cross'], ['smithy', 'inn'], ['slag', 'cross'], ['cross', 'inn'], ['cross', 'orecut'],
         ['inn', 'backroom'], ['orecut', 'bridge'], ['bridge', 'eastbank', { need: { seat: 'wat', hint: 'Wat can build this bridge.', who: 'wat' } }],
@@ -42,14 +42,14 @@
     // Fen Causeway: a war front (4b.2). Before the Causeway battle the Clasp camps are fights; once it is won (the front
     // passes them) they are your outpost, with a shop, a rest and a new side edge. Reedwick, the causeway hamlet, falls
     // in the siege (ch7) and stays a ruin; its people move to the Copper Inn.
-    b_fencauseway: { style: 'B', shape: 'spine', dir: 'side', place: 'fencauseway', chapter: 'ch3', name: 'Fen Causeway', start: 'stepsfoot', end: 'ringroad', travel: 'ferrypost',
+    b_fencauseway: { style: 'B', shape: 'spine', shape: 'spine', shape: 'spine', shape: 'spine', dir: 'side', place: 'fencauseway', chapter: 'ch3', name: 'Fen Causeway', start: 'stepsfoot', end: 'ringroad', travel: 'ferrypost',
       front: [['c3_causeway', 11]],
       zones: [{ id: 'west', name: 'West Dyke', groups: ['fencauseway_g1'], drops: ['fenwood'] },
         { id: 'camp', name: 'Clasp Lines', groups: ['fencauseway_g2', 'fencauseway_g3'], drops: ['claspiron'], only: 'Clasp Iron: only from the Clasp lines.' }],
       stops: {
-        stepsfoot: { x: 2, y: 50, zone: 'west', kind: 'edge', name: 'Copper Steps', to: { board: 'b_coppersteps', stop: 'north' } },
-        dyke: { x: 14, y: 50, zone: 'west', kind: 'fight', name: 'West Dyke', group: 'fencauseway_g1' },
-        ferrypost: { x: 16, y: 80, zone: 'west', kind: 'camp', name: 'Ferry Post' },
+        stepsfoot: { x: 2, y: 36, zone: 'west', kind: 'edge', name: 'Copper Steps', to: { board: 'b_coppersteps', stop: 'north' } },
+        dyke: { x: 16, y: 56, zone: 'west', kind: 'fight', name: 'West Dyke', group: 'fencauseway_g1' },
+        ferrypost: { x: 22, y: 78, zone: 'west', kind: 'camp', name: 'Ferry Post' },
         lowdock: { x: 4, y: 96, zone: 'west', kind: 'edge', name: 'Low Ferry Dock', to: { board: 'b_lowferry', stop: 'dock' }, when: 'c3_causeway' },
         reedwick: { x: 26, y: 12, zone: 'west', kind: 'town', name: 'Reedwick', place: 'reedwick', people: 'pedlar' },
         lines1: { x: 38, y: 50, zone: 'camp', kind: 'fight', name: 'Clasp Picket', group: 'fencauseway_g2', clasp: { kind: 'camp', name: 'Our Picket', group: null } },
@@ -67,7 +67,7 @@
       looks: [['c3_causeway', 'ours'], ['c7_siege', 'reedwick_burnt']] },
 
     // Fog Hollow: a side board off the Mist Fen (4b.2). Wyn waits at the hunters' camp; the stag walks in the fog.
-    b_foghollow: { style: 'A', shape: 'ring', dir: 'up', place: 'foghollow', chapter: 'ch3', name: 'Fog Hollow', start: 'hollowmouth', end: 'stagden', optional: true, travel: 'huntcamp',
+    b_foghollow: { style: 'A', shape: 'ring', shape: 'ring', shape: 'ring', shape: 'ring', dir: 'up', place: 'foghollow', chapter: 'ch3', name: 'Fog Hollow', start: 'hollowmouth', end: 'stagden', optional: true, travel: 'huntcamp',
       stops: {
         hollowmouth: { x: 50, y: 92, kind: 'edge', name: 'Mist Fen', to: { board: 'b_mistfen', stop: 'hollow' } },
         huntcamp: { x: 16, y: 66, kind: 'npc', name: "Hunters' Camp", seat: 'wyn', job: 'wyn' },

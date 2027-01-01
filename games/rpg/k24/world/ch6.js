@@ -6,7 +6,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
 
   RPG.k24Add('boards', {
-    b_mineroad: { style: 'B', shape: 'ladder', dir: 'side', place: 'mineroad', chapter: 'ch6', name: 'Mine Road', start: 'roadfoot', end: 'landroad', boss: 'foreman', travel: 'roadfoot',
+    b_mineroad: { style: 'B', shape: 'ladder', shape: 'ladder', shape: 'ladder', shape: 'ladder', dir: 'side', place: 'mineroad', chapter: 'ch6', name: 'Mine Road', start: 'roadfoot', end: 'landroad', boss: 'foreman', travel: 'roadfoot',
       front: [['c6_mines', 11]],
       zones: [{ id: 'road', name: 'Cart Road', groups: ['mineroad_g1'], drops: ['iron'] },
         { id: 'guard', name: 'Clasp Guard', groups: ['mineroad_g2', 'mineroad_g3'], drops: ['claspiron', 'runeshard'], only: 'Rune Shards: only from the guard zone.' }],
@@ -20,7 +20,7 @@
         minemouth: { x: 62, y: 72, zone: 'guard', kind: 'dungeon', name: 'Bind Mines', dungeon: 'd_bindmines', seat: 'nell', main: true },
         chainwalk: { x: 76, y: 8, zone: 'guard', kind: 'event', name: 'Chain Walk', duel: 'du_linnet2', when: 'c6_mines', main: true },
         sickcamp: { x: 76, y: 94, zone: 'guard', kind: 'npc', name: 'Sick Camp', seat: 'anselm', when: 'c6_mines' },
-        foreman: { x: 84, y: 40, zone: 'guard', kind: 'boss', name: 'Smelter Yard', group: 'b_mineroad_boss', sets: 'c6_done', main: true },
+        foreman: { x: 82, y: 34, zone: 'guard', kind: 'boss', name: 'Smelter Yard', group: 'b_mineroad_boss', sets: 'c6_done', main: true },
         landroad: { x: 97, y: 50, zone: 'guard', kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'mines' } },
         back: { x: 3, y: 88, zone: 'road', kind: 'edge', name: 'Land Map', to: { board: 'b_landmap', stop: 'mines' } }
       },

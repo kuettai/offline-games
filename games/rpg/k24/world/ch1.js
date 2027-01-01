@@ -8,7 +8,7 @@
   RPG.k24Add('boards', {
     // Low Ferry: home. The Clasp burns the ferry house (c1_brask); Wat rebuilds it after the Causeway (back-visit, ch3);
     // a Clasp deserter family turns up after the mines (ch6); from ch3 a dock edge runs the ferry to the Causeway.
-    b_lowferry: { style: 'A', shape: 'braid', dir: 'up', place: 'lowferry', chapter: 'ch1', name: 'Low Ferry', start: 'landing', end: 'fenroad', travel: 'landing',
+    b_lowferry: { style: 'A', shape: 'braid', shape: 'braid', shape: 'braid', shape: 'braid', dir: 'up', place: 'lowferry', chapter: 'ch1', name: 'Low Ferry', start: 'landing', end: 'fenroad', travel: 'landing',
       stops: {
         landing: { x: 50, y: 90, kind: 'camp', name: 'Ferry Landing' },
         ferryhouse: { x: 20, y: 78, kind: 'town', name: 'Ferry House' },   // burns at c1_brask: gone f_lowferry_burnt
@@ -35,7 +35,7 @@
     // Fen Edge: a strip with two zones, each with its own fixed foes; only the eel zone's eels drop Fen Eel.
     // Night (20:00-04:00): the reeds glow, night foes walk, and the Old Crypt (the night knight) and Sorrel's
     // Cure Moss (after the mines) show.
-    b_fenedge: { style: 'B', shape: 'strip', dir: 'side', place: 'fenedge', chapter: 'ch1', name: 'Fen Edge', start: 'reedgate', end: 'denmouth', travel: 'reedcamp',
+    b_fenedge: { style: 'B', shape: 'strip', shape: 'strip', shape: 'strip', shape: 'strip', dir: 'side', place: 'fenedge', chapter: 'ch1', name: 'Fen Edge', start: 'reedgate', end: 'denmouth', travel: 'reedcamp',
       nightLook: 'night',
       zones: [{ id: 'reed', name: 'Reed Zone', groups: ['fenedge_g1', 'fenedge_g2'], drops: ['fenwood'] },
         { id: 'eel', name: 'Eel Zone', groups: ['fenedge_g3', 'fenedge_g4'], drops: ['fenwood'], only: 'Fen Eels bite only here.' }],

@@ -6,7 +6,7 @@
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG, G = RPG.k24Group;
 
   RPG.k24Add('boards', {
-    b_northroad: { style: 'B', shape: 'serpent', dir: 'up', place: 'northroad', chapter: 'ch8', name: 'North Road', start: 'northfoot', end: 'passtop', boss: 'bell', travel: 'northfoot',
+    b_northroad: { style: 'B', shape: 'serpent', shape: 'serpent', shape: 'serpent', shape: 'serpent', dir: 'up', place: 'northroad', chapter: 'ch8', name: 'North Road', start: 'northfoot', end: 'passtop', boss: 'bell', travel: 'northfoot',
       front: [['c8_linnet3', 5], ['c8_done', 11]],
       zones: [{ id: 'road', name: 'Pine Road', groups: ['northroad_g1', 'northroad_g2'], drops: ['iron'] },
         { id: 'snow', name: 'Snow Line', groups: ['northroad_g3'], drops: ['claspiron', 'runeshard'], only: 'Rune Shards fall from the snow line eagles.' }],
