@@ -111,10 +111,10 @@ test('ch6 town and dungeon: Drift Dock (trader, rest, Job Board, clients) and th
   }
   assert.deepStrictEqual(Check.reachable(D, 'c6_ring'), []);
   const G = D.dungeons.c6_ring;
-  assert.strictEqual(G.rooms.length, 12);
+  assert.ok(G.rooms.length >= 16, '12 main rooms + side rooms (RPG-RULES 4)');
   for (const f of [1, 2, 3]) {
     const rs = G.rooms.filter((r) => r.floor === f);
-    assert.strictEqual(rs.length, 4, 'floor ' + f);
+    assert.ok(rs.length >= 4, 'floor ' + f);
     assert.strictEqual(rs.filter((r) => r.pad).length, 1, 'one pad on floor ' + f);
     assert.strictEqual(rs.filter((r) => r.sw && r.sw.flag).length, 1, 'one bridge switch on floor ' + f);
   }
