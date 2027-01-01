@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.343.0', date: '2027-01-01', items: [
+      { g: ['pipfarm'], h: 'Farm: looks on top', t: 'Pip Farm: the Field looks row is now at the top, under the title, so you can pick a field look without scrolling down.' }
+    ] },
     { version: 'v1.341.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Ribbon: clearer Knots and Steps', t: 'Pip Ember & Ribbon: foes show their Knots as a big number and weak spots as icons. The last Knot cut: Undone, with a snap. Boosts with Steps show what they do. A tip in the first fight.' }
     ] },

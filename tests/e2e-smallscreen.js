@@ -35,6 +35,7 @@ const KEYS = {
   pipsuds: ['#cv', '#restart', '#swap', '#more-btn'],
   dotlanes: ['#undo', '#more-btn'],
   fivemoves: ['#hand-bot'],
+  pipfarm: ['#roll', '#pips', '#pause'],   // F2 2027-01-02: Tend on the first screen
 };
 // A fixed puzzle for games whose keys depend on the puzzle (v1.251.4). Fraction Pieces hides #pad on Steps-only
 // and tray kinds (fractions-ui.js typedKind), so a random puzzle made the #pad check flaky; 4-00001 is an 'equal'

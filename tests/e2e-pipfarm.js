@@ -499,6 +499,45 @@ async function pickPort() {
       await c8.close();
     }
 
+    // ---- F2 (2027-01-02): Tend on the first screen with no scroll on short phones, in every look and time of day, with
+    //      a fence, an event sign, or both (the sign floats over the sky there); Pips, Bonus, Pause and Tend are not
+    //      under anything. 390x844 on a plain farm too (tall phones keep the old layout, so a fence or sign may push it) ----
+    const F2 = [[320, 568, 'plain'], [320, 568, 'fence'], [320, 568, 'sign'], [320, 568, 'both'],
+      [390, 664, 'plain'], [390, 664, 'fence'], [390, 664, 'sign'], [390, 664, 'both'], [390, 844, 'plain']];
+    for (const [W, H, st] of F2) {
+      for (const [band, hr] of [['dawn', 6], ['day', 12], ['dusk', 18], ['night', 22]]) {
+        const { context: c9, page: p9 } = await newPage(W, { viewport: { width: W, height: H } });
+        await c9.addInitScript((hr) => {
+          const D = Date, t = new D(); t.setHours(hr, 10, 0, 0); const off = t - D.now();
+          window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
+        }, hr);
+        await p9.goto(GAME);
+        await p9.waitForSelector('#field .plot');
+        await p9.evaluate((st) => {
+          const s = PipFarm.ui.s;
+          if (st === 'sign' || st === 'both') { s.ev.on = true; s.lv.dice = 3; s.faces[2] = 1; PipFarm.evUi.rt.cur = { kind: 'crows', plots: [2], hits: {}, left: 20000, warn: 20000 }; }
+          if (st === 'fence' || st === 'both') s.guard = { scare: 3, fence: 3, barrel: 3 };
+          PipFarm.ui.drawAll();
+        }, st);
+        if (st === 'sign' || st === 'both') check(await p9.isVisible('#ev-bar'), `${W}x${H} ${band} ${st}: the event sign shows`);
+        for (const lk of ['meadow', 'orchard', 'paddy', 'seaside', 'mandarin']) {
+          const r = await p9.evaluate(async (lk) => {
+            const h = document.documentElement;
+            h.className = h.className.replace(/\blk-field-\S+/g, '').trim();
+            if (lk !== 'meadow') h.classList.add('lk-field-' + lk);
+            await new Promise((res) => setTimeout(res, 80));
+            window.scrollTo(0, 0);
+            const on = (id) => { const e = document.getElementById(id), b = e.getBoundingClientRect(); const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+              return { id, t: Math.round(b.top), b: Math.round(b.bottom), free: !!top && (top === e || e.contains(top)) }; };
+            return ['roll', 'pips', 'bonus', 'pause'].map(on);
+          }, lk);
+          const bad = r.filter((k) => k.t < 0 || k.b > H + 1 || !k.free);
+          check(bad.length === 0, `${W}x${H} ${band} ${st} ${lk}: Tend, Pips, Bonus, Pause on screen with no scroll and not covered ` + JSON.stringify(bad.length ? bad : r[0]));
+        }
+        await c9.close();
+      }
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);
