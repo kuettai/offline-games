@@ -25,9 +25,12 @@ Plan and research: `offline-apps-design/new-ideas/skins-plan/PLAN.md` (sections 
 
 | Part | Rule |
 |---|---|
-| Button | A palette icon and the word "Looks", right-aligned in a row of its own right under the top bar (`.lk-top`). The same place in every game. 40 px tall, 44 px tap width. |
-| Markup | Add `data-look-sheet` to the game's looks box. `js/look-row.js` builds the button and the sheet and moves the box in. A page whose top bar is not `header.bar` names it: `data-look-bar="#home .htop"` (Bug Path). |
-| Sheet | Drops from just under the button row, over the board (`position: fixed`). The board never moves. |
+| Button | A palette icon and the word "Looks", **in the top bar**, so no game loses board height (owner ruling 2027-01-01). |
+| Bar with an empty end slot | An empty `<span>`, or no third item: the button takes the slot (icon + word; icon only at 360 px and less). 11 games: Chinese Chess, Chess, Gomoku, Animal Chess, Mancala, Crazy Eights, Pip Farm, Klondike, Spider, Gin Rummy, Golf. |
+| Bar with its own end control | The button (icon only, 44 px) goes just before it (`.lk-end`): Pip Flip, Word, Pip Parade, Pip Swap, Bug Path. Beside a `<select>` (Sudoku, Mine Sweep) the bar is tight (`.lk-tight`): Exit shows its icon only. |
+| Fallback | A bar with no room: a 0-height row under it, the button floating at the right end of the first row, never over the board or a control (check by box overlap at 390 and 320). No game needs it today: every bar fits, so it is not built. |
+| Markup | Add `data-look-sheet` to the game's looks box. `js/look-row.js` builds the button and the sheet and moves the box in. A page whose top bar is not `header.bar` names it: `data-look-bar="#home .hr1"` (Bug Path's Home). |
+| Sheet | Drops from just under the top bar, over the board (`position: fixed`). The board never moves. |
 | Inside | At most 2 kinds, then the message line (task, Try it once today, Claim). So at 320 x 568 the lower board still shows a pick while the sheet is open. |
 | Pick | Goes on at once, the board redraws behind; the sheet stays open. A pick never ends or resets a game. |
 | Close | X, Esc, or a tap outside. Focus goes back to the Looks button. While open, keys belong to the sheet. |
