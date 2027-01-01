@@ -4,8 +4,7 @@
 // page's files as they load (cache-first with fill), and the offline checks use that.
 const path = require('path');
 const fs = require('fs');
-const net = require('net');
-const { spawn } = require('child_process');
+const { serveStatic } = require('./e2e-port');
 const { chromium } = require('playwright');
 const F = require('../games/fivemoves/fivemoves.js');
 
@@ -23,26 +22,15 @@ function check(ok, msg) {
   console.log((ok ? 'PASS ' : 'FAIL ') + msg);
   if (!ok) failures++;
 }
-// A free port in 8700-8799, never 8765 (the user's games server) or 8000.
-function freePort(tries) {
-  return new Promise((resolve, reject) => {
-    const p = 8700 + Math.floor(Math.random() * 100);
-    if (p === 8765) return resolve(freePort(tries));
-    const srv = net.createServer();
-    srv.once('error', () => (tries > 0 ? resolve(freePort(tries - 1)) : reject(new Error('no free port'))));
-    srv.listen(p, '127.0.0.1', () => srv.close(() => resolve(p)));
-  });
-}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const PORT = await freePort(30);
+  // F16: served from this process (no python child, no probe-then-bind race, no 800 ms guess at its start).
+  const server = await serveStatic(path.dirname(ROOT));
+  const PORT = server.port;
   const BASE = `http://127.0.0.1:${PORT}${SUB}`;
   const GAME = BASE + 'games/fivemoves/';
-  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1',
-    '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   require('./e2e-more').patch(browser);   // v1.251.0: buttons in the More sheet stay clickable by id
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
@@ -72,7 +60,8 @@ function freePort(tries) {
     if (res && res.ok()) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 15000 });
+  // F16: a wait on the state; 60 s only bounds it (the first install took over 15 s on a busy machine).
+  await page.waitForFunction(() => (document.getElementById('offline-status') || { textContent: '' }).textContent.includes('Ready'), null, { timeout: 60000 });
   await page.goto(GAME);
   await page.waitForSelector('.sq .pc');
   check(await page.title() === 'Five Moves · Pip Games', 'game page loads');

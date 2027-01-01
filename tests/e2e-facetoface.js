@@ -4,8 +4,7 @@
 // mainRepo (optional): a checkout of the release before; OFF must look the same as its game page.
 const path = require('path');
 const fs = require('fs');
-const net = require('net');
-const { spawn } = require('child_process');
+const { serveStatic } = require('./e2e-port');
 const { chromium } = require('playwright');
 const F = require('../games/fivemoves/fivemoves.js');
 
@@ -19,27 +18,17 @@ function check(ok, msg) {
   console.log((ok ? 'PASS ' : 'FAIL ') + msg);
   if (!ok) failures++;
 }
-// 8700-8799, skipping 8765 (the local games app). Never 8000 (another app on this host).
-function pickPort() {
-  return new Promise((resolve) => {
-    const p = 8700 + Math.floor(Math.random() * 100);
-    if (p === 8765) return resolve(pickPort());
-    const s = net.createServer();
-    s.once('error', () => resolve(pickPort()));
-    s.listen(p, '127.0.0.1', () => s.close(() => resolve(p)));
-  });
-}
+// F16: served from this process (tests/e2e-port.js serveStatic). A python child on a random 8700-8799 port
+// could lose its bind or die mid-run on a busy machine: "page.reload: net::ERR_CONNECTION_REFUSED".
 async function serve(dir) {
-  const port = await pickPort();
-  const proc = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', path.dirname(dir)], { stdio: 'ignore' });
-  return { proc, base: `http://127.0.0.1:${port}/${path.basename(dir)}/` };
+  const proc = await serveStatic(path.dirname(dir));
+  return { proc, base: `http://127.0.0.1:${proc.port}/${path.basename(dir)}/` };
 }
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await serve(ROOT);
   const old = OLD ? await serve(OLD) : null;
-  await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   require('./e2e-more').patch(browser);   // v1.251.0: buttons in the More sheet stay clickable by id
   const ctxOpts = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, colorScheme: 'light', serviceWorkers: 'block' };
@@ -63,12 +52,25 @@ async function serve(dir) {
   };
   const shot = async (name) => { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: path.join(SHOTS, name) }); };
   // The toast copy: same words as the real toast, upside down at the top.
-  const toastPair = () => page.evaluate(() => {
+  // F16: the toast clears itself 2.2 s after it shows; on a busy machine a read after the tap could land later and
+  // see "". So watchToast() (before the tap) keeps the first words the toast shows and the copy's look at that
+  // moment; toastPair() waits for them (the state), not for a time.
+  const watchToast = () => page.evaluate(() => {
+    window.__tp = null;
     const a = document.querySelector('.toast:not(.ftf-toast)'), b = document.querySelector('.ftf-toast');
-    const r = b.getBoundingClientRect();
-    return { a: a.textContent, b: b.textContent, shown: getComputedStyle(b).display !== 'none', top: r.top, hidden: b.getAttribute('aria-hidden'),
-      tf: getComputedStyle(b).transform };
+    const mo = new MutationObserver(() => {
+      if (window.__tp || !a.textContent) return;
+      const r = b.getBoundingClientRect();
+      window.__tp = { a: a.textContent, b: b.textContent, shown: getComputedStyle(b).display !== 'none', top: r.top, hidden: b.getAttribute('aria-hidden'),
+        tf: getComputedStyle(b).transform };
+      mo.disconnect();
+    });
+    mo.observe(a, { childList: true, characterData: true, subtree: true });
   });
+  const toastPair = async () => {
+    await page.waitForFunction(() => window.__tp, null, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => window.__tp || { a: '', b: '', shown: false, top: 0, hidden: null, tf: '' });
+  };
   // The dialog copy: the end title and text again, upside down, above the real panel.
   const dialogPair = () => page.evaluate(() => {
     const ov = document.getElementById('overlay'), c = ov.querySelector('.ftf-copy');
@@ -113,6 +115,7 @@ async function serve(dir) {
     for (const [f, t] of LINE) { await page.click(`.pt[data-i="${f}"]`); await page.click(`.pt[data-i="${t}"]`); }
     check((await page.textContent('#turn-top')).includes('Check') && (await page.textContent('#turn')).includes('Check'),
       'Chess: "Check" shows in both turn lines');
+    await watchToast();
     await page.click(`.pt[data-i="${at(9, 4)}"]`);  // a red piece on Black's turn
     let tp = await toastPair();
     check(tp.a && tp.a === tp.b && tp.shown && tp.tf.startsWith('matrix(-1') && tp.top < 120 && tp.hidden === 'true',
@@ -141,6 +144,7 @@ async function serve(dir) {
     check(!(await pressed()) && !(await htmlOn()), 'Chess: OFF is remembered after a reload');
     await shot('chess-off-390.png');
     await offMatchesOld('xiangqi', '.pt .pc', 'Chess');
+    await watchToast();
     await page.click(`.pt[data-i="${at(0, 0)}"]`);
     tp = await toastPair();
     check(tp.a && !tp.shown, 'Chess: OFF shows the toast once');
@@ -163,6 +167,7 @@ async function serve(dir) {
       'Cup Cover: Player 2\'s band and cups are turned 180 degrees; Player 1 has an upright copy');
     const lbl = await page.getAttribute('#tray-top', 'aria-label');
     await place(1, 0, 0);
+    await watchToast();
     await page.click('.res[data-p="1"][data-s="0"]');  // Player 1's cup on Player 2's turn
     let tp = await toastPair();
     check(tp.a && tp.a === tp.b && tp.shown && tp.tf.startsWith('matrix(-1'), `Cup Cover: the hint toast shows twice ("${tp.b}")`);
@@ -231,6 +236,7 @@ async function serve(dir) {
     await page.click('#zm-close');
     check(!(await page.isVisible('#zoom')), 'Five Moves: Close shuts the big card');
     // Player 1's pawn on Player 2's turn (a card tap opens the card close-up since FM-1, so it is no hint).
+    await watchToast();
     await page.click(`.sq[data-i="${at(4, 0)}"]`);
     const tp = await toastPair();
     check(tp.a && tp.a === tp.b && tp.shown && tp.tf.startsWith('matrix(-1'), `Five Moves: the hint toast shows twice ("${tp.b}")`);

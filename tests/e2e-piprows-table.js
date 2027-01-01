@@ -4,8 +4,7 @@
 // step 2, reported locks, Game over, stats, undo, reload, offline, 0 outside requests.
 const path = require('path');
 const fs = require('fs');
-const net = require('net');
-const { spawn } = require('child_process');
+const { serveStatic } = require('./e2e-port');
 const { chromium } = require('playwright');
 const R = require('../games/piprows/piprows.js');
 const PT = require('../games/piprows/piprows-table.js');
@@ -20,27 +19,14 @@ let failures = 0, passes = 0;
 function check(ok, msg) {
   if (!ok) { console.log('FAIL ' + msg); failures++; } else { passes++; if (process.env.VERBOSE) console.log('PASS ' + msg); }
 }
-function free(p) {
-  return new Promise((res) => {
-    const s = net.createServer().once('error', () => res(false)).once('listening', () => s.close(() => res(true)));
-    s.listen(p, '127.0.0.1');
-  });
-}
-async function pickPort() {
-  const [lo, hi] = (process.env.E2E_PORTS || '8700-8799').split('-').map(Number);
-  for (let i = 0; i < 30; i++) {
-    const p = lo + Math.floor(Math.random() * (hi - lo + 1));
-    if (p !== 8765 && p !== 8000 && await free(p)) return p;
-  }
-  throw new Error('no free port in ' + lo + '-' + hi);
-}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SHOTS, { recursive: true });
-  const PORT = await pickPort();
+  // F16: served from this process. The python child got 800 ms to start before the first page.goto, which has
+  // no retry: on a busy machine that load could be refused. This one listens before anything opens.
+  const server = await serveStatic(path.dirname(ROOT));
+  const PORT = server.port;
   const BASE = `http://127.0.0.1:${PORT}${SUB}`;
   const GAME = BASE + 'games/piprows/';
-  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', path.dirname(ROOT)], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   const errors = [], outside = new Set();
   async function ctx(w, theme, reduced) {
