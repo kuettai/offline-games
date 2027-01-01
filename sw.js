@@ -223,6 +223,7 @@ const PRECACHE = [
   './games/rpg/k24/world/night.js',
   './games/rpg/k24/world/dg-ch1-3.js',
   './games/rpg/k24/world/dg-ch4-9.js',
+  './games/rpg/k24/world/dgmap.js',
   './games/rpg/k24/engine/damage.js',
   './games/rpg/k24/engine/rows.js',
   './games/rpg/k24/engine/status.js',
