@@ -30,8 +30,10 @@ every start 4 of 4 shapes one stretch away, no cluster. A saved game on ver 3 ge
 
 - `tools/piprails-mapcheck.js [--map id] [--file table.js] [--floor 12] [--json]`: a map's numbers (stops a shape,
   landmarks, flyovers, gaps, sea, links a stop, crossings, same-shape links, hub exits, each start's shapes one and two
-  links away) and 3 fails: a start without a stop of each shape one stretch away; a cluster (a shape stop where half
-  its links or more go to its own shape, as many as the deck has cards of it: 2); hub exits under the floor (12).
+  links away, landmarks a district) and 4 fails: a start without a stop of each shape one stretch away; a cluster (a
+  shape stop where half its links or more go to its own shape, as many as the deck has cards of it: 2); hub exits under
+  the floor (12); spread (v1.329.0): among the main districts, and among the corners, the most and fewest landmarks
+  differ by more than 1 (a map rule's own landmarks, Banner Realms's 2 gates, do not count).
   Exit code 1 on a fail. Test: `tests/logic-piprails-mapcheck.test.js`. Drafts, the photo table and numbers:
   `offline-apps-design/next-station/malaysia-v4/`.
 - `tools/piprails-sim.js` prints `deadPerGame` (shape cards with no move at all) and plays a draft table from
@@ -48,6 +50,15 @@ picked by the sim. The bot mean rose on some maps, so their bands moved: Pebble 
 Hollowmere Vale +5, Hollowmere Vale B +5, Kite Coast +10; Solo quests Good start / the second score quest: Pebble
 Wilds 155 / 175 (150 / 170), Kite Coast 145 / 170 (140 / 160). Saves on the old versions get the "map was updated"
 note. `tests/logic-piprails-mapcheck.test.js` holds all 12 maps to the check.
+
+## Landmarks spread, one a district (v1.329.0)
+
+The owner (Malaysia Day): Tioman, bottom right, had 2 landmarks and Johor next to it none. The map check's 4th fail,
+spread, found the same on Malaysia Night (Selangor 2, Johor 2; Perak 0, Tioman 0) and Hollowmere Vale Day and Night
+(Lantern Lane 2, Greenhouse Row 0). Each fix is a landmark trading spots with a shape stop, so no stop moves: the map
+versions, stop and link ids stay, and saved games go on. Malaysia Day: Twin Towers 9,8 <-> Durian 5,8. Night: Kellie's
+Castle 0,5 <-> Ketupat 5,2, Gunung Ledang 6,8 <-> Durian 8,8. Vale Day: Ring Stones 4,11 <-> Feather 0,4. Night: Wand
+Shop 5,8 <-> Feather 3,3. Each of the 8 main districts of these 4 maps now holds one landmark.
 
 ## Kite Coast (v1.238.0, Linked games Phase 7.2)
 
