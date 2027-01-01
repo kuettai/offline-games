@@ -47,7 +47,7 @@ test('ch6 town and dungeons: Thornfield Camp (shop, rest, Job Board, clients), T
   const N = npcs('c6_camp');
   assert.deepStrictEqual([...new Set(N.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
   for (const n of N) assert.strictEqual(n.room.tiles[n.at[1]][n.at[0]], '.', n.key + ' stands on floor');
-  const boss = (g) => D.dungeons[g].rooms[D.dungeons[g].rooms.length - 1];
+  const boss = (g) => D.dungeons[g].rooms.find((r) => r.boss);
   assert.ok(boss('c6_thornfield').camp && D.groups[boss('c6_thornfield').boss.group].boss === 'c6_tortoise');
   assert.ok(boss('c6_front').camp && D.groups[boss('c6_front').boss.group].boss === 'c6_hask');
   assert.strictEqual(M.places[M.boss].dungeon, 'c6_front', 'only Hask ends the chapter');

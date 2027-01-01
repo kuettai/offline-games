@@ -30,5 +30,26 @@
   // (keep this gap)
 
   // ---- ch5 grand stage-ch7 (dungeons job b) ----
+  // The Grand Stage: honey stage boards, gilt walls, rose curtain tops, prop crates.
+  A.tileSets.c5_grandstage = { floor: '#f4dfae', floor2: '#ebd096', wall: '#d6a85e', wallTop: '#f07e98', gate: P.orange, crack: '#b5874a', lock: '#ff9fbd',
+    exit: P.lime, door: P.lemon, crate: '#e0b070', shelf: '#c98fd8', bed: '#ffc2d4', sheet: P.white, table: P.sand2, wet: '#ffd9a8', tree: '#9fdc8a', trunk: '#b07a4a' };
+  // Thornfield: pale trampled wheat, straw walls, green hedge tops, thorn bushes, hay bales, a blue ditch.
+  A.tileSets.c6_thornfield = { floor: '#f3e8b4', floor2: '#ecdc98', wall: '#cfae66', wallTop: '#9ccc62', gate: P.orange, crack: '#a88848', lock: '#e9b85a',
+    exit: P.lime, door: P.lemon, tree: '#7cbf5a', trunk: '#9a6a3e', crate: '#f0cf6a', wet: '#a8dcef' };
+  // The Valley Front: pale trench clay, sandbag walls, banner-red tops, khaki crates.
+  A.tileSets.c6_front = { floor: '#eadac0', floor2: '#dfcba9', wall: '#b59a78', wallTop: '#ee7a66', gate: P.orange, crack: '#8f7558', lock: '#f2a85c',
+    exit: P.lime, door: P.lemon, crate: '#cdb98a', table: '#c8a774', shelf: '#b9c48e', bed: '#c9d9a8', sheet: P.white, wet: '#b6dce8' };
+  // The Sealed Forge: pale ash stone, warm clay walls, ember-orange tops, glowing slag, copper pipes.
+  A.tileSets.c7_forge = { floor: '#f1e2d6', floor2: '#e7d2c2', wall: '#c2a08e', wallTop: '#ffa268', gate: P.orange, crack: '#9a7866', lock: '#ffc46b',
+    exit: P.lime, door: P.lemon, wet: '#ffbf80', pipe: '#d98a5a', crate: '#b8a6a0', tree: '#c9b27a', trunk: '#8a6a4e' };
+  // Cinder Keep, low floors: scrubbed flagstones, grey walls, slate-blue tops, barrels, linen, wash tubs.
+  A.tileSets.c7_lowkeep = { floor: '#ebe6dc', floor2: '#e0d9cc', wall: '#aca399', wallTop: '#86a3d2', gate: P.orange, crack: '#877d72', lock: '#9fc0ea',
+    exit: P.lime, door: P.lemon, crate: '#c99a6a', bed: '#cfe0f4', sheet: P.white, table: '#d4b98e', wet: '#bfe6f4', shelf: '#b49a7a' };
+  // Cinder Keep, high floors: pale marble, lilac walls, violet tops, mirror pools, palms in pots.
+  A.tileSets.c7_highkeep = { floor: '#f4f0fa', floor2: '#e9e3f4', wall: '#bbaed2', wallTop: '#b08cff', gate: P.orange, crack: '#8f82a8', lock: '#d6c2ff',
+    exit: P.lime, door: P.lemon, wet: '#cfe9ff', tree: '#8fd3a0', trunk: '#b68a5a', crate: '#d8c6a0', shelf: '#c7a0e8' };
+  // Pell Sea Cave, deep pool: pearl sand, coral-pink rock, sea-green tops, deep aqua water, coral heads.
+  A.tileSets.c7_seacave = { floor: '#f8ebe2', floor2: '#f0ddd0', wall: '#d4ac9c', wallTop: '#72cdb8', gate: P.orange, crack: '#a8837a', lock: '#ffb3a0',
+    exit: P.lime, door: P.lemon, wet: '#86d2ea', crate: '#ff9f8c', tree: '#8ad7b0', trunk: '#c49478' };
 
 })(typeof window !== 'undefined' ? window : globalThis);
