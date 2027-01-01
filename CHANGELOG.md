@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.332.0
+
+- Pip Tints: five huge pictures (it_e026d02a; hand-over: offline-apps-design/new-ideas/piptints-big2/HANDOVER.md).
+  Game-only (`games/piptints/`) plus tests and release files. The eight older pictures are unchanged (tests pin them).
+  - Snow Town (533 spots, `data/pictures-6.js`): a winter street, brick and board houses, pines, a snowman, lights.
+  - Camp Night (536, `data/pictures-7.js`): tents by a lake under the stars, a campfire, a canoe, fireflies.
+  - Market Day (543, `data/pictures-8.js`): fruit, greens and bread stalls under striped awnings, cobbles, a cat.
+  - Space Trip (835, `data/pictures-9.js`): a ringed planet, the Earth, a rocket, a satellite, a moon base.
+  - Rose Window (895, `data/pictures-10.js`): a round stained-glass window with an eight-point star.
+  - Zoom stays 16x: on the new five a 2 x 2 cell block (48 px at 320 wide) fits inside every spot; a test checks it.
+  - Tests: the logic test pins 13 pictures and hashes the old eight; `e2e-piptints` colours every spot of all eight
+    big pictures by Hint and a real tap at 320 (Garden Day and Rose Window at 390 too).
+
 ## v1.329.0
 
 - Pip Rails landmarks spread (it_999c7c6b; hand-over: offline-apps-design/new-ideas/piprails/HANDOVER-LANDMARKS.md).
