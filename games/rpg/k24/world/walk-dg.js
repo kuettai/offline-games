@@ -3,11 +3,11 @@
 // a room to the north gets the N door, and so on (rooms on the graph are always side by side). The way in gets an exit
 // to the board stop on a free side. Each dungeon has its own style (ground, motifs, props, bridges), so no two look
 // alike, and each room picks its motifs by its own id, so no two rooms of a dungeon look alike either.
-// Pure and node-testable: RPG.k24Walk.dgRoom(D, dungeonId, roomId) -> map (cached).
+// Pure and node-testable: RPG.k24WalkMaps.dgRoom(D, dungeonId, roomId) -> map (cached).
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.RPG;
-  var W = RPG.k24Walk, hash = W.hash;
+  var W = RPG.k24WalkMaps, hash = W.hash;
 
   // ---- motifs: paint the inside of a room (x 1-8, y 1-7). r(i) is this room's own stable random in [0, 1) ----
   function pools(G, r, ch) { G.rect(1 + (r(1) * 2 | 0), 1, 2 + (r(2) * 2 | 0), 2, ch || '~'); G.rect(6 - (r(3) * 2 | 0), 6, 3, 2, ch || '~'); }

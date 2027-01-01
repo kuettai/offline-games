@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.RPG;
-  var W = RPG.k24Walk, Grid = W.Grid, h = W.hash;
+  var W = RPG.k24WalkMaps, Grid = W.Grid, h = W.hash;
   var P = W.PLACES = W.PLACES || {};
   function town(id, name, G, o) { var p = { id: id, name: name, kind: o.kind || 'town', theme: o.theme || id, w: G.w, h: G.h, tiles: G.rows(), things: o.things, start: o.start, starts: o.starts || {}, spots: o.spots || [] }; P[id] = p; return p; }
   W.town = town;

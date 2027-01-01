@@ -11,7 +11,7 @@
   var K24UI = root.K24UI = root.K24UI || { screens: {} };
   var h = function () { return K24UI.h.apply(null, arguments); }, btn = function () { return K24UI.btn.apply(null, arguments); };
   function RPG() { return root.RPG || (typeof module !== 'undefined' && module.exports ? require('../k24.js') : null); }
-  function WK() { return RPG().k24Walk; }
+  function WK() { return RPG().k24WalkMaps; }
   var T = 32;
 
   // ---- people looks (walk sprites): named folk first, everyone else from a small stable set ----

@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./walk-towns.js') : root.RPG;
-  var W = RPG.k24Walk, Grid = W.Grid, h = W.hash, town = W.town;
+  var W = RPG.k24WalkMaps, Grid = W.Grid, h = W.hash, town = W.town;
 
   // ---- ch3 Reedwick: huts on stilts over the fen, plank walks between them ----
   (function () {

@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   var RPG = typeof module !== 'undefined' && module.exports ? require('./world.js') : root.RPG;
-  var W = RPG.k24Walk = RPG.k24Walk || {};
+  var W = RPG.k24WalkMaps = RPG.k24WalkMaps || {};
 
   var BLOCK = { '#': 1, '~': 1, T: 1, P: 1, r: 1, o: 1, x: 1, ' ': 1, c: 1, H: 1 };
   // things you cannot stand on (the door tile of a house is its own act spot)

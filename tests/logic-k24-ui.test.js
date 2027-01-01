@@ -83,7 +83,9 @@ test('settings: bluffs default from D.rules, round trip', () => {
   assert.strictEqual(s.bluffs, !!D.rules.duelBluffs);
   assert.strictEqual(s.cuts, true);
   K24UI.writeSettings(D, box, { bluffs: true, cuts: false, motion: 'calm' });
-  assert.deepStrictEqual(K24UI.readSettings(D, box), { bluffs: true, cuts: false, motion: 'calm' });
+  assert.deepStrictEqual(K24UI.readSettings(D, box), { bluffs: true, cuts: false, motion: 'calm', pad: true });
+  K24UI.writeSettings(D, box, { bluffs: true, cuts: false, motion: 'calm', pad: false });   // 15.22: the walk pad choice is kept
+  assert.strictEqual(K24UI.readSettings(D, box).pad, false);
 });
 
 test('stand-ins only fill ids the data lacks', () => {
