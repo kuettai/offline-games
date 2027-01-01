@@ -61,7 +61,7 @@
       out.title = K24UI.name('places', A.id);
     } else if (A.kind === 'ruin') {
       var G = Object.keys(D.gone || {}).map(function (g) { return D.gone[g]; }).filter(function (g) { return g.place === A.id; })[0] || {};
-      if (G.rumour) people.push({ who: 'ferryfolk', say: [G.rumour] });
+      if (G.rumour) people.push({ who: 'traveller', name: 'A traveller', say: [G.rumour] });
       out.title = P0.name;
     } else {
       castle(D, st, M, people);
@@ -69,7 +69,7 @@
     }
     people.slice(0, P0.spots.length).forEach(function (p, i) {
       var s = P0.spots[i], f = W.free(M, vs, { x: s[0], y: s[1] });
-      M.things.push({ k: 'npc', x: f.x, y: f.y, dir: s[2], who: p.who, say: p.say, look: K24UI.walkLookOf(p.who), mark: p.mark || '\u2026', name: K24UI.who(p.who) });
+      M.things.push({ k: 'npc', x: f.x, y: f.y, dir: s[2], who: p.who, say: p.say, look: K24UI.walkLookOf(p.who), mark: p.mark || '\u2026', name: p.name || (p.who === 'ferryfolk' && A.id !== 'lowferry' ? 'Townsfolk' : K24UI.who(p.who)) });
     });
     M.things.forEach(function (t, i) { if (t.k === 'npc' && !t.look) M.things[i] = Object.assign({}, t, { look: K24UI.walkLookOf(t.who), name: t.name || K24UI.who(t.who) }); });
     out.map = M; out.vs = vs; out.room = null; out.theme = K24UI.walkLook(A.kind === 'castle' && M.camp ? 'castle_camp' : key);
@@ -181,7 +181,7 @@
     var ev = W.act(S.pl.map, S.pl.vs, p)[0]; if (!ev) return;
     S.dir = W.face({ x: S.x, y: S.y }, p.x + (p.k === 'house' ? (p.d != null ? p.d : 0) : 0), p.k === 'house' ? p.y + p.h - 1 : p.y);
     switch (ev.type) {
-      case 'talk': talk(p.who, ev.lines.length ? ev.lines : ['Good day.']); return;
+      case 'talk': talk(p.who && p.name === K24UI.who(p.who) ? p.who : null, ev.lines.length ? ev.lines : ['Good day.'], p.name); return;
       case 'house':
         if (p.door === 'shop' || p.door === 'inn') { go('town', { place: S.pl.id, tab: p.door, shop: S.shop, back: { screen: 'walk', args: self() } }); return; }
         if (p.door === 'room') { castleRoom(p.room); return; }
@@ -217,13 +217,13 @@
   }
 
   // ---- talk box (over the map, tap or Enter goes on) ----
-  function talk(who, lines) {
+  function talk(who, lines, label) {
     stop();
     var i = 0, box = h('button', { type: 'button', class: 'kw-dlg', 'data-talk': '1' });
     function show() {
       box.innerHTML = '';
       if (who) box.appendChild(h('span', { class: 'kw-dlg-face', html: K24UI.face(who, 44) }));
-      box.appendChild(h('span', { class: 'kw-dlg-t' }, [who ? h('b', { text: K24UI.who(who) }) : null, h('span', { text: lines[i] }),
+      box.appendChild(h('span', { class: 'kw-dlg-t' }, [who || label ? h('b', { text: who ? K24UI.who(who) : label }) : null, h('span', { text: lines[i] }),
         h('small', { text: i < lines.length - 1 ? 'Tap to go on \u25B8' : 'Tap to close \u25B8' })]));
       box.setAttribute('aria-label', (who ? K24UI.who(who) + ': ' : '') + lines[i]);
       K24UI.say((who ? K24UI.who(who) + ': ' : '') + lines[i]);
@@ -381,7 +381,6 @@
       if (S.pl.kind === 'dg') {
         S.mini = h('button', { type: 'button', class: 'kw-mini', 'data-map': '1' }, [h('canvas', { 'aria-hidden': 'true' })]);
         S.mini.addEventListener('click', function (e) { e.stopPropagation(); go('dungeon', { dungeon: S.pl.dungeon, back: S.back }); });
-        stage.appendChild(S.mini);
       }
       host.appendChild(stage);
       var on = padOn(), pad = h('div', { class: 'kw-pad', role: 'group', 'aria-label': 'Walking pad' }, [padBtn('up', 'M8 3l6 8H2z'), padBtn('left', 'M3 8l8-6v12z'), padBtn('right', 'M13 8L5 2v12z'), padBtn('down', 'M8 13l6-8H2z')]);
@@ -389,7 +388,7 @@
       var ctr = S.ctr = h('div', { class: 'kw-ctr' + (on ? '' : ' off') }, [pad, ab]);
       host.appendChild(ctr);
       var tg = btn(on ? 'Pad: on' : 'Pad: off', function () { var now = ctr.classList.toggle('off'); setPad(!now); tg.textContent = now ? 'Pad: off' : 'Pad: on'; tg.setAttribute('aria-pressed', String(!now)); }, 'kw-padtg', { 'aria-pressed': String(on), 'data-padtoggle': '1' });
-      var bar = h('div', { class: 'kw-bar' }, [tg, S.pl.kind === 'dg' ? btn('Room map', function () { go('dungeon', { dungeon: S.pl.dungeon, back: S.back }); }, 'kw-mapbtn') : null,
+      var bar = h('div', { class: 'kw-bar' }, [tg, S.mini || null, S.pl.kind === 'dg' ? btn('Room map', function () { go('dungeon', { dungeon: S.pl.dungeon, back: S.back }); }, 'kw-mapbtn') : null,
         S.pl.kind === 'castle' ? btn('Room list', function () { go('castle', { hub: 1 }); }, 'kw-mapbtn') : null,
         h('span', { class: 'kw-hint', text: S.pl.vs.flags.night && S.pl.kind !== 'dg' ? 'Night: lamps are lit.' : 'Tap to walk. Tap a person or door to act.' })]);
       host.appendChild(bar);
