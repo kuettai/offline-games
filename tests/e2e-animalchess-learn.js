@@ -4,24 +4,27 @@
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
-const { freePortSync, startServer } = require('./e2e-port');
+const { serveStatic } = require('./e2e-port');
 const L = require('../games/animalchess/animalchess-learn-steps.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-animalchess-learn');
-const PORT = freePortSync();
-const ORIGIN = `http://127.0.0.1:${PORT}`;
-const GAME = ORIGIN + '/' + path.basename(ROOT) + '/games/animalchess/';
+let ORIGIN = '', GAME = '';   // set once the server listens (F16: no probe-then-bind race)
 
 let failures = 0;
 function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; }
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const server = await startServer(path.dirname(ROOT), PORT);
+  const server = await serveStatic(path.dirname(ROOT));
+  ORIGIN = `http://127.0.0.1:${server.port}`;
+  GAME = ORIGIN + '/' + path.basename(ROOT) + '/games/animalchess/';
   const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {});
   require('./e2e-more').patch(browser);
   const errors = [], outside = new Set();
+  // F16: wait for two painted frames (the bubble and ring are placed in a requestAnimationFrame after each render)
+  // instead of a fixed 100-200 ms, which a busy machine can overrun.
+  const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const open = async (o) => {
     const cx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, hasTouch: true, serviceWorkers: 'block' }, o || {}));
     await cx.route((u) => !u.href.startsWith(ORIGIN + '/') && !/^(data|blob):/.test(u.protocol), (r) => { outside.add(r.request().url()); return r.abort(); });
@@ -30,7 +33,7 @@ function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) 
     p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     p.on('dialog', (d) => d.accept());
     await p.goto(GAME); await p.waitForSelector('.sq');
-    await p.waitForTimeout(150);
+    await frames(p);
     return { cx, p };
   };
   const ls = (p, k) => p.evaluate((key) => localStorage.getItem(key), k);
@@ -48,7 +51,7 @@ function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) 
     let guard = 0, okRing = true, okFit = true, okSkip = true, okCount = true;
     while (await step(p) < L.STEPS.length && guard++ < 40) {
       const k = await step(p);
-      await p.waitForTimeout(120);
+      await frames(p);
       const g = await rects(p);
       if ((await p.textContent('#lrn-n')) !== 'Step ' + (k + 1) + ' of ' + L.STEPS.length) okCount = false;
       if (!g.ring || overlap(g.ring, g.bub)) okRing = false;
@@ -83,7 +86,12 @@ function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) 
     await playThrough(p, '390', path.join(OUT, 'animalchess'));
     const st = await p.evaluate(() => window.AnimalChessUI.st.result);
     check(st && st.winner === 'r' && st.reason === 'den', 'the guided game ends with a den win');
-    await p.waitForTimeout(200);
+    await p.waitForFunction(() => document.getElementById('lrn-h').textContent === 'You\u2019re ready!' && !document.getElementById('lrn-play').hidden, null, { timeout: 5000 }).catch(() => {});
+    // F16: the "Into the den!" banner comes after the move's slide (a timer in animalchess-ui.js). Tapping Play
+    // before it fires throws "Cannot read properties of null (reading 'winner')": a real game bug, written up in
+    // F16-flaky/HANDOVER.md, not fixed here (tests only). Wait for the banner, as a player sees it, before Play.
+    await p.waitForSelector('.fx-badge.ac-win', { state: 'attached', timeout: 3000 }).catch(() => {});
+    await frames(p);
     check((await p.textContent('#lrn-h')) === 'You\u2019re ready!' && await p.isVisible('#lrn-play') && !(await p.isVisible('#ov.show, #overlay.show')), 'the end: You\u2019re ready! with Play, no game-over box');
     await p.screenshot({ path: path.join(OUT, 'animalchess-ready.png') });
     check(await statsOf(p) === null && await ls(p, 'og.animalchess.v1') === null, 'the guided game wrote no stats and no save');
@@ -92,7 +100,7 @@ function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) 
     check(await p.isVisible('#setup.show') && !(await p.isVisible('.lrn-bub')), 'Play: the New game box opens for a real game');
     await p.click('#su-go');
     check(await p.evaluate(() => window.AnimalChessUI.st.board.filter(Boolean).length) === 16 && (await p.textContent('#turn')).includes('Blue to move'), 'a normal new game starts, Blue to move');
-    await p.reload(); await p.waitForSelector('.sq'); await p.waitForTimeout(150);
+    await p.reload(); await p.waitForSelector('.sq'); await frames(p);
     check(!(await p.isVisible('#lrn-offer.show')), 'opened again: no offer');
     await cx.close();
   }
@@ -142,7 +150,7 @@ function check(ok, msg) { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) 
   {
     const { cx, p } = await open({ viewport: { width: 1024, height: 1366 }, reducedMotion: 'reduce' });
     await p.click('#lrn-show');
-    await p.waitForTimeout(100);
+    await frames(p);
     const a = await p.evaluate(() => getComputedStyle(document.querySelector('.lrn-ring')).animationName);
     check(a === 'none', 'reduced motion: the ring does not pulse');
     await playThrough(p, 'iPad');

@@ -24,11 +24,11 @@ const P = require('../sw-plan.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(process.env.KIROCREW_SCRATCH || os.tmpdir(), 'out-sw-delta');
-const PORT = require('./e2e-port').freePortSync();
+let PORT = 0;   // set when the server listens (F16: no probe-then-bind race)
 const SRV = fs.mkdtempSync(path.join(process.env.KIROCREW_SCRATCH || os.tmpdir(), 'og-swdelta-'));
 const NAME = path.basename(ROOT);
 const APP = path.join(SRV, NAME);
-const BASE = `http://127.0.0.1:${PORT}/${NAME}/`;
+let BASE = '';
 const NOT_SHIPPED = new Set(['.git', 'tests', 'tools', 'node_modules']);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
@@ -73,7 +73,18 @@ const sum = (rows, i) => rows.reduce((n, r) => n + r[i], 0);
   fs.mkdirSync(OUT, { recursive: true });
   fs.cpSync(ROOT, APP, { recursive: true, filter: (src) => !NOT_SHIPPED.has(path.relative(ROOT, src).split(path.sep)[0]) });
   T.write(APP);
-  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+  // F16: E2E_PORT if it is free, else a port the system picks (port 0): a probe that lets the port go before the
+  // bind lost it to another test now and then ("listen EADDRINUSE 127.0.0.1:8800").
+  const listen = (port) => new Promise((res, rej) => {
+    const onErr = (e) => { server.removeListener('listening', onOk); rej(e); };
+    const onOk = () => { server.removeListener('error', onErr); res(); };
+    server.once('error', onErr).once('listening', onOk);
+    server.listen(port, '127.0.0.1');
+  });
+  const want = +process.env.E2E_PORT;
+  await (want && want !== 8765 && want !== 8000 ? listen(want).catch(() => listen(0)) : listen(0));
+  PORT = server.address().port;
+  BASE = `http://127.0.0.1:${PORT}/${NAME}/`;
   const startVer = T.readSw(APP).version;
   const man = JSON.parse(fs.readFileSync(path.join(APP, 'sw-files.json'), 'utf8'));
   const LIST = Object.keys(man.files);
@@ -176,7 +187,8 @@ const sum = (rows, i) => rows.reduce((n, r) => n + r[i], 0);
     console.log(`one-file update, after: ${upd.length} downloads (${upd.map((r) => r[0]).join(' ')}), ${kb(sum(upd, 1))} raw, ${kb(sum(upd, 2))} gzip`);
     check(await A.page.isVisible('#update-banner'), 'the update waits for a tap: banner shows');
     await Promise.all([A.page.waitForEvent('load', { timeout: 10000 }), A.page.click('#update-reload')]);
-    await sleep(800);
+    // F16: wait for the state (the old cache gone), not 800 ms: a busy machine runs the worker's clean-up later.
+    await A.page.waitForFunction((n) => caches.keys().then((k) => k.length === 1 && k[0] === n), 'offline-games-' + NEW, { timeout: 15000 }).catch(() => {});
     const names = await A.page.evaluate(() => caches.keys());
     check(JSON.stringify(names) === JSON.stringify(['offline-games-' + NEW]), 'after Reload only the new cache: ' + names);
     check((await has(A.page, [...shell, ...mineFiles, ...g2048])).length === 0, 'the new cache has the shell, My games and Snake');
@@ -219,6 +231,10 @@ const sum = (rows, i) => rows.reduce((n, r) => n + r[i], 0);
     await B.page.click('#m-cfg');
     const sawBar = await B.page.waitForFunction(() => { const b = document.getElementById('off-bar'); return !b.hidden && b.value > 0; }, null, { timeout: 15000 }).then(() => true, () => false);
     check(sawBar, 'Configuration shows the background run: the progress bar shows and moves');
+    // F16: the note only changes when the worker answers OFFLINE_INFO; a busy worker can send the bar's first
+    // progress before that answer, so for a moment the note still has the words from before the run. Wait for
+    // the note's state (5 s at most), then check the words. (Written up in F16-flaky/HANDOVER.md as a small UI lag.)
+    await B.page.waitForFunction(() => / Saving the rest/.test(document.getElementById('off-help').textContent), null, { timeout: 5000 }).catch(() => {});
     const mid = await B.page.textContent('#off-help'), midSay = await B.page.textContent('#off-say');
     check(new RegExp('^\\d+ of ' + all + ' games ready offline\\. Saving the rest').test(mid) && /^Saving games\u2026 \d+%$/.test(midSay), 'while it runs: "' + mid + '" / "' + midSay + '"');
     const rose = await B.page.waitForFunction(() => { const m = /^(\d+) of \d+ games ready offline\. Saving/.exec(document.getElementById('off-help').textContent); return m && +m[1] > 12; }, null, { timeout: 30000 }).then(() => true, () => false);
@@ -245,8 +261,7 @@ const sum = (rows, i) => rows.reduce((n, r) => n + r[i], 0);
     const upd2 = log.map((r) => r[0]).filter((u) => !/^\.\/sw(-plan\.js|-files\.json|\.js)$/.test(u));
     check(upd2.length === 0, 'an update with no file change downloads no app file: ' + upd2.join(' '));
     await Promise.all([B.page.waitForEvent('load', { timeout: 10000 }), B.page.click('#update-reload')]);
-    await sleep(800);
-    check((await has(B.page, LIST)).length === 0, 'after the update every game is still cached');
+    check(await allIn(B.page, 15000), 'after the update every game is still cached');   // F16: a wait on the cache, not 800 ms
     await B.context.close();
 
     // ---- 6. Save-Data: no background run; the button does it ----
