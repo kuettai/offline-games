@@ -39,9 +39,10 @@
   };
   R.night = function (date) { return !!(RPG.k24IsNight && RPG.k24IsNight(date)); };
   R.style = function (B) { return B.skin === 'halftone' ? 'V' : (B.style || 'A'); };
-  // Board units: up boards 360 x 660, side strips 640 x 380 (scroll sideways inside the box), maps 360 x 560.
+  // Board units: up boards 360 x 660, side strips 640 x 380 (scroll sideways inside the box), maps 360 x 560,
+  // wide boards (plazas, open downs, rings: RPG-RULES 5) 420 x 420, scaled to fit the width.
   R.geo = function (B) {
-    var side = B.dir === 'side', W = side ? 640 : 360, H = side ? 380 : B.dir === 'map' ? 560 : 660, px = 30, py = 34;
+    var side = B.dir === 'side', wide = B.dir === 'wide', W = side ? 640 : wide ? 420 : 360, H = side ? 380 : wide ? 420 : B.dir === 'map' ? 560 : 660, px = 30, py = 34;
     return { W: W, H: H, side: side, xy: function (s) { return [px + (s.x == null ? 50 : s.x) / 100 * (W - 2 * px), py + (s.y == null ? 50 : s.y) / 100 * (H - 2 * py)]; } };
   };
   function stopView(D, st, id, sid, date) { return RPG.k24StopView(D, st, id, sid, date); }
@@ -97,7 +98,7 @@
         var fb = { screen: 'board', args: { board: id, won: sid } };
         if (V.scene && V.kind === 'boss' && has('cut')) return { screen: 'cut', args: { scene: V.scene, then: { screen: 'fight5', args: { group: group, boss: V.boss || true, back: fb } } } };
         return want('fight5', { group: group, boss: V.kind === 'boss' ? (V.boss || true) : undefined, back: fb });
-      case 'town': case 'inn': case 'shop': return want('town', { place: V.place || D.boards[id].place, shop: V.shop, back: back });
+      case 'town': case 'inn': case 'shop': return want('town', { place: V.place || D.boards[id].place, shop: V.shop, tab: V.kind === 'inn' ? 'inn' : V.kind === 'shop' ? 'shop' : undefined, back: back });
       case 'castle': return want('castle', { back: back });
       case 'event': case 'npc': case 'crypt':
         if (V.scene && has('cut')) return { screen: 'cut', args: { scene: V.scene, then: duel && has('duel') ? duel : back } };
