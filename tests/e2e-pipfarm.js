@@ -425,7 +425,7 @@ async function pickPort() {
       await c3.close();
     }
 
-    // ---- v1.340.0: the Looks row sits at the top; its message (a locked look) floats over the page, nothing moves ----
+    // ---- v1.343.0: the Looks row sits at the top; its message (a locked look) floats over the page, nothing moves ----
     for (const [W, H] of [[390, 844], [320, 568]]) {
       const { context: c7, page: p7 } = await newPage(W, { viewport: { width: W, height: H } });
       await p7.goto(GAME);

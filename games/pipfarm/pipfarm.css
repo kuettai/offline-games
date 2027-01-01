@@ -118,7 +118,7 @@
   .goals summary .ic, .howto summary .ic { transition: none; }
 }
 
-/* The Looks row sits at the top, under the bar (v1.340.0): no extra top margin, so the farm stays on screen at 320x568. */
+/* The Looks row sits at the top, under the bar (v1.343.0): no extra top margin, so the farm stays on screen at 320x568. */
 .pf > .looks.lk-page { margin-top: 0; }
 /* Its message line (a locked look, Try it once) floats just under the row, over the Pips row, so nothing below moves.
    shortcut: top assumes the one-line 48 px row under .pf's 10 px padding; move it if the row ever wraps or grows. */
