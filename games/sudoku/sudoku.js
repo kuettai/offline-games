@@ -317,7 +317,8 @@
     return v ? 'filled' : null;
   }
 
-  // Best times: Assist games keep their own (v1.20.0), as level '<level>-assist'.
+  // Best times: helped games keep their own (v1.20.0), as level '<level>-assist'. v1.347.0: helped = a Next trick or
+  // Pip hint was used; Assist shading alone is a plain win. The key stays '-assist' so old saves keep working.
   function bestKey(difficulty, assisted) { return assisted ? difficulty + '-assist' : difficulty; }
 
   // Cell indexes of the row, column and box through cell i.
@@ -370,10 +371,11 @@
     var puzzle = transform(l[index].split('').map(Number), mulberry32(seed));
     return { difficulty: lv, puzzle: puzzle, solution: solve(puzzle).solution, clues: puzzle.filter(Boolean).length };
   }
-  // 'lost' once the mistakes pass the limit; 'won' when a clean try is solved; else 'play'. g: { mistakes, assist, solved }.
+  // 'lost' once the mistakes pass the limit; 'won' when a clean try is solved; else 'play'. g: { mistakes, helped, solved }
+  // (assist: the old name of helped, still read).
   function challengeState(g) {
     if (!g) return 'play';
-    if ((g.mistakes || 0) > CHALLENGE.mistakes || g.assist) return 'lost';
+    if ((g.mistakes || 0) > CHALLENGE.mistakes || g.helped || g.assist) return 'lost';
     return g.solved ? 'won' : 'play';
   }
 

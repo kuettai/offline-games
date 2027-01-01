@@ -241,7 +241,7 @@ function readBoard(G) {
           if (viaSim) document.getElementById('sim-submit').click();
           await new Promise((r) => setTimeout(r, 400));
           const end = JSON.parse(localStorage.getItem(G.key));
-          return { code: end.code, solved: end.solved, assist: !!end.assist, phints: end.phints || 0, midSim, recs };
+          return { code: end.code, solved: end.solved, assist: !!end.assist, helped: end.helped, phints: end.phints || 0, midSim, recs };
         }, { G, viaSim });
         await ctx.close();
         return got;
@@ -252,6 +252,8 @@ function readBoard(G) {
       const a = winRec(plain), b = winRec(viaSim);
       const strip = (x) => { const r = JSON.parse(JSON.stringify(x.r)); delete r.timeMs; return r; };
       check(plain.solved && viaSim.solved && viaSim.midSim && !viaSim.assist && !viaSim.phints, `${G.id}: a full board typed in Simulate wins on Submit, with no Assist or hint mark`);
+      // v1.347.0 Sudoku marks hints as helped (S.helped, a boolean on every game): both wins must carry it as false.
+      if (G.id === 'sudoku') check(plain.helped === false && viaSim.helped === false, `sudoku: both wins are not helped (helped ${plain.helped} / ${viaSim.helped})`);
       check(!!a && !!b && JSON.stringify(strip(a)) === JSON.stringify(strip(b)) && !/assist|-h$/.test(b.r.level) && !('hints' in b.r.extra) && !('assist' in b.r.extra),
         `${G.id}: the win after Simulate + Fill notes + Submit records the same as a plain win (${JSON.stringify(b && strip(b))})`);
       check(!!a && !!b && JSON.stringify(a.link) === JSON.stringify(b.link), `${G.id}: and pays the same (${JSON.stringify(b && b.link).slice(0, 160)})`);

@@ -87,14 +87,18 @@ in between.
 Overlaps do not get darker: done wins over the wash, and the same-digit highlight and
 the selected cell win over both. The wash is lighter than done and also hatched, so the
 two differ by more than colour. With Assist on, the status line shows an **Assist** tag,
-so a friend comparing times can see it, and the finished game is recorded in Stats with
-`extra: { assist: true }` (counted as `sums.assist`, shown as "Solved with Assist"). Code: `Sudoku.assistShade()`.
+so a friend comparing times can see it. Code: `Sudoku.assistShade()`.
+v1.347.0: Assist shading (and its lock) does **not** mark a game: a win with it on is a plain win (plain best,
+no tag in the result). Only a **Next trick** tap or a **Pip hint** marks a game helped (`S.helped`): its win keeps
+its own best as `<level>-assist`, says "with hints", and goes to Stats with `extra: { assist: true }` (counted as
+`sums.assist`, shown as "Solved with hints"). Old saves: `S.helped` comes from their `tricks`/`phints` counts;
+old `-assist` bests stay as they are.
 
 v1.20.0: with Assist on, a **right digit is locked** (a small padlock): it cannot be changed
 or erased, and tapping a number on it says "Assist: this digit is right, so it stays."
-A wrong digit works as in normal play. A game that had Assist on at any time keeps its
-**own best time**, as level `<level>-assist` (`Sudoku.bestKey`) in `og.sudoku.best` and Stats;
-the Stats page shows Normal and Assist columns. Bests from before v1.20.0 stay Normal
+A wrong digit works as in normal play. (v1.20.0-v1.346: a game that had Assist on at any time kept its
+own best as `<level>-assist`; since v1.347.0 only helped games do, see above.)
+The Stats page shows Normal and Helped columns. Bests from before v1.20.0 stay Normal
 (no old record says whether Assist was used).
 
 ## Sudoku: no overwrite (v1.20.0)
@@ -148,8 +152,8 @@ Marked Deck pact (Linked games, `js/link.js`). Stats and bests count it as its l
 
 With Linked games on and a Pip hint token held (bought in the Pip Passport, 2 Pennies), a **Pip hint** button shows under
 the number pad (`js/link-hint.js`). It fills one right digit: the picked cell when it is empty or wrong, else the open cell
-with the most filled peers. It is hidden in a daily, a Challenge, a paused or solved game. A hinted game counts as Assist
-(its own best, Stats "Solved with Assist") and records `extra.hints`.
+with the most filled peers. It is hidden in a daily, a Challenge, a paused or solved game. A hinted game counts as helped ("with hints")
+(its own best, Stats "Solved with hints") and records `extra.hints`.
 
 ## Sudoku Learn (v1.244.0)
 
@@ -168,7 +172,7 @@ Check. Hint: area, then trick cells, then plays it. Progress: `og.sudoku.learn` 
 - Passport: Chalk board paper (10 lessons tried), and Cross opens when every chapter 4 lesson is tried.
 - **Helpers earned in Learn** (v1.286.0, `sudoku-helpers-ui.js`, in More). Locked, the button says which lesson opens
   it and opens that lesson. Open, it is a toggle, off until turned on; the first time back in play a toast says it
-  opened. Neither counts as Assist.
+  opened. Neither counts as a hint.
   - **Ring count** (lesson 28, Phistomefel ring; `sudoku-ring.js`, pure): a strip under the board with each digit's
     count in the 4 corner boxes and in the ring; a column lights when they differ and cells are open. Placed digits
     only. `og.sudoku.ring`. On a short phone it takes its room from the gaps and the keys (44 px), so the keys stay on.

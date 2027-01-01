@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.347.0', date: '2027-01-01', items: [
+      { g: ['sudoku'], h: 'Assist is fair play', t: 'Sudoku: a win with Assist shading on now counts as a normal win, with a normal best time. Only Next trick and Pip hints mark a puzzle as solved with hints.' }
+    ] },
     { version: 'v1.346.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks change the scenery', t: 'Pip Farm: each field look changes the farm too. Orchard: apple trees. Paddy Field: water and reeds. Seaside: sea, palms and shells. Mandarin Grove: lanterns. Crops look the same.' }
     ] },
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.337.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'Star Crew: pick your party order', t: 'Pip Star Crew: a new Order button next to Gear and Book. Pick who stands where and who acts first, like Lumo first next to Kip. Every fight starts that way until you change it.' }
-    ] },
-    { version: 'v1.336.0', date: '2027-01-01', items: [
-      { g: ['piprails'], h: 'Pick where it connects from', t: 'Pip Rails: when 2 stops of your line can reach the same stop, you now pick which one it connects from. Each one gets a number; tap it, or Cancel.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

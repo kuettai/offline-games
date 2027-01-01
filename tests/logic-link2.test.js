@@ -176,6 +176,7 @@ test('Sudoku Challenge: 2 mistakes at most, Assist off', () => {
   assert.equal(Su.challengeState({ mistakes: 3 }), 'lost');
   assert.equal(Su.challengeState({ mistakes: 3, solved: true }), 'lost');
   assert.equal(Su.challengeState({ mistakes: 0, assist: true, solved: true }), 'lost');
+  assert.equal(Su.challengeState({ mistakes: 0, helped: true, solved: true }), 'lost', 'v1.347.0 a helped try (Next trick) is lost');
 });
 
 test('Pip Climb: 6 linked pacts, one a class, locked until the Passport opens them', () => {

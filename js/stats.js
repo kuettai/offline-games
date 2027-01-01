@@ -222,10 +222,10 @@
     levels: [{ id: 'easy', label: 'Easy' }, { id: 'medium', label: 'Medium' }, { id: 'khard', label: 'Hard' },
       { id: 'expert', label: 'Expert' }, { id: 'master', label: 'Master' }, { id: 'extreme', label: 'Extreme' },
       { id: 'hard', label: 'Classic hard' }, { id: 'cross', label: 'Cross' }],   // v1.233.0 Cross (Linked games Phase 7)
-    // v1.20.0: games won with Assist on keep their own best times, as level '<id>-assist'
-    // (Sudoku.bestKey). Older bests stay plain: no record said whether Assist was used.
-    split: { suffix: '-assist', label: 'Assist', main: 'Normal' },
-    sums: [{ key: 'assist', label: 'Solved with Assist' }, { key: 'hints', label: 'Pip hints used' }]
+    // v1.20.0: helped games keep their own best times, as level '<id>-assist' (Sudoku.bestKey).
+    // v1.347.0: helped = a Next trick or Pip hint; Assist shading alone is a plain win (labels only changed here).
+    split: { suffix: '-assist', label: 'Helped', main: 'Normal' },
+    sums: [{ key: 'assist', label: 'Solved with hints' }, { key: 'hints', label: 'Pip hints used' }]
   });
   register({
     id: '2048', name: '2048', href: 'games/2048/',

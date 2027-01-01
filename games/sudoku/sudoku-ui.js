@@ -104,6 +104,9 @@
         if (!Array.isArray(s.counted) || s.counted.length !== 81) s.counted = Sudoku.countedFrom(s.values, s.puzzle, s.solution);
         // Opening the app mid-game always starts paused, so the clock waits for the player.
         s.paused = !s.solved && !s.lost;
+        // v1.347.0 Assist shading no longer marks a game: only Next trick and Pip hints do (older saves: from their counts).
+        if (typeof s.helped !== 'boolean') s.helped = !!(s.tricks || s.phints);
+        delete s.assist;
         if (Sim) Sim.check(s, ['values', 'notes'], function (r) {
           return r.values.length === 81 && r.notes.length === 81 && r.values.every(function (v, j) { return v >= 0 && v <= 9 && (!s.puzzle[j] || v === s.puzzle[j]); });
         });
@@ -143,7 +146,7 @@
         mistakes: 0,
         solved: false,
         paused: false,
-        assist: assist   // Assist was on at some point in this game (Stats extra)
+        helped: false   // v1.347.0 a Next trick or Pip hint was used (own best, Stats extra). Assist shading does not count.
       };
       combo = null;
       if (G.onMove) G.onMove();
@@ -171,7 +174,7 @@
     var g = Sudoku.challengeDeal();
     if (!g) return;
     S = { code: null, daily: null, challenge: 1, elapsed: 0, difficulty: g.difficulty, puzzle: g.puzzle, solution: g.solution, values: g.puzzle.slice(),
-      notes: new Array(81).fill(0), counted: new Array(81).fill(0), history: [], mistakes: 0, solved: false, lost: false, paused: false, assist: false };
+      notes: new Array(81).fill(0), counted: new Array(81).fill(0), history: [], mistakes: 0, solved: false, lost: false, paused: false, helped: false };
     combo = null; if (G.onMove) G.onMove(); sel = firstEmpty(); diffSel.value = g.difficulty;
     save(); render(); startClock();
     toast('Challenge: ' + label(g.difficulty) + ', shuffled. Assist is off. ' + Sudoku.CHALLENGE.mistakes + ' mistakes at most.', 6000);
@@ -322,19 +325,20 @@
     for (var i = 0; i < 81; i++) if (S.values[i] !== S.solution[i]) return false;
     stopClock();
     S.solved = true;
-    // Assist games keep their own best (level '<level>-assist'), so they never beat a plain best.
-    var bk = Sudoku.bestKey(S.difficulty, S.assist);
+    // Helped games (Next trick, Pip hint) keep their own best (level '<level>-assist'), so they never beat a plain best.
+    // v1.347.0 Assist shading is a plain win.
+    var bk = Sudoku.bestKey(S.difficulty, S.helped);
     var best = loadBest(), prev = best[bk], isBest = !prev || S.elapsed < prev;
     if (isBest) {
       best[bk] = S.elapsed;
       try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
     }
     // v1.226.0 a clean Challenge says so (extra.challenge: Linked games opens Marked Deck in Pip Climb on the first one).
-    var ex = S.assist ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes };
+    var ex = S.helped ? { mistakes: S.mistakes, assist: true } : { mistakes: S.mistakes };   // extra.assist: helped (Stats, js/link.js)
     if (S.challenge && Sudoku.challengeState(S) === 'won') ex.challenge = true;
     if (/^(expert|master|extreme)$/.test(S.difficulty)) ex.top = true;   // v1.233.0 a win at Expert or harder (opens Cross: 5 of them)
     if (S.phints) ex.hints = S.phints;
-    if (S.tricks) ex.tricks = S.tricks;   // v1.244.0 Next trick hint taps (the game also counts as Assist)   // v1.227.0 Pip hints used (the game also counts as Assist)
+    if (S.tricks) ex.tricks = S.tricks;   // v1.244.0 Next trick hint taps; v1.227.0 Pip hints used (either marks the game helped)
     if (window.OGLinkLate && OGLinkLate.is(late, S.code)) ex.late = late.day;   // v1.228.0 a missed daily, played late
     var rec = window.Stats ? Stats.record('sudoku', { result: 'win', timeMs: S.elapsed, level: bk, extra: ex, daily: !!S.daily && S.daily === Sudoku.dateKey() }) : null;
     showResult(isBest && prev ? ' (new best!)' : '');
@@ -348,10 +352,10 @@
   }
 
   function showResult(bestNote) {
-    var best = loadBest()[Sudoku.bestKey(S.difficulty, S.assist)];
-    var lv = label(S.difficulty) + (S.assist ? ' Assist' : '');
+    var best = loadBest()[Sudoku.bestKey(S.difficulty, S.helped)];
+    var lv = label(S.difficulty) + (S.helped ? ' helped' : '');
     $('ov-title').textContent = 'Solved!';
-    $('ov-text').textContent = 'You solved ' + (S.daily && S.daily === Sudoku.dateKey() ? "today's " : S.daily ? 'a past daily ' : 'a ') + label(S.difficulty) + ' puzzle' + (S.assist ? ' with Assist.' : '.');
+    $('ov-text').textContent = 'You solved ' + (S.daily && S.daily === Sudoku.dateKey() ? "today's " : S.daily ? 'a past daily ' : 'a ') + label(S.difficulty) + ' puzzle' + (S.helped ? ' with hints.' : '.');
     $('ov-time').textContent = fmt(S.elapsed);
     $('ov-mistakes').textContent = String(S.mistakes);
     $('ov-code').textContent = S.code || '–';
@@ -585,7 +589,6 @@
   assistBtn.addEventListener('click', function () {
     assist = !assist;
     try { localStorage.setItem(SET_KEY, JSON.stringify({ assist: assist })); } catch (e) { /* ignore */ }
-    if (assist && S && !S.solved) { S.assist = true; save(); }
     if (S) render();
   });
   pauseBtn.addEventListener('click', function () { if (S && S.paused) resume(); else pause(); });
@@ -690,14 +693,14 @@
     if (hit.length) { record(hit.map(function (e) { return e[0]; })); hit.forEach(function (e) { S.notes[e[0]] &= ~e[1]; }); }
     save(); render();
   };
-  G.assist = function () { startClock(); S.assist = true; S.tricks = (S.tricks || 0) + 1; save(); };
+  G.helped = function () { startClock(); S.helped = true; S.tricks = (S.tricks || 0) + 1; save(); };
   G.hold = function (on) { G.held = !!on; if (on) { stopClock(); if (S) save(); } else startClock(); };
   G.playCode = function (code) { return playCode(code, null); };
   G.newRandom = function (diff) { return inProgress() ? confirmNew(diff) : newRandom(diff); };
   G.cells = cells;
 
   // ---- v1.227.0 Pip hint (Linked games, js/link-hint.js): a token fills one right digit. Not in a daily or a Challenge.
-  // A hinted game counts as Assist (its own best, Stats counts it), so bests stay honest.
+  // A hinted game counts as helped (its own best, Stats counts it), so bests stay honest.
   function pipHint() {
     var i = OGLinkHint.target(sel, S.values, S.solution, S.puzzle, function (j) { return PEERS[j]; });
     if (i < 0) return null;
@@ -707,7 +710,7 @@
     record(changed);
     S.values[i] = v; S.notes[i] = 0;
     PEERS[i].forEach(function (p) { S.notes[p] &= ~bit; });
-    S.assist = true; S.phints = (S.phints || 0) + 1;
+    S.helped = true; S.phints = (S.phints || 0) + 1;
     Sudoku.countEntry(S.counted, i, true);
     sel = i;
     checkWin(); save(); render();
@@ -784,7 +787,6 @@
     S = load();
     var linked = parse(new URLSearchParams(location.search).get('p'));
     if (S) {
-      if (assist && !S.solved && !S.challenge) S.assist = true;
       diffSel.value = S.difficulty;
       sel = firstEmpty();
       if (S.paused) save();  // load() opens a game in progress paused; keep that

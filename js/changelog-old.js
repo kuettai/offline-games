@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.336.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Pick where it connects from', t: 'Pip Rails: when 2 stops of your line can reach the same stop, you now pick which one it connects from. Each one gets a number; tap it, or Cancel.' }
+    ] },
     { version: 'v1.335.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Knights24 test build: walk maps', t: 'Pip Knights24 test build: walk around inside every town, dungeon, ruin and the castle. Tap a spot or use the pad. Each place has its own look, and towns get a night look after 8 PM.' }
     ] },

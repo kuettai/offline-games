@@ -1,4 +1,4 @@
-// Sudoku Next trick hint (v1.244.0): free, counts as Assist. Tap 1 names the trick ("Next: X-Wing on 7."), tap 2 lights
+// Sudoku Next trick hint (v1.244.0): free, marks the game helped. Tap 1 names the trick ("Next: X-Wing on 7."), tap 2 lights
 // its cells, tap 3 plays it (places the digit or clears the notes). Works from the right digits on the board with fresh
 // candidates (never the player's notes), less the notes the hint already cleared (S.tk, true for good). A wrong digit
 // on the board is pointed out first. Hidden in a daily, a Challenge, Cross, when paused or solved.
@@ -49,7 +49,7 @@
     if (!G.can()) return;
     var S = G.state();
     T.busy = true;
-    G.assist();
+    G.helped();
     if (T.taps === 0) {
       var bad = -1;
       for (var i = 0; i < 81; i++) if (S.values[i] && S.values[i] !== S.solution[i]) { bad = i; break; }

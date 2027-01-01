@@ -3,7 +3,7 @@
 // that lesson. Open, it is a toggle (off until you turn it on; og.sudoku.ring / og.sudoku.ur: '1' on, '0' off, none =
 // not yet told it opened). Ring count: a strip under the board with each digit's count in the corner boxes and in
 // the ring. UR finder: a Find UR button that lights a unique rectangle in YOUR notes (never solver candidates), one
-// tap at a time; it changes nothing on the board. Neither counts as Assist. Find UR is off in a Challenge.
+// tap at a time; it changes nothing on the board. Neither marks the game helped. Find UR is off in a Challenge.
 (function (root) {
   'use strict';
   var R = root.SudokuRing, UR = root.SudokuUR, G = root.SudokuGame, U = root.SudokuLearnUI;
