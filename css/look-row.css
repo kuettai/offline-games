@@ -34,8 +34,11 @@
 /* Skins L1 (offline-apps-design/new-ideas/skins-plan/L1-sheet/DESIGN.md): the Looks button, right-aligned in a row of
    its own under the top bar (the same place in every game), and the sheet it opens: fixed, just under that row, over
    the board, so the board never moves. At most 2 rows and the message line, so the board still shows the pick. */
-.lk-top { display: flex; justify-content: flex-end; max-width: 560px; margin: 0 auto; padding: 4px 12px 0; box-sizing: border-box; }
-.lk-open { position: relative; gap: 6px; min-height: 40px; padding: 4px 12px; font-size: .85rem; font-weight: 700; }
+/* A slim row (36 px) so the board moves as little as it can; the tap area is still 44 px tall (::before). */
+.lk-top { display: flex; justify-content: flex-end; max-width: 560px; margin: 0 auto; padding: 2px 12px 0; box-sizing: border-box; }
+.lk-open { position: relative; gap: 6px; min-height: 34px; padding: 2px 12px; font-size: .85rem; font-weight: 700; }
+.lk-top .lk-open { min-height: 34px; }   /* over .btn 44 px: the ::before keeps the 44 px tap */
+.lk-open::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
 .lk-open .ic { width: 18px; height: 18px; }
 .lk-open[aria-expanded="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
 .lk-dot { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e6ad1f; border: 1.5px solid var(--card); }

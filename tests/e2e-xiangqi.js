@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { lkClick, lkWait, lkOpen } = require('./e2e-looks-util');   // skins L1: look rows live in the Looks sheet
 const X = require('../games/xiangqi/xiangqi.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -452,7 +453,7 @@ function check(ok, msg) {
     check(await tp.locator('.pt.th-free, .pt.th-guard').count() === X.threats(s9.board, 'b').length, W + ' px check: the other marks stay');
     check((await tp.textContent('#turn')).includes('Check') && await tp.$eval('#turn .chk', (e) => e.getBoundingClientRect().width) <= 1, W + ' px check: the turn line keeps "Check" for screen readers; the strip shows it');
     const sb = await tp.$eval('#thr-btn', (e) => e.getBoundingClientRect().bottom);
-    check(sb <= H, W + ' px check: the ! button is still above the fold');
+    check(sb <= H, W + ' px check: the ! button is still above the fold (' + Math.round(sb) + ' of ' + H + ')');
     await tp.waitForTimeout(1000);
     await tp.screenshot({ path: path.join(SHOTS, `check-${W}.png`) });
     await tp.emulateMedia({ colorScheme: 'dark' });
@@ -532,8 +533,9 @@ function check(ok, msg) {
     const tradBg = await mp.$eval('#board', (e) => getComputedStyle(e).backgroundColor);
     check(!(await shown('.lines .mod')) && await mp.$eval('.lines .sc-dk', (e) => e.getBoundingClientRect().width) === 0 && !['rgb(227, 235, 207)', 'rgb(31, 42, 34)'].includes(tradBg),
       W + ' px: Traditional shows no scenery (paper board ' + tradBg + ')');
-    await mp.click('#look [data-id="xiangqi.pieces.modern"]');
-    await mp.click('#look [data-id="xiangqi.board.meadow"]');
+    await lkClick(mp, '#look [data-id="xiangqi.pieces.modern"]');
+    await lkClick(mp, '#look [data-id="xiangqi.board.meadow"]');
+    await mp.keyboard.press('Escape');   // skins L1: close the Looks sheet, so the board is on top again
     check((await mp.getAttribute('#xq', 'class')).includes('modern') && (await mp.getAttribute('#xq', 'class')).includes('bd-meadow') && await look() === 'modern' &&
       await mp.getAttribute('#look [data-id="xiangqi.pieces.modern"]', 'aria-pressed') === 'true', W + ' px: the Looks rows turn on Modern pieces and the Meadow camp board and save them');
     const unit = await mp.$eval(`.pt[data-i="${at(9, 4)}"] .pc`, (e) => {
@@ -580,9 +582,9 @@ function check(ok, msg) {
     check(sz >= 30, W + ' px: Modern pieces stay ' + Math.round(sz) + ' px wide (>= 30)');
     await mp.screenshot({ path: path.join(OUT, `xiangqi-modern-${W}-${scheme}.png`) });
     // The row under the board switches back at once, and the choice stays after a reload.
-    await mp.click('#look [data-id="xiangqi.pieces.trad"]');
+    await lkClick(mp, '#look [data-id="xiangqi.pieces.trad"]');
     check(!(await mp.getAttribute('#xq', 'class')).includes('modern') && await look() === 'trad' && await shown(`.pt[data-i="${at(3, 4)}"] .pc i`), W + ' px: Pieces Traditional under the board switches back');
-    await mp.click('#look [data-id="xiangqi.pieces.modern"]');
+    await lkClick(mp, '#look [data-id="xiangqi.pieces.modern"]');
     await mp.reload(); await mp.waitForSelector('.pt .pc');
     check((await mp.getAttribute('#xq', 'class')).includes('modern'), W + ' px: Modern is remembered after a reload');
     await mp.click('.howto summary');

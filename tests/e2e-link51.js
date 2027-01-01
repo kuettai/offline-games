@@ -11,6 +11,7 @@ const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { lkClick, lkWait, lkOpen } = require('./e2e-looks-util');   // skins L1: look rows live in the Looks sheet
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-link51');
@@ -135,9 +136,9 @@ const LINK = (x) => JSON.stringify(Object.assign({ v: 1, on: 1, coins: 200, life
       await go(BASE + 'games/chess/');
       if (await page.isVisible('#setup.show')) await page.click('#su-x').catch(() => {});
       check(await page.locator('#turn .pip-seat svg').count() === 1, tag + ': Chess vs the computer: your Pip on your turn line');
-      await page.click('#looks [data-id="chess.board.marble"]');
+      await lkClick(page, '#looks [data-id="chess.board.marble"]');
       check(await page.locator('.lk-say .lk-try').count() === 1, tag + ': a locked look: Try it once today');
-      await page.click('.lk-say .lk-try');
+      await lkClick(page, '.lk-say .lk-try');
       const set1 = await page.evaluate(() => JSON.parse(localStorage.getItem('og.chess.settings') || '{}'));
       check((await page.getAttribute('#ch', 'class')).includes('bd-marble') && set1.board !== 'marble', tag + ': trying: Marble shows, not saved');
       check(await page.locator('#looks [data-id="chess.board.marble"].trying').count() === 1 && (await page.textContent('.lk-say')).includes('this game only'), tag + ': the tile says Today');
@@ -146,7 +147,7 @@ const LINK = (x) => JSON.stringify(Object.assign({ v: 1, on: 1, coins: 200, life
       await page.evaluate(() => Stats.record('chess', { result: 'loss', level: 'easy' }));
       await sleep(100);
       check(!(await page.getAttribute('#ch', 'class')).includes('bd-marble') && (await page.textContent('.lk-say')).includes('Your try of Marble is over'), tag + ': the game ended: the try is over');
-      await page.click('#looks [data-id="chess.board.marble"]');
+      await lkClick(page, '#looks [data-id="chess.board.marble"]');
       check((await page.textContent('.lk-say')).includes('Try used today'), tag + ': one try a day');
       await page.reload();
       if (await page.isVisible('#setup.show')) await page.click('#su-x').catch(() => {});

@@ -11,6 +11,7 @@ const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { lkClick, lkWait, lkOpen } = require('./e2e-looks-util');   // skins L1: look rows live in the Looks sheet
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-link6');
@@ -71,17 +72,17 @@ const STAR = hex('#2c4a7c'), STAR_DARK = hex('#1f3558');
       // 1. Klondike, fresh: the Back row, Star locked with its task
       await seed({ 'og.link.v1': LINK() });
       await go(BASE + 'games/klondike/');
-      await page.waitForSelector('.lk-page .lk-b[data-id="cards.back.star"]');
+      await lkWait(page, '.lk-page .lk-b[data-id="cards.back.star"]');
       check(await page.locator('.lk-page .lk-b').count() === 11, tag + ': Klondike: a Back row of 11');   // v1.239.0 + Kite, v1.240.0 + Mandarin
       check(await page.locator('.lk-page .lk-b.lock[data-id="cards.back.star"]').count() === 1, tag + ': Star locked on a fresh save');
-      await page.click('.lk-page .lk-b[data-id="cards.back.star"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="cards.back.star"]');
       check(/Win 5 Klondike deals\. 0 of 5/.test(await page.textContent('.lk-say')), tag + ': tap a locked back: its task and count');
       check(await page.locator('.lk-say .lk-try').count() === 1, tag + ': Try it once today is offered');
       check(await cls() === '', tag + ': Classic back: no class on <html>');
 
       // 2. Try it once today: Leaf shows for this game, is not saved, ends when the game is recorded
-      await page.click('.lk-page .lk-b[data-id="cards.back.leaf"]');
-      await page.click('.lk-say .lk-try');
+      await lkClick(page, '.lk-page .lk-b[data-id="cards.back.leaf"]');
+      await lkClick(page, '.lk-say .lk-try');
       check(/lk-back-leaf/.test(await cls()) && await get('og.cards.looks.v1') === null, tag + ': try: Leaf on, nothing saved');
       check((await link()).tried.id === 'cards.back.leaf', tag + ': try marked for today');
       await page.evaluate(() => { Stats.record('klondike', { result: 'loss' }); });
@@ -92,21 +93,21 @@ const STAR = hex('#2c4a7c'), STAR_DARK = hex('#1f3558');
       // 3. 5 Klondike wins: Star Ready; tap claims and wears it; saved and kept after a reload
       await seed({ 'og.link.v1': LINK(), 'og.stats.v1': STATS({ klondike: 5 }) });
       await go(BASE + 'games/klondike/');
-      await page.waitForSelector('.lk-page .lk-b.ready[data-id="cards.back.star"]');
+      await lkWait(page, '.lk-page .lk-b.ready[data-id="cards.back.star"]');
       check(true, tag + ': 5 wins: Star is Ready');
-      await page.click('.lk-page .lk-b[data-id="cards.back.star"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="cards.back.star"]');
       check(/lk-back-star/.test(await cls()) && (await get('og.cards.looks.v1')).back === 'star', tag + ': tap: Star worn and saved');
       check(!!(await link()).own['cards.back.star'], tag + ': and claimed');
       check(await bg('.pc.back') === STAR, tag + ': Klondike face-down cards are Star blue');
       await shot(page, 'after-klondike-star-' + W, '.klondike');
       await page.reload();
-      await page.waitForSelector('.lk-page .lk-b[aria-pressed="true"][data-id="cards.back.star"]');
+      await lkWait(page, '.lk-page .lk-b[aria-pressed="true"][data-id="cards.back.star"]');
       check(/lk-back-star/.test(await cls()), tag + ': kept after a reload');
 
       // 4. The same back on the other card games
       for (const [g, sel] of [['spider', '.stock .bk'], ['golf', '.stock .back'], ['eights', '.fan i'], ['gin', '.gc.back'], ['pipflip', '#deck .pc.back']]) {
         await go(BASE + 'games/' + g + '/');
-        await page.waitForSelector('.lk-page .lk-b');
+        await lkWait(page, '.lk-page .lk-b');
         await page.waitForSelector(sel, { state: 'attached' });
         check(/lk-back-star/.test(await cls()) && await bg(sel) === STAR, tag + ': ' + g + ': Star backs (' + sel + ')');
         check(await page.locator('.lk-page .lk-b[aria-pressed="true"][data-id="cards.back.star"]').count() === 1, tag + ': ' + g + ': its row shows Star worn');
@@ -117,8 +118,8 @@ const STAR = hex('#2c4a7c'), STAR_DARK = hex('#1f3558');
       await seed({ 'og.link.v1': LINK(), 'og.stats.v1': STATS({ word: 10, tiptoe: 5, sudoku: 10 }) });
       for (const [g, id, c] of [['word', 'word.tiles.wood', 'lk-tiles-wood'], ['tiptoe', 'tiptoe.hazard.acorn', 'lk-hazard-acorn'], ['sudoku', 'sudoku.paper.graph', 'lk-paper-graph']]) {
         await go(BASE + 'games/' + g + '/');
-        await page.waitForSelector('.lk-page .lk-b.ready[data-id="' + id + '"]');
-        await page.click('.lk-page .lk-b[data-id="' + id + '"]');
+        await lkWait(page, '.lk-page .lk-b.ready[data-id="' + id + '"]');
+        await lkClick(page, '.lk-page .lk-b[data-id="' + id + '"]');
         check(new RegExp(c).test(await cls()) && (await get('og.' + g + '.looks.v1'))[id.split('.')[1]] === id.split('.')[2], tag + ': ' + g + ': ' + id + ' claimed, worn, saved');
         check(await wide(), tag + ': ' + g + ' no sideways scroll');
       }
