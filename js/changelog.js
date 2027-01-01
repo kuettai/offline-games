@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.352.0', date: '2027-01-02', items: [
+      { g: ['pipribbon'], h: 'Ribbon moves get new looks', t: 'Pip Ember & Ribbon: every hero move now plays its own effect in fights: ember cuts, fans, drums, crests, songs. Bind, Burn, Soot and weak hits too. Tap the stage to skip.' }
+    ] },
     { version: 'v1.351.0', date: '2027-01-02', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'Fights fit small phones', t: 'Ribbon and Star Crew: on a small phone the whole fight fits. GO and every move are on screen, even with a hero down. The first-fight tip no longer hides the foes.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.343.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks on top', t: 'Pip Farm: the Field looks row is now at the top, under the title, so you can pick a field look without scrolling down.' }
-    ] },
-    { version: 'v1.341.0', date: '2027-01-01', items: [
-      { g: ['pipribbon'], h: 'Ribbon: clearer Knots and Steps', t: 'Pip Ember & Ribbon: foes show their Knots as a big number and weak spots as icons. The last Knot cut: Undone, with a snap. Boosts with Steps show what they do. A tip in the first fight.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
