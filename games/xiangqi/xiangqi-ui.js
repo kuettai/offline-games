@@ -61,6 +61,7 @@
     saveSet(); render();
   } }) : null;
   if (lost.length && lookRow) lookRow.say(OGLookRow.lostLine(lost));
+  window.addEventListener('oglook', function (e) { if (e.detail && e.detail.game === '*' && st) render(); });   // High contrast on or off
 
   function cpu() { return meta.mode === 'cpu'; }
   function cpuTurn() { return cpu() && !st.result && st.turn !== meta.you; }
@@ -217,6 +218,7 @@
     FaceToFace.apply(ftf);
     main.classList.toggle('flipped', fl);
     var pcs = shown.pieces || set.look, bdv = shown.board || set.board;
+    if (window.OGLookRow && OGLookRow.plain && OGLookRow.plain()) { pcs = 'trad'; bdv = 'paper'; }   // High contrast: the default look
     main.classList.toggle('modern', pcs === 'modern' || pcs === 'papercut');
     ['lantern', 'papercut'].forEach(function (k) { main.classList.toggle('pc-' + k, pcs === k); });
     main.classList.toggle('bigpc', set.big && pcs === 'trad');   // XQ-1: Big pieces (Traditional look)

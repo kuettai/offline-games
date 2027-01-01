@@ -10,6 +10,7 @@ const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { lkClick, lkWait, lkOpen } = require('./e2e-looks-util');   // skins L1: look rows live in the Looks sheet
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-link5');
@@ -68,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(!(await cls('#xq')).includes('modern') && !(await cls('#xq')).includes('bd-meadow'), tag + ': fresh: Modern and Meadow fall back');
       check((await page.textContent('.lk-say')).includes('Modern pieces: win 1 game vs the computer to keep it.'), tag + ': the line says how to keep it');
       check(await page.locator('#look .lk-b.lock').count() === 6 && await page.locator('#look .lk-b:not(.lock)').count() === 2, tag + ': 6 locked, 2 defaults');   // v1.239.0 + Lantern River
-      await page.click('#look [data-id="xiangqi.board.dryplain"]');
+      await lkClick(page, '#look [data-id="xiangqi.board.dryplain"]');
       check((await page.textContent('.lk-say')).includes('Dry Plain: Win 3 games vs Medium or Hard. 0 of 3.'), tag + ': a locked tap says its task');
       check((await xq()).board !== 'dryplain' && !(await cls('#xq')).includes('bd-dryplain'), tag + ': a locked look is not picked');
       check(await wide(), tag + ': Chinese Chess no sideways scroll');
@@ -160,8 +161,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       // In the game: pick Dry Plain and Modern
       await go(BASE + 'games/xiangqi/');
       if (await page.isVisible('#setup.show')) await page.click('#su-x');
-      await page.click('#look [data-id="xiangqi.board.dryplain"]');
-      await page.click('#look [data-id="xiangqi.pieces.modern"]');
+      await lkClick(page, '#look [data-id="xiangqi.board.dryplain"]');
+      await lkClick(page, '#look [data-id="xiangqi.pieces.modern"]');
       const s3 = await xq();
       check(s3.board === 'dryplain' && s3.look === 'modern' && (await cls('#xq')).includes('bd-dryplain') && (await cls('#xq')).includes('modern'), tag + ': Dry Plain and Modern picked and saved');
       check(await page.locator('#xq .lines .dry .dp-tn').count() === 4, tag + ': Dry Plain tents drawn');
@@ -180,7 +181,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await go(BASE + 'games/' + g + '/');
         if (await page.isVisible('#setup.show')) await page.click('#su-x').catch(() => {});
         check(await page.locator('#looks .lk-b').count() >= 2, tag + ' ' + g + ': Looks row');
-        await page.click('#looks [data-id="' + id + '"]');
+        await lkClick(page, '#looks [data-id="' + id + '"]');
         if (klass) check((await cls(main)).includes(klass), tag + ' ' + g + ': owned look picked');
         else check(await page.locator('#looks [data-id="' + id + '"][aria-pressed="true"]').count() === 0, tag + ' ' + g + ': locked look not picked');
         check(await wide(), tag + ' ' + g + ': no sideways scroll');

@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.350.0', date: '2027-01-02', items: [
+      { g: ['app'], h: 'Looks sit in the top bar', t: 'Every game with looks has a Looks button in its top bar. Tap it and your looks drop down over the board. Pick one and you see it at once. The board never moves, and a timer stops while Looks is open.' }
+    ] },
     { version: 'v1.349.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Home dresses up for festivals', t: 'In each festival week Home gets a string of kites, lanterns, rain or snow, and a few slow ones in the sky. Tap X on the festival card to hide it; turn it back on in Configuration.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.340.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'Gear that blocks an element', t: 'Star Crew: foe attacks like Cold Sting (Frost) or Zap (Snap) now have an element. Six new charms and armor cut one element by half; Scan shows what a foe attacks with.' }
-    ] },
-    { version: 'v1.339.0', date: '2027-01-01', items: [
-      { g: ['pipstarcrew'], h: 'A small effect for every combo', t: 'Pip Star Crew: every combo plays its own short effect in battle, each time. Thunder Drop strikes each foe, Ice Gale spins an icy tornado. The big comic scene plays once.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

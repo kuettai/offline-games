@@ -1,9 +1,11 @@
 /* Chess looks from the Collection (v1.229.0, js/look-row.js). Marble board (.ch.bd-marble): cream and dove-grey
-   stone with soft veins. Day colours, then night ones for the dark theme. Looks only. */
-.ch .looks { width: min(var(--board), 560px); }
-.ch.bd-marble { --lt: #f4f1ec; --dk: #b9b2a8; }
-.ch.bd-marble .board { border-color: #6f685e; }
-.ch.bd-marble .sq { background-image: linear-gradient(115deg, transparent 38%, rgba(120, 110, 96, .14) 41%, transparent 45%, transparent 68%, rgba(120, 110, 96, .1) 71%, transparent 74%); }
-.ch.bd-marble .sq.dk { background-image: linear-gradient(65deg, transparent 30%, rgba(255, 255, 255, .22) 34%, transparent 38%, transparent 70%, rgba(80, 72, 62, .16) 73%, transparent 77%); }
-:root[data-theme="dark"] .ch.bd-marble { --lt: #57534d; --dk: #34312d; }
-:root[data-theme="dark"] .ch.bd-marble .board { border-color: #8a8378; }
+   stone with soft veins. Skins L1 step 3 (LOOKS-RULES.md): a look sets variables only (day, then night); the rules
+   under them read the variables. Looks only. */
+.ch.bd-marble { --bd-a: #f4f1ec; --bd-b: #b9b2a8; --bd-edge: #6f685e;
+  --bd-vein-a: rgba(120, 110, 96, .14); --bd-vein-a2: rgba(120, 110, 96, .1); --bd-vein-b: rgba(255, 255, 255, .22); --bd-vein-b2: rgba(80, 72, 62, .16); }
+:root[data-theme="dark"] .ch.bd-marble { --bd-a: #57534d; --bd-b: #34312d; --bd-edge: #8a8378; }
+
+html:root .ch.bd-marble { --lt: var(--bd-a); --dk: var(--bd-b); }
+.ch.bd-marble .board { border-color: var(--bd-edge); }
+.ch.bd-marble .sq { background-image: linear-gradient(115deg, transparent 38%, var(--bd-vein-a) 41%, transparent 45%, transparent 68%, var(--bd-vein-a2) 71%, transparent 74%); }
+.ch.bd-marble .sq.dk { background-image: linear-gradient(65deg, transparent 30%, var(--bd-vein-b) 34%, transparent 38%, transparent 70%, var(--bd-vein-b2) 73%, transparent 77%); }

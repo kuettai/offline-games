@@ -1,15 +1,18 @@
 /* Gomoku looks from the Collection (v1.229.0, js/look-row.js). Bamboo board (.gm.bd-bamboo): warm cane slats.
-   Ink Stones (.gm.st-ink): a brush ring on each stone. Day colours, then night ones for the dark theme. Looks only. */
-.gm .looks { width: min(var(--board), 560px); }
-.gm.bd-bamboo { --paper: #e8d69c; }
-.gm.bd-bamboo .board { background-image: repeating-linear-gradient(0deg, rgba(160, 130, 50, .16) 0 2px, transparent 2px calc(var(--cell) * 1.5)),
-  repeating-linear-gradient(90deg, transparent 0 calc(var(--cell) * 3 - 1px), rgba(140, 110, 40, .18) calc(var(--cell) * 3 - 1px) calc(var(--cell) * 3)); border-color: #8a7a3a; }
-:root[data-theme="dark"] .gm.bd-bamboo { --paper: #3a3420; }
-:root[data-theme="dark"] .gm.bd-bamboo .board { border-color: #6a5f30; }
-.gm.st-ink { --blk: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, .18) 0 12%, transparent 13%), radial-gradient(circle, #141413 0 50%, #c9b78a 52% 61%, #141413 63%);
-  --wht: radial-gradient(circle at 36% 30%, #fff 0 12%, transparent 13%), radial-gradient(circle, #f4f2ea 0 50%, #2e2e2b 52% 59%, #f4f2ea 61% 80%, #d6d3c8); }
+   Ink Stones (.gm.st-ink): a brush ring on each stone. Skins L1 step 3 (LOOKS-RULES.md): a look sets variables only
+   (day, then night); the rules under them read the variables. Looks only. */
+.gm.bd-bamboo { --bd-a: #e8d69c; --bd-line: rgba(160, 130, 50, .16); --bd-line-b: rgba(140, 110, 40, .18); --bd-edge: #8a7a3a; }
+:root[data-theme="dark"] .gm.bd-bamboo { --bd-a: #3a3420; --bd-edge: #6a5f30; }
+html:root .gm.bd-bamboo { --paper: var(--bd-a); }
+.gm.bd-bamboo .board { background-image: repeating-linear-gradient(0deg, var(--bd-line) 0 2px, transparent 2px calc(var(--cell) * 1.5)),
+  repeating-linear-gradient(90deg, transparent 0 calc(var(--cell) * 3 - 1px), var(--bd-line-b) calc(var(--cell) * 3 - 1px) calc(var(--cell) * 3)); border-color: var(--bd-edge); }
+
+/* Stones: --pc-a-fill is black, --pc-b-fill white (a stone's whole paint, a gradient). */
+.gm.st-ink { --pc-a-fill: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, .18) 0 12%, transparent 13%), radial-gradient(circle, #141413 0 50%, #c9b78a 52% 61%, #141413 63%);
+  --pc-b-fill: radial-gradient(circle at 36% 30%, #fff 0 12%, transparent 13%), radial-gradient(circle, #f4f2ea 0 50%, #2e2e2b 52% 59%, #f4f2ea 61% 80%, #d6d3c8); }
 /* v1.239.0 Snowballs (.gm.st-snow), the Snow Week look: white stones are snowballs, black ones pine-blue with a snow cap.
-   Still dark against light, so the two sides read as before. Day colours, then night ones. Looks only. */
-.gm.st-snow { --blk: radial-gradient(ellipse 60% 34% at 50% 18%, #fdfeff 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #4a6e8c, #1f3a52 60%, #10202e);
-  --wht: radial-gradient(circle at 30% 70%, #d6e8f3 0 9%, transparent 10%), radial-gradient(circle at 68% 40%, #d6e8f3 0 7%, transparent 8%), radial-gradient(circle at 36% 30%, #fff, #f2f8fc 60%, #c9dde9); }
-:root[data-theme="dark"] .gm.st-snow { --blk: radial-gradient(ellipse 60% 34% at 50% 18%, #dfe9f0 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #3e5f7a, #172c3e 60%, #0a141e); }
+   Still dark against light, so the two sides read as before. */
+.gm.st-snow { --pc-a-fill: radial-gradient(ellipse 60% 34% at 50% 18%, #fdfeff 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #4a6e8c, #1f3a52 60%, #10202e);
+  --pc-b-fill: radial-gradient(circle at 30% 70%, #d6e8f3 0 9%, transparent 10%), radial-gradient(circle at 68% 40%, #d6e8f3 0 7%, transparent 8%), radial-gradient(circle at 36% 30%, #fff, #f2f8fc 60%, #c9dde9); }
+:root[data-theme="dark"] .gm.st-snow { --pc-a-fill: radial-gradient(ellipse 60% 34% at 50% 18%, #dfe9f0 0 92%, transparent 100%), radial-gradient(circle at 36% 34%, #3e5f7a, #172c3e 60%, #0a141e); }
+html:root .gm.st-ink, html:root .gm.st-snow { --blk: var(--pc-a-fill); --wht: var(--pc-b-fill); }

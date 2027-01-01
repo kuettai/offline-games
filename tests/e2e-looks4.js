@@ -11,6 +11,7 @@ const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
+const { lkClick, lkWait, lkOpen } = require('./e2e-looks-util');   // skins L1: look rows live in the Looks sheet
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(ROOT, 'tests', 'out-looks4');
@@ -61,9 +62,10 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       const seed = (o) => page.evaluate((o) => { localStorage.clear(); localStorage.setItem('og.theme.v1', 'light'); Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }, o);
       const shot = async (name, sel) => { if (!SHOTS) return; await sleep(250); const f = path.join(SHOTS, name + '-' + W + '.png'); if (sel) await page.locator(sel).first().screenshot({ path: f }); else await page.screenshot({ path: f }); };
       const row = async (g, kind, def) => {
-        await page.waitForSelector('.lk-page[data-look-game="' + g + '"] .lk-b');
+        await lkWait(page, '.lk-page[data-look-game="' + g + '"] .lk-b');
         check(await page.locator('.lk-page .lk-b').count() === 5, tag + ' ' + g + ': a ' + kind + ' row of 5');
         check(await page.locator('.lk-page .lk-b[data-id="' + def + '"][aria-pressed="true"]').count() === 1, tag + ' ' + g + ': the default is on');
+        await lkOpen(page);   // skins L1: the row is in the Looks sheet
         const sz = await page.evaluate(() => [...document.querySelectorAll('.lk-page .lk-b')].map((b) => Math.round(b.getBoundingClientRect().height)));
         check(sz.every((h) => h >= 44), tag + ' ' + g + ': taps 44 px (' + sz + ')');
       };
@@ -73,24 +75,24 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       await seed({ 'og.link.v1': LINK(), 'og.pipswap.v1': JSON.stringify({ v: 2, best: { 141: { st: 2, sc: 10 } } }) });
       await go(BASE + 'games/pipswap/');
       await row('pipswap', 'Buttons', 'pipswap.buttons.classic');
-      await page.click('.lk-page .lk-b[data-id="pipswap.buttons.sweet"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="pipswap.buttons.sweet"]');
       check(/Sweet Shop: Beat a World 3 boss\. 0 of 1\. Or 25 Pennies/.test(await page.textContent('.lk-say')), tag + ' pipswap: a locked look says its task and price');
       check(await page.evaluate(() => PSArt.look()) === null, tag + ' pipswap: Classic: no set');
-      await page.click('.lk-page .lk-b[data-id="pipswap.buttons.wood"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="pipswap.buttons.wood"]');
       check(/lk-buttons-wood/.test(await cls()) && (await get('og.pipswap.looks.v1')).buttons === 'wood', tag + ' pipswap: Wood worn and saved');
       check(await page.evaluate(() => PSArt.look() && PSArt.look().fx) === 'grain', tag + ' pipswap: the canvas draws the Wood set');
       check(await page.locator('.wsr.lk').first().evaluate((e) => getComputedStyle(e).flexDirection).catch(() => 'row') === 'row', tag + ' pipswap: the locked world line stays one row');
       check(await wide(), tag + ' pipswap: no sideways scroll');
       await shot('pipswap-row', '.lk-page');
       await page.reload();
-      await page.waitForSelector('.lk-page .lk-b[data-id="pipswap.buttons.wood"][aria-pressed="true"]');
+      await lkWait(page, '.lk-page .lk-b[data-id="pipswap.buttons.wood"][aria-pressed="true"]');
       check(/lk-buttons-wood/.test(await cls()), tag + ' pipswap: kept after a reload');
       await page.click('#play-next'); await page.waitForSelector('#v-play:not([hidden])'); await sleep(400);
       await shot('pipswap-board', '#v-play');
       // a locked set in the save goes back to Classic
       await page.evaluate(() => localStorage.setItem('og.pipswap.looks.v1', '{"buttons":"sweet"}'));
       await go(BASE + 'games/pipswap/');
-      await page.waitForSelector('.lk-page .lk-b', { state: 'attached' });
+      await lkWait(page, '.lk-page .lk-b', { state: 'attached' });
       check(!/lk-buttons-/.test(await cls()) && /Sweet Shop buttons: beat a World 3 boss to keep it/.test(await page.textContent('.lk-say')), tag + ' pipswap: a locked set in the save goes back to Classic and says why');
 
       // 2. Bug Path: Picnic open by world 1; Snow Week 2026 done: Frost Ready, a tap claims and wears it; the board draws it
@@ -100,7 +102,7 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       await row('bugpath', 'Towers', 'bugpath.box.card');
       check(await page.locator('.lk-page .lk-b.ready[data-id="bugpath.box.frost"]').count() === 1, tag + ' bugpath: Snow Week 2026 done: Frost is Ready');
       check(await page.locator('.lk-page .lk-b.lock[data-id="bugpath.box.crane"]').count() === 1 && await page.locator('.lk-page .lk-b.lock[data-id="bugpath.box.picnic"]').count() === 0, tag + ' bugpath: Picnic open (world 1), Paper Crane locked');
-      await page.click('.lk-page .lk-b[data-id="bugpath.box.frost"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="bugpath.box.frost"]');
       check(/lk-box-frost/.test(await cls()) && (await get('og.bugpath.looks.v1')).box === 'frost', tag + ' bugpath: Frost claimed, worn and saved');
       check(!!(await get('og.link.v1')).own['bugpath.box.frost'] && !!(await get('og.link.v1')).own['season.fest.snow'], tag + ' bugpath: owned, the sticker still owned');
       check(await wide(), tag + ' bugpath: no sideways scroll');
@@ -120,7 +122,7 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       await seed({ 'og.link.v1': LINK(), 'og.stats.v1': STATS({ pipparade: [8, 6] }) });
       await go(BASE + 'games/pipparade/');
       await row('pipparade', 'Garland', 'pipparade.garland.none');
-      await page.click('.lk-page .lk-b[data-id="pipparade.garland.bunting"]');
+      await lkClick(page, '.lk-page .lk-b[data-id="pipparade.garland.bunting"]');
       check(/lk-garland-bunting/.test(await cls()) && (await get('og.pipparade.looks.v1')).garland === 'bunting', tag + ' pipparade: Bunting worn and saved');
       check(await wide(), tag + ' pipparade: no sideways scroll');
       await shot('pipparade-row', '.lk-page');
@@ -136,7 +138,7 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       await go(BASE + 'games/pipfarm/');
       await row('pipfarm', 'Field', 'pipfarm.field.meadow');
       const g0 = await page.evaluate(() => getComputedStyle(document.getElementById('farm')).backgroundColor);
-      await page.click('.lk-page .lk-b[data-id="pipfarm.field.orchard"]'); await sleep(700);
+      await lkClick(page, '.lk-page .lk-b[data-id="pipfarm.field.orchard"]'); await sleep(700);
       const g1 = await page.evaluate(() => getComputedStyle(document.getElementById('farm')).backgroundColor);
       check(/lk-field-orchard/.test(await cls()) && (await get('og.pipfarm.looks.v1')).field === 'orchard', tag + ' pipfarm: Orchard worn and saved');
       check(g0 === 'rgb(52, 226, 196)' && g1 === 'rgb(126, 224, 106)', tag + ' pipfarm: the field turns Orchard green (v1.296.0: Bold Pop, Meadow is mint) (' + g0 + ' -> ' + g1 + ')');
@@ -160,7 +162,7 @@ const STATS = (o) => { const g = {}; Object.keys(o).forEach((k) => { g[k] = { pl
       await page.click('#cl-sheet [data-act="x"]');
       await shot('collection', '#cl-list');
       await go(BASE + 'games/pipswap/');
-      await page.waitForSelector('.lk-page .lk-b[data-id="pipswap.buttons.shell"]:not(.lock)');
+      await lkWait(page, '.lk-page .lk-b[data-id="pipswap.buttons.shell"]:not(.lock)');
       check(true, tag + ': the bought look is open in Pip Swap');
       await context.close();
     }

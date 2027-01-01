@@ -1,27 +1,36 @@
 /* Chinese chess looks from the Collection (v1.229.0; css after xiangqi-modern.css and xiangqi-scene.css).
    Lantern pieces (.xq.pc-lantern): lacquer discs, red or black, with gold ink. Paper Cut (.xq.pc-papercut): the Modern
    units as flat paper cuts with a white edge and a soft shadow. Dry Plain board (.xq.bd-dryplain, xiangqi-dryplain.js).
-   Day colours, then night ones for the dark theme. Looks only: nothing here changes a move. */
-.xq.pc-lantern .board .pc, .xq.pc-lantern .tray .pc { color: #f0cf6a; border-color: #d9a63a;
-  background: radial-gradient(circle at 34% 28%, #d24a3e 0, #a5221b 55%, #7a140f 100%);
-  box-shadow: inset 0 0 0 2px #a5221b, inset 0 0 0 3px #e8c15a, 0 1px 3px rgba(0, 0, 0, .3); }
-.xq.pc-lantern .board .pc.b, .xq.pc-lantern .tray .pc.b { background: radial-gradient(circle at 34% 28%, #5a5650 0, #2a2825 55%, #141311 100%); box-shadow: inset 0 0 0 2px #2a2825, inset 0 0 0 3px #c9a74a, 0 1px 3px rgba(0, 0, 0, .3); }
+   Skins L1 step 3 (LOOKS-RULES.md): each look sets variables (day, then night) and the rules under it read them.
+   The scenery drawn on a board (.dp-*, .ll-*, from xiangqi-dryplain.js and xiangqi-lantern.js) is the look's art and
+   keeps its own palette. Looks only: nothing here changes a move. */
+.xq.pc-lantern { --pc-ink: #f0cf6a; --pc-edge: #d9a63a;
+  --pc-a-fill: radial-gradient(circle at 34% 28%, #d24a3e 0, #a5221b 55%, #7a140f 100%); --pc-a-line: #a5221b; --pc-a-gold: #e8c15a;
+  --pc-b-fill: radial-gradient(circle at 34% 28%, #5a5650 0, #2a2825 55%, #141311 100%); --pc-b-line: #2a2825; --pc-b-gold: #c9a74a;
+  --pc-drop: 0 1px 3px rgba(0, 0, 0, .3); }
+.xq.pc-lantern .board .pc, .xq.pc-lantern .tray .pc { color: var(--pc-ink); border-color: var(--pc-edge);
+  background: var(--pc-a-fill);
+  box-shadow: inset 0 0 0 2px var(--pc-a-line), inset 0 0 0 3px var(--pc-a-gold), 0 1px 3px rgba(0, 0, 0, .3); }
+.xq.pc-lantern .board .pc.b, .xq.pc-lantern .tray .pc.b { background: var(--pc-b-fill); box-shadow: inset 0 0 0 2px var(--pc-b-line), inset 0 0 0 3px var(--pc-b-gold), 0 1px 3px rgba(0, 0, 0, .3); }
 .xq.pc-lantern .pc i { text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
-:root[data-theme="dark"] .xq.pc-lantern .board .pc { box-shadow: inset 0 0 0 2px #a5221b, inset 0 0 0 3px #e8c15a; }
+:root[data-theme="dark"] .xq.pc-lantern .board .pc { box-shadow: inset 0 0 0 2px var(--pc-a-line), inset 0 0 0 3px var(--pc-a-gold); }
 
-.xq.pc-papercut { --disc: #fffdf6; }
+.xq.pc-papercut { --pc-a-fill: #fffdf6; --pc-cut: #fffdf6; }
+:root[data-theme="dark"] .xq.pc-papercut { --pc-a-fill: #3a3630; }
+html:root .xq.pc-papercut { --disc: var(--pc-a-fill); }
 .xq.pc-papercut .pc { border-width: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
 .xq.pc-papercut .pc .unit { filter: drop-shadow(.6px .8px 0 rgba(0, 0, 0, .28)); }
-.xq.pc-papercut .pc .unit .d { stroke: #fffdf6; }
-:root[data-theme="dark"] .xq.pc-papercut { --disc: #3a3630; }
+.xq.pc-papercut .pc .unit .d { stroke: var(--pc-cut); }
 
 .lines .dry { display: none; }
 .xq.bd-dryplain .lines .dry { display: inline; }
 .lines .dry path, .lines .dry rect, .lines .dry ellipse { vector-effect: none; }
-.xq.bd-dryplain .board { background: #efe3c6; border-color: #c8b48c; border-radius: 6px; box-shadow: 0 0 0 3px #e0d3b6; }
-.xq.bd-dryplain .lines .ln { stroke: #8f7c58; }
-.xq.bd-dryplain .lines .mk { stroke: #b3a07a; }
-.xq.bd-dryplain .lines text { fill: #7a8f94; }
+.xq.bd-dryplain { --bd-a: #efe3c6; --bd-edge: #c8b48c; --bd-rim: #e0d3b6; --bd-line: #8f7c58; --bd-mark: #b3a07a; --bd-ink: #7a8f94; }
+:root[data-theme="dark"] .xq.bd-dryplain { --bd-a: #2c2822; --bd-edge: #4a4337; --bd-rim: #36312a; --bd-line: #8a7f6a; --bd-mark: #5a5242; --bd-ink: #7fa0ab; }
+.xq.bd-dryplain .board { background: var(--bd-a); border-color: var(--bd-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--bd-rim); }
+.xq.bd-dryplain .lines .ln { stroke: var(--bd-line); }
+.xq.bd-dryplain .lines .mk { stroke: var(--bd-mark); }
+.xq.bd-dryplain .lines text { fill: var(--bd-ink); }
 .dp-tf, .dp-rd, .dp-pole, .dp-tr, .dp-wv { fill: none; stroke-linecap: round; }
 .dp-tf { stroke-width: .35; stroke: #cdbd96; }
 .dp-rk { fill: #d9ccb2; stroke: #c6b593; stroke-width: .2; }
@@ -34,10 +43,6 @@
 .dp-tn { fill: #e7dcc4; stroke: #c8b48c; stroke-width: .2; }
 .dp-tr { stroke: #c8b48c; stroke-width: .2; }
 .dp-pole { stroke: #8e7b5c; stroke-width: .3; }
-:root[data-theme="dark"] .xq.bd-dryplain .board { background: #2c2822; border-color: #4a4337; box-shadow: 0 0 0 3px #36312a; }
-:root[data-theme="dark"] .xq.bd-dryplain .lines .ln { stroke: #8a7f6a; }
-:root[data-theme="dark"] .xq.bd-dryplain .lines .mk { stroke: #5a5242; }
-:root[data-theme="dark"] .xq.bd-dryplain .lines text { fill: #7fa0ab; }
 :root[data-theme="dark"] .dp-tf { stroke: #4a4337; }
 :root[data-theme="dark"] .dp-rk { fill: #3a352d; stroke: #4d463a; }
 :root[data-theme="dark"] .dp-pal { fill: #332e26; }
@@ -54,10 +59,12 @@
    glows gold and three paper lanterns float on it. Day, then night colours for the dark theme. */
 .lines .lant { display: none; }
 .xq.bd-lantern .lines .lant { display: inline; }
-.xq.bd-lantern .board { background: #f7ecd6; border-color: #c89a5a; border-radius: 6px; box-shadow: 0 0 0 3px #ecd7b0; }
-.xq.bd-lantern .lines .ln { stroke: #8a6a3a; }
-.xq.bd-lantern .lines .mk { stroke: #b8925a; }
-.xq.bd-lantern .lines text { fill: #9a4a1c; }
+.xq.bd-lantern { --bd-a: #f7ecd6; --bd-edge: #c89a5a; --bd-rim: #ecd7b0; --bd-line: #8a6a3a; --bd-mark: #b8925a; --bd-ink: #9a4a1c; }
+:root[data-theme="dark"] .xq.bd-lantern { --bd-a: #2a2420; --bd-edge: #6a4a2a; --bd-rim: #3a2e24; --bd-line: #a08a68; --bd-mark: #6a5a40; --bd-ink: #e0a868; }
+.xq.bd-lantern .board { background: var(--bd-a); border-color: var(--bd-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--bd-rim); }
+.xq.bd-lantern .lines .ln { stroke: var(--bd-line); }
+.xq.bd-lantern .lines .mk { stroke: var(--bd-mark); }
+.xq.bd-lantern .lines text { fill: var(--bd-ink); }
 .ll-rv { fill: #ffe2a0; }
 .ll-rv2 { fill: #fff0c8; }
 .ll-wv { fill: none; stroke: #e8b860; stroke-width: .35; stroke-linecap: round; }
@@ -67,10 +74,6 @@
 .ll-rib { fill: none; stroke: #8e2018; stroke-width: .2; }
 .ll-cap { fill: #e6ad1f; }
 .lant path, .lant rect, .lant ellipse, .lant circle { vector-effect: none; }
-:root[data-theme="dark"] .xq.bd-lantern .board { background: #2a2420; border-color: #6a4a2a; box-shadow: 0 0 0 3px #3a2e24; }
-:root[data-theme="dark"] .xq.bd-lantern .lines .ln { stroke: #a08a68; }
-:root[data-theme="dark"] .xq.bd-lantern .lines .mk { stroke: #6a5a40; }
-:root[data-theme="dark"] .xq.bd-lantern .lines text { fill: #e0a868; }
 :root[data-theme="dark"] .xq.bd-lantern .ll-rv { fill: #4a3618; }
 :root[data-theme="dark"] .xq.bd-lantern .ll-rv2 { fill: #5c4420; }
 :root[data-theme="dark"] .xq.bd-lantern .ll-wv { stroke: #8a6a30; }

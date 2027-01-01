@@ -10,8 +10,10 @@
 .xq.modern:not(.flipped) .xq-ghost .pc.b .unit, .xq.modern.flipped .xq-ghost .pc.r .unit,
 .xq-legend .pc.b .unit { transform: rotate(180deg); }
 
-/* Modern disc: a cream token with one team ring. */
-.xq.modern { --disc: #fbf8f1; }
+/* Modern disc: a cream token with one team ring. Skins L1 step 3: the look sets variables, the rules read them. */
+.xq.modern { --pc-a-fill: #fbf8f1; }
+:root[data-theme="dark"] .xq.modern { --pc-a-fill: #2e2c28; }
+html:root .xq.modern { --disc: var(--pc-a-fill); }
 .xq.modern .pc { border-width: 2.5px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 .xq.modern .tray .pc { border-width: 1.5px; box-shadow: none; }
 .xq.modern .pt.sel .pc { background: var(--accent-soft); }
@@ -20,23 +22,20 @@
    The scenery on it is xiangqi-scene.js + xiangqi-scene.css. */
 .lines .mod { display: none; }
 .xq.bd-meadow .lines .mod { display: inline; }
-.xq.bd-meadow .board { background: #e3ebcf; border-color: #b9c79a; border-radius: 6px; box-shadow: 0 0 0 3px #cbd9a8; }
-.xq.bd-meadow .lines .ln { stroke: #8f9c74; }
+.xq.bd-meadow { --bd-a: #e3ebcf; --bd-edge: #b9c79a; --bd-rim: #cbd9a8; --bd-line: #8f9c74; --bd-mark: #a9b78e; --bd-ink: #6f8f9a; }
+:root[data-theme="dark"] .xq.bd-meadow { --bd-a: #1f2a22; --bd-edge: #33443a; --bd-rim: #26342b; --bd-line: #6f8070; --bd-mark: #4b5b4d; --bd-ink: #7fa0ab; }
+.xq.bd-meadow .board { background: var(--bd-a); border-color: var(--bd-edge); border-radius: 6px; box-shadow: 0 0 0 3px var(--bd-rim); }
+.xq.bd-meadow .lines .ln { stroke: var(--bd-line); }
 .xq.bd-meadow .lines .frame { stroke-width: 1.5px; }
-.xq.bd-meadow .lines .mk { stroke: #a9b78e; }
+.xq.bd-meadow .lines .mk { stroke: var(--bd-mark); }
 .lines .river { fill: #cde2ea; }
 .lines .palace { fill: #e9e2c8; }
 .lines .wave { stroke: #a5c8d4; fill: none; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
-.xq.bd-meadow .lines text { fill: #6f8f9a; }
+.xq.bd-meadow .lines text { fill: var(--bd-ink); }
 
-:root[data-theme="dark"] .xq.modern { --disc: #2e2c28; }
-:root[data-theme="dark"] .xq.bd-meadow .board { background: #1f2a22; border-color: #33443a; box-shadow: 0 0 0 3px #26342b; }
-:root[data-theme="dark"] .xq.bd-meadow .lines .ln { stroke: #6f8070; }
-:root[data-theme="dark"] .xq.bd-meadow .lines .mk { stroke: #4b5b4d; }
 :root[data-theme="dark"] .lines .river { fill: #1d313b; }
 :root[data-theme="dark"] .lines .palace { fill: #283229; }
 :root[data-theme="dark"] .lines .wave { stroke: #3a5f6c; }
-:root[data-theme="dark"] .xq.bd-meadow .lines text { fill: #7fa0ab; }
 :root[data-theme="dark"] .xq.modern .pc { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 
 /* v1.229.0: the Looks rows under the board are js/look-row.js + css/look-row.css. */

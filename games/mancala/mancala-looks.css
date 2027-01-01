@@ -1,11 +1,9 @@
 /* Mancala looks from the Collection (v1.229.0, js/look-row.js). Stone board (.sow.bd-stone): a grey slab, carved pits,
-   pale pebble seeds. Day colours, then night ones for the dark theme. Looks only. */
-.sow .looks { width: min(var(--board), 440px); }
-.sow.bd-stone { --seed: #f0ebdd; }
-.sow.bd-stone .board { background: linear-gradient(160deg, #c3c0b8, #a9a59c); border-color: #5e5b54; }
-.sow.bd-stone .pit, .sow.bd-stone .store { background: #8e8a80; box-shadow: inset 0 3px 6px rgba(0, 0, 0, .35); }
-.sow.bd-stone .cnt { color: #2a2824; }
-:root[data-theme="dark"] .sow.bd-stone { --seed: #d8d2c0; }
-:root[data-theme="dark"] .sow.bd-stone .board { background: linear-gradient(160deg, #45433e, #34322e); border-color: #77736a; }
-:root[data-theme="dark"] .sow.bd-stone .pit, :root[data-theme="dark"] .sow.bd-stone .store { background: #25241f; }
-:root[data-theme="dark"] .sow.bd-stone .cnt { color: #e8e4d8; }
+   pale pebble seeds. Skins L1 step 3 (LOOKS-RULES.md): a look sets variables only (day, then night); the rules under
+   them read the variables. Looks only. */
+.sow.bd-stone { --bd-a: #c3c0b8; --bd-b: #a9a59c; --bd-edge: #5e5b54; --bd-pit: #8e8a80; --bd-ink: #2a2824; --pc-a-fill: #f0ebdd; }
+:root[data-theme="dark"] .sow.bd-stone { --bd-a: #45433e; --bd-b: #34322e; --bd-edge: #77736a; --bd-pit: #25241f; --bd-ink: #e8e4d8; --pc-a-fill: #d8d2c0; }
+html:root .sow.bd-stone { --seed: var(--pc-a-fill); }
+.sow.bd-stone .board { background: linear-gradient(160deg, var(--bd-a), var(--bd-b)); border-color: var(--bd-edge); }
+.sow.bd-stone .pit, .sow.bd-stone .store { background: var(--bd-pit); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .35); }
+.sow.bd-stone .cnt { color: var(--bd-ink); }

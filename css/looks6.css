@@ -1,11 +1,15 @@
 /* Linked games Phase 6 (v1.232.0): three UI-game looks, light and dark. js/looks-auto.js puts lk-<kind>-<name> on <html>.
-   Looks only: the colours that carry play (Word's hit / near / miss, a Sudoku highlight, a Minesweeper number) stay. */
+   Looks only: the colours that carry play (Word's hit / near / miss, a Sudoku highlight, a Minesweeper number) stay.
+   Skins L1 step 3 (LOOKS-RULES.md): a look sets variables (--tl-* tiles, --pp-* paper; day, then night) and the rules
+   read them. The Minesweeper hazards are pictures (the look's art). */
 
 /* Word: Wood tiles. Blank and typed tiles and the keys you have not used are light wood; scored ones keep their colours
    (and the near tile keeps its round shape). */
-html.lk-tiles-wood { --wd: #f1dcb4; --wd-2: #e6c99a; --wd-edge: #c39a64; --wd-ink: #4a2e14; --wd-on: #7a4f2a; }
-html[data-theme="dark"].lk-tiles-wood { --wd: #4a3522; --wd-2: #3f2d1c; --wd-edge: #7a5a38; --wd-ink: #f3dfbd; --wd-on: #d8b27a; }
+html.lk-tiles-wood { --tl-bg: #f1dcb4; --tl-grain: #e6c99a; --tl-edge: #c39a64; --tl-fg: #4a2e14; --tl-on: #7a4f2a; }
+html[data-theme="dark"].lk-tiles-wood { --tl-bg: #4a3522; --tl-grain: #3f2d1c; --tl-edge: #7a5a38; --tl-fg: #f3dfbd; --tl-on: #d8b27a; }
+html:root.lk-tiles-wood { --wd: var(--tl-bg); --wd-2: var(--tl-grain); --wd-edge: var(--tl-edge); --wd-ink: var(--tl-fg); --wd-on: var(--tl-on); }
 html.lk-tiles-wood .tile:not(.c):not(.p):not(.a), html.lk-tiles-wood .key:not(.c):not(.p):not(.a) {
+  background: repeating-linear-gradient(100deg, transparent 0 7px, var(--wd-2) 7px 9px), var(--wd);   /* plain first: no color-mix() on an old phone */
   background: repeating-linear-gradient(100deg, transparent 0 7px, color-mix(in srgb, var(--wd-2) 70%, transparent) 7px 9px), var(--wd);
   border-color: var(--wd-edge); color: var(--wd-ink); border-radius: 5px;
 }
@@ -26,8 +30,9 @@ html[data-theme="dark"].lk-hazard-acorn .tc.f {
 
 /* Sudoku: Graph paper. A soft blue grid inside every cell (4 squares a side). :where keeps it weak, so every highlight
    (selected, same digit, Assist hatch) still paints over it as before. */
-html.lk-paper-graph { --gp: #a9cbea; }
-html[data-theme="dark"].lk-paper-graph { --gp: #2f4a66; }
+html.lk-paper-graph { --pp-line: #a9cbea; }
+html[data-theme="dark"].lk-paper-graph { --pp-line: #2f4a66; }
+html:root.lk-paper-graph { --gp: var(--pp-line); }
 :where(html.lk-paper-graph) .cell {
   background-image: linear-gradient(to right, var(--gp) .5px, transparent .5px), linear-gradient(to bottom, var(--gp) .5px, transparent .5px);
   background-size: 25% 25%; background-position: -.5px -.5px;
@@ -35,9 +40,10 @@ html[data-theme="dark"].lk-paper-graph { --gp: #2f4a66; }
 
 /* v1.244.0 Sudoku: Chalk board. A dark green board with chalk-white lines and digits, in both themes. :where keeps the
    cell paint weak, so every highlight (selected, same digit, Assist, Learn marks) still paints over it. */
-html.lk-paper-chalk .board { --ck: #2f4f3e; --ck-ink: #f4f6ef; --ck-pencil: #f3e3a0; --ck-line: rgba(232, 239, 230, .35);
-  border-color: #8a5a2b; background: var(--ck); }
-html[data-theme="dark"].lk-paper-chalk .board { --ck: #22392d; }
+html.lk-paper-chalk { --pp-bg: #2f4f3e; --pp-given: #f4f6ef; --pp-user: #f3e3a0; --pp-line: rgba(232, 239, 230, .35); --pp-edge: #8a5a2b; }
+html[data-theme="dark"].lk-paper-chalk { --pp-bg: #22392d; }
+html.lk-paper-chalk .board { --ck: var(--pp-bg); --ck-ink: var(--pp-given); --ck-pencil: var(--pp-user); --ck-line: var(--pp-line);
+  border-color: var(--pp-edge); background: var(--ck); }
 :where(html.lk-paper-chalk .board) .cell { background-color: var(--ck); color: var(--ck-pencil); border-color: var(--ck-line); }
 :where(html.lk-paper-chalk .board) .cell.given { color: var(--ck-ink); }
 :where(html.lk-paper-chalk .board) .cell.br { border-right-color: var(--ck-ink); }

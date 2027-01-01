@@ -146,6 +146,8 @@
   function leave() { cancelPress(); if (S && !S.over && !S.paused && started()) pause(); else if (S) save(); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave(); });
   window.addEventListener('pagehide', function () { if (S) save(); });
+  // Skins L1: the Looks sheet (js/look-row.js 'oglooks') stops the clock while it is open.
+  window.addEventListener('oglooks', function (e) { if (e.detail && e.detail.open) { stopClock(); if (S) save(); } else startClock(); });
   document.addEventListener('og:exit', leave);
 
   // ---- play ----
