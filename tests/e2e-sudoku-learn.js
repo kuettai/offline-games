@@ -165,7 +165,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click('#trick');
     const st = await p.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.v1')));
     check(st.values.filter(Boolean).length === before + 1 || (st.tk || []).some(Boolean), W + ': tap 3 plays the move');
-    check(st.assist === true && st.tricks === 3, W + ': each tap counts as Assist (tricks 3)');
+    check(st.helped === true && st.tricks === 3, W + ': each tap marks the game helped (tricks 3)');
     // v1.263.0: on a Turbot fish move the hint's "Learn it" opens the Turbot fish lesson
     await p.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('og.sudoku.learn')); delete s.l.turbot; localStorage.setItem('og.sudoku.learn', JSON.stringify(s));

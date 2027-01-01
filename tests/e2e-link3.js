@@ -1,7 +1,7 @@
 // Browser test for Linked games Phase 3 (v1.227.0). At 390 and 320, light: the Passport's Weekly Tour (5 tasks from 5
 // pages) and Day streak cards; a matching win (through Stats.record on the Sudoku page) ticks a Tour task with the
 // "Tour task done" toast; the swap (4 Pennies, once a week); a streak freeze (8, hold 2); a Pip hint bought (2) and used
-// in Sudoku (fills one right digit, the game counts as Assist) and CalcuDoku; no Pip hint in the Sudoku daily; the switch
+// in Sudoku (fills one right digit, the game counts as helped) and CalcuDoku; no Pip hint in the Sudoku daily; the switch
 // off hides it. No sideways scroll, 0 outside requests, no page errors.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] [E2E_PORTS=8625-8649] node tests/e2e-link3.js [outDir] [shotsDir]
 const path = require('path');
@@ -113,18 +113,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const logTxt = await page.evaluate(() => { document.querySelector('.pp-log').open = true; return document.getElementById('pp-log').textContent; });
       check(logTxt.includes('Tour ·') && logTxt.includes('Bought a streak freeze') && logTxt.includes('Bought a Pip hint'), tag + ': log rows');
 
-      // 4. Sudoku: a new (not daily) game shows Pip hint 2; it fills one right digit, the game counts as Assist
+      // 4. Sudoku: a new (not daily) game shows Pip hint 2; it fills one right digit, the game counts as helped
       await go(BASE + 'games/sudoku/');
       await sleep(400);
       if (await page.isVisible('#resume')) await page.click('#resume');   // a saved game opens paused: no Pip hint until play
       await sleep(200);
       check(await page.isVisible('#ln-hint'), tag + ': Pip hint shows');
       check((await page.textContent('#ln-hint')).includes('2'), tag + ': Pip hint 2');
-      const right = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('og.sudoku.v1')); let n = 0; for (let i = 0; i < 81; i++) if (!s.puzzle[i] && s.values[i] === s.solution[i]) n++; return { n, assist: !!s.assist, h: s.phints || 0 }; });
+      const right = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('og.sudoku.v1')); let n = 0; for (let i = 0; i < 81; i++) if (!s.puzzle[i] && s.values[i] === s.solution[i]) n++; return { n, helped: s.helped === true, assist: 'assist' in s, h: s.phints || 0 }; });
       const r0 = await right();
       await page.click('#ln-hint');
       const r1 = await right();
-      check(r1.n === r0.n + 1 && r1.assist && r1.h === 1, tag + ': one right digit filled, Assist on: ' + JSON.stringify([r0, r1]));
+      check(r1.n === r0.n + 1 && r1.helped && !r1.assist && r1.h === 1, tag + ': one right digit filled, the game is helped: ' + JSON.stringify([r0, r1]));
       check((await link()).hint === 1 && (await page.textContent('#ln-hint')).includes('1'), tag + ': 1 Pip hint left');
       check(await page.locator('.cell.ln-hinted').count() === 1, tag + ': the cell glows');
       check((await page.textContent('#status')).includes('Pip hint filled one digit'), tag + ': said');

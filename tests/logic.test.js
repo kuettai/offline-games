@@ -390,7 +390,7 @@ test('stats v1.20.0: Sudoku Assist wins keep their own best times; old plain bes
   assert.equal(s.best.easy.timeMs, 61000);
   assert.equal(s.best['easy-assist'].timeMs, 25000);
   const def = Stats.get('sudoku');
-  assert.deepEqual(def.split, { suffix: '-assist', label: 'Assist', main: 'Normal' });
+  assert.deepEqual(def.split, { suffix: '-assist', label: 'Helped', main: 'Normal' });
   assert.ok(def.sums.some((x) => x.key === 'assist'));
   Stats._setStorage(memStore());
 });
@@ -991,6 +991,8 @@ test('sudoku v1.20.0: a digit never replaces another; Assist locks right digits;
 test('sudoku v1.20.0: Assist best times use their own level; puzzle codes are unchanged (pinned)', () => {
   assert.equal(Sudoku.bestKey('expert', false), 'expert');
   assert.equal(Sudoku.bestKey('expert', true), 'expert-assist');
+  assert.equal(Sudoku.bestKey('expert', false), 'expert', 'v1.347.0 Assist shading alone is not helped: plain key');
+  assert.equal(Sudoku.bestKey('expert', undefined), 'expert', 'a save with no helped flag: plain key');
   const h = require('crypto').createHash('sha256');
   for (const L of ['E', 'M', 'H', 'K', 'X', 'S', 'Z']) for (let n = 0; n < 12; n++) {
     const g = Sudoku.fromCode(L + '-' + n);

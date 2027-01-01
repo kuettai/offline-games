@@ -9,6 +9,17 @@ in the menu footer):
 
 
 
+## v1.347.0
+
+- Sudoku: Assist shading is not cheating (it_f1cddbea; hand-over: offline-apps-design/new-ideas/sudoku-assist/HANDOVER.md).
+  `games/sudoku/` (sudoku-ui.js, sudoku.js, sudoku-trick-ui.js, sudoku-helpers-ui.js, index.html, README), shared
+  `js/stats.js` (labels only), tests `tests/e2e-sudoku.js`, `tests/e2e-sudoku-learn.js`, `tests/logic.test.js`,
+  `tests/logic-link2.test.js`.
+  - The owner: "Sudoku, Assists mode should not count as cheating."
+  - A win with Assist shading on is a plain win (plain best, plain result text). Next trick and Pip hints set the new
+    `S.helped`: own best `<level>-assist` (old key, old bests kept), "with hints", Stats `extra.assist` as before.
+    Stats labels: column "Helped", sum "Solved with hints". Challenge and Marked Deck rules unchanged.
+
 ## v1.346.0
 
 - Pip Farm: each field look changes the farm's plants and scenery, not just the grass. Orchard: apple trees with

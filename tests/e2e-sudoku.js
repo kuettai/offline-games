@@ -1,6 +1,6 @@
 // Browser test for Sudoku v1.20.0: a number never replaces another ("Erase first"), press and hold
-// to clear, Assist locks right numbers, a cell counts once for a combo, Assist best times kept apart
-// (game result + Stats page), and a v1.19.2 save resumes. Dev-only, not shipped.
+// to clear, Assist locks right numbers, a cell counts once for a combo, an Assist win is a plain win (v1.347.0),
+// helped best times (Next trick / Pip hint) kept apart (game result + Stats page), and a v1.19.2 save resumes. Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> node tests/e2e-sudoku.js [outDir]
 const path = require('path');
 const fs = require('fs');
@@ -183,8 +183,9 @@ function watchFx() {
   await page.click('#erase');
   check((await state(page)).values[a] === 0, 'Assist off: the right number can be erased again');
 
-  // ---- Assist best times are kept apart ----
-  // Solve with Assist (it was on in this game): best goes to easy-assist, not easy.
+  // ---- v1.347.0 an Assist win is a plain win ----
+  // Solve with Assist shading on: the best goes to easy (it beats 999000), no easy-assist, no 'with' in the text.
+  await page.click('#assist');   // shading on again
   await page.evaluate(() => localStorage.setItem('og.sudoku.best', JSON.stringify({ easy: 999000 })));
   for (const i of empties) {
     const v = (await state(page)).values[i];
@@ -194,18 +195,49 @@ function watchFx() {
     await page.keyboard.press(String(z.solution[i]));
   }
   await page.waitForSelector('#overlay.show');
-  const best = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')));
-  check(best.easy === 999000 && best['easy-assist'] > 0 && best['easy-assist'] < 999000, 'an Assist win keeps its own best (easy-assist); the plain best is untouched');
-  check((await page.textContent('#ov-text')).includes('with Assist') && (await page.textContent('#ov-best')).includes('Easy Assist'), 'the result says "with Assist" and its best is "Easy Assist"');
-  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.sudoku);
+  let best = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')));
+  check(best.easy > 0 && best.easy < 999000 && !best['easy-assist'], 'an Assist win is a plain win: new easy best, no easy-assist');
+  let ovText = await page.textContent('#ov-text'), ovBest = await page.textContent('#ov-best');
+  check(!/with /.test(ovText) && /puzzle\.$/.test(ovText), `the result has no Assist mark ("${ovText}")`);
+  check(/Easy/.test(ovBest) && !/Assist|helped/.test(ovBest), `its best is plain Easy ("${ovBest}")`);
+  let stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.sudoku);
+  check(stats.best.easy.timeMs < 999000 && !stats.best['easy-assist'] && !(stats.sums && stats.sums.assist), 'Stats: plain easy best, no easy-assist, no helped count');
+  await page.context().close();
+
+  // ---- older saves: Assist on alone is plain now; a game with a Next trick tap stays helped ----
+  const nearDone = z.solution.slice(); nearDone[empties[0]] = 0;
+  const oldSave = (extra) => Object.assign({ code: 'E-00001', daily: null, elapsed: 5000, difficulty: 'easy', puzzle: z.puzzle, solution: z.solution,
+    values: nearDone, notes: new Array(81).fill(0), history: [], mistakes: 0, solved: false, paused: true, assist: true }, extra);
+  page = await newPage();
+  await page.evaluate((o) => localStorage.setItem('og.sudoku.v1', JSON.stringify(o)), oldSave({}));
+  await page.goto(BASE + 'games/sudoku/');
+  await page.waitForSelector('.cell.given');
+  await page.click('#resume');
+  s = await state(page);
+  check(s.helped === false && s.assist === undefined, 'an old save with Assist on and no hints is plain now');
+  await page.context().close();
+  page = await newPage();
+  await page.evaluate((o) => localStorage.setItem('og.sudoku.v1', JSON.stringify(o)), oldSave({ tricks: 1 }));
+  await page.evaluate(() => localStorage.setItem('og.sudoku.best', JSON.stringify({ easy: 999000 })));
+  await page.goto(BASE + 'games/sudoku/');
+  await page.waitForSelector('.cell.given');
+  await page.click('#resume');
+  check((await state(page)).helped === true, 'an old save with a Next trick tap stays helped');
+  await enter(page, empties[0], z.solution[empties[0]]);
+  await page.waitForSelector('#overlay.show');
+  best = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')));
+  check(best.easy === 999000 && best['easy-assist'] > 0 && best['easy-assist'] < 999000, 'a helped win keeps its own best (easy-assist); the plain best is untouched');
+  ovText = await page.textContent('#ov-text'); ovBest = await page.textContent('#ov-best');
+  check(ovText.includes('with hints') && ovBest.includes('Easy helped'), `the result says "with hints" and its best is "Easy helped" ("${ovText}" / "${ovBest}")`);
+  stats = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.sudoku);
   check(stats.best['easy-assist'] && stats.best['easy-assist'].timeMs > 0 && stats.best.easy.timeMs === 999000 && stats.sums.assist === 1, 'Stats: best easy-assist, plain easy kept, sums.assist 1');
   await page.goto(BASE + '#stats-sudoku');   // v1.211.0 stats are in the game's (i) sheet on the home page
   await page.waitForSelector('#stats-sudoku table.best');
   const heads = await page.$$eval('#stats-sudoku table.best thead th', (t) => t.map((x) => x.textContent));
-  check(heads.join('|') === 'Normal|Assist', 'Stats page: Normal and Assist columns');
+  check(heads.join('|') === 'Normal|Helped', 'Stats page: Normal and Helped columns');
   const easyRow = await page.$$eval('#stats-sudoku tr[data-level="easy"] td', (t) => t.map((x) => x.textContent));
-  check(easyRow[0] === '16:39' && /^\d\d:\d\d$/.test(easyRow[1]) && easyRow[1] !== '16:39', `Stats page: Easy row Normal ${easyRow[0]}, Assist ${easyRow[1]}`);
-  check((await page.textContent('#stats-sudoku [data-field="sum-assist"]')).includes('Solved with Assist'), 'Stats page: "Solved with Assist" count');
+  check(easyRow[0] === '16:39' && /^\d\d:\d\d$/.test(easyRow[1]) && easyRow[1] !== '16:39', `Stats page: Easy row Normal ${easyRow[0]}, Helped ${easyRow[1]}`);
+  check((await page.textContent('#stats-sudoku [data-field="sum-assist"]')).includes('Solved with hints'), 'Stats page: "Solved with hints" count');
   await page.locator('#stats-sudoku').scrollIntoViewIfNeeded();
   await page.locator('#stats-sudoku').screenshot({ path: path.join(OUT, 'stats-sudoku-assist-split-light-390.png') });
   await page.context().close();

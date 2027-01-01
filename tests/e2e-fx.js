@@ -208,14 +208,16 @@ function watchFx() {
       await page.click('#assist');
       check(await page.locator('.cell.a-done, .cell.a-zone').count() === 0 && !(await page.isVisible('#assist-tag')), 'Assist off clears all shading and the tag');
       await page.click('#assist');
-      // Solve it: Stats records that Assist was used.
+      // Solve it: v1.347.0 an Assist win is a plain win (no helped mark, plain best).
       for (const i of empties) {
         const v = await page.locator('.cell').nth(i).textContent();
         if (v !== String(z.solution[i])) await enter(page, i, z.solution[i]);
       }
       await page.waitForSelector('#overlay.show');
       const s = await page.evaluate(() => JSON.parse(localStorage.getItem('og.stats.v1')).games.sudoku);
-      check(s && s.won === 1 && s.sums.assist === 1, 'a game played with Assist is recorded in Stats (extra assist: true -> sums.assist 1)');
+      const bst = await page.evaluate(() => JSON.parse(localStorage.getItem('og.sudoku.best')) || {});
+      check(s && s.won === 1 && !(s.sums && s.sums.assist) && s.best && s.best.easy && !s.best['easy-assist'] && bst.easy > 0 && !bst['easy-assist'],
+        'a game played with Assist is a plain win in Stats (no sums.assist, plain easy best, no easy-assist)');
     }
     await page.context().close();
   }
