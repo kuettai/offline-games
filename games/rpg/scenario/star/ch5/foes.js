@@ -36,7 +36,7 @@
         moves: [{ name: 'Burrow', wait: true }, { name: 'Steam Up', el: 'spark', power: 0.7, target: 'all', status: 'burn', base: 35, look: 'burst' }, { name: 'Bite', power: 1.2, target: 'front', look: 'bite' }] },
       c5_frostguard: { name: 'Frost Guard', lv: 22, hp: 1100, atk: 55, def: 32, aim: 30, dodge: 10, will: 12, gold: 150, exp: 6000, elite: true,
         drop: ['c5_moongel', 'c5_crystal'], el: { spark: 1.5, frost: 0 },
-        moves: [{ name: 'Ice Shield Bash', power: 1.3, target: 'front' }, { name: 'Cold Wave', el: 'frost', power: 0.6, target: 'all', status: 'chill', base: 45, look: 'burst' },
+        moves: [{ name: 'Ice Shield Bash', el: 'frost', power: 1.3, target: 'front' }, { name: 'Cold Wave', el: 'frost', power: 0.6, target: 'all', status: 'chill', base: 45, look: 'burst' },
           { name: 'Brace', wait: true }] }
     },
     groups: {

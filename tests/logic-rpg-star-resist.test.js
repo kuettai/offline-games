@@ -53,6 +53,18 @@ test('foe moves: els are real elements; themed moves carry one (Cold Sting = Fro
   assert.ok(!D.foes.c3_imp.moves.find((M) => M.name === 'Salt Toss').el, 'plain hits stay plain');
   assert.deepStrictEqual(RPG.foeHitEls(D, 'c3_jelly'), ['frost']);
   assert.deepStrictEqual(RPG.foeHitEls(D, 'c3_imp'), []);
+  // a name that says an element never hits plain (a move with no damage, like Scan Light, is not a hit)
+  const SAYS = { frost: /frost|\bice\b|cold|snow|rime|sleet|chill|brine|freez|glacier|hail|avalanche/i, gust: /gust|wind|gale|breeze|storm|whirl|swirl/i,
+    spark: /spark|fire|heat|\bhot\b|steam|flash|flame|burn|blaze|ember/i, snap: /zap|shock|volt|bolt|thunder|static|beam/i };
+  Object.keys(D.foes).forEach((id) => (D.foes[id].moves || []).filter((M) => !M.wait && M.power).forEach((M) => {
+    const says = ELS.filter((e) => SAYS[e].test(M.name));
+    if (says.length) assert.ok(says.includes(M.el), id + ' ' + M.name + ' says ' + says + ' but hits ' + (M.el || 'plain'));
+  }));
+  Object.keys(D.bosses || {}).forEach((id) => {
+    const B = D.bosses[id];
+    [B.big].concat((B.forms || []).map((f) => f.big)).filter(Boolean).forEach((M) => assert.ok(!ELS.some((e) => SAYS[e].test(M.name)), 'big move ' + M.name + ' stays plain, so its name is plain'));
+  });
+  assert.strictEqual(D.foes.c5_titanbody.moves.find((M) => M.name === 'Frost Breath').el, 'frost');
   const R = RIBBON.data;
   Object.keys(R.foes).forEach((id) => (R.foes[id].moves || []).forEach((M) => assert.ok(!M.el, 'ribbon ' + id)));
 });

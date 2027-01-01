@@ -19,7 +19,7 @@
     groups: { g_golem: { foes: ['golembody', 'valvearm'], boss: 'pumpgolem' } },
     bosses: {
       pumpgolem: { name: 'Pump Golem', lv: 5,
-        big: { name: 'Steam Burst', at: 7, every: 4, warn: 4, pct: 70, pierce: true, needs: 'valvearm', hint: 'break the Arm' },
+        big: { name: 'Pipe Burst', at: 7, every: 4, warn: 4, pct: 70, pierce: true, needs: 'valvearm', hint: 'break the Arm' },
         spawn: { part: 'golembody', below: 50, foe: 'steampuff', max: 2, text: 'Pump Golem vents a Steam Puff.', hint: 'Puffs come back while the Body is under half' },
         teach: 'freezelock' }
     }

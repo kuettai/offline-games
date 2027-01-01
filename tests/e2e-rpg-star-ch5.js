@@ -5,7 +5,7 @@
 // tapped in (moon stage); Brindle Base (walkable, Old Quill's Titan hint); the Drill Cart gate; the Combo Book shows
 // Green Shield locked while Rook-7 is away; the Ice Vents (Kes's hint at the door, Survey lights the ice wall, Frost
 // III breaks it, the Star Room chest teaches Kip Comet Shot); the Frost Titan (body centred, 4 parts, 5 heroes, the
-// Ice Heart Sealed, the Avalanche badge) beaten by taps; the end screen "Chapter 5 cleared" with "Next stop: the
+// Ice Heart Sealed, the Titan Quake badge) beaten by taps; the end screen "Chapter 5 cleared" with "Next stop: the
 // Drift" and the Chapter 6 button; Joss has flown home. 320 x 568: Brindle Base, a fight with 5 heroes, the Titan and
 // the Combo Book fit with no sideways scroll and no text under 12 px. 0 outside requests, no page errors.
 const path = require('path');
@@ -192,7 +192,7 @@ function ventsState(lv) {
       const vs = ventsState(20), { context, page } = await newPage(390, 844, RPG.saveText(vs));
       check(await scr(page) === 'dungeon', 'the Ice Vents');
       const kes = await talk(page, 'kes');
-      check(/round six/.test(kes) && /Spark leads/.test(kes), "Kes at the door: Avalanche on round six, Spark leads Star Fall");
+      check(/round six/.test(kes) && /Spark leads/.test(kes), "Kes at the door: Titan Quake on round six, Spark leads Star Fall");
       await page.evaluate(() => { RPGUI.talkEnd(); const S = RPGUI.S; S.dg.room = 1; S.dg.x = 2; S.dg.y = 5; S.dg.face = 'left'; RPGUI.show('dungeon'); });
       check(/Thick ice\. Frost III could break it/.test(await page.textContent('#dg-hint')), 'the ice wall hint names Frost III');
       const surveyBtn = await page.$$eval('[data-field]', (xs) => xs.map((x) => x.textContent));
@@ -217,7 +217,7 @@ function ventsState(lv) {
       const heart = await page.evaluate(() => { const b = RPGUI.S.fight.b, f = b.foes.find((x) => x.id === 'c5_iceheart'), el = document.querySelector('[data-foe="' + f.uid + '"]'); return { sealed: /Sealed/.test(el.textContent), off: el.disabled }; });
       check(heart.sealed && heart.off, 'the Ice Heart shows Sealed and cannot be picked');
       await page.evaluate(() => { RPGUI.S.fight.b.round = 2; RPGUI.show('fight'); });
-      check(/Avalanche in 4/.test(await page.textContent('#fg-cd')), 'Avalanche countdown badge');
+      check(/Titan Quake in 4/.test(await page.textContent('#fg-cd')), 'Titan Quake countdown badge');
       await shot(page, 'ch5-titan-390');
       await page.evaluate(() => { RPGUI.S.fight.b.round = 1; RPGUI.show('fight'); });
       let res = await fight(page);

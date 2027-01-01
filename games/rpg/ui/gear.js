@@ -39,7 +39,7 @@
   // Worn gear that cuts (or raises) an element's hits: one row, 'Frost -50%, Snap +25%' (none: no row).
   function resistRow(R) {
     var t = RPG.keys(R).filter(function (el) { return R[el] !== 1; }).map(function (el) { return RPG.resistTag(el, R[el]); });
-    return t.length ? '<div class="gr-st gr-res"><span>Resist</span><b>' + ui.esc(t.join(', ')) + '</b></div>' : '';
+    return t.length ? '<div class="gr-st gr-res"><span>Resist</span><b>' + t.map(function (x) { return '<i>' + ui.esc(x) + '</i>'; }).join(', ') + '</b></div>' : '';   // each value stays on one line
   }
   function render() {
     var D = ui.D, S = ui.S, el = doc.querySelector('[data-scr="gear"]'), st = RPG.heroStats(D, S, hero), H = S.heroes[hero];

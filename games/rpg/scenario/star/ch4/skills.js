@@ -12,7 +12,7 @@
     file: 'ch4/skills.js',
     techs: {
       // Rook-7 (skills only; Scan has no limit)
-      scan: { name: 'Scan', kind: 'skill', peek: true, target: 'foe', look: 'beam', info: 'Safe Haven part.', text: 'Shows a foe: HP, weak spots, next move. No limit.' },
+      scan: { name: 'Scan', kind: 'skill', peek: true, target: 'foe', look: 'beam', info: 'Safe Haven part.', text: 'Shows a foe: HP, weak spots, next move and the elements it attacks with. No limit.' },
       cannon: { name: 'Cannon', kind: 'skill', uses: 4, hits: 1, mult: 2.5, power: 24, hit: 90, target: 'foe', look: 'shot', info: 'Comet Cannon part (goes first).', text: 'One big shot, x2.5. Hits 90% of the time.' },
       overload: { name: 'Overload', kind: 'skill', uses: 3, el: 'snap', power: 20, sure: true, target: 'machines', look: 'burst', info: 'Rust Breaker part.', text: 'A shock on every machine foe. Never misses.' },
       shutdown: { name: 'Shutdown', kind: 'skill', uses: 3, powerdown: true, target: 'machines', look: 'beam', text: 'Every machine foe powers down. Not bosses.' },

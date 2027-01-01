@@ -195,7 +195,7 @@ function wreckState() {
       check(await page.$$eval('.fg-foe', (xs) => xs.length) === 3, 'Wyrm: head, tail and crust');
       await shot(page, 'ch3-wyrm-390');
       await page.evaluate(() => { RPGUI.S.fight.b.round = 2; RPGUI.show('fight'); });
-      check(/Brine Wave in 4/.test(await page.textContent('#fg-cd')), 'Brine Wave countdown badge');
+      check(/Tide Wave in 4/.test(await page.textContent('#fg-cd')), 'Tide Wave countdown badge');
       await page.evaluate(() => { const b = RPGUI.S.fight.b; b.round = 1; b.dived = true; b.diveFrom = 1; b.diveTo = 1; RPGUI.show('fight'); });
       check(!!(await page.$('#fg-dive')) && await page.$$eval('.fg-foe.gone', (xs) => xs.length) === 3, 'dive: a notice and no part to pick');
       await page.evaluate(() => { const b = RPGUI.S.fight.b; b.dived = false; b.diveFrom = b.diveTo = 0; RPGUI.show('fight'); });

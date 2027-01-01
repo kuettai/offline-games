@@ -21,7 +21,7 @@
             { id: 'f2', group: 'g_crab2', route: row(1, 1, 7), sight: 1 }],
           chests: { c1: { at: [1, 8], items: ['mendgel', 'mendgel'], gold: 30 } },
           // a boss hint at the way in
-          npcs: { gus: { at: [6, 9], who: 'gus', lines: ['I ran these pumps for years. Listen up!', 'The Golem\'s Steam Burst? Break its Valve Arm first.', 'Frost slows it. Freeze Lock stops it cold.', 'Steam Puffs fall fast, but they come back.', 'They puff out while the Body is under half.'] } } },
+          npcs: { gus: { at: [6, 9], who: 'gus', lines: ['I ran these pumps for years. Listen up!', 'The Golem\'s Pipe Burst? Break its Valve Arm first.', 'Frost slows it. Freeze Lock stops it cold.', 'Steam Puffs fall fast, but they come back.', 'They puff out while the Body is under half.'] } } },
         { name: 'Valve Room', start: [4, 9],
           tiles: ['####D####', '#.......#', '###GGG###', '#.p...p.#', '#.......#', '#.#...#.#', '#.......#', '#.......D', '#.r...r.#', '#.......#', '####D####'],
           doors: [{ at: [4, 10], to: 0, toAt: [4, 1] }, { at: [4, 0], to: 2, toAt: [4, 9] }, { at: [8, 7], to: 4, toAt: [1, 4] }],

@@ -3,7 +3,7 @@
 // II when two are low, Star Gel first), raises the fallen (Second Wind for two or more, Revive, Life Dew, Sunleaf),
 // and Guards on a big-move round (Ward II when Oda has it; Safe Haven with Rook-7 on Last Hush, as Tock says).
 // Hush Core: form 1 it builds Ice Gale while 3+ Roots stand (all four in one round, Tock's tip) and else hits the
-// Shell; form 2 it breaks the weaker Eye first (stops Twin Beam, drops the shield), then the Core, and lands Dawn
+// Shell; form 2 it breaks the weaker Eye first (stops Twin Glare, drops the shield), then the Core, and lands Dawn
 // Break when it knows it; form 3 it uses techs and combos on the Heart (plain hits do x0.25). Elsewhere it plays like
 // the ch5 bot: Star Fall Spark first, Sun Lance, Ice Gale, Arc Rush, Comet Cannon once Rook-7 is back.
 // opts.combos = false: never builds a combo.

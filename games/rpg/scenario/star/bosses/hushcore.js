@@ -6,7 +6,7 @@
 //     Roots in one round. Shell: Hits x0.5 (hard) until frozen.
 //   Form 2 (c6_hush2): Rook-7 comes back as the form starts (join: 'rook', scene c6_late). The Core (core, 5,200)
 //     and 2 linked Eyes (600 each, shield: true). While an Eye stands the Core takes x0.5 (shield.cut); break both
-//     Eyes, or land Dawn Break (shield.breakBy, the REVIEW E11 pick), to drop it. Twin Beam round 4, then every 4:
+//     Eyes, or land Dawn Break (shield.breakBy, the REVIEW E11 pick), to drop it. Twin Glare round 4, then every 4:
 //     55% to all; needs both Eyes. Below 60% the Core calls a Hush Mote a round (max 2). Weak Snap; a machine.
 //   Form 3 (c6_hush3): the Heart (core, 2,400). Plain hits x0.25 (plainMult), techs and combos full, no weakness.
 //     Last Hush round 8, then every 6: 85% to all + Hush 60%; nothing stops it, so Safe Haven, Ward II or Guard.
@@ -48,7 +48,7 @@
         big: { name: 'Root Crush', at: 5, every: 4, warn: 4, pct: 60, needs: 'c6_root', hint: 'drop all four Roots in one round' },
         teach: 'icegale' },
       c6_hush2: { name: 'Hush Core', lv: 28, group: 'c6_g_hush2', between: 'c6_late', join: 'rook', en: 15,
-        big: { name: 'Twin Beam', at: 4, every: 4, warn: 3, pct: 55, needs: ['c6_eyel', 'c6_eyer'], hint: 'break an Eye' },
+        big: { name: 'Twin Glare', at: 4, every: 4, warn: 3, pct: 55, needs: ['c6_eyel', 'c6_eyer'], hint: 'break an Eye' },
         shield: { cut: 0.5, breakBy: 'dawnbreak' },
         spawn: { part: 'c6_core', below: 60, foe: 'c6_mote', max: 2 },
         teach: 'starfall' },

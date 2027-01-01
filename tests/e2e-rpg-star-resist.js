@@ -100,6 +100,10 @@ function ch3State() {
       await page.click(`[data-bag="${bi}"]`);
       const cmp = await page.textContent('[data-scr="gear"] .gr-cmp');
       check(/Eel Skin Charm/.test(cmp) && /Snap hits -50%/.test(cmp), tag + ': a tapped bag charm says Snap hits -50%');
+      await page.click('#gr-eq');   // wear it: two resists in the row, each value on one line
+      const vals = await page.$$eval('[data-scr="gear"] .gr-res i', (xs) => xs.map((x) => [x.textContent, x.getClientRects().length]));
+      check(vals.length === 2 && vals.every((v) => v[1] === 1) && vals.some((v) => v[0] === 'Snap -50%'), tag + ': Resist row, each value on one line: ' + JSON.stringify(vals));
+      await page.click(`[data-bag="${(await S(page)).bag.length - 1}"]`);
       check(await noSide(page), tag + ': gear, no sideways scroll');
       check(await small(page) === 0, tag + ': gear, no text under 12 px');
       await shot(page, 'gear-' + tag);

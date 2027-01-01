@@ -1,6 +1,6 @@
 // Pip Star Crew art: the Hush Core boss, three forms, each part its own SVG so the parts move apart.
 // Form 1: the Hush Shell (a huge grey seed case with a closed eye) and four Roots (green, curled).
-// Form 2: the Hush Core (a hull sphere with a lemon band) and two Eyes (left / right, lemon iris, the Twin Beam).
+// Form 2: the Hush Core (a hull sphere with a lemon band) and two Eyes (left / right, lemon iris, the Twin Glare).
 // Form 3: the Hush Heart (small, bright, with leaf hints: it can be calmed). No sad or scary faces.
 // RPGStarArt.foe.c6_shell / c6_root / c6_core / c6_eyel / c6_eyer / c6_heart ({ flash, frozen }). Owner: bosses-art job.
 (function (root) {

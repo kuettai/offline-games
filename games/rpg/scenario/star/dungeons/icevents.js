@@ -21,7 +21,7 @@
           doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }, { at: [0, 8], to: 9, toAt: [5, 3] }],
           foes: [{ id: 'v1', group: 'c5_g_mouth1', route: row(6, 1, 7), sight: 1 },
             { id: 'v2', group: 'c5_g_mouth2', route: row(3, 1, 7), sight: 1 }],
-          npcs: { kes: { at: [6, 9], who: 'c5_kes', lines: ['Avalanche falls on round six. Guard or use Steady!', 'In Star Fall, Lumo goes first. Spark leads.', 'Near the end it roars faster. Keep Thaw Gel ready.'] } },
+          npcs: { kes: { at: [6, 9], who: 'c5_kes', lines: ['Titan Quake hits on round six. Guard or use Steady!', 'In Star Fall, Lumo goes first. Spark leads.', 'Near the end it roars faster. Keep Thaw Gel ready.'] } },
           chests: { k1: { at: [7, 8], items: ['c5_seedpod', 'c5_thawgel'], gold: 120 } } },
         { name: 'Pod Rows', start: [4, 9],
           tiles: ['####D####', '#.......#', '#.#.#.#.#', '#.......#', '#.......#', 'DX......#', '#.......#', '#.#.#.#.#', '#.......#', '#.......#', '####D####'],

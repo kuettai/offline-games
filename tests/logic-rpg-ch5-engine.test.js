@@ -1,6 +1,6 @@
 // RPG engine rules chapter 5 brought in (engine/party.js, parts.js, battle.js, route.js, dungeon.js, effects.js,
 // gear.js), checked on the Star data: a hero away (gear and level kept, combos locked), Joss the guest, the Ice Heart
-// weak point (sealed until a Fist breaks, then x2), the Frost Titan's phases (Chill on every hero, Avalanche every 3),
+// weak point (sealed until a Fist breaks, then x2), the Frost Titan's phases (Chill on every hero, Titan Quake every 3),
 // Star Fall takes its first part's element, Green Shield (renew), the Sunstone combo bonus, a key-item route link,
 // the Frost III ice wall, a chest that teaches, Survey (scout) in a dungeon, field techs that still work in fights.
 'use strict';
@@ -64,7 +64,7 @@ test('Ice Heart: sealed (no pick, not in a sweep) until either Fist breaks, then
   assert.ok(Math.abs(dh / df - 4 / 1.5) < 0.1, dh + ' vs ' + df);
 });
 
-test('Frost Titan: Frost does nothing; at 60% a Chill on every hero; Avalanche on round 6, then every 3 under 25%', () => {
+test('Frost Titan: Frost does nothing; at 60% a Chill on every hero; Titan Quake on round 6, then every 3 under 25%', () => {
   const st = crew(), b = RPG.startFight(D, st, 'c5_g_titan', { boss: 'c5_frosttitan' });
   const body = foe(b, 'c5_titanbody');
   const ev = RPG.playRound(D, st, b, [act('kip', { type: 'tech', tech: 'frost', target: body.uid })].concat(guard(st, ['kip'])));
@@ -76,10 +76,10 @@ test('Frost Titan: Frost does nothing; at 60% a Chill on every hero; Avalanche o
   b.round = 6;
   for (const h of st.party) { st.heroes[h].hp = RPG.heroStats(D, st, h).hp; b.hs[h] = {}; }
   const ev3 = RPG.playRound(D, st, b, guard(st));
-  assert.ok(ev3.some((e) => e.t === 'big' && e.name === 'Avalanche'));
+  assert.ok(ev3.some((e) => e.t === 'big' && e.name === 'Titan Quake'));
   body.hp = Math.floor(body.max * 0.24);
   RPG.playRound(D, st, b, [act('lumo', { type: 'tech', tech: 'spark', target: body.uid })].concat(guard(st, ['lumo'])));
-  const r = b.round;   // the phase starts the next round; Avalanche 3 rounds after that, then every 3
+  const r = b.round;   // the phase starts the next round; Titan Quake 3 rounds after that, then every 3
   assert.strictEqual(RPG.bigCountdown(D, b), 3);
   b.round = r + 3; assert.strictEqual(RPG.bigCountdown(D, b), 0);
   b.round = r + 6; assert.strictEqual(RPG.bigCountdown(D, b), 0);
