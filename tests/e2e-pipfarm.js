@@ -425,6 +425,58 @@ async function pickPort() {
       await c3.close();
     }
 
+    // ---- v1.343.0: the Looks row sits at the top; its message (a locked look) floats over the page, nothing moves ----
+    for (const [W, H] of [[390, 844], [320, 568]]) {
+      const { context: c7, page: p7 } = await newPage(W, { viewport: { width: W, height: H } });
+      await p7.goto(GAME);
+      await p7.waitForSelector('#field .plot');
+      await p7.waitForSelector('.pf > .lk-page button');
+      const at = () => p7.evaluate(() => {
+        const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left), Math.round(b.right)]; };
+        const say = document.querySelector('.pf > .lk-say');
+        return { first: document.querySelector('.pf').firstElementChild.classList.contains('lk-page'), top: r(document.querySelector('.pf .top')),
+          farm: r(document.getElementById('farm')), row: r(document.querySelector('.pf > .lk-page')), bar: r(document.querySelector('header.bar')),
+          say: say && getComputedStyle(say).display !== 'none' ? r(say) : null, text: say ? say.textContent : '', sw: document.documentElement.scrollWidth };
+      });
+      const a = await at();
+      check(a.first && a.row[0] >= a.bar[1] && a.row[1] <= a.top[0], W + ': Looks row is first, under the bar, above the Pips row ' + JSON.stringify(a));
+      check(a.farm[1] <= H, W + 'x' + H + ': the farm fits on screen ' + JSON.stringify(a.farm));
+      const tapLook = (re) => p7.evaluate((src) => { const b = [...document.querySelectorAll('.pf > .lk-page button')].find((x) => new RegExp(src).test(x.textContent)); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.click(); }, re);
+      await tapLook('Orchard');
+      await p7.waitForTimeout(200);
+      const l = await at();
+      check(!!l.say && /Orchard/.test(l.text), W + ': a locked look shows its message ' + JSON.stringify(l.text));
+      check(l.top[0] === a.top[0] && l.farm[1] === a.farm[1], W + ': a locked look tap moves nothing (Pips top, farm bottom) ' + JSON.stringify([a.top, l.top, a.farm, l.farm]));
+      check(l.say && l.say[0] >= l.row[1] && l.say[0] >= l.bar[1] && l.say[2] >= 0 && l.say[3] <= W && l.sw === W, W + ': the message floats under the row, inside the screen ' + JSON.stringify(l.say));
+      // fix round 2: the note is a toast over the farm sky; it never covers Pips/Bonus/Pause/weather, taps pass through,
+      // and it hides after 3 s, on a tap outside the row, or on Escape.
+      const hit = await p7.evaluate(() => ['pips', 'bonus', 'pause', 'wx'].filter((id) => {
+        const el = document.getElementById(id), b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !(t === el || el.contains(t));
+      }));
+      check(hit.length === 0 && l.say[0] >= l.top[1], W + ': the note hides none of Pips, Bonus, Pause, weather ' + JSON.stringify([hit, l.say, l.top]));
+      await p7.tap('#pause');
+      await p7.waitForTimeout(150);
+      const pz = await p7.evaluate(() => [document.getElementById('pause').getAttribute('aria-pressed'), getComputedStyle(document.querySelector('.pf > .lk-say')).display]);
+      check(pz[0] === 'true' && pz[1] === 'none', W + ': with the note up, Pause is tappable and the tap closes the note ' + JSON.stringify(pz));
+      await p7.tap('#pause');
+      await tapLook('Orchard');
+      await p7.waitForTimeout(150);
+      await p7.keyboard.press('Escape');
+      check(await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display === 'none'), W + ': Escape closes the note');
+      await tapLook('Orchard');
+      await p7.waitForTimeout(1000);
+      const up = await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display !== 'none');
+      await p7.waitForTimeout(3000);
+      const gone = await p7.evaluate(() => getComputedStyle(document.querySelector('.pf > .lk-say')).display === 'none');
+      check(up && gone, W + ': the note shows, then is gone by itself after 4 s ' + JSON.stringify([up, gone]));
+      await tapLook('Meadow');
+      await p7.waitForTimeout(200);
+      const o = await at();
+      check(!o.say && o.top[0] === a.top[0] && o.farm[1] === a.farm[1], W + ': an open look tap moves nothing, message gone ' + JSON.stringify([o.top, o.farm, o.say]));
+      await c7.close();
+    }
+
     // ---- offline: stop the server, reload the game from the cache ----
     {
       const { context: c4, page: p4 } = await newPage(390);

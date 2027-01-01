@@ -9,6 +9,15 @@ in the menu footer):
 
 
 
+## v1.343.0
+
+- Pip Farm: the Looks (skin) row moves from the bottom of the page to the top, under the bar and above the
+  scores and farm scene (games/pipfarm/index.html). games/pipfarm/pipfarm.css drops its top margin; the row's message
+  line (a locked look, Try it once) is a toast over the farm sky (games/pipfarm/ui/looks-note.js): taps pass through,
+  it hides after 3 s, on a tap outside the row or on Escape, and nothing below moves. Farm still fits on screen at
+  320x568 and 390x844; tests/e2e-pipfarm.js checks it. Hand-over:
+  offline-apps-design/new-ideas/pipfarm-looks-top/HANDOVER.md.
+
 ## v1.341.0
 
 - Pip Ember & Ribbon polish: Knots, Undone and Steps read like a break-and-boost system (it_3112e532; play-test and
