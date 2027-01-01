@@ -1,0 +1,32 @@
+/* Pip Knights24 walk maps (15.22): the map stage, pad + A, the bar, talk box and mini-map. Light mode only.
+   The stage runs edge to edge (the main column has 10 px side padding), so a 10 x 9 dungeon room fits 320 wide. */
+.k24-walk { padding-bottom: 12px; }
+.kw-stage { position: relative; margin: 0 -10px; overflow: hidden; background: #2a2118; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
+  touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+.kw-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--blue); }
+.kw-cv { display: block; }
+.kw-mini { position: absolute; right: 6px; top: 6px; padding: 3px; min-height: 0; background: rgba(255, 252, 244, .92); border: 2px solid var(--ink);
+  border-radius: 8px; cursor: pointer; line-height: 0; }
+.kw-mini canvas { display: block; }
+.kw-dlg { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 8px; align-items: flex-start; text-align: left; padding: 8px 10px;
+  background: #fffcf4; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgba(59, 38, 23, .3); font: inherit; color: var(--ink); cursor: pointer; }
+.kw-dlg-face { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid var(--ink); background: var(--paper); }
+.kw-dlg-face svg { width: 100%; height: 100%; display: block; }
+.kw-dlg-t { display: grid; gap: 2px; min-width: 0; }
+.kw-dlg-t b { font: 800 14px/1.2 Georgia, "Times New Roman", serif; }
+.kw-dlg-t span { font-size: 14px; line-height: 1.35; }
+.kw-dlg-t small { font-size: 12px; color: var(--mute); font-weight: 700; }
+.kw-ctr { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px 4px; }
+.kw-ctr.off { display: none; }
+.kw-pad { position: relative; width: 132px; height: 132px; flex: none; }
+.kw-pad button { position: absolute; width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); display: grid; place-items: center;
+  padding: 0; box-shadow: 0 2px 0 rgba(59, 38, 23, .35); touch-action: none; }
+.kw-pad button.on, .kw-pad button:active { background: #f1d68e; }
+.kw-pad svg { width: 18px; height: 18px; }
+.kw-pad-up { left: 43px; top: 0; } .kw-pad-down { left: 43px; bottom: 0; } .kw-pad-left { left: 0; top: 43px; } .kw-pad-right { right: 0; top: 43px; }
+.k24-btn.kw-a { width: 72px; height: 72px; border-radius: 50%; background: var(--red); color: #fff; font: 900 26px/1 Georgia, serif; border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(59, 38, 23, .45); padding: 0; }
+.kw-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; }
+.kw-bar .k24-btn { min-height: 44px; }
+.kw-hint { flex: 1 1 140px; font-size: 13px; color: var(--mute); }
+@media (max-width: 340px) { .kw-pad { width: 120px; height: 120px; } .kw-pad button { width: 42px; height: 42px; } .kw-pad-up, .kw-pad-down { left: 39px; } .kw-pad-left, .kw-pad-right { top: 39px; } }

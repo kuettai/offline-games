@@ -98,21 +98,30 @@
         var fb = { screen: 'board', args: { board: id, won: sid } };
         if (V.scene && V.kind === 'boss' && has('cut')) return { screen: 'cut', args: { scene: V.scene, then: { screen: 'fight5', args: { group: group, boss: V.boss || true, back: fb } } } };
         return want('fight5', { group: group, boss: V.kind === 'boss' ? (V.boss || true) : undefined, back: fb });
-      case 'town': case 'inn': case 'shop': return want('town', { place: V.place || D.boards[id].place, shop: V.shop, tab: V.kind === 'inn' ? 'inn' : V.kind === 'shop' ? 'shop' : undefined, back: back });
-      case 'castle': return want('castle', { back: back });
+      case 'town': case 'inn': case 'shop':
+        // 15.22: a town stop opens its walk map (inn and shop stops stay one tap)
+        var wt = V.kind === 'town' && K24UI.walkAt ? K24UI.walkAt(D, V, id) : null;
+        if (wt && has('walk')) return { screen: 'walk', args: { at: wt, stop: sid, shop: V.shop, fresh: true, back: { screen: 'board', args: { board: id, stop: sid } } } };
+        return want('town', { place: V.place || D.boards[id].place, shop: V.shop, tab: V.kind === 'inn' ? 'inn' : V.kind === 'shop' ? 'shop' : undefined, back: back });
+      case 'castle': return has('walk') ? { screen: 'walk', args: { at: 'castle', stop: sid, fresh: true, back: { screen: 'board', args: { board: id, stop: sid } } } } : want('castle', { back: back });
       case 'event': case 'npc': case 'crypt':
         if (V.scene && has('cut')) return { screen: 'cut', args: { scene: V.scene, then: duel && has('duel') ? duel : back } };
         if (duel) return want('duel', duel.args);
         if (V.seat) return { toast: V.recruit === 'yes' ? K24UI.who(V.seat) + ' is here and wants to join.' : K24UI.who(V.seat) + ' is here. ' + (RPG.k24SeatHint ? RPG.k24SeatHint(D, st, V.seat, 0) || 'Not yet.' : 'Not yet.') };
         return { toast: nm + (V.rumour ? ': "' + V.rumour + '"' : ': all quiet now.') };
-      case 'dungeon': return has('dungeon') ? { screen: 'dungeon', args: { dungeon: V.dungeon, back: { screen: 'board', args: { board: id, stop: sid } } } } : { toast: nm + ': dungeons are not in this preview yet.' };
+      case 'dungeon':
+        if (has('walk') && K24UI.walkAt(D, V, id)) return { screen: 'walk', args: { at: 'dg:' + V.dungeon, stop: sid, fresh: true, back: { screen: 'board', args: { board: id, stop: sid } } } };
+        return has('dungeon') ? { screen: 'dungeon', args: { dungeon: V.dungeon, back: { screen: 'board', args: { board: id, stop: sid } } } } : { toast: nm + ': dungeons are not in this preview yet.' };
       case 'army': return has('armyPrep') ? { screen: 'armyPrep', args: { battle: V.battle, back: back } } : { toast: nm + ': the army battle screen joins at the merge.' };
       case 'camp':   // RPG-RULES 6: one rest, then a recharge (world/roadrules.js)
         var ck = RPG.k24CampKey(id, sid);
         if (!RPG.k24CampReady(D, st, ck).ok) return { toast: nm + ': the fire is low. ' + RPG.k24CampLine(D, st, ck) };
         return { toast: nm + ': you rest. Everyone is back to full HP. Saved.', rest: true, camp: ck };
       case 'chest': case 'shrine': case 'job': return { toast: nm + (V.loot ? ': ' + lootLine(V.loot) : ': nothing left.'), loot: V.loot || null };
-      case 'ruin': return { toast: nm + ': a ruin. ' + (V.sign || '') };
+      case 'ruin':
+        var wr = has('walk') && K24UI.walkAt ? K24UI.walkAt(D, V, id) : null;
+        if (wr) return { screen: 'walk', args: { at: wr, stop: sid, fresh: true, back: { screen: 'board', args: { board: id, stop: sid } } } };
+        return { toast: nm + ': a ruin. ' + (V.sign || '') };
       case 'edge': case 'land': case 'wake':
         var to = V.to || {};
         if (to.board === 'return') {   // back to where the Void was entered (K4); the screen keeps that spot in st.voidFrom

@@ -93,8 +93,9 @@
       on: { click: function () { visit(r); } } }, kids);
   }
   K24UI.screens.castle = {
-    open: function (host) {
+    open: function (host, a) {
       var D = K24UI.D(), st = K24UI.st, S = K24UI.castleState(D, st), A = K24UI.castleArt;
+      if (a && a.hub) st.walkHome = null;   // the room list from the walk yard: rooms come back here
       host.classList.add('k24-castle');
       K24UI.top(host, 'Ringmoot', K24UI.backFromCastle, btn('Menu', function () { K24UI.go('menus', {}); }, 'k24-menu-btn'));
       host.appendChild(h('div', { class: 'k24-bunting' }));

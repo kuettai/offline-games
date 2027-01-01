@@ -122,12 +122,12 @@
   };
   K24UI.SLOTS = SLOTS;
 
-  // Settings (15.4 bluff switch, cut-scenes, motion). Defaults: bluffs from D.rules.duelBluffs, cuts on, motion = system.
+  // Settings (15.4 bluff switch, cut-scenes, motion, the walk pad on or off: 15.22). Defaults: bluffs from D.rules.duelBluffs, cuts on, motion = system.
   K24UI.readSettings = function (D, store) {
     var s = {}; try { s = JSON.parse(store.getItem(D.saveKey + '.set') || '{}') || {}; } catch (e) { s = {}; }
-    return { bluffs: s.bluffs != null ? !!s.bluffs : !!(D.rules && D.rules.duelBluffs), cuts: s.cuts !== false, motion: s.motion === 'calm' ? 'calm' : 'system' };
+    return { bluffs: s.bluffs != null ? !!s.bluffs : !!(D.rules && D.rules.duelBluffs), cuts: s.cuts !== false, motion: s.motion === 'calm' ? 'calm' : 'system', pad: s.pad !== false };
   };
-  K24UI.writeSettings = function (D, store, s) { store.setItem(D.saveKey + '.set', JSON.stringify({ bluffs: !!s.bluffs, cuts: !!s.cuts, motion: s.motion })); };
+  K24UI.writeSettings = function (D, store, s) { store.setItem(D.saveKey + '.set', JSON.stringify({ bluffs: !!s.bluffs, cuts: !!s.cuts, motion: s.motion, pad: s.pad !== false })); };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = K24UI;
 })(typeof window !== 'undefined' ? window : globalThis);
