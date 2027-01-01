@@ -37,8 +37,8 @@ function chapterFights(ch) {
     const B = D.boards[b]; if (!B || B.optional) return;
     Object.values(B.stops).forEach((S) => { if (S.kind === 'fight' && S.group && D.groups[S.group] && !S.night) out.push({ g: S.group, where: b, n: S.nightGroup && D.groups[S.nightGroup] ? S.nightGroup : null }); });
   });
-  Object.entries(D.dungeons).filter(([, G]) => G.chapter === ch).forEach(([id, G]) => (G.rooms || []).forEach((R) =>
-    (R.foes || []).forEach((f) => { if (D.groups[f.group]) out.push({ g: f.group, where: id }); })));
+  Object.entries(D.dungeons).filter(([, G]) => G.chapter === ch).forEach(([id]) =>
+    RPG.k24DgFoes(D, id).forEach((f) => { if (D.groups[f.group]) out.push({ g: f.group, where: id }); }));
   const bosses = Object.entries(D.bosses).filter(([, B]) => B.chapter === ch && D.groups[B.group]);
   bosses.sort((a, b) => (a[1].kind === 'end') - (b[1].kind === 'end') || a[1].lvAt - b[1].lvAt);
   return { plain: out, bosses: bosses.map(([id, B]) => ({ id, g: B.group, lvAt: B.lvAt, kind: B.kind })) };
