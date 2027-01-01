@@ -74,7 +74,7 @@
           locks: [{ at: [4, 1], flag: 'c6_core_power', hint: 'Sealed. The door has no power. A lever in another room turns it on.' }],
           foes: [{ id: 'r13', group: 'c6_g_roothall', route: row(8, 1, 7), sight: 1 }, { id: 'r14', group: 'c6_g_corering', route: row(3, 1, 7), sight: 1 }] },
         { name: 'Bridge Three', floor: 3,
-          tiles: ['####D####', '#....#..#', '#....#..#', '#....#GG#', '#.......#', '#.......#', '#.pp.pp.#', '#.......#', '#.......#', '#.......#', '####D####'],
+          tiles: ['####D####', '#....#..#', '#.p..#..#', '#....#GG#', '#.......#', '#.......#', '##.p.p.##', '#.......#', '#.p...p.#', '#.......#', '####D####'],
           doors: [{ at: [4, 10], to: 8, toAt: [4, 1] }, { at: [4, 0], to: 11, toAt: [4, 9] }],
           sw: { at: [1, 8], flag: 'c6_bridge3', text: 'Clunk! The last bridge slides into place.' },
           pad: [7, 8],

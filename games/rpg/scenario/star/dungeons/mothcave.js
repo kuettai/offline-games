@@ -15,7 +15,7 @@
     dungeons: {
       mothcave: { name: 'Moth Cave', bg: 'cave', look: 'mothcave', rooms: [
         { name: 'Cave Mouth', start: [4, 9], exit: [4, 10],
-          tiles: ['####D####', '#.......#', '#.##.##.#', '#.......#', '#.......D', '##.....##', '#.......#', '#.t#.#t.#', '#.......#', '#.......#', '####E####'],
+          tiles: ['####D####', '#.......#', '##t...t##', '#.......#', '#t......D', '###...###', '#.......#', '##.t.t.##', '#tt.....#', '#t......#', '####E####'],
           doors: [{ at: [4, 0], to: 1, toAt: [4, 9] }, { at: [8, 4], to: 6, toAt: [1, 3] }],
           foes: [{ id: 'm1', group: 'g2_cavehop', route: row(6, 1, 7), sight: 1 },
             { id: 'm2', group: 'g2_scorpwisp', route: row(3, 1, 7), sight: 1 },

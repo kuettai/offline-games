@@ -21,7 +21,7 @@
           q1: { row: 1, x: 0.15, kind: 'fight', name: 'Salt flats', group: 'c3_g_crab2' },
           q2: { row: 1, x: 0.85, kind: 'fight', name: 'Crust rocks', group: 'c3_g_gullimp' },
           q3: { row: 2, x: 0.3, kind: 'scene', name: 'Market stairs', scene: 'c3_market' },
-          q4: { row: 2, x: 0.7, kind: 'town', name: 'Saltmarket', town: 'c3_saltmarket' },
+          q4: { row: 2.5, x: 0.72, kind: 'town', name: 'Saltmarket', town: 'c3_saltmarket' },
           q5: { row: 3, x: 0.5, kind: 'scene', name: 'Library boat', scene: 'c3_reader' },
           q6: { row: 5.8, x: 0.75, kind: 'fight', name: 'Stilt rocks', group: 'c3_g_imp3', job: 'c3_thieves' },
           q7: { row: 4, x: 0.22, kind: 'fight', name: 'Spray shallows', group: 'c3_g_jelly3' },
@@ -38,10 +38,11 @@
           q18: { row: 8.8, x: 0.7, kind: 'fight', name: 'Wreck reef', group: 'c3_g_anchor' },
           q19: { row: 9.8, x: 0.5, kind: 'dungeon', name: 'Wreck of the Gull', dungeon: 'c3_wreck' }
         },
-        // wide and open: the crust loop at the start, the stairs and Saltmarket side by side, then a ring of stops round the
+        // wide and open: the crust loop at the start, the stairs then Saltmarket on the main way (fix round 1: every path
+        // passes the town, so its shop, inn and 3 jobs are never lost), then a ring of stops round the
         // white salt flats (ring top: a side path), the reef plaza four across, and the dune camp beside the wreck reef.
         // same-row links are side paths.
-        links: [['q0', 'q1'], ['q0', 'q2'], ['q1', 'q2'], ['q1', 'q3'], ['q2', 'q3'], ['q3', 'q4'], ['q3', 'q5'], ['q4', 'q5'],
+        links: [['q0', 'q1'], ['q0', 'q2'], ['q1', 'q2'], ['q1', 'q3'], ['q2', 'q3'], ['q3', 'q4'], ['q4', 'q5'],
           ['q5', 'q7'], ['q5', 'q8'], ['q7', 'q9'], ['q7', 'q10'], ['q9', 'q10'], ['q8', 'q11'], ['q11', 'q6'], ['q10', 'q6'],
           ['q10', 'q12'], ['q6', 'q12'], ['q12', 'q13'], ['q12', 'q14'], ['q12', 'q15'], ['q12', 'q17'],
           ['q14', 'q13'], ['q13', 'q15'], ['q15', 'q17'], ['q13', 'q16'], ['q13', 'q18'], ['q14', 'q16'], ['q15', 'q18'], ['q17', 'q18'],
