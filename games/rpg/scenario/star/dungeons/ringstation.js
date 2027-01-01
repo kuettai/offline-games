@@ -90,7 +90,7 @@
           doors: [{ at: [4, 10], to: 9, toAt: [4, 1] }],
           camp: [2, 7],
           npcs: { tock: { at: [1, 1], who: 'c6_tock', lines: ['Beep. I am Tock. I kept the Core with Rook-7.', 'The Roots grow back. Drop all four in one round.',
-            'The Eyes shield the Core. Break one to stop Twin Beam.', 'The Heart shrugs off plain hits. Use techs and combos.',
+            'The Eyes shield the Core. Break one to stop Twin Glare.', 'The Heart shrugs off plain hits. Use techs and combos.',
             'Last Hush comes on round eight. Safe Haven, or Guard!'] } },
           foes: [{ id: 'r17', group: 'c6_g_lastcamp', route: row(4, 1, 7), sight: 1 }, { id: 'r24', group: 'c6_g_roothall', route: row(8, 3, 7), sight: 1 }],
           boss: { at: [4, 1], group: 'c6_g_hush1', scene: 'c6_core', after: 'c6_calm' } },

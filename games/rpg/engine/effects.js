@@ -70,11 +70,21 @@
   RPG.isMachine = function (D, f) { return !!(f && D.foes[f.id].machine); };
   // A foe Lull, Shutdown and Nap Time can send off: not a boss part, a boss or an elite.
   RPG.canSendOff = function (D, f) { var F = D.foes[f.id]; return !(F.part || F.boss || F.elite); };
-  // Scan: what a hero learns about a foe ({ hp, max, weak: [el], resist: [el], next: move name or '' }).
+  // Scan: what a hero learns about a foe ({ hp, max, weak: [el], resist: [el], next: move name or '', hits: [el] }).
+  // hits: the elements of its moves (a move's `el`), only when it has any (no el: the same result as before).
   RPG.scanFoe = function (D, b, f) {
     var F = D.foes[f.id], el = F.el || {}, M = F.moves && F.moves.length ? F.moves[b.round % F.moves.length] : null;
     f.scanned = true;
-    return { hp: f.hp, max: f.max, weak: RPG.keys(el).filter(function (k) { return el[k] > 1; }), resist: RPG.keys(el).filter(function (k) { return el[k] < 1; }), next: M ? M.name : '' };
+    var out = { hp: f.hp, max: f.max, weak: RPG.keys(el).filter(function (k) { return el[k] > 1; }), resist: RPG.keys(el).filter(function (k) { return el[k] < 1; }), next: M ? M.name : '' };
+    var hits = RPG.foeHitEls(D, f.id);
+    if (hits.length) out.hits = hits;
+    return out;
+  };
+  // The elements a foe's moves hit with, once each, in move order (a move's `el`).
+  RPG.foeHitEls = function (D, id) {
+    var out = [];
+    ((D.foes[id] && D.foes[id].moves) || []).forEach(function (M) { if (M.el && out.indexOf(M.el) < 0) out.push(M.el); });
+    return out;
   };
 
   // ---- ticks ----

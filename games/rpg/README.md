@@ -17,6 +17,11 @@ games whose page loads them.
 Rules: engine, ui, art kit and css never name scenario content (tested). Code files under 40 KB.
 Nothing is random except fight rolls (hit, crit, status), seeded per save + fight + round.
 
+Elements on foe moves (v1.340.0): a foe move may carry `el`; worn gear with `resist: { frost: 0.5, spark: 1.25 }` scales
+that hit (`RPG.gearResist`, engine/gear.js: the best cut counts, times the worst raise). A move with no `el` is unchanged.
+Tests: `tests/logic-rpg-star-resist.test.js`, `tests/e2e-rpg-star-resist.js`; sims with a resist-wearing player:
+`STAR_RESIST=1 node tools/rpg-star-ch5-sim.js 200` (`tools/rpg-star-resist.js`).
+
 How to build a scenario with several helpers: `SCENARIO-KIT.md`.
 
 Tests and tools: `tests/logic-rpg.test.js` (engine, fake scenario), `tests/logic-rpg-star.test.js` (Star data,

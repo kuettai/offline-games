@@ -8,6 +8,7 @@
 // Run: node tools/rpg-star-ch4-sim.js [runs, default 200]
 'use strict';
 const RPG = require('../games/rpg/engine/rpg.js');
+const Res = require('./rpg-star-resist.js');   // STAR_RESIST=1: a player who wears resist gear
 const Bot = require('./rpg-star-ch4-bot.js');
 const Sim3 = require('./rpg-star-ch3-sim.js');
 const D = Sim3.D;
@@ -24,9 +25,11 @@ function equipBest(st) {
       if (d && (d.atk || 0) + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
     }
   }
+  Res.wear(D, st);
 }
 // The shop: what the preview shows as better and the crew can pay for, weapons first; then Lab Gels.
 function shop(st, sid) {
+  Res.buy(D, st, sid);   // STAR_RESIST=1: resist pieces first
   const stock = D.shops[sid].stock;
   ['c4_rootfists', 'c4_ionblaster', 'c4_glowstaff', 'c4_novaarm', 'c4_labwrench', 'c4_rootmail', 'c4_labcoat'].forEach((id) => {
     if (!stock.includes(id) || st.gold < RPG.price(D, id) + 100) return;
@@ -111,6 +114,7 @@ function boss(n, lv, opts) {
     st.heroes.rook.gear = { weapon: 'c4_oldarm', armor: 'c4_caremesh', charm: null };
     st.items.c4_labgel = 3; st.items.c4_pass = 1;
     ['freezelock', 'arcrush', 'icegale', 'safehaven', 'rustbreaker'].forEach((c) => { st.book[c] = true; });
+    Res.dress(D, st, 4);
     RPG.rest(D, st);
     const r = Bot.fight(D, st, 'c4_g_warden', Object.assign({ pass: i % 2 === 0 }, opts), rnd);
     if (r.over === 'win') { w++; rounds += r.rounds; }

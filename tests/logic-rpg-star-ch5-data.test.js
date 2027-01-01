@@ -142,7 +142,7 @@ test('ch5 boss sheet: Frost Titan Lv 23, 10,400 HP in 4 parts, one core, weak po
   assert.deepStrictEqual(G.foes.filter((f) => D.foes[f].core), ['c5_titanbody']);
   for (const f of G.foes) { assert.ok(D.foes[f].part && D.foes[f].lv === 23 && D.foes[f].moves.length, f); }
   assert.deepStrictEqual(D.foes.c5_iceheart.opens, ['c5_fistl', 'c5_fistr']);
-  assert.ok(B.big.name === 'Avalanche' && B.big.at === 6 && B.big.pct === 75 && B.big.warn);
+  assert.ok(B.big.name === 'Titan Quake' && B.big.at === 6 && B.big.pct === 75 && B.big.warn);
   assert.deepStrictEqual(B.phases.map((p) => p.below), [60, 25]);
   assert.strictEqual(B.phases[0].status, 'chill');
   assert.ok(B.phases[1].big === B.big.name && B.phases[1].every === 3);

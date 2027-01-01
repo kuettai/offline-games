@@ -5,6 +5,7 @@
 // Run: node tools/rpg-star-ch3-sim.js [runs, default 200]
 'use strict';
 const RPG = require('../games/rpg/engine/rpg.js');
+const Res = require('./rpg-star-resist.js');   // STAR_RESIST=1: a player who wears resist gear
 const Bot = require('./rpg-star-ch3-bot.js');
 const Sim2 = require('./rpg-star-ch2-sim.js');
 const D = Sim2.D;
@@ -20,9 +21,11 @@ function equipBest(st) {
       if (d && (d.atk || 0) + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
     }
   }
+  Res.wear(D, st);
 }
 // The shop: what a player sees as better (the preview) and can pay for, best first; then Sea Gels.
 function shop(st, sid) {
+  Res.buy(D, st, sid);   // STAR_RESIST=1: resist pieces first
   const stock = D.shops[sid].stock;
   ['c3_tidefists', 'c3_harpoon', 'c3_coralstaff', 'c3_anchorwrench', 'c3_saltmail'].forEach((id) => {
     if (!stock.includes(id) || st.gold < RPG.price(D, id) + 60) return;
@@ -102,6 +105,7 @@ function boss(n, lv, opts) {
     st.heroes.bex.gear = { weapon: 'c3_tidefists', armor: 'c3_saltmail', charm: 'c3_brineboots' };
     st.heroes.lumo.gear = { weapon: 'c3_coralstaff', armor: 'c3_robe', charm: 'c3_pearlcharm' };
     st.items.c3_seagel = 3; st.items.cookgel = 2; st.book.freezelock = st.book.arcrush = st.book.icegale = true;
+    Res.dress(D, st, 3);
     RPG.rest(D, st);
     const r = Bot.fight(D, st, 'c3_g_wyrm', opts, rnd);
     if (r.over === 'win') { w++; rounds += r.rounds; }

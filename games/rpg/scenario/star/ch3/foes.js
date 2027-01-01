@@ -15,13 +15,13 @@
         moves: [{ name: 'Pinch', power: 1, target: 'front' }, { name: 'Big Claw', power: 1.2, target: 'lowest', look: 'bite' }] },
       c3_jelly: { name: 'Spray Jelly', lv: 10, hp: 82, atk: 20, def: 5, aim: 16, dodge: 12, will: 4, gold: 18, drop: ['c3_jellydrop'],
         el: { spark: 1.5, snap: 0.5 },
-        moves: [{ name: 'Cold Sting', power: 0.9, target: 'lowest', status: 'chill', base: 35, look: 'bite' }, { name: 'Spray', power: 0.5, target: 'all', look: 'burst' }] },
+        moves: [{ name: 'Cold Sting', el: 'frost', power: 0.9, target: 'lowest', status: 'chill', base: 35, look: 'bite' }, { name: 'Spray', el: 'frost', power: 0.5, target: 'all', look: 'burst' }] },
       c3_gull: { name: 'Gale Gull', lv: 10, hp: 78, atk: 22, def: 6, aim: 17, dodge: 16, will: 3, fast: 1, gold: 19, drop: ['kitefeather'],
         el: { snap: 1.5, gust: 0.5 },
-        moves: [{ name: 'Dive', power: 1.2, target: 'last' }, { name: 'Peck', power: 1, target: 'front', look: 'bite' }] },
+        moves: [{ name: 'Dive', el: 'gust', power: 1.2, target: 'last' }, { name: 'Peck', power: 1, target: 'front', look: 'bite' }] },
       c3_eel: { name: 'Reef Eel', lv: 11, hp: 120, atk: 24, def: 9, aim: 17, dodge: 12, will: 4, gold: 22, drop: ['c3_eelskin'],
         el: { snap: 1.5, frost: 0.5 },
-        moves: [{ name: 'Zap', power: 0.9, target: 'front', status: 'daze', base: 30, look: 'beam' }, { name: 'Coil', power: 1.2, target: 'lowest' }] },
+        moves: [{ name: 'Zap', el: 'snap', power: 0.9, target: 'front', status: 'daze', base: 30, look: 'beam' }, { name: 'Coil', power: 1.2, target: 'lowest' }] },
       c3_snail: { name: 'Crust Snail', lv: 11, hp: 172, atk: 22, def: 24, aim: 12, dodge: 3, will: 5, gold: 24, drop: ['c3_pearl'],
         el: { frost: 1.5, gust: 1.5 },
         moves: [{ name: 'Shell Bash', power: 1.1, target: 'front' }, { name: 'Hide', wait: true }] },
@@ -33,7 +33,7 @@
         moves: [{ name: 'Anchor Swing', power: 0.7, target: 'all', look: 'burst' }, { name: 'Crush', power: 1.4, target: 'lowest', look: 'bite' }, { name: 'Brace', wait: true }] },
       c3_barnacle: { name: 'Barnacle Hulk', lv: 12, hp: 400, atk: 27, def: 16, aim: 15, dodge: 6, will: 6, gold: 90, exp: 1500, elite: true,
         drop: ['c3_pearl', 'c3_seagel'], el: { frost: 1.5, spark: 1.5 },
-        moves: [{ name: 'Barnacle Spray', power: 0.6, target: 'all', status: 'chill', base: 30, look: 'burst' }, { name: 'Slam', power: 1.3, target: 'front' }, { name: 'Shut Tight', wait: true }] }
+        moves: [{ name: 'Barnacle Spray', el: 'frost', power: 0.6, target: 'all', status: 'chill', base: 30, look: 'burst' }, { name: 'Slam', power: 1.3, target: 'front' }, { name: 'Shut Tight', wait: true }] }
     },
     groups: {
       c3_g_crab2: { foes: ['c3_crab', 'c3_crab'] },

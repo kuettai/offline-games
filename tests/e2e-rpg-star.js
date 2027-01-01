@@ -355,7 +355,7 @@ function check(ok, msg) {
         check(!!(await page.$('.fg-foe .fg-st.ice')), 'Freeze Lock: the Valve Arm is frozen');
         for (let r = 0; r < 1 && await scr(page) === 'fight'; r++) await tapRound(page);
         const armUp = await page.evaluate(() => RPGUI.S.fight && RPGUI.S.fight.b.foes.some((f) => f.id === 'valvearm' && !f.down));
-        check(!armUp || /Steam Burst in 4/.test(await page.textContent('#fg-cd')), 'round 3: the big-move countdown badge (4)');
+        check(!armUp || /Pipe Burst in 4/.test(await page.textContent('#fg-cd')), 'round 3: the big-move countdown badge (4)');
       }
       won = await fight(page) === 'win';
       if (!won) {
@@ -436,9 +436,9 @@ function check(ok, msg) {
       await page.evaluate(() => RPGUI.fight('g_golem', { kind: 'boss', after: 'hush' }, 'pumps'));
       check(!(await page.$('#fg-cd')), 'boss round 1: no countdown yet');
       await page.evaluate(() => { RPGUI.S.fight.b.round = 5; RPGUI.show('fight'); });
-      check(/Steam Burst in 2/.test(await page.textContent('#fg-cd')), 'boss round 5: countdown badge "2", Steam Burst');
+      check(/Pipe Burst in 2/.test(await page.textContent('#fg-cd')), 'boss round 5: countdown badge "2", Pipe Burst');
       await page.evaluate(() => { RPGUI.S.fight.b.round = 7; RPGUI.show('fight'); });
-      check(/this round/.test(await page.textContent('#fg-cd')), 'boss round 7: Steam Burst this round');
+      check(/this round/.test(await page.textContent('#fg-cd')), 'boss round 7: Pipe Burst this round');
       check(await noSide(page), '320: boss fight, no sideways scroll');
       await shot(page, 'boss-320');
       const small = await page.evaluate(() => [...document.querySelectorAll('.rp *')].filter((e) => e.offsetParent && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length);

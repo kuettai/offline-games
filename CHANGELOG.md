@@ -9,6 +9,23 @@ in the menu footer):
 
 
 
+## v1.340.0
+
+- Pip Star Crew element resist (it_97f02d45; hand-over: offline-apps-design/new-ideas/starcrew-elem-resist/HANDOVER.md).
+  The owner: "Maybe a few charms or armor can has elemental resistance on certain element?"
+  - Foe moves can carry `el` (Star only: 36 themed moves, e.g. Cold Sting and Spray = Frost, Zap = Snap, Steam Jet =
+    Spark, Grit Wind = Gust; plain hits stay plain; boss big moves stay plain). Engine: `RPG.gearResist` (engine/gear.js)
+    scales a foe move's hit by the worn gear's `resist` table; the best cut counts (no stacking), times the worst raise.
+    No `el` on a move: the same damage and events as before (Ribbon and Knights24 sims match byte for byte).
+  - Six new pieces: Sand Scarf (ch2, Gust), Kelp Wrap + Eel Skin Charm (ch3, Frost / Snap), Heater Coat (ch5, Frost,
+    Spark +25%) + Warm Stone (ch5, Frost), Insul Suit (ch6, Snap). Item text, shop notes, a Gear page Resist row, a
+    battle tag ("Frost -50%") and a log line ("Frost cut by gear."). Scan adds "Attacks: Frost".
+  - Fix round 1: Frost Breath (Frost Titan body), Brine Spit (Salt Wyrm head) and Ice Shield Bash (Frost Guard) are
+    Frost now. Boss big moves stay plain, so four got plain names: Avalanche -> Titan Quake, Steam Burst -> Pipe Burst,
+    Brine Wave -> Tide Wave, Twin Beam -> Twin Glare. Scan's card says it shows attack elements.
+  - Tests: `tests/logic-rpg-star-resist.test.js`, `tests/e2e-rpg-star-resist.js`; sims: `STAR_RESIST=1` mode
+    (`tools/rpg-star-resist.js`).
+
 ## v1.339.0
 
 - Pip Star Crew combo effects (it_e1b01e88; hand-over: offline-apps-design/new-ideas/starcrew-combo-fx/HANDOVER.md).

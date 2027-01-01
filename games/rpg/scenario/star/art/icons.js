@@ -31,7 +31,9 @@
     vest: ['vest', '#7ee0a1'], ridervest: ['vest', '#ff9f43'], coat: ['coat', '#ffffff'], dunecoat: ['coat', '#f2d28b'], captaincoat: ['coat', '#5aa0ff'], c3_sailcoat: ['coat', '#e7fbff'],
     rustplate: ['mail', '#d9824b'], dunemail: ['mail', '#f2d28b'], c3_saltmail: ['mail', '#f4f1ea'], mothcloak: ['cloak', '#b28cff'], c3_robe: ['robe', '#6ec6ff'],
     lampcharm: ['charm', '#f5c542'], windcharm: ['charm', '#a8e063'], c3_impcharm: ['charm', '#ff8a80'], c3_pearlcharm: ['charm', '#fdf6ff'],
-    pumpgear: ['cog', '#ff9f43'], frostlens: ['lens', '#4fe3ec'], kiteribbon: ['ribbon', '#ff6b8b'], burrowboots: ['boots', '#d9824b'], c3_brineboots: ['boots', '#5aa0ff']
+    pumpgear: ['cog', '#ff9f43'], frostlens: ['lens', '#4fe3ec'], kiteribbon: ['ribbon', '#ff6b8b'], burrowboots: ['boots', '#d9824b'], c3_brineboots: ['boots', '#5aa0ff'],
+    sandscarf: ['ribbon', '#f2d28b'], c3_eelcharm: ['charm', '#f5e663'], c5_warmstone: ['charm', '#ff9f43'],
+    c3_kelpwrap: ['robe', '#5fbf7a'], c5_heatcoat: ['coat', '#ff8a5c'], c6_insulsuit: ['mail', '#f5e663']
   };
   var SLOT = { weapon: ['blaster', '#c9ced6'], armor: ['vest', '#c9ced6'], charm: ['charm', '#c9ced6'] };
   // The icon for a gear id (slot: the gear's slot, for gear with no entry).

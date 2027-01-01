@@ -4,6 +4,7 @@
 // Run: node tools/rpg-star-ch2-sim.js [runs, default 200]
 'use strict';
 const RPG = require('../games/rpg/engine/rpg.js');
+const Res = require('./rpg-star-resist.js');   // STAR_RESIST=1: a player who wears resist gear
 const L = require('../tests/rpg-star-ch2-load.js').load();
 const Bot1 = require('./rpg-star-bot.js');
 const Bot = require('./rpg-star-ch2-bot.js');
@@ -31,6 +32,7 @@ function equipBest(st) {
       if (d && (d.atk || 0) + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
     }
   }
+  Res.wear(D, st);
 }
 // Chapter 1 main path (same steps as tools/rpg-star-sim.js), returning the save.
 function playCh1(seed) {
@@ -58,6 +60,7 @@ function playCh1(seed) {
   return null;
 }
 function shop(st, sid) {
+  Res.buy(D, st, sid);   // STAR_RESIST=1: resist pieces first
   const want = { bex: ['ironfists'], oda: ['pipewrench'], kip: ['arcblaster'], all: ['dunemail', 'ridervest'] };
   const stock = D.shops[sid].stock;
   ['ironfists', 'pipewrench', 'arcblaster', 'dunemail'].forEach((id) => { if (stock.includes(id) && st.gold >= RPG.price(D, id) + 30) RPG.buy(D, st, id); });
@@ -124,6 +127,7 @@ function boss(n, lv, opts) {
     st.heroes.oda.gear = { weapon: 'pipewrench', armor: 'ridervest', charm: 'pumpgear' };
     st.heroes.bex.gear = { weapon: 'ironfists', armor: 'dunemail', charm: null };
     st.items.mendgel = 2; st.items.cookgel = 4; st.book.freezelock = st.book.arcrush = true;
+    Res.dress(D, st, 2);
     RPG.rest(D, st);
     const r = Bot.fight(D, st, 'g2_queen', opts, rnd);
     if (r.over === 'win') { w++; rounds += r.rounds; }

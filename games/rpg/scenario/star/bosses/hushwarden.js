@@ -26,7 +26,7 @@
           { name: 'Grip', power: 1.3, target: 'lowest', look: 'slash' }] },
       c4_wcore: { name: 'Shield Core', lv: 18, hp: 800, atk: 40, def: 30, aim: 20, dodge: 4, will: 8, part: true, shield: true, machine: true, exp: 0, gold: 0,
         el: { snap: 1.5, frost: 0.5 },
-        moves: [{ name: 'Hum', wait: true }, { name: 'Core Beam', power: 1, target: 'last', look: 'beam' }] },
+        moves: [{ name: 'Hum', wait: true }, { name: 'Core Beam', el: 'snap', power: 1, target: 'last', look: 'beam' }] },
       c4_warm1: { name: 'Root Arm', lv: 18, hp: 500, atk: 44, def: 20, aim: 20, dodge: 8, will: 6, part: true, machine: true, exp: 0, gold: 0,
         el: { snap: 1.5, frost: 0.5 },
         moves: [{ name: 'Root Lash', power: 1, target: 'front', look: 'slash' }, { name: 'Shh', power: 0.5, target: 'lowest', status: 'hush', base: 35, look: 'burst' }] },

@@ -29,7 +29,7 @@
         return H(e.hero) + (e.tech ? ' uses ' + H(e.tech) + ' on ' : ' hits ') + F(e.foe) + ': ' + dmg(e.dmg, e.crit) + guard(e);
       case 'tech': return H(e.hero) + ' uses ' + H(e.tech) + ' on ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
       case 'area': return D.combos[e.id].name + ' hits ' + F(e.foe) + ': ' + (e.immune ? 'no effect.' : dmg(e.dmg) + guard(e));
-      case 'peek': return H(e.hero) + ' scans ' + F(e.foe) + ': ' + e.hp + '/' + e.max + ' HP' + (e.weak.length ? '. Weak: ' + els(e.weak) : '') + (e.resist.length ? '. Resists: ' + els(e.resist) : '') + (e.next ? '. Next: ' + e.next : '') + '.';
+      case 'peek': return H(e.hero) + ' scans ' + F(e.foe) + ': ' + e.hp + '/' + e.max + ' HP' + (e.weak.length ? '. Weak: ' + els(e.weak) : '') + (e.resist.length ? '. Resists: ' + els(e.resist) : '') + (e.next ? '. Next: ' + e.next : '') + (e.hits ? '. Attacks: ' + els(e.hits) : '') + '.';
       case 'powerdown': return H(e.hero) + ' uses ' + H(e.tech) + ': ' + (e.n ? e.n + ' machine' + (e.n > 1 ? 's power' : ' powers') + ' down.' : 'nothing powers down.');
       case 'shieldoff': return e.text || 'The shield is down!';
       case 'regrow': return e.text || F(e.foe) + ' grows back!';
@@ -62,7 +62,7 @@
       case 'fhit':
         if (e.boss) return e.move + ' hits ' + H(e.hero) + ': ' + dmg(e.dmg);
         if (e.counter) return F(e.foe) + ' hits back at ' + H(e.hero) + ': ' + (e.miss ? H(e.hero) + ' dodges.' : dmg(e.dmg, e.crit));
-        return F(e.foe) + ' uses ' + e.move + ' on ' + H(e.hero) + ': ' + (e.miss ? H(e.hero) + ' dodges.' : dmg(e.dmg, e.crit));
+        return F(e.foe) + ' uses ' + e.move + ' on ' + H(e.hero) + ': ' + (e.miss ? H(e.hero) + ' dodges.' : dmg(e.dmg, e.crit)) + (e.resist && !e.miss ? ' ' + els([e.el]) + (e.resist < 1 ? ' cut by gear.' : ' hurts more: gear.') : '');
       case 'status': return (e.hero ? H(e.hero) : F(e.foe)) + ' is ' + D.status[e.status].name + '!';
       case 'burn': return H(e.hero) + ' burns: ' + dmg(e.dmg);
       case 'thaw': return F(e.foe) + ' thaws out.';
@@ -124,7 +124,7 @@
     if (T.leave) rows.push(['Effect', T.leave + '% the foe falls asleep and leaves (not bosses)']);
     if (T.unshell) rows.push(['Effect', 'a boss part loses its shell for ' + T.unshell + ' rounds']);
     if (T.buff === 'def') rows.push(['Effect', 'DEF +' + T.pct + '% for ' + (T.rounds || 1) + ' rounds']);
-    if (T.peek) rows.push(['Effect', 'shows HP, weak spots and the next move']);
+    if (T.peek) rows.push(['Effect', T.peekWords || 'shows HP, weak spots and the next move']);   // peekWords: a scenario's own line
     if (T.powerdown) rows.push(['Effect', 'machines power down and leave (not bosses or elites)']);
     if (T.field) rows.push(['Use', T.field === 'light' ? 'out of fights (route map)' : 'out of fights (dungeon screen)']);
     if (T.el) rows.push(['Element', T.el.charAt(0).toUpperCase() + T.el.slice(1)]);

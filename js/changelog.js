@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.340.0', date: '2027-01-01', items: [
+      { g: ['pipstarcrew'], h: 'Gear that blocks an element', t: 'Star Crew: foe attacks like Cold Sting (Frost) or Zap (Snap) now have an element. Six new charms and armor cut one element by half; Scan shows what a foe attacks with.' }
+    ] },
     { version: 'v1.339.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'A small effect for every combo', t: 'Pip Star Crew: every combo plays its own short effect in battle, each time. Thunder Drop strikes each foe, Ice Gale spins an icy tornado. The big comic scene plays once.' }
     ] },
@@ -34,9 +37,6 @@
     ] },
     { version: 'v1.329.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Landmarks spread out', t: 'Pip Rails: on Malaysia and Hollowmere Vale, Day and Night, every district now has one landmark. No more 2 in one district and none next door. Saved games go on.' }
-    ] },
-    { version: 'v1.328.0', date: '2027-01-01', items: [
-      { g: ['pipknights24'], np: 1, h: 'Knights24 test build', t: 'Pip Knights24 is still Coming soon. A test build of chapters 1 to 9 now sits behind it, so the story, fights, duels and army battles can be tried before launch.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

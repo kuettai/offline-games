@@ -24,7 +24,7 @@
             { id: 'w9', group: 'c3_g_gull2', route: row(1, 1, 7), sight: 1 }],
           chests: { n1: { at: [7, 8], items: ['c3_note1', 'c3_seagel'], gold: 60 } },
           // a boss hint at the way in
-          npcs: { wade: { at: [6, 9], who: 'c3_wade', lines: ['A Salt Wyrm sleeps in the keel. I ran!', 'Its crust shrugs off Hits. Use techs on it.', 'Its tail hits back when you Hit it.', 'It hates Frost, and Gust hurts it too.', 'Hurt it low and it dives. A big wave follows!', 'Guard, Ward II or Mend All for the Brine Wave.'] } } },
+          npcs: { wade: { at: [6, 9], who: 'c3_wade', lines: ['A Salt Wyrm sleeps in the keel. I ran!', 'Its crust shrugs off Hits. Use techs on it.', 'Its tail hits back when you Hit it.', 'It hates Frost, and Gust hurts it too.', 'Hurt it low and it dives. A big wave follows!', 'Guard, Ward II or Mend All for the Tide Wave.'] } } },
         { name: 'Cargo Hold', start: [4, 9],
           tiles: ['####D####', '#.......#', '#.......#', '###GGG###', '#.r...r.#', '#.......#', '#.#...#.D', '#.......#', '#.r.....#', '#.......#', '####D####'],
           doors: [{ at: [4, 10], to: 0, toAt: [4, 1] }, { at: [4, 0], to: 2, toAt: [4, 9] }, { at: [8, 6], to: 4, toAt: [1, 3] }],
@@ -70,7 +70,7 @@
         { name: 'Chart Room',
           tiles: ['######', '#s.c.#', '#....#', '#....D', '#.X..#', '##D###'],
           doors: [{ at: [5, 3], to: 2, toAt: [1, 4] }, { at: [2, 5], to: 7, toAt: [2, 1] }],
-          chests: { s4: { at: [4, 1], items: ['c3_saltrock'], gold: 70 } } },
+          chests: { s4: { at: [4, 1], items: ['c3_saltrock', 'c3_eelcharm'], gold: 70 } } },
         // 7: secret, behind the Chart Room's cracked panel
         { name: "Smugglers' Cubby",
           tiles: ['##D##', '#...#', '#r.~#', '#...#', '#####'],

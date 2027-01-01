@@ -1,7 +1,7 @@
 // RPG engine rules chapter 3 brought in (engine/effects.js, engine/parts.js, battle.js), checked on the Star data:
 // Chill, cures, every-foe / every-hero techs, Ward II cut, Raise, Lull, debuffs (Sap, Mark, Heat Hammer), Haste,
 // area combos (Ice Gale, Thunder Drop), Sun Lance, the Salt Wyrm (crust shell, Old Words, tail counter, dive, phase,
-// Brine Wave), scrolls, a job that needs items and plays a scene, Way Back, and a chapter 2 save going on to chapter 3.
+// Tide Wave), scrolls, a job that needs items and plays a scene, Way Back, and a chapter 2 save going on to chapter 3.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -130,7 +130,7 @@ test('Salt Wyrm: crust shrugs off Hits, techs break it, Old Words opens it; the 
   void tail;
 });
 
-test('Salt Wyrm: at 30% the head dives a round (nothing to hit, no part acts), Brine Wave comes the round after, then every 5', () => {
+test('Salt Wyrm: at 30% the head dives a round (nothing to hit, no part acts), Tide Wave comes the round after, then every 5', () => {
   const st = crew(), b = RPG.startFight(D, st, 'c3_g_wyrm'), head = foe(b, 'c3_wyrmhead');
   assert.strictEqual(RPG.bigCountdown(D, b), null);
   b.round = 2; assert.strictEqual(RPG.bigCountdown(D, b), 4, 'round 6 first');
@@ -144,9 +144,9 @@ test('Salt Wyrm: at 30% the head dives a round (nothing to hit, no part acts), B
   ev = RPG.playRound(D, st, b, [{ hero: 'bex', act: { type: 'hit', target: head.uid } }].concat(guard(st).filter((o) => o.hero !== 'bex')));
   assert.ok(ev.some((e) => e.t === 'skip' && e.hero === 'bex' && e.why === 'dive'));
   assert.ok(!ev.some((e) => e.t === 'fhit'), 'no part acts');
-  assert.strictEqual(RPG.bigCountdown(D, b), 0, 'Brine Wave this round');
+  assert.strictEqual(RPG.bigCountdown(D, b), 0, 'Tide Wave this round');
   ev = RPG.playRound(D, st, b, guard(st));
-  assert.ok(ev.some((e) => e.t === 'big' && e.name === 'Brine Wave'));
+  assert.ok(ev.some((e) => e.t === 'big' && e.name === 'Tide Wave'));
   assert.strictEqual(RPG.bigCountdown(D, b), 4, 'then every 5');
 });
 

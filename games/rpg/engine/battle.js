@@ -346,8 +346,10 @@
     tg.forEach(function (h) {
       var hs = RPG.fightStats(D, st, b, h), res = RPG.rollHit(r, ft, hs, M.power || 1);
       if (!res.hit) { ev.push({ t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, miss: true, dmg: 0 }); return; }
-      var dealt = hurtHero(D, st, b, h, res.dmg, ev);
-      ev.push({ t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, dmg: dealt, crit: res.crit, hp: st.heroes[h].hp });
+      var rm = RPG.gearResist(D, st, h, M.el), raw = rm === 1 ? res.dmg : Math.max(1, Math.round(res.dmg * rm));   // a move's el x worn gear `resist`
+      var dealt = hurtHero(D, st, b, h, raw, ev), fe = { t: 'fhit', foe: f.uid, hero: h, move: M.name, look: M.look, dmg: dealt, crit: res.crit, hp: st.heroes[h].hp };
+      if (M.el) { fe.el = M.el; if (rm !== 1) fe.resist = rm; }   // no el: the same event as before (Ribbon, Knights24)
+      ev.push(fe);
       if (M.status) tryStatus(D, r, st, b, h, M, ev, f.uid);
       RPG.shadeHit(D, st, b, h, M, ev);   // shade: N fills a Surge hero's Shade bar (engine/steps.js)
     });

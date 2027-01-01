@@ -2,7 +2,7 @@
 // not best moves, like a casual player: it misses a ready combo 1 round in 3 (opts.miss), sometimes hits a random foe
 // (opts.slip), heals under 40% (Mend All II / Mend All when two are low; Moon Gel, Thaw Gel first), raises a fallen
 // hero (Revive or a Sunleaf), Guards on the
-// Avalanche round (Joss's Steady on the lowest hero, Ward II when Oda has it). Combos it builds once known: Star Fall
+// Titan Quake round (Joss's Steady on the lowest hero, Ward II when Oda has it). Combos it builds once known: Star Fall
 // with Lumo's Spark first (Old Quill and Kes say so), Sun Lance (Lumo Spark + Bex Charge), Ice Gale, Arc Rush. A
 // Chilled hero acts last, so it skips a combo with a Chilled part and cures Kip / Lumo / Bex with a Thaw Gel when it
 // can. In the Titan fight it hits the Body (the core); Star Fall and Frost III reach the Fists and, once open, the
@@ -41,7 +41,7 @@ function pick(D, st, b, opts, rnd) {
     }
   };
   let pair = null;
-  // Avalanche this round: everyone Guards; Joss braces the lowest hero; Oda's Ward II if known, else heal first.
+  // Titan Quake this round: everyone Guards; Joss braces the lowest hero; Oda's Ward II if known, else heal first.
   if (cd === 0) {
     const lowest = heroes.slice().sort((a, c) => frac(a) - frac(c))[0];
     if (can('joss', 'steady')) put('joss', { type: 'skill', tech: 'steady', target: lowest });

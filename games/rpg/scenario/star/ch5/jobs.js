@@ -25,8 +25,8 @@
         after: 'You know Brindle better than my cat does.' }
     },
     shops: {
-      c5_brindle: { name: "Tully's store", stock: ['c5_thawgel', 'c5_moongel', 'c5_rimeblaster', 'c5_moonwrench', 'c5_glacierfists', 'c5_starstaff', 'c5_furcoat'] },
-      c5_trader: { name: 'Moon trader', stock: ['c5_thawgel', 'c5_moongel', 'c5_ventplate', 'c5_furcoat'] }
+      c5_brindle: { name: "Tully's store", stock: ['c5_thawgel', 'c5_moongel', 'c5_rimeblaster', 'c5_moonwrench', 'c5_glacierfists', 'c5_starstaff', 'c5_furcoat', 'c5_heatcoat'] },
+      c5_trader: { name: 'Moon trader', stock: ['c5_thawgel', 'c5_moongel', 'c5_ventplate', 'c5_furcoat', 'c5_heatcoat'] }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

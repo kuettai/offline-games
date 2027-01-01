@@ -13,7 +13,7 @@
           { name: 'Sting', power: 1.15, target: 'lowest', look: 'bite' }] },
       stormwing: { name: 'Storm Wing', lv: 9, hp: 200, atk: 24, def: 8, aim: 14, dodge: 10, will: 4, part: true, exp: 0, gold: 0,
         el: { snap: 1.5 },
-        moves: [{ name: 'Gust', power: 0.8, target: 'front', look: 'burst' }] },
+        moves: [{ name: 'Gust', el: 'gust', power: 0.8, target: 'front', look: 'burst' }] },
       veilwing: { name: 'Veil Wing', lv: 9, hp: 200, atk: 24, def: 8, aim: 14, dodge: 10, will: 4, part: true, exp: 0, gold: 0,
         el: { snap: 1.5 },
         moves: [{ name: 'Dust Veil', power: 0.6, target: 'lowest', status: 'daze', base: 35, look: 'burst' }] }
