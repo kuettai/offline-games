@@ -4,7 +4,7 @@
 // screen, is skipped by a tap / Enter / Space / Escape, sets its seen flag and lands on the comic panels. Reduced
 // motion: stills with a counter, a tap steps them, the last tap lands on the panels. The 'roots' scene unlocks Freeze
 // Lock and plays its manga burst after the panels. A real fight: Frost + Ward fires the burst with "Combo scenes:
-// Always" (the Book's setting), and not again with "First time only" (the default since v1.338.0). Portraits: the Gear card and the story
+// Always" (the Book's setting), and not again with "First time only" (the default since v1.339.0). Portraits: the Gear card and the story
 // actors draw the Sharp style at 390 and 320 wide, no text under 12 px, no sideways scroll. 0 outside requests.
 const path = require('path');
 const fs = require('fs');

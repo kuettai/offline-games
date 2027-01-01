@@ -1,7 +1,7 @@
 // RPG UI: plays cut-scenes (ui/cut-player.js, scene data in scenario/<x>/cuts/*.js) over the game in a navy overlay.
 // - Story: a scene with `cut: 'id'` plays that cut-scene before its comic panels (ui/story-player.js calls ui.cutPlay).
 // - Combos: the combo's manga burst `combo_<combo id>` plays when the combo is first unlocked (a scene's gives.book, or
-//   the first use in a fight). "Combo scenes: First time only" (default since v1.338.0: each use now plays the
+//   the first use in a fight). "Combo scenes: First time only" (default since v1.339.0: each use now plays the
 //   combo's own small effect, ui/combo-fx.js) plays it once; "Always" plays it on every use. The setting is a preference (localStorage <save key>.prefs), shown in the Book when combos are on.
 // - Seen flag: S.cuts[id] = true when a cut-scene ends or is skipped. Tap, Enter, Space or Escape skips.
 // - Calm (reduced motion or Effects off): stills, tap for the next; a combo shows one still and moves on by itself.

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.327.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Coming soon: Pip Knights24', t: 'Coming soon in Adventure: Pip Knights24, a story RPG. Gather 24 knights at the Round Oak and raise the lost castle Ringmoot. Chapter 1 is on its way.' }
+    ] },
     { version: 'v1.326.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Fairer world maps', t: 'Pip Rails: all 10 world maps, Day and Night, are fairer. 12 ways into each hub, all 4 shapes next to every start, no long runs of one shape. Old saved games end with a note.' }
     ] },
