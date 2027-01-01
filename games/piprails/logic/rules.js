@@ -102,6 +102,19 @@
     return out;
   };
 
+  // Pick from (v1.336.0): the ways to stop `to` for the card in play, one a stop it would connect from, in R.moves
+  // order. One way: a tap places it (or previews it). Two or more: the player picks the stop it comes from.
+  R.fromChoices = function (S, to) {
+    var seen = {};
+    return R.moves(S).filter(function (m) { if (m.to !== to || seen[m.from]) return false; seen[m.from] = 1; return true; });
+  };
+  R.needsFrom = function (S, to) { return R.fromChoices(S, to).length > 1; };
+  // Draw to stop `to` from stop `from` (a legal move). Returns false and changes nothing when there is no such move.
+  R.drawFrom = function (S, to, from) {
+    var m = R.fromChoices(S, to).filter(function (x) { return x.from === from; })[0];
+    return !!m && R.draw(S, m.link);
+  };
+
   function finishCard(S) {
     S.card = null; S.branch = false; S.step = 0; S.mid = -1;
     if (R.expressSpent(S) >= 5) S.phase = 'roundEnd';
