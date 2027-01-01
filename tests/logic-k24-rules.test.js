@@ -72,6 +72,20 @@ test('rule 5: stops keep room between them (tap targets do not overlap)', () => 
   }
 });
 
+test('rule 5: stop names do not sit on another stop or another name (board label rule of ui/board.js)', () => {
+  for (const [id, B] of Object.entries(D.boards)) {
+    if (id === 'b_landmap') continue;
+    const G = R.geo(B), L = Object.entries(B.stops).map(([s, S]) => { const c = G.xy(S), w = (S.name || s).length * 7 + 6, ly = c[1] > G.H - 70 ? -31 : 37;
+      return { s, c, box: [c[0] - w / 2, c[1] + ly - 11, c[0] + w / 2, c[1] + ly + 3] }; });
+    const hit = (a, r) => a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1];
+    for (const x of L) for (const y of L) {
+      if (x === y) continue;
+      assert.ok(!hit(x.box, [y.c[0] - 20, y.c[1] - 20, y.c[0] + 20, y.c[1] + 20]), id + ': ' + x.s + ' name on ' + y.s);
+      assert.ok(!(x.s < y.s && hit(x.box, y.box)), id + ': ' + x.s + ' and ' + y.s + ' names touch');
+    }
+  }
+});
+
 test('rule 6: a camp heals once, then needs 3 won fights or a new chapter', () => {
   const st = fresh(), key = RPG.k24CampKey('b_lowferry', 'landing'), h = st.party[0] || Object.keys(st.heroes)[0];
   delete st.rest;   // an old save has no rest part: every camp is ready
