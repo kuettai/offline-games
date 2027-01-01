@@ -45,11 +45,12 @@
   }
   function foeHtml(f, big) {
     var D = ui.D, Fd = D.foes[f.id], b = F().b, gone = !RPG.targetable(D, b, f), tg = need === 'foe' && !gone;
-    return '<button class="fg-foe' + (big ? ' big' + (Fd.core || Fd.untouchable ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core && !Fd.untouchable ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
+    var K = ui.fsteps, wk = tg && K && K.weakFor(D, ui.S, active, picks._pending, f);   // Knots (ui/fight-steps.js): the plate, Undone, "Weak!"
+    return '<button class="fg-foe' + (K && RPG.isUndone(f) && !f.down ? ' und' : '') + (wk ? ' wk' : '') + (big ? ' big' + (Fd.core || Fd.untouchable ? ' core' : '') : '') + (f.down ? ' down' : '') + (!f.down && gone ? ' gone' : '') + (tg ? ' tgt' : '') + (Fd.part && !Fd.core && !Fd.untouchable ? ' weak' : '') + '" data-foe="' + f.uid + '" type="button"' + (f.down || gone ? ' disabled' : '') +
       ' aria-label="' + ui.esc(Fd.name + ', ' + f.hp + ' of ' + f.max + ' HP' + (f.st.frozen > 0 ? ', frozen' : '')) + '">' +
       ui.art.foe[f.id](RPG.isUndone(f) ? { frozen: f.st.frozen > 0, undone: true } : { frozen: f.st.frozen > 0 }) +
       '<span class="fg-hp"><span class="fg-nm">' + ui.esc(RPG.foeLabel(D, F().b, f.uid)) + '</span>' + (Fd.untouchable ? '<span class="fg-php">Can\'t be hurt</span>' : Fd.part || f.scanned ? '<span class="fg-php">' + f.hp + '/' + f.max + '</span>' : '') + (Fd.untouchable ? '' : ui.bar(f.hp, f.max, 'hp')) + '</span>' +
-      foeTags(f) + '</button>';
+      (K ? K.plate(D, ui.S, b, f) : '') + foeTags(f) + '</button>';
   }
   function stage() {
     var D = ui.D, S = ui.S, b = F().b, cd = RPG.bigCountdown(D, b), B = b.boss && D.bosses[b.boss];
@@ -57,7 +58,9 @@
     var bg = F().bg || 'sand', art = ui.art.bg['fight' + bg.charAt(0).toUpperCase() + bg.slice(1)] || ui.art.bg.fightSand;
     var h = '<div class="fg-bg">' + art() + '</div>';
     if (RPG.diving(D, b)) h += '<div class="fg-cd dive" id="fg-dive"><b>~</b><span>' + ui.esc(B.name) + ' is out of reach this round · Guard or heal</span></div>';
-    if (cd != null) h += '<div class="fg-cd" id="fg-cd"><b>' + (cd === 0 ? '!' : cd) + '</b><span>' + ui.esc(RPG.bigMove(D, b).name) + (cd === 0 ? ' this round!' : ' in ' + cd) + ' · ' + ui.esc(B.big.hint || '') + '</span></div>';
+    var off = cd === 0 && RPG.knotsOn(D) && RPG.bossLeads(D, b).some(function (f) { return f.skip > 0 && !f.down; });   // Undone: no big move this round
+    if (off) h += '<div class="fg-cd off" id="fg-cd"><b>-</b><span>' + ui.esc(RPG.bigMove(D, b).name) + ' is off: ' + ui.esc(B.name) + ' is Undone!</span></div>';
+    else if (cd != null) h += '<div class="fg-cd" id="fg-cd"><b>' + (cd === 0 ? '!' : cd) + '</b><span>' + ui.esc(RPG.bigMove(D, b).name) + (cd === 0 ? ' this round!' : ' in ' + cd) + ' · ' + ui.esc(B.big.hint || '') + '</span></div>';
     var nParts = b.foes.filter(function (f) { return D.foes[f.id].part; }).length;
     var core = b.boss && (foes.filter(function (f) { return D.foes[f.id].core; })[0] || foes.filter(function (f) { return D.foes[f.id].untouchable; })[0]);
     if (core) {
@@ -83,8 +86,8 @@
       if (hs.haven > 0) tags.push('Haven');
       if (hs.def > 0) tags.push('DEF up');
       if (ui.fsteps) tags = tags.concat(ui.fsteps.partyTags(D, b, id));   // Steps, Shade (ui/fight-steps.js)
-      return '<button class="fg-pc' + (id === active ? ' on' : '') + (need === 'hero' || (need === 'down' && H.down) ? ' tgt' : '') + '" data-pc="' + id + '" type="button"><b>' + ui.esc(ui.name(id)) + ' · Lv ' + H.lv + '</b>' +
-        ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small>' + H.hp + ' HP · ' + H.en + ' EN' + (tags.length ? ' · ' + tags.join(', ') : '') + '</small></button>';
+      return '<button class="fg-pc' + (id === active ? ' on' : '') + (need === 'hero' || (need === 'down' && H.down) ? ' tgt' : '') + '" data-pc="' + id + '" type="button"><b>' + ui.esc(ui.name(id)) + '<span class="lv"><span class="sep"> · </span>Lv ' + H.lv + '</span></b>' +
+        ui.bar(H.hp, st.hp, 'hp') + ui.bar(H.en, st.en, 'en') + '<small><span class="hpn">' + H.hp + ' HP</span><span class="sep"> · </span><span class="enn">' + H.en + ' EN</span>' + (tags.length ? '<span class="sep"> · </span><span class="tgs">' + ui.esc(tags.join(', ')) + '</span>' : '') + '</small>' + (ui.fsteps ? ui.fsteps.card(D, b, id) : '') + '</button>';
     }).join('') + (ui.fsteps ? ui.fsteps.cheer(D, S, b) : '');
   }
   function actLabel(a) {
@@ -133,12 +136,13 @@
     var known = RPG.known(D, S, active).filter(function (t) { return RPG.fightTech(D.techs[t]); }), techs = known.filter(function (t) { return D.techs[t].kind === 'tech'; }), skills = known.filter(function (t) { return D.techs[t].kind === 'skill'; });
     var items = RPG.keys(S.items).filter(function (i) { return S.items[i] > 0 && RPG.itemUsable(D, b, i); });
     var quiet = RPG.hushed(D, b, active);
-    var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length && !quiet ? '' : ' disabled') + '>' + (quiet ? 'Hushed' : 'Tech') + '</button>' +
+    var K = ui.fsteps;
+    var h = '<div class="rp-row fg-acts"><button class="rp-btn" data-act="hit" type="button">Hit' + (K ? K.kinds(D, S, active, { type: 'hit' }) : '') + '</button><button class="rp-btn' + (menu === 'tech' ? ' sel' : '') + '" data-act="tech" type="button"' + (techs.length && !quiet ? '' : ' disabled') + '>' + (quiet ? 'Hushed' : 'Tech') + '</button>' +
       '<button class="rp-btn' + (menu === 'skill' ? ' sel' : '') + '" data-act="skill" type="button"' + (skills.length ? '' : ' disabled') + '>Skill</button><button class="rp-btn' + (menu === 'item' ? ' sel' : '') + '" data-act="item" type="button"' + (items.length ? '' : ' disabled') + '>Item</button>' +
       '<button class="rp-btn" data-act="guard" type="button">Guard</button>' + (b.canRun ? '<button class="rp-btn" data-act="run" type="button">Run</button>' : '') + '</div>';
     if (menu === 'tech' || menu === 'skill') h += '<div class="fg-menu">' + (menu === 'tech' ? techs : skills).map(function (t) {
       var T = D.techs[t];
-      return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + '</b><small>' + (T.cost ? T.cost + ' EN' : T.uses ? (S.heroes[active].uses[t] || 0) + ' left' : 'free') + '</small></button>';
+      return '<button class="rp-btn sm" data-tech="' + t + '" type="button"' + (can(active, t) ? '' : ' disabled') + '><b>' + ui.esc(T.name) + (K ? K.kinds(D, S, active, { type: T.kind === 'skill' ? 'skill' : 'tech', tech: t }) : '') + '</b><small>' + (T.cost ? T.cost + ' EN' : T.uses ? (S.heroes[active].uses[t] || 0) + ' left' : 'free') + (K ? K.techNote(D, S, b, active, t) : '') + '</small></button>';
     }).join('') + '</div>';
     if (ui.fsteps) h += ui.fsteps.row(D, S, b, active);   // the Steps picker (ui/fight-steps.js)
     if (menu === 'item') {
@@ -154,10 +158,10 @@
     var D = ui.D, S = ui.S, f = F(), b = f.b, el = doc.querySelector('[data-scr="fight"]');
     if (!active && !ready()) nextActive();
     var title = b.boss ? D.bosses[b.boss].name : f.ctx.kind === 'place' ? RPG.curMap(D, S).places[f.ctx.place].name : (RPG.dgDef(D, S) ? RPG.dgDef(D, S).name : 'Fight');
-    var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
+    var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? (ui.fsteps && ui.fsteps.prompt(D, active)) || ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
     var fn = RPG.formNo(b), tip = RPG.spawnTip(D, b) || RPG.surviveTip(D, b) || RPG.regrowTip(D, b);
     el.innerHTML = ui.top(title, b.boss ? 'Boss · ' + (fn ? 'Form ' + fn.n + '/' + fn.of + ' · ' : '') + b.foes.filter(function (x) { return D.foes[x.id].part; }).length + ' parts' : RPG.liveFoes(b).map(function (x) { return D.foes[x.id].name; }).join(', '), 'Round ' + b.round) +
-      '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div></div>' +
+      '<div class="fg-stage' + (b.boss ? ' boss' : '') + '" id="fg-stage">' + stage() + '<div class="fg-fx" id="fg-fx" aria-hidden="true"></div>' + (ui.fsteps ? ui.fsteps.tip(D, S) : '') + '</div>' +
       (tip ? '<p class="fg-tip" id="fg-tip">' + ui.esc(tip) + '</p>' : '') + '<div class="fg-party">' + party() + '</div>' + strip() +
       '<p class="fg-prompt" id="fg-prompt">' + ui.esc(prompt) + '</p>' + actions() +
       '<div class="rp-row fg-go"><button class="rp-btn" id="fg-repeat" type="button"' + (b.last ? '' : ' disabled') + '>Repeat</button><button class="rp-btn" id="fg-reset" type="button">Clear</button>' +
@@ -193,7 +197,7 @@
   function set(act) { if (ui.fsteps) act = ui.fsteps.apply(ui.D, active, act); picks[active] = act; delete picks._pending; need = null; active = null; nextActive(); render(); }
   function wire(el) {
     var D = ui.D, S = ui.S;
-    var on = function (sel, fn) { Array.prototype.forEach.call(el.querySelectorAll(sel), function (x) { x.onclick = function (e) { e.stopPropagation(); if (intro) return introDone(); if (!busy) fn(x); }; }); };
+    var on = function (sel, fn) { Array.prototype.forEach.call(el.querySelectorAll(sel), function (x) { x.onclick = function (e) { e.stopPropagation(); if (intro) return introDone(); if (ui.fsteps) ui.fsteps.tipShut(F()); if (!busy) fn(x); }; }); };
     on('[data-act]', function (x) {
       var a = x.getAttribute('data-act');
       if (a === 'tech' || a === 'skill' || a === 'item') { menu = menu === a ? null : a; need = null; render(); return; }
@@ -218,6 +222,7 @@
       active = null; menu = null; need = null; render();
     });
     on('#fg-go', go);
+    on('#fg-learn-ok', function () { ui.fsteps.tipDone(S); ui.save(); render(); });   // the first-fight tip (ui/fight-steps.js)
   }
   function go() {
     if (!ready() || busy || intro) return;
@@ -235,6 +240,7 @@
   }
   function over(r) {
     var D = ui.D, S = ui.S, f = F(), b = f.b, ctx = f.ctx;
+    if (ui.fsteps && r !== 'form') ui.fsteps.fightEnd(S);   // the first-fight tip: once, then never again (saved below)
     if (r === 'form') {   // a boss form fell: its between scene (once), then the next form, with no rest (engine/forms.js)
       var sc = D.bosses[RPG.formNext(D, b)].between;
       RPG.nextForm(D, S, b);

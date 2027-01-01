@@ -27,6 +27,18 @@
   A.place.event = function () { return sh('M14 22 h20 v14 h-10 l-5 5 v-5 h-5z', P.white, { ex: 2 }) + sh('M30 16 h16 v12 h-4 v4 l-4 -4 h-8z', P.lemon, { ex: 2 }); };
   // Fight effect colours by element (ui/fight-anim.js). Weapon kinds borrow a colour too (Knot cut sparks).
   A.elColors = { ember: X.ember, gale: P.aqua, frost: P.sky, sword: P.stone, fan: P.pink, shield: P.lemon, drum: P.orange };
+  // Kind icons on the Knot plate, the move buttons and the first-fight tip (ui/fight-steps.js): one 16 x 16 line path
+  // per kind, weapons then elements. tipKinds: the two the tip shows as "try these".
+  A.kindIcons = {
+    sword: 'M3 13L11 5M11 5L13 3M4.5 9.5L6.5 11.5M2.5 13.5L3.5 12.5',
+    fan: 'M8 13L2.5 6.5A7 7 0 0 1 13.5 6.5ZM8 13L6 5M8 13L10 5M8 13V4.6',
+    drum: 'M3 6A5 2 0 1 0 13 6A5 2 0 1 0 3 6M3 6V11C3 12.1 5.2 13 8 13S13 12.1 13 11V6M12.5 1.5L9.5 5',
+    shield: 'M8 2L13 4V8C13 11 10.8 13 8 14C5.2 13 3 11 3 8V4Z',
+    ember: 'M8 14C5.2 14 3.5 12.1 3.5 9.7C3.5 7 6 5.8 6.5 2.5C9 4 12.5 6.5 12.5 9.7C12.5 12.1 10.8 14 8 14ZM8 14C6.8 14 6 13 6 11.9C6 10.6 7.4 9.9 7.7 8.5C9 9.4 10 10.5 10 11.9C10 13 9.2 14 8 14Z',
+    gale: 'M2 6H10A2 2 0 1 0 8 4M2 9.5H12A2 2 0 1 1 10 11.5M2 13H6',
+    frost: 'M8 2V14M2.8 5L13.2 11M2.8 11L13.2 5M6.5 2.8L8 4.2L9.5 2.8M6.5 13.2L8 11.8L9.5 13.2'
+  };
+  A.tipKinds = ['sword', 'ember'];
   // Dungeon tile colours: old-kingdom stone.
   A.tiles = { floor: P.stone, floor2: '#cdb6a0', wall: P.stone2, wallTop: P.violet, gate: P.orange, crack: '#8f7767', exit: P.lime, door: P.lemon };
   // Town tiles: a mill village (cobbles, cream walls, red-brown roofs) and inside a house.

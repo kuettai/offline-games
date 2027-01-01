@@ -9,6 +9,24 @@ in the menu footer):
 
 
 
+## v1.341.0
+
+- Pip Ember & Ribbon polish: Knots, Undone and Steps read like a break-and-boost system (it_3112e532; play-test and
+  hand-over: offline-apps-design/new-ideas/ribbon-polish/). Ribbon-only UI: `games/rpg/ui/fight-steps.js`,
+  `games/rpg/css/fight-steps.css`, new `games/rpg/ui/fight-knots.js` (loaded only by `games/pipribbon/`), kind icons
+  in `games/rpg/scenario/ribbon/art/places.js`, words in `scenario/ribbon/text.js`. Shared `games/rpg/ui/fight.js`
+  and `ui/fight-fx.js` only call those hooks when present (Star Crew loads neither: no change there).
+  - Under each foe: a rope badge with the Knot count (ticks down live), weak kinds as icons (? until found, flips in).
+  - Undone: rope snap burst, short shake, the foe greys and slumps, UNDONE x2 tag, "Skips!" on its turn; a boss's big
+    move badge says it is off while he is Undone.
+  - Moves show their kinds (Hit: the weapon; techs: arm + element); while picking a target, foes known weak say Weak!.
+  - Steps: pips on each hero card; the Boost picker (+1..+3) with a live preview for Hit and on each tech; Surge words.
+  - First fight: a 4-line tip (Knots, ?, Undone, Steps), Got it closes it for good (saved flag).
+  - 3-4 heroes: compact cards; short phones: lower stage. Title no longer says Try-out; help text updated.
+  - Engine unchanged: Ribbon, Star Crew and Knights24 sims are byte-identical before/after.
+  - Short phones (up to 640 tall): lower stages, boss art height caps so every Knot plate stays in; the first-fight tip
+    sits on the stage and goes away on the first tap (new e2e-rpg-ribbon-plates: 15 boss groups, 3 sizes, 2/4 heroes).
+
 ## v1.340.0
 
 - Pip Star Crew element resist (it_97f02d45; hand-over: offline-apps-design/new-ideas/starcrew-elem-resist/HANDOVER.md).

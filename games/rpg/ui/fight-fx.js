@@ -52,7 +52,9 @@
     var s = RPG.heroStats(ui.D, ui.S, h), bars = c.querySelectorAll('.rp-bar'), sm = c.querySelector('small'), H = ui.S.heroes[h];
     if (hp != null) setBar(bars[0], hp, s.hp, true);
     if (en != null) setBar(bars[1], en, s.en);
-    if (sm) { var t = sm.textContent.split(' · '); if (hp != null) t[0] = hp + ' HP'; if (en != null) t[1] = en + ' EN'; sm.textContent = t.join(' · '); }
+    var hn = sm && sm.querySelector('.hpn'), enn = sm && sm.querySelector('.enn');
+    if (hn) { if (hp != null) hn.textContent = hp + ' HP'; if (en != null && enn) enn.textContent = en + ' EN'; }
+    else if (sm) { var t = sm.textContent.split(' · '); if (hp != null) t[0] = hp + ' HP'; if (en != null) t[1] = en + ' EN'; sm.textContent = t.join(' · '); }
     return H;
   }
   function foeBar(b, uid, hp) {
@@ -114,14 +116,41 @@
       heroBars(e.target, e.hp);
     } else if (e.t === 'cheer' && e.foe) {   // a cheer helper's act (engine/cheer.js)
       var cf = foeEl(e.foe); ui.anim.hurt([cf]); pop(cf, String(e.dmg), ''); if (e.hp != null) foeBar(b, e.foe, e.hp);
-    } else if (e.t === 'knot' || e.t === 'tie') {   // Knots (engine/knots.js): a rope pip cut or tied
-      pop(foeEl(e.foe), (e.t === 'knot' ? 'Knot -' : 'Knot +') + e.n, 'miss');
+    } else if (e.t === 'knot' || e.t === 'tie' || e.t === 'retie') {   // Knots (engine/knots.js): a rope pip cut or tied
+      var kb = knotBadge(e.foe, e.left);
+      if (e.t === 'tie' || !kb) pop(foeEl(e.foe), (e.t === 'knot' ? 'Knot -' : 'Knot +') + e.n, 'miss');
+      else if (e.t === 'knot' && ui.fknots) ui.fknots.cut(kb, ui.anim.col(e.el));
     } else if (e.t === 'undone') {
-      pop(foeEl(e.foe), 'Undone!', 'crit');
+      var uf = foeEl(e.foe);
+      if (uf && ui.fknots) { uf.classList.add('und'); plateUndone(e.foe); ui.fknots.undo(uf); }   // the banner says it
+      else pop(uf, 'Undone!', 'crit');
+    } else if (e.t === 'weakfound') {   // a weak kind found: its icon turns up on the plate
+      var wi = q('[data-kp="' + e.foe + '"] .fg-weak[data-k="' + e.kind + '"]');
+      if (wi && ui.fsteps) { wi.className = 'fg-weak k-' + e.kind + ' flip'; wi.innerHTML = ui.fsteps.icon(e.kind); if (ui.fknots) ui.fknots.reveal(wi); }
+      pop(foeEl(e.foe), 'Weak!', 'crit');
+    } else if (e.t === 'skip' && e.why === 'undone') {
+      pop(foeEl(e.foe), 'Skips!', 'miss');
     }
     void D;
   }
   ui.fx.banner = banner;
+  // The Knot plate (ui/fight-steps.js) during a round: the count, UNDONE, and back to a count on retie.
+  function knotBadge(uid, left) {
+    var kp = q('[data-kp="' + uid + '"]');
+    if (!kp) return null;
+    var kn = kp.querySelector('.fg-kn');
+    if (!kn) { kp.classList.remove('und'); var u = kp.querySelector('.fg-und'); if (!u) return null; kn = doc.createElement('span'); kn.className = 'fg-kn'; kn.innerHTML = ((ui.fsteps && ui.fsteps.rope) || '') + '<b></b>'; u.replaceWith(kn); var fe = foeEl(uid); if (fe) fe.classList.remove('und'); }
+    kn.setAttribute('data-left', left); kn.setAttribute('aria-label', left + ' Knots left');
+    kn.querySelector('b').textContent = left;
+    kn.classList.remove('cut'); void kn.offsetWidth; kn.classList.add('cut');
+    return kn;
+  }
+  function plateUndone(uid) {
+    var kp = q('[data-kp="' + uid + '"]'), kn = kp && kp.querySelector('.fg-kn');
+    if (!kn) return;
+    var u = doc.createElement('span'); u.className = 'fg-und'; u.textContent = 'UNDONE x' + (((ui.D.rules || {}).undone || {}).mult || 2);
+    kn.replaceWith(u); kp.classList.add('und');
+  }
   function wait(ms) { return ui.anim.fast ? Promise.resolve() : ui.wait(ms); }
   // One event: its animation, then the pause after it. A combo first plays its burst cut-scene (ui/cuts.js), then
   // its own effect (ui/combo-fx.js, when the scenario has one): that effect stands in for the combo's ring and for
@@ -145,6 +174,7 @@
     else if (e.t === 'area') { to = foeEl(e.foe); }
     else if (e.t === 'peek' || e.t === 'useon') { from = heroEl(e.hero); to = foeEl(e.foe); }
     else if (e.t === 'cheer' || e.t === 'knot' || e.t === 'tie' || e.t === 'undone') { to = foeEl(e.foe); }
+    else if (e.t === 'weakfound' || e.t === 'retie' || (e.t === 'skip' && e.why === 'undone')) { to = foeEl(e.foe); }
     else if (e.t === 'debuff' || e.t === 'sleep' || e.t === 'unshell') { from = e.hero ? heroEl(e.hero) : null; to = foeEl(e.foe); }
     else if (e.t === 'raise') { from = heroEl(e.hero); to = heroEl(e.target); }
     else if (e.t === 'fhit') { from = e.boss ? null : foeEl(e.foe); to = heroEl(e.hero); }
@@ -155,7 +185,7 @@
       if (e.t === 'ko' || e.t === 'break') { var f = foeEl(e.foe); if (f) f.classList.add('down'); }
       if (e.t === 'down') { var h = heroEl(e.hero); if (h) h.classList.add('down'); }
       addLog(t);
-    } }).then(function () { return wait(look ? 140 : (e.t === 'big' ? 700 : t ? 380 : 0)); });
+    } }).then(function () { return wait(look ? 140 : (e.t === 'big' ? 700 : e.t === 'undone' ? 760 : t ? 380 : 0)); });
   }
   ui.fx.play = function (ev, b) {
     ui.anim.reset();
