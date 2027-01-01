@@ -125,7 +125,7 @@
     else if (e.k === 'fdup') words.push('No room for the ' + fdName(e.from) + ': your ' + nm + ' goes up to ' + e.n + '.');
     else if (e.k === 'fdfull') words.push('No room for the ' + nm + '.');
     else if (e.k === 'fdstop') words.push((e.by === 'clean' ? 'Clean Hands' : 'Catch Knot') + ': no ' + nm + '.');
-    else if (e.k === 'fdtick' && e.id === 'ves') { words.push('Vesicle: \u2212' + e.n + ' health.'); at(function () { PF.fdTick(fdEl(e.j), '\u22121', 'hurt small', 0); hitMe(e.n, 120); }); }
+    else if (e.k === 'fdtick' && e.id === 'ves') { words.push('Vesicle: \u2212' + e.n + ' health.'); at(function () { if (window.WFX) WFX.run('poison', { at: 'me' }); PF.fdTick(fdEl(e.j), '\u22121', 'hurt small', 0); hitMe(e.n, 120); }); }
     else if (e.k === 'fdtick' && e.id === 'leech') { words.push('Leech: ' + foe + ' heals ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), '+' + e.n, 'heal small', 0); if (e.n) floatText($('foe-art'), '+' + e.n, 'heal', 120); }); }
     else if (e.k === 'fdtick' && e.id === 'imp') { words.push('Gravel Imp: ' + foe + ' Guard +' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), '+' + e.n + ' guard', 'fdtag', 0); }); }
     else if (e.k === 'fdsplit') { words.push('The Ooze splits: two ' + e.n + 's.'); at(function () { PF.fdTick(fdEl(e.j), 'Split', 'fdtag', 0); }); }
@@ -139,7 +139,7 @@
     else if (e.k === 'fdfester') words.push(e.dice ? 'Fester: your curse dice +' + e.n + '.' : 'Fester: no curse die to grow.');
     else if (e.k === 'fdnorev') words.push('Nothing to bring back.');
     else if (e.k === 'fdcount') at(function () { PF.fdTick(fdEl(e.j), e.t + ' left', 'fdtag', 0); });
-    else if (e.k === 'fdboom') { words.push('The Time Bomb ' + e.v + ' blows: \u2212' + e.n + ' health.'); at(function () { hitMe(e.n, 0); }); }
+    else if (e.k === 'fdboom') { words.push('The Time Bomb ' + e.v + ' blows: \u2212' + e.n + ' health.'); at(function () { if (window.WFX) WFX.run('bomb', { at: 'me' }); hitMe(e.n, 200); }); }   // v1.345.0 its bomb lobs at you (ui/wfx.js), the hit at its boom
     else if (e.k === 'fdbombfull') words.push('No room for a 3rd bomb: ' + foe + ' Guard +' + e.n + '.');
     else if (e.k === 'fdtick' && e.id === 'mote') { words.push('Mote: ' + foe + ' Guard +' + e.n + (e.heal ? ', heals ' + e.heal : '') + '.'); at(function () { PF.fdTick(fdEl(e.j), '+1', 'fdtag', 0); }); }
     else if (e.k === 'fdrevive') { words.push(foe + ' brings back the ' + nm + ' ' + e.n + '.'); at(function () { PF.fdTick(fdEl(e.j), 'Back', 'fdtag', 0); }); }

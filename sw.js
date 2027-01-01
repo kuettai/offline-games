@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.344.0';
+const CACHE_VERSION = 'v1.345.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -160,6 +160,7 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
+  './img/posters/dice.webp',
   './img/posters/pipfarm.webp',
   './img/posters/piprails.webp',
   // posters: end
@@ -933,6 +934,10 @@ const PRECACHE = [
   './games/dice/ui/start.js',
   './games/dice/dice-fx.js',
   './games/dice/dice-roll3d.js',
+  './games/dice/ui/wfx.js',
+  './games/dice/ui/wfx-draw.js',
+  './games/dice/ui/wfx-looks.js',
+  './games/dice/ui/wfx-looks2.js',
   './games/dice/fight-bg.js',
   './games/dice/event-art.js',
   './games/carpark/',
