@@ -29,17 +29,25 @@ test('world check: every board reachable, no soft-locks, every seat reachable in
   assert.deepStrictEqual(RPG.k24WorldCheck(D), []);
 });
 
-test('every chapter has a board, a dungeon with a boss room, and a boss; ch1-3 dungeons have floors of 3+ rooms', () => {
+test('every chapter has a board, a dungeon with a boss room, and a boss; ch1-3 dungeons are 8-12 small rooms', () => {
+  const rooms = (G) => Object.values(G.map.rooms);
   for (const ch of ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'void']) {
     assert.ok(Object.values(D.boards).some((B) => B.chapter === ch), ch + ' board');
     const dgs = Object.values(D.dungeons).filter((G) => G.chapter === ch);
     assert.ok(dgs.length >= 1, ch + ' dungeon');
-    for (const G of dgs) assert.ok(G.rooms.some((R) => R.boss), ch + ' boss room');
+    for (const G of dgs) assert.ok(rooms(G).some((R) => R.boss), ch + ' boss room');
   }
   for (const id of ['d_reedden', 'd_ringmootruin', 'd_stepsmine']) {
-    const G = D.dungeons[id];
-    assert.ok(G.rooms.length >= 3, id);
-    assert.ok(G.rooms.some((R) => R.sw) && G.rooms.some((R) => R.camp) && G.rooms.some((R) => Object.values(R.chests || {}).some((c) => c.secret)), id + ' switch, camp, secret');
+    const G = D.dungeons[id], R = rooms(G), kinds = R.map((r) => r.kind);
+    assert.ok(R.length >= 8 && R.length <= 12, id + ' rooms ' + R.length);
+    for (const k of ['dead', 'side', 'secret', 'camp', 'boss', 'mouth']) assert.ok(kinds.includes(k), id + ' has a ' + k + ' room');
+    assert.ok(G.map.doors.some((d) => d[2] && (d[2].lock || d[2].lever)), id + ' a locked door');
+    assert.ok(R.some((r) => Object.values(r.chests || {}).some((c) => c.secret)), id + ' a secret chest');
+  }
+  for (const G of Object.values(D.dungeons)) {
+    if (['ch1', 'ch2', 'ch3'].includes(G.chapter)) continue;
+    assert.ok(rooms(G).length >= 4 && rooms(G).length <= 6, G.name + ' 4-6 rooms');
+    assert.ok(G.map.doors.some((d) => d[2] && (d[2].lock || d[2].lever)), G.name + ' one lock');
   }
 });
 
