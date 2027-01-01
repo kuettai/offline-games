@@ -12,7 +12,7 @@
     foes: {
       c5_titanbody: { name: 'Frost Titan', lv: 23, hp: 7400, atk: 78, def: 30, aim: 34, dodge: 6, will: 12, part: true, core: true, boss: true,
         gold: 2000, drop: ['c5_sunstone'], el: { frost: 0, spark: 2 },
-        moves: [{ name: 'Stomp', power: 1.1, target: 'front', look: 'bonk' }, { name: 'Frost Breath', el: 'frost', power: 0.55, target: 'all', status: 'chill', base: 40, look: 'burst' },
+        moves: [{ name: 'Stomp', power: 1.1, target: 'front', look: 'bonk' }, { name: 'Frost Breath', power: 0.55, target: 'all', status: 'chill', base: 40, look: 'burst' },
           { name: 'Glare', wait: true }, { name: 'Stomp', power: 1.25, target: 'lowest', look: 'bonk' }] },
       c5_fistl: { name: 'Left Fist', lv: 23, hp: 1000, atk: 64, def: 26, aim: 32, dodge: 6, will: 10, part: true, exp: 0, gold: 0,
         el: { frost: 0, spark: 1.5 },

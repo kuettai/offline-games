@@ -9,7 +9,7 @@
     foes: {
       queen: { name: 'Dust Queen', lv: 9, hp: 1000, atk: 38, def: 10, aim: 15, dodge: 8, will: 5, part: true, core: true, boss: true,
         gold: 400, drop: ['kitegaunt'], el: { snap: 1.5, gust: 0.5 },
-        moves: [{ name: 'Sting', power: 1, target: 'front', look: 'bite' }, { name: 'Dust Lash', el: 'gust', power: 0.6, target: 'all', look: 'burst' },
+        moves: [{ name: 'Sting', power: 1, target: 'front', look: 'bite' }, { name: 'Dust Lash', power: 0.6, target: 'all', look: 'burst' },
           { name: 'Sting', power: 1.15, target: 'lowest', look: 'bite' }] },
       stormwing: { name: 'Storm Wing', lv: 9, hp: 200, atk: 24, def: 8, aim: 14, dodge: 10, will: 4, part: true, exp: 0, gold: 0,
         el: { snap: 1.5 },

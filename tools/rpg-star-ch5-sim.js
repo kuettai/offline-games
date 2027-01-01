@@ -7,6 +7,7 @@
 // Run: node tools/rpg-star-ch5-sim.js [runs, default 200]
 'use strict';
 const RPG = require('../games/rpg/engine/rpg.js');
+const Res = require('./rpg-star-resist.js');   // STAR_RESIST=1: a player who wears resist gear
 const Bot = require('./rpg-star-ch5-bot.js');
 const Sim4 = require('./rpg-star-ch4-sim.js');
 const D = Sim4.D;
@@ -22,9 +23,11 @@ function equipBest(st) {
       if (d && (d.atk || 0) + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
     }
   }
+  Res.wear(D, st);
 }
 // The shop: what the preview shows as better and the crew can pay for, weapons first; then Moon Gels and Thaw Gels.
 function shop(st, sid) {
+  Res.buy(D, st, sid);   // STAR_RESIST=1: resist pieces first
   const stock = D.shops[sid].stock;
   ['c5_glacierfists', 'c5_rimeblaster', 'c5_starstaff', 'c5_moonwrench', 'c5_furcoat', 'c5_ventplate'].forEach((id) => {
     if (!stock.includes(id) || st.gold < RPG.price(D, id) + 150) return;
@@ -117,6 +120,7 @@ function boss(n, lv, opts) {
     st.heroes.lumo.gear = { weapon: 'c5_starstaff', armor: 'c4_labcoat', charm: 'c3_pearlcharm' };
     st.items.c5_moongel = 3; st.items.c5_thawgel = 3;
     ['freezelock', 'arcrush', 'icegale', 'sunlance', 'thunderdrop', 'heathammer', 'starfall'].forEach((c) => { st.book[c] = true; });
+    Res.dress(D, st, 5);
     RPG.rest(D, st);
     const r = Bot.fight(D, st, 'c5_g_titan', opts, rnd);
     if (r.over === 'win') { w++; rounds += r.rounds; }

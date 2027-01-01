@@ -8,6 +8,7 @@
 // Run: node tools/rpg-star-ch6-sim.js [runs, default 200] [from] [to]
 'use strict';
 const RPG = require('../games/rpg/engine/rpg.js');
+const Res = require('./rpg-star-resist.js');   // STAR_RESIST=1: a player who wears resist gear
 const Bot = require('./rpg-star-ch6-bot.js');
 const Sim5 = require('./rpg-star-ch5-sim.js');
 const D = Sim5.D;
@@ -22,9 +23,11 @@ function equipBest(st) {
       if (d && (d.atk || 0) + (d.def || 0) + (d.hp || 0) / 3 > 0) RPG.equip(D, st, h, i);
     }
   }
+  Res.wear(D, st);
 }
 // The shop: what the preview shows as better and the crew can pay for, weapons first; then Star Gels and a Life Dew.
 function shop(st, sid) {
+  Res.buy(D, st, sid);   // STAR_RESIST=1: resist pieces first
   const stock = D.shops[sid].stock;
   ['c6_ringfists', 'c6_ringblaster', 'c6_skystaff', 'c6_gardenwrench', 'c6_driftsuit', 'c6_ringplate'].forEach((id) => {
     if (!stock.includes(id) || st.gold < RPG.price(D, id) + 200) return;
@@ -116,6 +119,7 @@ function boss(n, lv, opts) {
     if (opts.iron) RPG.teach(D, st, 'bex', 'ironstance');
     ['freezelock', 'arcrush', 'icegale', 'sunlance', 'thunderdrop', 'heathammer', 'safehaven', 'rustbreaker', 'cometcannon', 'starfall', 'greenshield'].forEach((c) => { st.book[c] = true; });
     if (opts.iron) st.book.dawnbreak = true;
+    Res.dress(D, st, 6);
     RPG.rest(D, st);
     const r = Bot.fight(D, st, 'c6_g_hush1', opts, rnd);
     forms[r.form]++;
