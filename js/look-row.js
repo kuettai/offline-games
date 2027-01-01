@@ -191,18 +191,27 @@
   // The whole wiring for a game with class-only looks: o = { game, main (gets bd-<name> etc.), el, saved (the settings
   // as read), set (the settings object), save(), after(), rec (Stats ids, optional) }. Copies each kind into set[kind]. Returns { looks, row }.
   // A try shows its look (classes) but set[kind] and the save keep the saved look.
+  // Skins L1 (LOOKS-RULES.md): html[data-contrast="more"] (the High contrast theme, later) shows every look's default.
+  // The pick and the save stay; only what is drawn changes. A change of the attribute fires 'oglook' { game: '*' }.
+  function plain() { var h = doc && doc.documentElement; return !!h && h.getAttribute('data-contrast') === 'more'; }
+  var plainSubs = [];
+  if (doc && root.MutationObserver) new root.MutationObserver(function () {
+    plainSubs.forEach(function (f) { f(); });
+    try { root.dispatchEvent(new root.CustomEvent('oglook', { detail: { game: '*' } })); } catch (e) { /* an old browser */ }
+  }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-contrast'] });
   function attach(o) {
     var rows = C().ROWS[o.game] || [], looks = {}, shown = {};
     rows.forEach(function (r) { var v = o.saved && typeof o.saved[r.kind] === 'string' ? o.saved[r.kind] : short(r.def); looks[r.kind] = v; });
     var lost = fix(o.game, looks);
     function apply() {
       rows.forEach(function (r) {
-        var v = shown[r.kind] || looks[r.kind];
+        var v = plain() ? short(r.def) : shown[r.kind] || looks[r.kind];
         items(o.game, r.kind).forEach(function (it) { if (!it.starter) o.main.classList.toggle(pre(r.kind) + short(it.id), v === short(it.id)); });
         o.set[r.kind] = looks[r.kind];
       });
     }
     apply();
+    plainSubs.push(function () { apply(); if (o.after) o.after(); });
     var row = o.el ? mount(o.el, { game: o.game, rec: o.rec, set: looks, onPick: function (k, v, how) {
       if (how === 'try') shown[k] = v; else delete shown[k];
       apply();
@@ -212,5 +221,5 @@
     if (row && lost.length) row.say(lostLine(lost));
     return { looks: looks, row: row };
   }
-  root.OGLookRow = { mount: mount, fix: fix, open: open, state: state, attach: attach, lostLine: lostLine };
+  root.OGLookRow = { mount: mount, fix: fix, open: open, state: state, attach: attach, lostLine: lostLine, plain: plain };
 })(typeof window !== 'undefined' ? window : globalThis);

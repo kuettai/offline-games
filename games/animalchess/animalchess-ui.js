@@ -39,8 +39,8 @@
   set.ftf = FaceToFace.initial(s0);
   function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } }
   // v1.229.0 Collection looks under the board (js/look-row.js): only an open look is kept; kept in og.animalchess.settings.
-  var LOOKS = window.OGLookRow ? OGLookRow.attach({ game: 'animalchess', main: main, el: $('looks'), saved: s0, set: set, save: function () { saveSet(); }, after: function () { D.style = set.pieces === 'paper' ? 'paper' : ''; if (st) render(); } }) : null;
-  D.style = set.pieces === 'paper' ? 'paper' : '';
+  var LOOKS = window.OGLookRow ? OGLookRow.attach({ game: 'animalchess', main: main, el: $('looks'), saved: s0, set: set, save: function () { saveSet(); }, after: function () { D.style = main.classList.contains('pc-paper') ? 'paper' : ''; if (st) render(); } }) : null;
+  D.style = main.classList.contains('pc-paper') ? 'paper' : '';   // the class: a try and High contrast too
 
   function cpu() { return meta.mode === 'cpu'; }
   function cpuTurn() { return cpu() && !st.result && st.turn !== meta.you; }
