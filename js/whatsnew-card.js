@@ -2,13 +2,28 @@
 // the current one) the menu shows a small card once: the newest items, See all
 // (whatsnew/) and Close. Close or See all remembers the version (og.whatsnew.seen).
 // A first visit (no saved games, nothing seen) just records the version: no card.
+// v1.348.0 Configuration > "What's new after an update" (#wn-toggle, og.whatsnew.card.v1 = 'off'): Off, the card never
+// shows; the version is still recorded as seen. whatsnew/, the ☰ link and per-game news stay.
 (function () {
   'use strict';
-  var C = window.Changelog, KEY = 'og.whatsnew.seen';
+  var C = window.Changelog, KEY = 'og.whatsnew.seen', OFF = 'og.whatsnew.card.v1';
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function remember() { if (C) try { localStorage.setItem(KEY, C.current); } catch (e) { /* blocked */ } }
+  var sw = document.getElementById('wn-toggle');
+  function drawSw() { var on = get(OFF) !== 'off'; sw.setAttribute('aria-pressed', String(on)); sw.textContent = 'What\u2019s new card: ' + (on ? 'On' : 'Off'); }
+  if (sw) {
+    drawSw();
+    sw.addEventListener('click', function () {
+      var on = sw.getAttribute('aria-pressed') !== 'true';
+      try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, 'off'); } catch (e) { /* blocked */ }
+      if (!on) { var c = document.getElementById('wn-card'); if (c) { remember(); c.remove(); } }
+      drawSw();
+    });
+  }
   if (!C) return;
   var seen = null;
   try { seen = localStorage.getItem(KEY); } catch (e) { return; }
-  function remember() { try { localStorage.setItem(KEY, C.current); } catch (e) { /* blocked */ } }
+  if (get(OFF) === 'off') { if (!seen || C.cmp(seen, C.current) < 0) remember(); return; }
   if (!seen) {
     // Someone who played before v1.13.0 has og.* keys but no seen version: show it.
     // og.mygames.v1 does not count: the menu writes it on a first visit (v1.44.0). Nor og.updates.v1 (v1.251.3): a cache
