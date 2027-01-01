@@ -9,7 +9,7 @@ in the menu footer):
 
 
 
-## v1.341.0
+## v1.338.0
 
 - Party order for Knights24 + Star Crew copy fix (it_f41f6e41; RPG-RULES 8; hand-over:
   offline-apps-design/new-ideas/rpg-party-order-all/HANDOVER.md). Ribbon comes later, in its own item.

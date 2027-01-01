@@ -1,4 +1,4 @@
-// Browser test for the Pip Knights24 top bars (v1.341.0 fix round 1). Dev-only, not shipped.
+// Browser test for the Pip Knights24 top bars (v1.338.0 fix round 1). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-k24-topbar.js [outDir]
 // At 320 x 568 and 390 x 844, on the board, town, dungeon, walk and castle screens: the top-bar title is not cut
 // (scrollWidth <= clientWidth), at most 2 lines tall, at least 94 px wide (320) / 160 px (390): main 3abf9c13 had 96-102 / 166-172, and no letter column;
