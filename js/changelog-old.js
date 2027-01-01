@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.326.0', date: '2027-01-01', items: [
+      { g: ['piprails'], h: 'Fairer world maps', t: 'Pip Rails: all 10 world maps, Day and Night, are fairer. 12 ways into each hub, all 4 shapes next to every start, no long runs of one shape. Old saved games end with a note.' }
+    ] },
     { version: 'v1.325.0', date: '2027-01-01', items: [
       { g: ['pipribbon'], h: 'Chapter 7: The Last Stage', t: 'Pip Ember & Ribbon chapter 7, the last one: back to Cinder Vale. Beat the Twin Gate Knights, then Varek and the Shade Storm while the Queen wakes and joins. Then the ending and credits.' }
     ] },

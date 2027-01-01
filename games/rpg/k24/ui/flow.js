@@ -87,6 +87,7 @@
         st.party.push(who);
         st.formation = st.formation || { front: [], back: [] };
         F.place(D, st, who);
+        if (P.k24LineupApply) P.k24LineupApply(D, st);   // the player's saved order (engine/lineup.js; none = no change)
       }
     }
   };

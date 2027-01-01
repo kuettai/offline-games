@@ -6,6 +6,10 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.338.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: party order', t: 'Pip Knights24 test build: a new Order button next to Book. Pick who stands where, and which knight is in the front or back row. Every fight starts that way until you change it.' },
+      { g: ['pipstarcrew'], h: 'Star Crew: clearer order words', t: 'Pip Star Crew: the Order screen now says it right. A swap inside a fight lasts for that whole fight, then the saved order comes back.' }
+    ] },
     { version: 'v1.337.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew'], h: 'Star Crew: pick your party order', t: 'Pip Star Crew: a new Order button next to Gear and Book. Pick who stands where and who acts first, like Lumo first next to Kip. Every fight starts that way until you change it.' }
     ] },
@@ -33,9 +37,6 @@
     ] },
     { version: 'v1.327.0', date: '2027-01-01', items: [
       { g: ['pipknights24'], np: 1, h: 'Coming soon: Pip Knights24', t: 'Coming soon in Adventure: Pip Knights24, a story RPG. Gather 24 knights at the Round Oak and raise the lost castle Ringmoot. Chapter 1 is on its way.' }
-    ] },
-    { version: 'v1.326.0', date: '2027-01-01', items: [
-      { g: ['piprails'], h: 'Fairer world maps', t: 'Pip Rails: all 10 world maps, Day and Night, are fairer. 12 ways into each hub, all 4 shapes next to every start, no long runs of one shape. Old saved games end with a note.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

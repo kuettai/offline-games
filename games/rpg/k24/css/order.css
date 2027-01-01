@@ -1,0 +1,50 @@
+/* Pip Knights24 Party order screen (ui/order.js), RPG-RULES 8. battle-ui-v2 look: the back row stands behind on a
+   pine band, the front row near on a red band, kit.js back views. Light mode only. Loaded by @import from k24.css. */
+.k24o-stage { position: relative; height: 150px; margin: 4px 0 8px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden;
+  background: linear-gradient(#e9dcbf 0 40%, #e8d9b8 40%); }
+.k24o-band { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-end; gap: 2%; padding-left: 18px; }
+.k24o-band.back { top: 4px; height: 66px; }
+.k24o-band.front { bottom: -14px; height: 96px; gap: 4%; }
+.k24o-band.back .k24o-fig { width: 48px; }
+.k24o-band.front .k24o-fig { width: 66px; }
+.k24o-fig svg { width: 100%; display: block; }
+.k24o-fig.sel { transform: translateY(-6px); filter: drop-shadow(0 0 3px var(--wheat)); }
+.k24o-rt { position: absolute; left: 0; top: 0; bottom: 0; width: 16px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl;
+  transform: rotate(180deg); font: 800 12px/1 system-ui, sans-serif; letter-spacing: .04em; color: #fffaf0; }
+.k24o-band.back .k24o-rt { background: #33506d; }
+.k24o-band.front .k24o-rt { background: #842519; top: auto; bottom: 14px; height: 62px; }
+.k24o-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.k24o-card { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); }
+.k24o-card.sel { outline: 3px solid var(--wheat); outline-offset: 1px; background: #fff3d1; }
+.k24o-no { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); background: var(--wheat); font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; }
+.k24o-who { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; text-align: left;
+  font: inherit; color: inherit; cursor: pointer; }
+.k24o-who .k24-m-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k24o-who:focus-visible, .k24o-mv button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.k24o-mv { flex: none; display: flex; gap: 4px; }
+.k24o-mv button { min-height: 44px; min-width: 40px; padding: 0 6px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; font: inherit; font-weight: 800;
+  font-size: 12px; color: var(--ink); cursor: pointer; }
+.k24o-mv button:disabled { opacity: .4; cursor: default; }
+.k24o-mv .k24o-row { background: #e6eef5; }
+.k24-m-back .k24o-mv .k24o-row { background: #f6ddd7; }
+.k24o-empty { padding: 6px; }
+@media (max-width: 360px) {
+  .k24o-stage { height: 132px; }
+  .k24o-band.front .k24o-fig { width: 56px; }
+  .k24o-band.back .k24o-fig { width: 42px; }
+  /* two lines a card: number, face, name and reach; then the row and arrow buttons on the right */
+  .k24o-card { flex-wrap: wrap; gap: 4px 6px; padding: 4px 6px; }
+  .k24o-who .k24-m-face { width: 34px; height: 34px; }
+  .k24o-mv { width: 100%; justify-content: flex-end; }
+  .k24o-mv button { min-height: 40px; min-width: 44px; }
+  .k24o-mv .k24o-row { min-width: 76px; }
+}
+.k24o-who .k24-m-txt span { white-space: nowrap; }
+/* the Order button in the top bars (ui/order.js K24UI.orderBtn): an icon button (its name is its aria-label), and the
+   gold sits under Order + Book, so the top-bar title keeps the room it had before Order (fix round 1) */
+.k24-btn.k24-orderbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; width: 44px; padding: 4px 0; }
+.k24-orderbtn .k24o-ic svg { display: block; }
+.k24-orderbtn .k24o-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.k24-topr.k24-topr-o { display: grid; grid-template-columns: auto auto; gap: 2px 6px; justify-items: end; align-items: center; }
+.k24-topr.k24-topr-o .k24-gold { grid-column: 1 / -1; min-width: 0; font-size: 12px; line-height: 1.1; }
