@@ -10,6 +10,7 @@
 .tl-scene { height: 48px; margin: 0 -10px; border-bottom: 2px solid var(--ink); overflow: hidden; }
 .tl-scene-svg { display: block; width: 100%; height: 48px; }
 .tl-note { margin: 8px 0 4px; }
+.k24-card.k24-person { justify-content: flex-start; }   /* town.css says so too, but k24.css's .k24-card comes after its @imports */
 
 /* a door: the service word, the door's own name under it */
 .tl-nav { position: relative; margin: 10px 0 14px; }
@@ -89,7 +90,9 @@
 .tl-comb > .tl-hex { position: relative; flex: none; width: var(--hx); height: calc(var(--hx) * 1.12); }
 .tl-honey::after { background: var(--tl-a); }
 .tl-cell { flex: none; width: var(--hx); height: calc(var(--hx) * 1.12); padding: 0 6px; background: transparent; border: 0; }
-.tl-cell .tl-hex { position: absolute; inset: 0; }
+.tl-cell .tl-hex { position: absolute; inset: 0; pointer-events: auto; }
+/* the comb's boxes overlap at their corners: only the hex itself takes a tap (clicks on it reach the button) */
+.tl-cell { pointer-events: none; }
 .tl-cell[aria-selected="true"] { background: transparent; }
 .tl-cell[aria-selected="true"] .tl-hex::after { background: var(--red); }
 

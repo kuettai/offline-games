@@ -18,7 +18,7 @@
     ringmoot: { ch: 2, layout: 'ring', note: 'The old ring wall. Three doors open on the round moot.',
       palette: { bg: '#e7e3dc', card: '#faf8f4', ink: '#2c2a33', accent: '#5f4584', mute: '#57535f', a: '#b3ab9e', b: '#7d8a5a' },
       doors: { talk: 'Moot stone', shop: 'Wall stall', inn: 'Gatehouse' },
-      scene: svg('<path class="tl-a" d="M0 48V26h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h20V14a26 26 0 0 1 52 0v12h20v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h12V48z"/>' +
+      scene: svg('<path class="tl-a" d="M0 48V26h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h20V14a26 26 0 0 1 52 0v12h20v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6h12v-6h10v6H360V48z"/>' +
         '<path class="tl-c" d="M166 48V30a14 14 0 0 1 28 0v18z"/><path class="tl-b" d="M0 44h360v4H0z"/>') },
     coppersteps: { ch: 3, layout: 'steps', note: 'Terraces cut into the copper hill. Climb a step for each door.',
       palette: { bg: '#f3e2d3', card: '#fff8f1', ink: '#3a2216', accent: '#a84c22', mute: '#6a4633', a: '#c98a5a', b: '#5e8a86' },

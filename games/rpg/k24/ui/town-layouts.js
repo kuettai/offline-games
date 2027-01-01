@@ -53,11 +53,11 @@
     mill: function (tabs) {
       return list('mill', [deco('tl-mill-art', HUB)].concat(tabs.map(function (t, i) { return door(t, 'tl-sail-d tl-sail-' + i); })));
     },
-    // Bramblewick: comb cells, two above and one below, with honey cells filling the comb
+    // Bramblewick: comb cells, three above (one honey) and two below, with honey cells filling the comb
     hive: function (tabs) {
       var cell = function (t) { return door(t, 'tl-cell', [deco('tl-hex')]); };
-      return list('hive', [h('div', { class: 'tl-comb' }, [deco('tl-hex tl-honey'), cell(tabs[0]), cell(tabs[1]), deco('tl-hex tl-honey')]),
-        h('div', { class: 'tl-comb tl-comb-lo' }, [deco('tl-hex tl-honey'), cell(tabs[2]), deco('tl-hex tl-honey')])]);
+      return list('hive', [h('div', { class: 'tl-comb' }, [deco('tl-hex tl-honey'), cell(tabs[0]), cell(tabs[1])]),
+        h('div', { class: 'tl-comb tl-comb-lo' }, [cell(tabs[2]), deco('tl-hex tl-honey')])]);
     },
     // Tallowmarket: market stalls side by side under striped awnings, candles on the counters
     stalls: function (tabs) {
