@@ -50,7 +50,8 @@ async function pickPort() {
     context.on('request', (r) => requested.add(r.url()));
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    // Chrome may ask for /favicon.ico on the icons/icon.svg stop page; the test server has none there.
+    page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico$/.test(m.location().url || '')) errors.push(m.text()); });
     page.on('dialog', (d) => d.accept());
     return { context, page };
   }
@@ -320,7 +321,7 @@ async function pickPort() {
     await page.click('#daily');
     const today = await page.evaluate(() => SpotDiff.dayKey(new Date()));
     const dd = S.daily(today);
-    check(await page.isVisible('#daily-tag') && await panelShown(page, 'Daily') && (await ui(page)).day === today && (await ui(page)).code === S.code(dd.theme, dd.seed), 'Daily button: today\u2019s Daily');
+    check(await page.isVisible('#daily-tag') && await panelShown(page, 'Daily') && (await ui(page)).day === today && (await ui(page)).code === S.code(dd.theme, dd.seed, dd.look), 'Daily button: today\u2019s Daily');
     await page.goto(GAME + '?daily');
     await page.waitForSelector('#daily-tag:not([hidden])', { timeout: 5000 }).catch(() => {});
     check(await page.isVisible('#daily-tag'), '?daily opens the Daily');
