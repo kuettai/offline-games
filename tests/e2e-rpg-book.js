@@ -11,7 +11,7 @@ const { freePortSync, startServer } = require('./e2e-port');
 const RPG = require('../games/rpg/engine/rpg.js');
 
 const ROOT = path.join(__dirname, '..');
-const ONLY = process.argv[2];
+const ONLY = ['star', 'ribbon'].includes(process.argv[2]) ? process.argv[2] : null;   // any other arg (an out dir) is ignored
 const GAMES = [
   { name: 'pipstarcrew', scen: 'star', key: 'og.pipstarcrew.v1' },
   { name: 'pipribbon', scen: 'ribbon', key: 'og.pipribbon.v1' }
@@ -118,6 +118,7 @@ function screens(g) {
     await browser.close();
     server.kill();
   }
+  check(n > (ONLY ? 100 : 400), 'screens checked: ' + n);
   check(!outside.size, 'no outside requests ' + [...outside].join(' '));
   check(!errors.length, 'no page errors ' + errors.join(' | '));
   console.log(`e2e-rpg-book: ${passes} pass, ${failures} fail (${n} screens)`);
