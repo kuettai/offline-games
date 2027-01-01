@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.334.0';
+const CACHE_VERSION = 'v1.335.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -224,6 +224,10 @@ const PRECACHE = [
   './games/rpg/k24/world/dg-ch1-3.js',
   './games/rpg/k24/world/dg-ch4-9.js',
   './games/rpg/k24/world/dgmap.js',
+  './games/rpg/k24/world/walk.js',
+  './games/rpg/k24/world/walk-dg.js',
+  './games/rpg/k24/world/walk-towns.js',
+  './games/rpg/k24/world/walk-towns2.js',
   './games/rpg/k24/engine/damage.js',
   './games/rpg/k24/engine/rows.js',
   './games/rpg/k24/engine/status.js',
@@ -279,6 +283,12 @@ const PRECACHE = [
   './games/rpg/k24/ui/muster.js',
   './games/rpg/k24/ui/menus.js',
   './games/rpg/k24/ui/book.js',
+  './games/rpg/k24/ui/walk-looks.js',
+  './games/rpg/k24/ui/walk-tiles.js',
+  './games/rpg/k24/ui/walk-props.js',
+  './games/rpg/k24/ui/walk-props2.js',
+  './games/rpg/k24/ui/walk-view.js',
+  './games/rpg/k24/ui/walk.js',
   './games/rpg/k24/css/k24.css',
   './games/rpg/k24/army/army.css',
   './games/rpg/k24/css/board.css',
@@ -293,6 +303,7 @@ const PRECACHE = [
   './games/rpg/k24/css/seatboard.css',
   './games/rpg/k24/css/town.css',
   './games/rpg/k24/css/town-looks.css',
+  './games/rpg/k24/css/walk.css',
   './games/pipribbon/',
   './games/pipribbon/hooks.js',
   './games/pipribbon/index.html',

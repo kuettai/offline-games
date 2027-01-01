@@ -9,6 +9,19 @@ in the menu footer):
 
 
 
+## v1.335.0
+
+- Pip Knights24 preview: walk maps (DESIGN 15.22, it_144cd863; hand-over:
+  offline-apps-design/new-ideas/rpg3-knights/walk-build/HANDOVER.md). Game-only: `games/rpg/k24/`,
+  `games/pipknights24/play.html`, their precache entries and k24 tests. Home stays Coming soon. Shared RPG engine not touched.
+  - Ink tiles in 3/4 view. Tap a tile to walk there, or use the pad and A; the pad choice is saved.
+  - Every town (9), dungeon (10, one 10 x 9 room per screen, drawn from the room graph), ruin (3) and the castle
+    yard has its own layout, palette and props. Towns wear a night look from 20:00 to 04:00 (phone clock).
+  - Foes stand on the floor: a must-fight the first time, then 30% per pass (each save rolls in its own order).
+    Keys, levers and chests sit in the rooms; a lock still opens only from another room. The Book button is on every
+    walk screen. Continue after a reload comes back into the walk map.
+  - Route boards unchanged. Old saves load. Sims unchanged.
+
 ## v1.334.0
 
 - Pip Star Crew + Pip Ember & Ribbon: the owner's RPG play-test rules (it_e64c4f0f; report:

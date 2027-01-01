@@ -39,7 +39,12 @@
     st.inDungeon = null;
     st.at = { board: L.board, stop: L.stop && D.boards[L.board].stops[L.stop] ? L.stop : null };
     if (st.at.stop) P.k24EnterBoard(D, st, L.board, st.at.stop);
-    if (L.dungeon && D.dungeons[L.dungeon]) { st.inDungeon = L.dungeon; return { screen: 'dungeon', args: { dungeon: L.dungeon, back: { screen: 'board', args: { board: st.at.board, stop: st.at.stop } }, lost: true } }; }
+    if (L.dungeon && D.dungeons[L.dungeon]) {
+      st.inDungeon = L.dungeon;
+      var bk = { screen: 'board', args: { board: st.at.board, stop: st.at.stop } };
+      if (K24UI.screens && K24UI.screens.walk) return { screen: 'walk', args: { at: 'dg:' + L.dungeon, back: bk, lost: true } };   // 15.22 walk maps
+      return { screen: 'dungeon', args: { dungeon: L.dungeon, back: bk, lost: true } };
+    }
     return { screen: 'board', args: { board: st.at.board, stop: st.at.stop, lost: true } };
   };
   // Where a new party member stands (KI fix round 1): front-row heroes (data row 'front') first; a Short hero whose data

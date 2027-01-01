@@ -160,7 +160,8 @@
       host.classList.add('k24-town', 'k24-town-' + (look.palette ? place : 'plain'), 'tl-lay-' + look.layout);
       var V = K24UI.townVars(look); VARS = Object.keys(V).map(function (k) { host.style.setProperty(k, V[k]); return k; });
       this.host = host;
-      K24UI.topBook(host, K24UI.name('places', place), backToRoad, { screen: 'town', args: Object.assign({}, keep, { tab: tab }) });
+      var toRoad = a.back && a.back.screen === 'walk' ? function () { K24UI.go('walk', a.back.args); } : backToRoad;   // opened from a walk map: back to it
+      K24UI.topBook(host, K24UI.name('places', place), toRoad, { screen: 'town', args: Object.assign({}, keep, { tab: tab }) });
       host.appendChild(look.scene ? h('div', { class: 'tl-scene', 'aria-hidden': 'true', html: look.scene }) : h('div', { class: 'k24-bunting' }));
       if (look.note) host.appendChild(h('p', { class: 'k24-note tl-note', text: look.note }));
       var body = h('div', { class: 'k24-tabbody tl-body', role: 'tabpanel' });
@@ -191,7 +192,7 @@
         }, 'primary')));
         body.appendChild(K24UI.card('Save', 'Write the game to a slot.', btn('Save', function () { K24UI.go('saves', { mode: 'save' }); })));
       }
-      body.appendChild(btn('\u2190 Back to the road', backToRoad, 'k24-ghost k24-wide'));
+      body.appendChild(btn(a.back && a.back.screen === 'walk' ? '\u2190 Back outside' : '\u2190 Back to the road', toRoad, 'k24-ghost k24-wide'));
     },
     // the palette vars live on the shared screen root: take them off again so the next screen has its own colours
     close: function () { var host = this.host; if (host) VARS.forEach(function (k) { host.style.removeProperty(k); }); VARS = []; this.host = null; }

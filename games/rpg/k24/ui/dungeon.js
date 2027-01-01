@@ -163,6 +163,7 @@
       });
       kids.push(ways);
       host.appendChild(h('section', { class: 'k24-card k24-dgroom', 'aria-label': 'This room: ' + here.name }, kids));
+      if (K24UI.has('walk')) host.appendChild(btn('Walk this room', function () { K24UI.go('walk', { at: 'dg:' + id, back: back }); }, 'k24-go', { 'data-walk': '1' }));
       if (S.boss) host.appendChild(btn('Leave the dungeon', function () { st.inDungeon = null; K24UI.go(back.screen, back.args); }, 'k24-go', { 'data-leave': '1' }));
     },
     close: function () {}

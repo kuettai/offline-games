@@ -34,6 +34,11 @@
     if (screen === 'armyPrep') { log.push('army ' + args.battle); args.onMarch(null); next.args.onEnd({ result: 'win' }); return next; }
     if (screen === 'choice') { return { screen: 'cut', args: { scene: args.options[0][1], then: args.then } }; }
     if (screen === 'voidenter') { return args.then; }
+    if (screen === 'walk') {   // 15.22 walk maps: a dungeon walk plays as its room map; a town, ruin or the castle yard goes back out
+      const at = String(args.at || '');
+      if (at.indexOf('dg:') === 0) return step1({ screen: 'dungeon', args: Object.assign({}, args, { dungeon: at.slice(3) }) });
+      return args.back || { screen: 'board', args: { board: st.at.board } };
+    }
     if (screen === 'dungeon') {
       // walk the room map (world/dgmap.js k24DgPlan): fight what is in the way, take keys, levers and chests, then the boss
       const id = args.dungeon, G = D.dungeons[id];

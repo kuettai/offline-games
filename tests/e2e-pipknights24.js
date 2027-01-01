@@ -108,6 +108,70 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(await p.locator('[data-stop="reeds"] .k24b-fought').count() === 1, tag + ' rule 7: the won stop shows a fought mark');
       await shot('09-board-fought');
 
+      // 2b. walk maps (15.22): real taps on the map canvas; a board stop opens its walk; Book on every walk screen
+      const tapTile = async (x, y) => {
+        const b = await p.locator('.kw-cv').boundingBox(), c = await p.evaluate(() => K24UI.walkState().cam);
+        await p.mouse.click(b.x + x * 32 + 16 - c.x, b.y + y * 32 + 16 - c.y);
+      };
+      const walkIdle = async () => { for (let i = 0; i < 60; i++) { const s = await p.evaluate(() => K24UI.curName === 'walk' && K24UI.walkState()); if (!s || s.idle) return s; await sleep(100); } return null; };
+      const act = await p.evaluate(() => K24UI.roam.action(K24UI.D(), K24UI.st, 'b_fenedge', 'denmouth', new Date(), K24UI.has));
+      check(act.screen === 'walk' && act.args.at === 'dg:d_reedden', tag + ' walk: the dungeon stop opens its walk map');
+      await p.evaluate((a) => K24UI.go(a.screen, a.args), act); await sleep(400);
+      check(await p.locator('.k24-walk [data-book]').count() === 1 && await p.locator('.kw-cv').count() === 1, tag + ' walk: canvas and Book button in the dungeon room');
+      check(await p.locator('.kw-mini').count() === 1, tag + ' walk: the room mini-map');
+      await shot('10-walk-dungeon');
+      const s0 = await p.evaluate(() => K24UI.walkState());
+      const foe = await p.evaluate(() => { const P = K24UI.walkPlace(K24UI.D(), K24UI.st, 'dg:d_reedden'); const f = P.map.things.find((t) => t.k === 'foe'); return { x: f.x, y: f.y, id: f.id }; });
+      await tapTile(foe.x, foe.y); await sleep(200);
+      for (let i = 0; i < 40 && (await cur()) === 'walk'; i++) await sleep(100);
+      check(await cur() === 'fight5', tag + ' walk: tap the foe mark, walk there, must-fight (' + s0.x + ',' + s0.y + ' -> ' + foe.x + ',' + foe.y + ')');
+      await p.evaluate((fk) => K24UI.go('walk', { at: 'dg:d_reedden', back: { screen: 'board', args: { board: 'b_fenedge', stop: 'denmouth' } }, won: fk, result: { over: 'win' } }), foe.id); await sleep(400);
+      const fm = await p.evaluate((fk) => ({ f: !!K24UI.walkPlace(K24UI.D(), K24UI.st, 'dg:d_reedden').vs.fought[fk], dg: JSON.stringify((K24UI.st.dg || {}).d_reedden || null), cur: K24UI.curName }), foe.id);
+      check(fm.f, tag + ' walk: the won fight is kept (fought mark) ' + (fm.f ? '' : fm.cur + ' ' + fm.dg));
+      await tapTile(5, 1); await walkIdle(); await tapTile(5, 0); await sleep(200);
+      for (let i = 0; i < 40 && (await p.evaluate(() => (K24UI.walkState() || {}).room)) === 'mouth'; i++) await sleep(100);
+      check(await p.evaluate(() => (K24UI.walkState() || {}).room) === 'reeds', tag + ' walk: through the north door into the Reed Tunnel');
+      await shot('11-walk-room2');
+      await p.click('[data-padtoggle]'); await sleep(100);
+      check(await p.evaluate(() => K24UI.set().pad === false) && await p.locator('.kw-ctr.off').count() === 1, tag + ' walk: pad off, choice saved');
+      await p.click('[data-padtoggle]'); await sleep(100);
+      check(await p.evaluate(() => K24UI.set().pad === true), tag + ' walk: pad back on');
+      // a town: tap the inn door -> the inn tab; back -> the walk map
+      await p.evaluate(() => K24UI.go('walk', { at: 'town:lowferry', fresh: true, back: { screen: 'board', args: { board: 'b_lowferry' } } })); await sleep(400);
+      check(await p.locator('.k24-walk [data-book]').count() === 1, tag + ' walk: Book button in a town');
+      await shot('12-walk-town');
+      await p.locator('.kw-pad-down').dispatchEvent('pointerdown'); await sleep(450); await p.locator('.kw-pad-down').dispatchEvent('pointerup'); await walkIdle();
+      check(await p.evaluate(() => K24UI.walkState().y) > 2, tag + ' walk: the pad walks');
+      await tapTile(9, 6); for (let i = 0; i < 60 && (await cur()) === 'walk'; i++) await sleep(100);
+      check(await cur() === 'town' && await p.locator('text=Rest the night').count() > 0, tag + ' walk: the inn door opens the inn (' + (await cur()) + ')');
+      await p.click('text=Back outside'); await sleep(300);
+      check(await cur() === 'walk', tag + ' walk: back outside to the town map');
+      // the castle yard: a room door opens its room screen; that screen's Back comes back to the yard
+      await p.evaluate(() => K24UI.go('walk', { at: 'castle', fresh: true, back: { screen: 'board', args: { board: 'b_ringmoot' } } })); await sleep(400);
+      await shot('14-walk-castle');
+      const door = await p.evaluate(() => { const t = K24UI.walkPlace(K24UI.D(), K24UI.st, 'castle').map.things.find((x) => x.door === 'room'); return t && { x: t.x + t.d, y: t.y + t.h - 1, room: t.room }; });
+      check(!!door, tag + ' walk: the castle yard has a room door');
+      if (door) {
+        await p.evaluate((d) => K24UI.walkTap(d.x, d.y), door); for (let i = 0; i < 60 && (await cur()) === 'walk'; i++) await sleep(100);
+        const inRoom = await cur();
+        check(inRoom !== 'walk', tag + ' walk: the ' + door.room + ' door opens ' + inRoom);
+        await p.click('.k24-back'); await sleep(300);
+        check(await cur() === 'walk', tag + ' walk: Back from the room comes back to the castle yard (' + (await cur()) + ')');
+      }
+      // Continue after a reload comes back into the walk map, on the tile you stood on
+      await p.evaluate(() => K24UI.go('walk', { at: 'town:lowferry', fresh: true, back: { screen: 'board', args: { board: 'b_lowferry' } } })); await sleep(300);
+      await tapTile(6, 5); await walkIdle();
+      const here = await p.evaluate(() => { const s = K24UI.walkState(); return s.x + ',' + s.y; });
+      await p.reload({ waitUntil: 'load' }); await sleep(500);
+      await p.click('text=Continue'); await sleep(500);
+      const back1 = await p.evaluate(() => K24UI.curName + ' ' + (K24UI.walkState() ? K24UI.walkState().x + ',' + K24UI.walkState().y : ''));
+      check(back1 === 'walk ' + here, tag + ' walk: Continue after a reload is back in the walk map at ' + here + ' (' + back1 + ')');
+      await p.goto(BASE + 'play.html?night=1', { waitUntil: 'load' }); await sleep(400);
+      await p.evaluate(() => { K24UI.st = K24UI.st || K24UI.fresh(K24UI.D()); K24UI.go('walk', { at: 'town:coppersteps', fresh: true, back: { screen: 'board', args: { board: 'b_coppersteps' } } }); }); await sleep(400);
+      check(await p.evaluate(() => K24UI.walkPlace(K24UI.D(), K24UI.st, 'town:coppersteps', new Date(2027, 0, 1, 22)).vs.flags.night) && await p.locator('text=Night: lamps are lit.').count() === 1, tag + ' walk: night look after 20:00');
+      await shot('13-walk-night');
+      check(await sideways() <= 0, tag + ' walk: no sideways scroll');
+
       // 3. the scripted player: New game to an ending, every routed screen opened for real
       await p.addScriptTag({ url: `http://127.0.0.1:${PORT}/tests/logic-k24-flow-driver.js` });
       const run = await p.evaluate(() => {

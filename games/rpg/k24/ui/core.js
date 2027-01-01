@@ -31,6 +31,8 @@
 
   K24UI.host = function () { return doc.getElementById('k24'); };
   K24UI.go = function (name, args) {
+    var rd = K24UI.walkRedirect && K24UI.walkRedirect(name, args);   // the castle hub opens the walk yard while you walk it (ui/walk.js)
+    if (rd) { name = rd[0]; args = rd[1]; }
     var host = K24UI.host();
     K24UI.clear(host);
     K24UI.open(name, host, args || {});

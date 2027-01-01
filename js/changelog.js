@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.335.0', date: '2027-01-01', items: [
+      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: walk maps', t: 'Pip Knights24 test build: walk around inside every town, dungeon, ruin and the castle. Tap a spot or use the pad. Each place has its own look, and towns get a night look after 8 PM.' }
+    ] },
     { version: 'v1.334.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew', 'pipribbon'], h: 'RPGs: towns, dungeons, maps', t: 'Star Crew and Ember & Ribbon: each town, dungeon and map has its own look. Dungeons have small rooms and locks opened from another room. Book button everywhere; items say what they do.' },
       { g: ['pipstarcrew', 'pipribbon'], h: 'Fairer rests and fights', t: 'A camp heals once, then needs 3 won fights to heal again. Inns cost a little gold. A beaten fight stop has a 30% chance of foes when you pass it again.' }
@@ -33,9 +36,6 @@
     ] },
     { version: 'v1.324.0', date: '2027-01-01', items: [
       { g: ['piprails'], h: 'Malaysia map, rebalanced', t: 'Pip Rails: Malaysia Day and Night have a new, fairer layout. 12 ways into KL Sentral, all 4 shapes next to every start, no more 3 Wau in a row. Old saved games end with a note.' }
-    ] },
-    { version: 'v1.323.0', date: '2027-01-01', items: [
-      { g: ['piptints'], h: 'Pip Tints: 3 big pictures', t: 'Pip Tints: three big new pictures, Balloon Day (240 spots), Harbour Town (300) and Garden Day (362). Zoom in up to 16x so every tiny spot is easy to tap.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
