@@ -1,4 +1,4 @@
-// Browser test for Pip Star Crew element resist gear (v1.339.0). Dev-only, not shipped.
+// Browser test for Pip Star Crew element resist gear (v1.340.0). Dev-only, not shipped.
 // Run: NODE_PATH=<dir with node_modules/playwright> [E2E_CHROME=<chromium>] node tests/e2e-rpg-star-resist.js [outDir]
 // A chapter 3 save on the Salt Sea map, the crew in Kelp Wrap (Frost hits -50%) and an Eel Skin Charm in the bag. At
 // 390 x 844 and 320 x 568: the Gear page shows the armor's "Frost hits -50%" and a Resist row, a tapped bag charm says
