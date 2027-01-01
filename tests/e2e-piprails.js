@@ -373,6 +373,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await require('./e2e-piprails-night')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await require('./e2e-piprails-preview')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
       await require('./e2e-piprails-history')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });
+      await require('./e2e-piprails-from')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });   // v1.336.0 pick from
       await require('./e2e-piprails-learn')(p, { tag, check, shot, fits, visibleIn, G, sleep, OUT });   // Learn to play
       await cx.close();
     }
