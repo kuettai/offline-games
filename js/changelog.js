@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.344.0', date: '2027-01-01', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'Ribbon: pick your party order', t: 'Pip Ember & Ribbon: pick your party order. An Order button sits with Gear and Book on the map, in towns and dungeons. Star Crew\'s Order button is now the same icon.' }
+    ] },
     { version: 'v1.343.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks on top', t: 'Pip Farm: the Field looks row is now at the top, under the title, so you can pick a field look without scrolling down.' }
     ] },
@@ -34,9 +37,6 @@
     { version: 'v1.334.0', date: '2027-01-01', items: [
       { g: ['pipstarcrew', 'pipribbon'], h: 'RPGs: towns, dungeons, maps', t: 'Star Crew and Ember & Ribbon: each town, dungeon and map has its own look. Dungeons have small rooms and locks opened from another room. Book button everywhere; items say what they do.' },
       { g: ['pipstarcrew', 'pipribbon'], h: 'Fairer rests and fights', t: 'A camp heals once, then needs 3 won fights to heal again. Inns cost a little gold. A beaten fight stop has a 30% chance of foes when you pass it again.' }
-    ] },
-    { version: 'v1.333.0', date: '2027-01-01', items: [
-      { g: ['pipknights24'], np: 1, h: 'Knights24 test build: new maps', t: 'Pip Knights24 test build: each dungeon is now a map of small rooms with keys and levers, each town and road has its own look, a Book button is always on screen, and items say what they do.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.
