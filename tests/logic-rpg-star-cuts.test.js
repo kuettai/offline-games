@@ -60,9 +60,9 @@ test('cut-scene data: art resolves, fx exist, keys in order, stills inside, aria
   }
 });
 
-test('combo rule: Always plays every time, First time only plays until seen', () => {
+test('combo rule: Always plays every time, First time only (the default) plays until seen', () => {
   assert.strictEqual(Rule.combo(undefined, false), true);
-  assert.strictEqual(Rule.combo(undefined, true), true);
+  assert.strictEqual(Rule.combo(undefined, true), false);
   assert.strictEqual(Rule.combo('always', true), true);
   assert.strictEqual(Rule.combo('first', false), true);
   assert.strictEqual(Rule.combo('first', true), false);

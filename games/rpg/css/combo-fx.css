@@ -1,0 +1,4 @@
+/* RPG combo effects (ui/combo-fx.js): one canvas over the fight stage, above the action canvas, never taking taps. */
+.cfx-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+/* while an effect plays, the banner and the number pops sit above it */
+.fg-stage[data-cfx] .fg-fx { z-index: 6; }

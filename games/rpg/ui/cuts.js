@@ -1,14 +1,14 @@
 // RPG UI: plays cut-scenes (ui/cut-player.js, scene data in scenario/<x>/cuts/*.js) over the game in a navy overlay.
 // - Story: a scene with `cut: 'id'` plays that cut-scene before its comic panels (ui/story-player.js calls ui.cutPlay).
 // - Combos: the combo's manga burst `combo_<combo id>` plays when the combo is first unlocked (a scene's gives.book, or
-//   the first use in a fight) and, with the setting "Combo scenes: Always" (default), on every use. "First time only"
-//   plays it once. The setting is a preference (localStorage <save key>.prefs), shown in the Book when combos are on.
+//   the first use in a fight). "Combo scenes: First time only" (default since v1.338.0: each use now plays the
+//   combo's own small effect, ui/combo-fx.js) plays it once; "Always" plays it on every use. The setting is a preference (localStorage <save key>.prefs), shown in the Book when combos are on.
 // - Seen flag: S.cuts[id] = true when a cut-scene ends or is skipped. Tap, Enter, Space or Escape skips.
 // - Calm (reduced motion or Effects off): stills, tap for the next; a combo shows one still and moves on by itself.
 (function (root) {
   'use strict';
-  // Pure rule (node-tested): does a combo burst play? pref 'first' = only while not seen yet.
-  var Rule = { combo: function (pref, seen) { return !seen || pref !== 'first'; } };
+  // Pure rule (node-tested): does a combo burst play? Only while not seen yet, unless pref is 'always'.
+  var Rule = { combo: function (pref, seen) { return !seen || pref === 'always'; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Rule; return; }
   var ui = root.RPGUI, doc = root.document, RPG = root.RPG;
   ui.cutRule = Rule;
@@ -85,7 +85,7 @@
   // The Book's settings card (only when the scenario has combos).
   ui.cutSettings = function () {
     if (!RPG.combosOn(ui.D)) return '';
-    var first = ui.prefs().combo === 'first';
+    var first = ui.prefs().combo !== 'always';
     return '<h3 class="rp-h">Settings</h3><div class="rp-card rp-pad cs-set" role="group" aria-label="Combo scenes"><b>Combo scenes</b>' +
       '<button class="rp-btn sm" type="button" data-cutpref="always" aria-pressed="' + !first + '">Always</button>' +
       '<button class="rp-btn sm" type="button" data-cutpref="first" aria-pressed="' + first + '">First time only</button></div>';

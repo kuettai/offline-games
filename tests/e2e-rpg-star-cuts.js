@@ -4,7 +4,7 @@
 // screen, is skipped by a tap / Enter / Space / Escape, sets its seen flag and lands on the comic panels. Reduced
 // motion: stills with a counter, a tap steps them, the last tap lands on the panels. The 'roots' scene unlocks Freeze
 // Lock and plays its manga burst after the panels. A real fight: Frost + Ward fires the burst with "Combo scenes:
-// Always" (the Book's setting, default), and not again with "First time only". Portraits: the Gear card and the story
+// Always" (the Book's setting), and not again with "First time only" (the default since v1.338.0). Portraits: the Gear card and the story
 // actors draw the Sharp style at 390 and 320 wide, no text under 12 px, no sideways scroll. 0 outside requests.
 const path = require('path');
 const fs = require('fs');
@@ -90,8 +90,10 @@ const CUTS = { roots: 'golemReveal', goggles: 'gogglesMemory', queen: 'queenReve
       // ---- the setting in the Book ----
       await page.evaluate(() => { RPGUI.S.pending = null; RPGUI.show('book', 'route'); });
       const st = await page.evaluate(() => [...document.querySelectorAll('[data-cutpref]')].map((b) => b.textContent + '=' + b.getAttribute('aria-pressed')));
-      check(st.join() === 'Always=true,First time only=false', 'Book: Combo scenes setting, Always by default (' + st.join() + ')');
+      check(st.join() === 'Always=false,First time only=true', 'Book: Combo scenes setting, First time only by default (' + st.join() + ')');
       await shot(page, 'book-setting-390');
+      await page.click('[data-cutpref="always"]');
+      check(await page.evaluate(() => JSON.parse(localStorage.getItem(RPGUI.key() + '.prefs')).combo === 'always'), 'setting: Always is stored');
 
       // ---- a real fight: Frost then Ward fires Freeze Lock ----
       async function comboRound() {

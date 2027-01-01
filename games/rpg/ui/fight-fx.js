@@ -120,14 +120,22 @@
     }
     void D;
   }
+  ui.fx.banner = banner;
   function wait(ms) { return ui.anim.fast ? Promise.resolve() : ui.wait(ms); }
-  // One event: its animation, then the pause after it. A combo first plays its burst cut-scene (ui/cuts.js).
-  function one(e, b) { return e.t === 'combo' && ui.comboCut ? ui.comboCut(e.id).then(function () { return oneNow(e, b); }) : oneNow(e, b); }
-  function oneNow(e, b) {
-    var D = ui.D, look = RPG.actLook(D, e), t = ui.fx.text(e, b);
+  // One event: its animation, then the pause after it. A combo first plays its burst cut-scene (ui/cuts.js), then
+  // its own effect (ui/combo-fx.js, when the scenario has one): that effect stands in for the combo's ring and for
+  // the looks of the events it covers (its area hits, heals, buffs).
+  var drew = {};
+  function one(e, b, ev, i) {
+    if (e.t !== 'combo' || !ui.comboCut) return oneNow(e, b, drew.fx && ui.comboFxRule.covered(e, drew));
+    return ui.comboCut(e.id).then(function () { return ui.comboFx ? ui.comboFx(e, ev, i) : false; })
+      .then(function (ok) { if (ok) { drew[e.id] = true; drew.fx = true; } return oneNow(e, b, ok); });
+  }
+  function oneNow(e, b, quiet) {
+    var D = ui.D, look = quiet ? '' : RPG.actLook(D, e), t = ui.fx.text(e, b);
     if (e.t === 'spend') { heroBars(e.hero, null, e.en); return Promise.resolve(); }
     if (e.t === 'en') { heroBars(e.target, null, e.en); addLog(t); return wait(300); }
-    if (e.t === 'combo') banner(D.combos[e.id].name + '!');
+    if (e.t === 'combo' && !quiet) banner(D.combos[e.id].name + '!');
     if (e.t === 'big') banner(e.name + '!');
     if (e.t === 'shieldoff' || e.t === 'regrow' || e.t === 'form' || e.t === 'undone' || e.t === 'shaded' || e.t === 'quietcut') banner(t.length > 34 ? t.split('!')[0] + '!' : t);
     var from = null, to = null;
@@ -153,10 +161,11 @@
     ui.anim.attach(ui.$('fg-stage'));
     addLog('- Round ' + ev.round);
     var i = 0;
+    drew = {};
     return new Promise(function (done) {
       (function step() {
         if (i >= ev.length) { ui.anim.reset(); return setTimeout(done, ui.calm() ? 0 : 200); }
-        one(ev[i++], b).then(step);
+        one(ev[i], b, ev, i++).then(step);
       })();
     });
   };
