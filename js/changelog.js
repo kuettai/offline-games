@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.362.0', date: '2027-01-02', items: [
+      { g: ['dice'], h: 'Pip Climb: better Mage picks', t: 'Pip Climb: notch picks now only show notches that fit one of your cards. Wide also goes on a spell of 3+ mana: it costs 1 less. A pick no longer shows +5 health twice; the extra one is a new card.' }
+    ] },
     { version: 'v1.361.0', date: '2027-01-02', items: [
       { g: ['pipstarcrew'], h: 'Star Crew: chapter frames', t: 'Pip Star Crew: towns, shops, talks, the Book and dungeons wear their chapter’s own frame and colours, from copper pipes to moon hull. Fights stay plain.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.353.0', date: '2027-01-02', items: [
       { g: ['pipfarm'], h: 'Farm: Tend fits on small phones', t: 'Pip Farm: on small phones the Tend button now fits on the first screen, with no scroll. It stays put with a fence, or when crows, a mole or a storm come.' }
-    ] },
-    { version: 'v1.352.0', date: '2027-01-02', items: [
-      { g: ['pipribbon'], h: 'Ribbon moves get new looks', t: 'Pip Ember & Ribbon: every hero move now plays its own effect in fights: ember cuts, fans, drums, crests, songs. Bind, Burn, Soot and weak hits too. Tap the stage to skip.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

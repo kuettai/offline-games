@@ -131,6 +131,7 @@
     if (!cd.spell) return 0;
     if (cd.all) return f ? f.mana : 0;
     if (cd.half) n = f && f.last ? Math.floor((f.last.cost || 0) / 2) - (cd.lv ? 1 : 0) : 0;
+    n = D.wideCost(cd, n);
     if (cd.bolt && wellLv(s, 'storm') >= 0 && !(s.gear[0].dn && cd.id === 'arc')) n--;   // v1.33.0 Storm Well-: Jolt only
     if (!cd.all) n -= P(s, 'spellCut');   // v1.33.0 Lean Spells
     if (has(s, 'ink') && f && !f.inked) n--;
@@ -142,6 +143,9 @@
     if (f && P(s, 'firstCut') && f.tInk !== f.turn) n -= P(s, 'firstCut');   // v1.226.0 Spark Well (linked pact): the first spell of a turn
     return Math.max(0, n);
   };
+  // it_7f2fd122 the Wide notch on a spell (cd: cardOf): 1 less than n when n is 3+ (never under 2; other cuts come after).
+  // D.spellCost (in a fight) and D.costText (out of one) both use it.
+  D.wideCost = function (cd, n) { return cd.notch === 'wide' && cd.spell && !cd.half && !cd.all && n >= 3 ? n - 1 : n; };
   D.SPELL_CUT = { lance: 'lanceCost', arc: 'arcCost', spark: 'joltCost', flame: 'coatCost', ward: 'wardCost' };
   // Fireball: the mana it needs (full mana; the Fire Well + 13, ++ 11). v1.32.0 Quick Fireball: 2 less.
   D.fireNeed = function (s) {

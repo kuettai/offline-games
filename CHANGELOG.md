@@ -9,6 +9,15 @@ in the menu footer):
 
 
 
+## v1.362.0
+
+- Pip Climb: Mage notch and heal picks (it_7f2fd122; hand-over: offline-apps-design/new-ideas/F-climb-mage-offers/).
+  A drawn notch that fits no card you hold is swapped for one of its kind that fits (same stream, after the draws;
+  `D.notchDraw`). Wide also fits a spell of 3+ mana: 1 less (`D.wideCost`, used by `D.spellCost` and `D.costText`).
+  A 2nd +5 health in one pick is an unheld class card (stream 28; the Magician: a hand to hone). Mage notches that fit:
+  62 -> 95% (L1), 64 -> 100% (L3); twin +5 health a run 2.53 -> 0. Sims in band (Magician full L5 max threats 23 -> 17.5).
+  `tests/logic-dicemageoffer.test.js`, e2e-dice notch section; `tools/dice-offer-count.js`.
+
 ## v1.361.0
 
 - Pip Star Crew: chapter frames (it_5c7cdd29; design, mocks, shots and hand-overs: offline-apps-design/new-ideas/atlas-ideas-mocks/B-frames-bursts/).

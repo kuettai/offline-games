@@ -185,7 +185,7 @@
     var cart = am ? null : D.CLASS_ART[s.cls];
     if (T(s, 'art') && cart && kind !== 'fight' && (s.rules || 1) >= 2 && !has(s, cart) && s.arts.length < D.MAX_ARTS &&
       !out.some(function (o) { return o.t === 'art' && o.id === cart; }) && stream(mix(s.seed, 12, s.floor, s.at))() < D.TREE_ART_ODDS) out.push({ t: 'art', id: cart, more: true });
-    return out.map(function (o) {
+    function shape(o) {
       // v1.94.0 the Armsmaster: a gear pick or a die is a Temper (a rare gear pick: 2 steps); a re-roll, a dud or a
       // form-less Temper (all at ++) is +5 health.
       if (am && (o.t === 'gear' || o.t === 'die' || o.t === 'die4')) return temperCan(s).length ? { t: 'temper', n: o.up ? 2 : 1, more: o.more } : { t: 'heart' };
@@ -211,9 +211,25 @@
       var have = indexOfGear(s, o.id);
       if (have < 0) return o;
       return s.gear[have].up || CARDS[o.id].quest ? { t: 'heart' } : { t: 'up', id: o.id };   // v1.39.0: a quest item has no +
-    }).map(function (o, i, all) {   // v1.153.0 the map step can turn two picks into one artifact (a dud -> the class one, a die -> Worn Chip): the 2nd is +5 health, or gone when it was the tree's extra pick (review bug 2)
+    }
+    var res = out.map(shape).map(function (o, i, all) {   // v1.153.0 the map step can turn two picks into one artifact (a dud -> the class one, a die -> Worn Chip): the 2nd is +5 health, or gone when it was the tree's extra pick (review bug 2)
       return o.t === 'art' && all.slice(0, i).some(function (p) { return p.t === 'art' && p.id === o.id; }) ? (o.more ? null : { t: 'heart' }) : o;
     }).filter(Boolean);
+    // it_7f2fd122: a 2nd +5 health in one pick (gear you hold at +, a full dice or artifact slot...) is a card from the
+    // pool's rest instead (its own stream, 28, after all the code's draws, so the first picks stay the same): one you
+    // do not hold, not on show (the Magician: a hand to hone). None left: it stays +5 health.
+    var tr = null;
+    for (var h = 0, seen = false; h < res.length; h++) {
+      if (res[h].t !== 'heart') continue;
+      if (!seen) { seen = true; continue; }
+      tr = tr || stream(mix(s.seed, 28, s.floor, s.at));
+      for (var alt = null; pool.length && !alt;) {
+        var x = shape({ t: 'gear', id: pool.splice(Math.floor(tr() * pool.length), 1)[0] });
+        if (x.t !== 'heart' && !res.some(function (p) { return p.t === x.t && p.id === x.id; })) alt = x;
+      }
+      if (alt) res[h] = alt;
+    }
+    return res;
   }
   D._offer = offer;
   D.FRESH = { common: 'shake', rare: 'slip' };   // v1.95.0 the rules 3 offers' own cards (offer(); the Library's pools)
@@ -280,7 +296,7 @@
   // What the small box on a card says (v1.26.0): the dice it takes, or a spell's mana cost (out of a fight).
   D.costText = function (g) {
     var c = cardOf(g);
-    if (c.spell) return c.full ? 'full mana' : c.all ? 'all mana' : c.half ? 'half' : c.cost + ' mana';
+    if (c.spell) return c.full ? 'full mana' : c.all ? 'all mana' : c.half ? 'half' : D.wideCost(c, c.cost) + ' mana';   // it_7f2fd122: the Wide cut too
     if (c.duo) return D.duoText(c.duo);   // v1.33.0 two-dice cards
     return D.needText(c.need);
   };

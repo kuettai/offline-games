@@ -266,7 +266,7 @@
     });
 
     // v1.107.1 Notches (D.NOTCHES): the text, the cards each fits (D.notchWhy's rules) and where they come from.
-    var NFIT = { deep: 'Any card with a hit, block, mana or heal number', wide: 'A card that takes a range of numbers, not all of them already',
+    var NFIT = { deep: 'Any card with a hit, block, mana or heal number', wide: 'A card that takes a range of numbers, not all of them already, or a spell of 3 mana or more',
       twice: 'A card that takes 1 die a turn and does not rest; not your starting weapon', padded: 'Attack cards', spark: 'Defense and utility cards',
       ember: 'Most cards (not ones that take many dice, or the well)', lift: 'A card whose range starts at 1 and goes to 3 or more',
       again: 'Not your starting weapon, spells, once-a-fight or two-dice cards', echo: 'Attack cards (not spells, two-dice or even-only cards)' };
