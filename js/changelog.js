@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.357.0', date: '2027-01-02', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'RPG loot shows where you won', t: 'Ribbon and Star Crew: after a win you see where you fought, its name and a pouch, crate or chest. Only new gear, a level up and a boss chest move.' }
+    ] },
     { version: 'v1.356.0', date: '2027-01-02', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'RPG shops: Sell all', t: 'Ribbon and Star Crew: Sell all junk sells every junk item in one tap, with the total on the button. Each pile of 2 or more has Sell all. Key and job items stay.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.348.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Turn off the What\u2019s new card', t: 'Configuration has a new switch: What\u2019s new after an update. Turn it off and no card pops up after an update. What\u2019s new in the menu still lists every change.' }
-    ] },
-    { version: 'v1.347.0', date: '2027-01-01', items: [
-      { g: ['sudoku'], h: 'Assist is fair play', t: 'Sudoku: a win with Assist shading on now counts as a normal win, with a normal best time. Only Next trick and Pip hints mark a puzzle as solved with hints.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

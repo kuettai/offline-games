@@ -6,10 +6,10 @@
     file: 'ch2/items.js',
     items: {
       cookgel: { name: "Cook's Gel", heal: 45, cure: true, price: 25, use: true, text: 'Heal 45 HP and clear Daze and Burn.' },
-      wingdust: { name: 'Wing Dust', price: 12, junk: true, text: 'Shiny moth dust. Sells well.' },
-      scorpglass: { name: 'Scorp Glass', price: 14, junk: true, text: 'A glassy tail tip.' },
-      kitefeather: { name: 'Kite Feather', price: 16, junk: true, text: 'A long sand-kite feather.' },
-      grubshell: { name: 'Grub Shell', price: 18, junk: true, text: 'A thick rock-grub plate.' },
+      wingdust: { name: 'Wing Dust', price: 12, junk: true, text: 'Shiny moth dust. Sells well.', left: 'puff' },
+      scorpglass: { name: 'Scorp Glass', price: 14, junk: true, text: 'A glassy tail tip.', left: 'glass' },
+      kitefeather: { name: 'Kite Feather', price: 16, junk: true, text: 'A long sand-kite feather.', left: 'feather' },
+      grubshell: { name: 'Grub Shell', price: 18, junk: true, text: 'A thick rock-grub plate.', left: 'pebble' },
       waterjug: { name: 'Water Jugs', key: true, price: 0, text: 'Three full jugs. Take them to the cook in Wellspring.' }
     },
     gear: {

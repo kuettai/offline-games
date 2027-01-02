@@ -249,6 +249,30 @@ Each is a scenario switch: Star Crew sets none of these and plays exactly as bef
 - `gives.join` adds a hero at max(`join`, party average - 1); `gives.guest` adds a guest at `join`; `gives.leave`
   takes a hero out (their gear goes to the bag) or sends a guest home.
 
+## 3j. The loot screen (rpg-loot-variety)
+
+Built once in the shared code: `engine/loot-look.js` (pure), `art/loot-art.js`, `ui/loot.js`, `ui/loot-fx.js`,
+`css/loot.css`. Each part is a scenario switch in `rules` that is **on when missing**, so a new game gets it; a game
+that should not have it sets `false`.
+
+| Switch | On (default) | `false` |
+|---|---|---|
+| `rules.lootStage` | The strip on top shows where the loot came from: the fight's own stage art (`'fight' + Bg`, the same `bg` the fight used; a chest uses its dungeon or map `bg`), a banner with the place name (sign = road, plaque = dungeon, crown = boss, tag = town job, roll = story find), a chest for the kind of fight (pouch = normal fight or find or duel, crate = a group with an `elite` foe, chest = map or dungeon chest, boss chest = a boss, parcel = a job), the first 2 party heroes from behind (`art.hero`), and up to 5 leftovers from the drops. | The old sky strip with one chest. |
+| `rules.lootMoves` | Only news that changes the team moves, one moment at a time, max 3: the boss chest (lid opens), the best gear (common: the icon pops; grade `r`/`e`: an orbit round its row), each level up (a frame on the hero's EXP card, the hero hops). Potions, junk, gold and key items are plain lines that show at once. Effects off or reduced motion: one still frame of each moment. | The old play: rows drop in one by one, gold counts up, a Level up pop. |
+
+Data, all optional:
+
+- Item `left: 'pebble' | 'glass' | 'puff' | 'bolt' | 'petal' | 'flame' | 'feather' | 'icebit'`: the bit it leaves
+  on the ground when it drops (`RPGLootArt.bit`). A scenario art file may add or redraw one (`RPGLootArt.bit.x = fn`),
+  or redraw a chest (`RPGLootArt.chest.crate = fn`).
+- Scenario art `lootMark: 'petal'` (default stars): the shape the moments draw. Colours come from the page's CSS
+  variables (`--n`, `--lemon`, `--pink`, `--mint`, `--cream`, `--paper`).
+- A `ui.loot(o)` caller may pass `o.src = { kind, bg, title, sub }` (kind: `fight | elite | boss | chest | job |
+  find | duel`). A caller with none gets a chest, or a job when `then` goes back to a town place.
+
+Knights24: it loads the shared engine, so `RPG.lootTier`, `RPG.lootMoments` and `RPG.lootLook` are there for its own
+win panel (`k24/ui/fight5.js`); it does not use `ui/loot.js`, so neither switch changes it today.
+
 ## 4. Rules the check enforces
 
 - Every id in a file is in `ids.js`, and every id in `ids.js` is defined somewhere; nothing defined twice.

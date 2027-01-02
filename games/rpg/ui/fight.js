@@ -241,6 +241,14 @@
       render();
     });
   }
+  // Where the win happened, for the loot screen (engine/loot-look.js): the fight kind, its stage, the place name.
+  function lootSrc(D, S, b, ctx, bg) {
+    var kind = RPG.lootFightKind(D, b.group, ctx.kind), M = S.map && D.maps[S.map.id], P = ctx.kind === 'place' && M && M.places[ctx.place];
+    var where = P ? P.name : (RPG.dgDef(D, S) || {}).name || (M && M.name), B = b.boss && D.bosses[b.boss];
+    if (B && where === B.name) where = (RPG.dgDef(D, S) || {}).name || (M && M.name);
+    if (kind === 'boss' && b.boss && D.bosses[b.boss]) return { kind: kind, bg: bg, title: D.bosses[b.boss].name, sub: 'Boss' + (where ? ' · ' + where : '') };
+    return { kind: kind, bg: bg, sub: P ? P.name : undefined };
+  }
   function over(r) {
     var D = ui.D, S = ui.S, f = F(), b = f.b, ctx = f.ctx;
     if (ui.fsteps && r !== 'form') ui.fsteps.fightEnd(S);   // the first-fight tip: once, then never again (saved below)
@@ -273,7 +281,7 @@
         else { RPG.dgLeave(D, S); then = after ? function () { ui.play(after, 'route'); } : 'route'; }
       }
       ui.save();
-      return ui.loot({ title: b.held ? 'You held on!' : RPG.calmWin(D, b) ? 'Quiet at last.' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then });
+      return ui.loot({ title: b.held ? 'You held on!' : RPG.calmWin(D, b) ? 'Quiet at last.' : 'Victory!', loot: w, exp: w.exp, ups: w.ups, then: then, src: lootSrc(D, S, b, ctx, f.bg) });
     }
     if (r === 'run') {
       S.fight = null;

@@ -7,9 +7,9 @@
     file: 'ch7/items.js',
     items: {
       c7_crest: { name: 'Gold Crest', price: 120, junk: true, text: 'A gold-trimmed crest off a husk knight.' },
-      c7_ash: { name: 'Shade Ash', price: 110, junk: true, text: 'Black ash, still a little warm.' },
-      c7_wick: { name: 'Gloom Wick', price: 115, junk: true, text: 'A wick that burns purple.' },
-      c7_shard: { name: 'Mirror Shard', price: 160, junk: true, text: 'It shows you upside down.' },
+      c7_ash: { name: 'Shade Ash', price: 110, junk: true, text: 'Black ash, still a little warm.', left: 'puff' },
+      c7_wick: { name: 'Gloom Wick', price: 115, junk: true, text: 'A wick that burns purple.', left: 'flame' },
+      c7_shard: { name: 'Mirror Shard', price: 160, junk: true, text: 'It shows you upside down.', left: 'glass' },
       c7_gatekey: { name: 'Gate Key', key: true, price: 0, text: 'The great key of the keep gate.' },
       c7_crownband: { name: 'Crown-band', key: true, price: 0, text: "Varek's thin crown-band. He gave it back." },
       c7_bell: { name: 'Little Bell', key: true, price: 0, text: 'A bell from the bell tower. Jory lost it.' }

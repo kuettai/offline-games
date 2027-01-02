@@ -11,9 +11,9 @@
       c4_labgel: { name: 'Lab Gel', heal: 90, cure: true, price: 60, use: true, text: 'Heal 90 HP and clear Daze, Burn and Hush.' },
       c4_cell: { name: 'Spark Cell', en: 10, price: 70, use: true, text: 'A tiny battery. EN +10 for one hero.' },
       c4_wire: { name: 'Copper Wire', price: 22, junk: true, text: 'Bright old wire. Sells well.' },
-      c4_bolt: { name: 'Old Bolt', price: 24, junk: true, text: 'A big lab bolt, a bit rusty.' },
+      c4_bolt: { name: 'Old Bolt', price: 24, junk: true, text: 'A big lab bolt, a bit rusty.', left: 'bolt' },
       c4_rootbit: { name: 'Root Bit', price: 26, junk: true, text: 'A humming chip of root.' },
-      c4_glass: { name: 'Glow Glass', price: 28, junk: true, text: 'Glass that glows a little in the dark.' },
+      c4_glass: { name: 'Glow Glass', price: 28, junk: true, text: 'Glass that glows a little in the dark.', left: 'glass' },
       c4_pass: { name: 'Caretaker Pass', key: true, fight: true, use: 'boss', breaks: 'shield', price: 0,
         text: 'An old lab card. In the Warden fight, its Shield Core falls.' },
       c4_notes: { name: "Joss's Notebook", key: true, price: 0, text: 'Survey notes in neat writing. Take it to Digger Moss.' }

@@ -84,7 +84,7 @@
     var f = D.jobs[j].need.flag;
     if (f && D.items[f] && S.items[f] > 0) S.items[f]--;
     T = null; ui.save();
-    ui.loot({ title: D.jobs[j].name, note: D.jobs[j].thanks, loot: got, exp: got.exp, ups: got.ups, then: got.scene ? function () { ui.play(got.scene, 'dungeon'); } : 'dungeon' });   // a job's scene plays after
+    ui.loot({ title: D.jobs[j].name, note: D.jobs[j].thanks, loot: got, exp: got.exp, ups: got.ups, src: { kind: 'job' }, then: got.scene ? function () { ui.play(got.scene, 'dungeon'); } : 'dungeon' });   // a job's scene plays after
   }
   ui.talkKey = function (e) {
     if (!T) return false;

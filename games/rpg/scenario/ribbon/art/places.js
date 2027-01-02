@@ -10,6 +10,7 @@
   var X = (root.RPG2Look && root.RPG2Look.X) || { dusk1: '#f6c9a0', dusk2: '#eea48f', dusk3: '#c98aa6', dusk4: '#8e78ad', sea: '#5f93a8',
     sea2: '#477d93', ember: '#ff7a3c', glow: '#ffb46b', velvet: '#9b2f4a', velvet2: '#6e1f38', gold: '#e3a93f', parch: '#f7ead6', leaf: '#6f8a43' };
   A.X = X;
+  A.lootMark = 'petal';   // the loot screen's moments draw petals, not stars (ui/loot-fx.js)
   A.placeFill = { town: P.lemon, scene: P.pink, fight: P.cream, chest: P.orange, trader: P.lemon, camp: P.mint, trap: P.stone,
     spot: P.sky, dungeon: P.violet, boss: P.white, unknown: P.white, replay: P.lime, event: P.peri };
   A.place.town = function () { return sh('M16 30 L30 14 L44 30z', P.red, { ex: 2 }) + rect(18, 30, 24, 14, P.cream, { ex: 2 }) + rect(27, 34, 6, 10, P.stone2, { ex: 0, w: 2 }); };

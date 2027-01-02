@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.356.0';
+const CACHE_VERSION = 'v1.357.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -1145,6 +1145,7 @@ const PRECACHE = [
   './games/pipstarcrew/hooks.js',
   './games/rpg/art/kit.js',
   './games/rpg/art/portrait.js',
+  './games/rpg/art/loot-art.js',
   './games/rpg/css/base.css',
   './games/rpg/css/cut.css',
   './games/rpg/css/combo-fx.css',
@@ -1153,6 +1154,7 @@ const PRECACHE = [
   './games/rpg/css/fight-steps.css',
   './games/rpg/css/fight.css',
   './games/rpg/css/gear.css',
+  './games/rpg/css/loot.css',
   './games/rpg/css/order.css',
   './games/rpg/css/route.css',
   './games/rpg/css/rpg2.css',
@@ -1162,6 +1164,7 @@ const PRECACHE = [
   './games/rpg/engine/chance.js',
   './games/rpg/engine/cheer.js',
   './games/rpg/engine/rules.js',
+  './games/rpg/engine/loot-look.js',
   './games/rpg/engine/combo.js',
   './games/rpg/engine/core.js',
   './games/rpg/engine/dungeon.js',
@@ -1305,6 +1308,7 @@ const PRECACHE = [
   './games/rpg/ui/gear.js',
   './games/rpg/ui/order.js',
   './games/rpg/ui/loot.js',
+  './games/rpg/ui/loot-fx.js',
   './games/rpg/ui/moves.js',
   './games/rpg/ui/route.js',
   './games/rpg/ui/shell.js',

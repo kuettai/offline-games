@@ -1,0 +1,61 @@
+/* The loot screen (ui/loot.js, ui/loot-fx.js). The strip: the fight's stage art, a banner, a chest, heroes, leftovers. */
+/* ink text on a rose that keeps 4.5:1 (Star: its pink, 5.6:1; the Ribbon skin: a lighter rose, 5.9:1) */
+.lt-wrap { position: relative; --lt-rose: var(--pink); }
+html.rpg2 .lt-wrap { --lt-rose: #ee8aa0; }
+.lt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lt-fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.lt-art { height: 120px; background: var(--sky); border-bottom: 2.5px solid var(--n); display: flex; align-items: center; justify-content: center; }
+.lt-chest { width: 110px; height: 110px; }
+.lt-stage { position: relative; height: 150px; overflow: hidden; background: var(--sky); border-bottom: 2.5px solid var(--n); }
+/* the stage art (viewBox 390 x 330, ground at y 230) put so its ground sits 105 px down the strip */
+.lt-bg svg { position: absolute; left: 0; top: 105px; width: 100%; height: auto; aspect-ratio: 390 / 330; transform: translateY(-69.7%); display: block; }
+.lt-box { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); line-height: 0; --cw: 74px; }
+.lt-box[data-kind="pouch"] { --cw: 58px; }
+.lt-box[data-kind="crate"], .lt-box[data-kind="parcel"] { --cw: 70px; }
+.lt-box[data-kind="boss"] { --cw: 90px; }
+.lt-box svg { width: var(--cw); height: calc(var(--cw) * .8); display: block; }
+.lt-bit { position: absolute; width: 16px; height: 16px; line-height: 0; }
+.lt-bit svg { width: 16px; height: 16px; display: block; }
+.lt-hero { position: absolute; bottom: -16px; height: 74px; line-height: 0; }
+.lt-hero svg { height: 100%; width: auto; aspect-ratio: 98 / 130; display: block; }
+.lt-hero.l { left: 8px; }
+.lt-hero.r { right: 8px; }
+/* the banner, one kind a place: sign = road, plaque = dungeon, crown = boss, tag = town job, roll = story find */
+.lt-bn { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: 80%; padding: 4px 12px 5px; text-align: center;
+  font: 800 13px/1.2 system-ui, sans-serif; color: var(--n); border: 2.5px solid var(--n); box-shadow: 2px 2px 0 var(--n);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+.lt-bn small { display: block; font: 700 var(--fs-min, 12px) system-ui, sans-serif; opacity: .8; overflow: hidden; text-overflow: ellipsis; }
+.lt-bn-sign { background-color: #f6d58e; border-radius: 4px; padding-left: 16px; padding-right: 16px;
+  background-image: radial-gradient(circle at 7px 50%, var(--n) 1.6px, transparent 2.2px), radial-gradient(circle at calc(100% - 7px) 50%, var(--n) 1.6px, transparent 2.2px); }
+.lt-bn-plaque { background: #d9cdb4; border-radius: 10px; box-shadow: inset 0 0 0 2px #fff, 2px 2px 0 var(--n); }
+.lt-bn-crown { background: var(--lt-rose); color: var(--n); border-radius: 3px; padding-left: 40px; padding-right: 22px; box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%); }
+.lt-bn-crown small { color: var(--n); opacity: 1; }
+.lt-crown { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 20px; height: 16px; }
+.lt-bn-tag { background: var(--paper); border-radius: 3px 12px 12px 3px; padding-left: 24px; }
+.lt-bn-tag::before { content: ""; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border: 2px solid var(--n); border-radius: 50%; background: var(--cream); }
+.lt-bn-scroll { background: #fff4d8; border-radius: 12px; border-left-width: 6px; border-right-width: 6px; }
+@media (max-width: 359px) {
+  .lt-bn { max-width: 84%; font-size: 12px; }
+  .lt-hero { height: 60px; bottom: -12px; }
+  .lt-box svg { width: calc(var(--cw) * .86); height: calc(var(--cw) * .69); }
+}
+/* rows: a tag says what is news (Key, New gear, Rare); a rare row gets a warm fill */
+.lt-it { margin-top: 8px; }
+.lt-tag { margin-left: 5px; font-size: var(--fs-min, 12px); }
+.lt-tag.gear { background: var(--aqua); }
+.lt-tag.rare { background: var(--lt-rose); color: var(--n); }
+.lt-rare { background: #fff7d1; }
+.lt-xp { padding: 7px 10px; margin-top: 10px; }
+.lt-xp .rp-bar { height: 11px; }
+.lt-xp small { display: block; font-size: 12px; margin-top: 3px; }
+/* the old play (rules.lootMoves false): drops one by one, a LEVEL UP pop (ui/loot.js adds .in); reduced motion shows all */
+.lt-it { opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+.lt-it.in { opacity: 1; transform: none; }
+[data-moves] .lt-it { transition: none; }
+.lt-up { display: none; margin-top: 4px; }
+.lt-up.in { display: block; animation: ltPop .3s ease-out; }
+[data-moves] .lt-up.in { animation: none; }
+.lt-up small { margin-top: 2px; }
+@keyframes ltPop { from { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } to { transform: none; } }
+.lt-xp .rp-bar i { transition: none; }

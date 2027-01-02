@@ -9,6 +9,20 @@ in the menu footer):
 
 
 
+## v1.357.0
+
+- RPG after-battle loot variety (it_5d0116de; design + hand-over: offline-apps-design/new-ideas/rpg-loot-variety/;
+  play checks it_006b1f85 (round 1 fail, fixed) and it_a8ef8aef passed). Game-only (`games/rpg`: Pip Ember & Ribbon,
+  Pip Star Crew). Shared code once: `engine/loot-look.js` (`RPG.lootTier`, `lootFightKind`, `lootMoments`, `lootLook`),
+  `art/loot-art.js` (chests, leftovers, town stage), `ui/loot-fx.js` (one canvas), `css/loot.css`, `ui/loot.js`.
+  The strip shows where you won: the fight's own stage (a town job: that town's look), a banner with the place name
+  (sign, plaque, crown, tag, roll), a chest by fight kind (pouch, crate, chest, boss chest, parcel), the front heroes
+  and leftovers from the drops. Only new gear, level ups and the boss chest move (one at a time, max 3); potions,
+  junk, gold and key items are plain lines. Effects off / reduced motion: one still frame. Switches `rules.lootStage`
+  and `rules.lootMoves`, on when missing (SCENARIO-KIT 3j). Data: `left:` on 38 drop items. Tests:
+  `tests/logic-rpg-loot.test.js`, `tests/e2e-rpg-loot.js` (390x844 and 320x568: centre, whole, no word covered,
+  contrast).
+
 ## v1.356.0
 
 - RPG shops: Sell all (it_2f8afeea; hand-over: offline-apps-design/new-ideas/F-rpg-sellall/HANDOVER.md; play check
