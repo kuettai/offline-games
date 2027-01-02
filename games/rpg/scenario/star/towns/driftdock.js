@@ -13,7 +13,7 @@
         { name: 'Dock Hall', start: [5, 8], exit: [5, 9],
           tiles: ['###########', '#...p.p...#', '#.#HHH#...D', '#.#HDH#.p.#', '#.........#', 'D..##.##..#', '#..#t.t#..#', '#..#...#..#', '#.........#', '#####E#####'],
           doors: [{ at: [4, 3], to: 1, toAt: [4, 4] }, { at: [10, 2], to: 2, toAt: [4, 4] }, { at: [0, 5], to: 3, toAt: [9, 5] }],
-          npcs: {
+          npcs: { skiff: { at: [7, 8], who: 'skiffpost', does: 'travel', lines: ['The Skiff can take you back to old towns.', 'The ride is free.'] },
             board: { at: [8, 2], who: 'c6_board', does: 'jobs', lines: ['Jobs on the Drift. Talk to the people to start.'] },
             dot: { at: [5, 6], who: 'c6_dot', job: 'c6_letters' },
             ozzie: { at: [8, 7], who: 'c6_ozzie', lines: ['I kept this ring lit for forty years.', 'The roots came up the core shaft last spring.',

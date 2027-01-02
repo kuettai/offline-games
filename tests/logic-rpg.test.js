@@ -294,8 +294,9 @@ test('scenario check: api range and bad refs are refused with the bad path', () 
 });
 
 // Engine words that a scenario id or name happens to share: a foe move's `shade: N` field (a Star scene id), the
-// buff kind 'cover' (a Ribbon tech id) and the ui's own 'Job Board' panel (a Ribbon person's name). Not content.
-const FIELDS = ['shade', 'cover', 'Job Board'];
+// buff kind 'cover' (a Ribbon tech id), the ui's own 'Job Board' panel (a Ribbon person's name) and a place's
+// `board` (map.boards, engine/route.js; 'board' is also a Star person id). Not content.
+const FIELDS = ['shade', 'cover', 'Job Board', 'board'];
 test('engine, ui, art and css name nothing from a scenario; node entry PARTS match the page tags', () => {
   const S = require('../games/rpg/scenario/star/index.js'), D = S.data, words = new Set();
   const RB = require('../games/rpg/scenario/ribbon/index.js').data;   // Pip Ember & Ribbon too (all seven chapters)

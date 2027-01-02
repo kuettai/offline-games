@@ -47,7 +47,7 @@
     var D = ui.D, S = ui.S;
     return '<h3 class="rp-h">Job Board</h3>' + RPG.townJobs(D, S).map(function (j) {
       var J = D.jobs[j], s = RPG.jobState(D, S, j), btn = s === 'open' ? '<button class="rp-btn sm" data-job="' + j + '" type="button">Take</button>' :
-        s === 'ready' ? '<button class="rp-btn sm go" data-turn="' + j + '" type="button">Turn in</button>' : '<span class="rp-tag">' + (s === 'done' ? 'Done' : 'Taken') + '</span>';
+        s === 'ready' ? '<button class="rp-btn sm go" data-turn="' + j + '" type="button">Turn in</button>' : (s === 'taken' && ui.tripBtn ? ui.tripBtn(j) : '') + '<span class="rp-tag">' + (s === 'done' ? 'Done' : 'Taken') + '</span>';   // tripBtn: a Skiff side trip (ui/travel.js)
       return '<div class="rp-card rp-line" data-jobrow="' + j + '"><div><b>' + ui.esc(J.name) + '</b><small>' + ui.esc(J.client + ': "' + J.text + '"') + '</small></div>' + btn + '</div>';
     }).join('');
   }
@@ -98,6 +98,7 @@
       };
     });
   }
+  ui.jobsRender = function () { if (ui.cur === 'place' && cur && cur.kind === 'jobs') render(); };   // after a side trip's find (ui/travel.js)
   ui.screens.place = { show: function (arg) { cur = arg || cur; tab = 'buy'; peek = null; sold = ''; render(); } };
 
   ui.screens.end = { show: function () {

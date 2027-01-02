@@ -17,6 +17,7 @@
           tiles: ['###########', '#r..HHH..r#', '#w..HDH..w#', '#r.......r#', '#...r~r...#', '#..r~~~r..#', '#...r~r...#', '#HH.....HH#', '#HH.....HH#', '#####E#####'],
           doors: [{ at: [5, 2], to: 1, toAt: [4, 4] }],
           npcs: {
+            skiff: { at: [7, 8], who: 'skiffpost', does: 'travel', lines: ['The Skiff can take you back to old towns.', 'The ride is free.'] },
             board: { at: [3, 2], who: 'c4_board', does: 'jobs', lines: ['Jobs from the dig camp. Talk to them to start.'] },
             moss: { at: [7, 2], who: 'c4_moss', job: 'c4_notes', lines: ['I am Moss. I dig old things up.'] },
             tik: { at: [2, 6], who: 'c4_tik',

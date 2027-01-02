@@ -16,7 +16,7 @@
         { name: 'Market Deck', start: [5, 8], exit: [5, 9],
           tiles: ['~~~~~D~~~~~', '~HH.....HH~', '~HD.~.~.DH~', '~...~.~...~', '~~.~~.~~.~~', '~.........D', '~..~~.~~..~', '~..~~.~~..~', '~.........~', '~~~~~E~~~~~'],
           doors: [{ at: [2, 2], to: 1, toAt: [4, 4] }, { at: [8, 2], to: 2, toAt: [4, 4] }, { at: [5, 0], to: 3, toAt: [4, 7] }, { at: [10, 5], to: 4, toAt: [1, 4] }],
-          npcs: {
+          npcs: { skiff: { at: [7, 8], who: 'skiffpost', does: 'travel', lines: ['The Skiff can take you back to old towns.', 'The ride is free.'] },
             board: { at: [5, 2], who: 'c3_board', does: 'jobs', lines: ['Jobs from Saltmarket folk. Talk to them to start.'] },
             tibb: { at: [9, 7], who: 'c3_tibb', job: 'c3_thieves', lines: ['I keep the market safe. Mostly.'] },
             dot: { at: [1, 7], who: 'c3_dot',

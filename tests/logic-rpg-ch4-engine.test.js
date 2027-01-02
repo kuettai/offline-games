@@ -201,6 +201,11 @@ test('npc when / gives, job opens, Lamp on the map', () => {
   const x = RPG.fieldTechs(D, st).find((f) => f.tech === 'lamp');
   assert.ok(x && x.hero === 'oda');
   assert.ok(RPG.fieldUse(D, st, 'oda', 'lamp'));
-  assert.strictEqual(RPG.placeLook(D, st, 'c4_p8'), 'chest');
-  assert.ok(!RPG.fieldTechs(D, st).some((f) => f.tech === 'lamp'), 'once a map');
+  // fog (star-route-boards): the Lamp lights 2 links out on this board, once a board
+  assert.strictEqual(RPG.placeLook(D, st, 'c4_p3'), 'town');
+  assert.strictEqual(RPG.placeLook(D, st, 'c4_p1'), 'fight');
+  assert.strictEqual(RPG.placeLook(D, st, 'c4_p8'), 'unknown', 'c4_p8 is 4 links out');
+  assert.ok(!RPG.fieldTechs(D, st).some((f) => f.tech === 'lamp'), 'once a board');
+  st.map.at = 'c4_p5'; st.map.seen.c4_p5 = true;
+  assert.ok(!RPG.fieldTechs(D, st).some((f) => f.tech === 'lamp'), 'still board a');
 });

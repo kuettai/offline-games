@@ -54,6 +54,9 @@
   });
   // The Job Board: a notice board on legs.
   A.npc.board = function () { return K.wrap('0 0 40 48', line('M10 30 V46 M30 30 V46', 3) + rect(4, 8, 32, 22, P.orange, { ex: 2, w: 2 }) + rect(8, 11, 10, 8, '#ffffff', { ex: 0, w: 1.5 }) + rect(21, 13, 11, 9, P.lemon, { ex: 0, w: 1.5 }) + line('M10 14 h6 M10 16.5 h5 M23 16 h7 M23 18.5 h5', 1)); };
+  // the Skiff post at a town's dock (star-route-boards): a mooring post, a little sail flag, a skiff sign
+  A.npc.skiffpost = function () { return K.wrap('0 0 40 48', line('M20 46 V10', 3.4) + sh('M20 10 L34 16 L20 22z', P.aqua, { ex: 0, w: 1.8 }) + rect(6, 26, 28, 12, P.orange, { ex: 2, w: 2 }) + line('M10 32 h20', 1.4) + rect(14, 42, 12, 5, P.stone2, { ex: 0, w: 1.6 })); };
+  A.face.skiffpost = function () { return K.wrap('0 0 96 120', line('M48 116 V20', 6) + sh('M48 20 L80 36 L48 52z', P.aqua, { ex: 2 }) + rect(14, 62, 68, 30, P.orange, { ex: 3 }) + sh('M26 78 h44 l-6 8 h-32z', '#ffffff', { ex: 0, w: 2 })); };
   A.face.board = function () { return K.wrap('0 0 96 120', line('M24 70 V118 M72 70 V118', 5) + rect(8, 20, 80, 52, P.orange, { ex: 3 }) + rect(16, 28, 28, 22, '#ffffff', { ex: 0 }) + rect(52, 32, 28, 24, P.lemon, { ex: 0 })); };
 
   // Town tiles (the ui draws them): sand floor, house walls with roofs, a well.

@@ -136,7 +136,12 @@
       };
     });
   }
-  function leave() { if (ui.talking()) ui.talkEnd(); RPG.dgLeave(ui.D, ui.S); trail = []; faces = []; ui.save(); ui.show('route'); }
+  function leave() {
+    if (ui.talking()) ui.talkEnd();
+    trail = []; faces = [];
+    if (ui.S.visit) { RPG.travelBack(ui.D, ui.S); ui.save(); ui.toast('The Skiff takes you back to ' + ui.D.towns[ui.S.dg.id].name + '.'); return ui.show('dungeon'); }   // a past town: ride home
+    RPG.dgLeave(ui.D, ui.S); ui.save(); ui.show('route');
+  }
   // A foe is met: a quick classic encounter flash (three flashes, about 0.5 s), then the fight. Reduced motion: the
   // fight starts at once under one soft fade.
   var meeting = false;

@@ -122,7 +122,7 @@
       /* ch4 */ 'c4_labcamp',
       /* ch5 */ 'c5_brindle',
       /* ch6 */ 'c6_dock'],
-    people: ['bo', 'ivy', 'tess', 'nan', 'pell', 'moll', 'tam', 'fenn', 'board', 'gus',
+    people: ['bo', 'ivy', 'tess', 'nan', 'pell', 'moll', 'tam', 'fenn', 'board', 'gus', 'skiffpost',
       /* ch2 */ 'nell', 'dov', 'pia', 'tavi', 'oll', 'board2', 'kitecrew',
       /* ch3 */ 'c3_tibb', 'c3_marn', 'c3_squawk', 'c3_neri', 'c3_hob', 'c3_dot', 'c3_gill', 'c3_board', 'c3_shelf', 'c3_dock', 'c3_wade',
       /* ch4 */ 'joss', 'c4_moss', 'c4_gil', 'c4_pru', 'c4_tik', 'c4_board', 'c4_unit7', 'c4_napbot', 'c4_fay', 'c4_bram',

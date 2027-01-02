@@ -132,7 +132,8 @@ function ch1Save() {
     check(await scr(page) === 'route' && st.map.id === 'ch2' && st.ch === 2, 'the save moved to the chapter 2 map');
     check((await page.textContent('[data-scr="route"] .rp-title')).includes('Wind Road'), 'map title: Wind Road');
     const looks = await page.$$eval('[data-place]', (xs) => Object.fromEntries(xs.map((x) => [x.getAttribute('data-place'), x.getAttribute('data-look')])));
-    check(looks.q4 === 'town' && looks.q18 === 'dungeon' && looks.q1 === 'unknown' && looks.q3 === 'unknown', 'map: town and dungeon shown, the rest white circles');
+    // fog (star-route-boards): the next places are white circles; the town and the dungeon show as silhouettes
+    check((looks.q4 === 'town' || !!(await page.$('[data-ghost="q4"]'))) && !looks.q18 && !!(await page.$('[data-ghost="q18"]')) && looks.q1 === 'unknown' && looks.q2 && !looks.q3, 'map: town and dungeon silhouettes in the fog, the next places white circles, the rest hidden');
     check(st.book.freezelock && st.heroes.kip.lv >= 5, 'the chapter 1 book and levels came along');
     check(await noSide(page), '390: map, no sideways scroll');
     await shot(page, 'ch2-route-390');
@@ -148,7 +149,7 @@ function ch1Save() {
     await walk(page, 'q4');
     if (await scr(page) !== 'dungeon' && await page.$('#mp-open')) await page.click('#mp-open');
     st = await S(page);
-    check(await scr(page) === 'dungeon' && st.dg && st.dg.town && st.dg.id === 'wellspring' && (await page.$$('[data-npc]')).length === 3, 'Wellspring is walkable, 3 people in Caravan Square');
+    check(await scr(page) === 'dungeon' && st.dg && st.dg.town && st.dg.id === 'wellspring' && (await page.$$('[data-npc]')).length === 4, 'Wellspring is walkable, 4 people in Caravan Square (with the Skiff post)');
     const W0 = D.towns.wellspring.rooms[0];
     check(await go(page, ...W0.npcs.nell.at) === 'talk' && (await page.textContent('#tk-text')).length > 0, 'walk up to Nell the cook: she talks');
     while (await page.$('#tk-next')) await page.click('#tk-next');

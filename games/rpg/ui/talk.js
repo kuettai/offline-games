@@ -38,6 +38,7 @@
       else if (s.then === 'shop') acts = btn('tk-bye', 'Bye') + btn('tk-shop', 'Shop', true);
       else if (s.then === 'rest') acts = btn('tk-bye', 'Bye') + btn('tk-rest', 'Rest (' + RPG.innCost(D, ui.S, ui.S.dg && ui.S.dg.id) + ' g)', true);
       else if (s.then === 'jobs') acts = btn('tk-bye', 'Bye') + btn('tk-jobs', 'See jobs', true);
+      else if (s.then === 'travel') acts = btn('tk-bye', 'Bye') + btn('tk-travel', 'See the towns', true);   // the Skiff (ui/travel.js)
       else acts = btn('tk-bye', 'Bye', true);
       if (last && ui.moveActs) acts = ui.moveActs(T) + acts;   // town moves: Read, Challenge, Charm, Show (ui/moves.js)
     }
@@ -62,6 +63,7 @@
     on('tk-turn', function () { turnIn(s.turnIn); });
     on('tk-shop', function () { var n = T.npc; ui.talkEnd(); ui.show('place', { kind: 'shop', shop: n.shop, name: person(n.who).name, back: 'dungeon' }); });
     on('tk-jobs', function () { ui.talkEnd(); ui.show('place', { kind: 'jobs', back: 'dungeon' }); });
+    on('tk-travel', function () { ui.talkEnd(); ui.show('travel'); });
     if (ui.moveWire) ui.moveWire(T, draw);
     on('tk-rest', function () {
       var c = RPG.innCost(D, S, S.dg && S.dg.id);

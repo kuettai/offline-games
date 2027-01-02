@@ -104,7 +104,7 @@ test('ch6 town and dungeon: Drift Dock (trader, rest, Job Board, clients) and th
   assert.deepStrictEqual(Check.reachable(D, 'c6_dock', 'towns'), []);
   const T = D.towns.c6_dock, npcs = T.rooms.flatMap((r) => Object.values(r.npcs));
   assert.ok(T.rooms.length >= 2 && T.rooms[0].exit && T.rooms[0].doors.length >= 2);
-  assert.deepStrictEqual([...new Set(npcs.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
+  assert.deepStrictEqual([...new Set(npcs.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop', 'travel']);   // travel: the Skiff post (star-route-boards)
   for (const R of T.rooms) for (const [id, n] of Object.entries(R.npcs)) {
     assert.ok(D.people[n.who], id); assert.strictEqual(R.tiles[n.at[1]][n.at[0]], '.', id + ' on floor');
     for (const l of n.lines || []) assert.ok(l.split(/\s+/).length <= 12, l);

@@ -37,7 +37,7 @@
   RPG.healReset = function (D, st) { st.heal = {}; };
   RPG.innCost = function (D, st, town) {
     var T = town && D.towns && D.towns[town];
-    if (T && T.inn != null) return T.inn;
+    if (T && T.inn != null && !st.visit) return T.inn;   // a past town on a Skiff visit: this chapter's price
     return (R(D).innGold != null ? R(D).innGold : 10) * (st.ch || 1);
   };
   // Pay for an inn: false when the party is short of gold.
