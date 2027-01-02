@@ -76,7 +76,7 @@ Every art function returns an SVG string. Light mode only. No outside images.
 | foes | `{ name, lv, hp, atk, def, aim, dodge, will, el: {frost: 1.5}, fast (pin after N heroes), gold, exp (else from lv), drop: [ids], elite, moves: [{ name, power, target: front|lowest|last|all, status, base, wait, look }] }`; boss parts add `part, core, boss, hard (Hit x while not frozen), breakBy: 'tech' (Hits do nothing; techs and combos hurt it), counter: { power, name } (hits back at a hero whose Hit struck it), helper` |
 | groups | `{ foes: [foeId], boss: bossId }` |
 | bosses | `{ name, lv, big: { name, at, every, warn, pct, pierce, status, base, needs: partFoeId or [ids] (any one broken stops it), hint }, spawn: { part, below (%), foe, max, text (the log line), hint (a tip shown while helpers can come) }, ground: { part, below (%), parts: [ids], text } (at or under below% the parts fall off), dive: { part, below (%), rounds, text } (no part can be picked and none acts for that many rounds, from the next one), phases: [{ below (% of the core), big (rounds after the phase starts to the big move) or a new name, every, status (+ base: on every hero once; alone: the big move's status), text }], teach: comboId }` |
-| items | `{ name, heal, en, cure, raise (true: 1 HP, or a %), book (a combo id: getting it fills the Combo Book), price, use (usable in fights), key, text }` |
+| items | `{ name, heal, en, cure, raise (true: 1 HP, or a %), book (a combo id: getting it fills the Combo Book), price, use (usable in fights), key, junk (only good for selling: no use, not key, no job need), text }` |
 | gear | `{ name, slot: weapon|armor|charm, grade: c|r|e|l (data only, never shown), who: [heroId], hp, atk, def, aim, dodge, will, en, tech, price }`; icon: `art.gearIcon(id, slot)` |
 | maps | `{ name, leg, start, boss, main: [sceneId], chapter, from (the map before: the next chapter), open (scene on arrival), bg (fight stage: 'fight' + Bg art), end: { title, text }, scenery: { look (mapBg key), deco: [[kind, x, row]] } (placed by hand clear of places and paths), places: { id: { row, x (0..1), kind, name, group, scene, shop, town, chest: {items, gold}, flag, item, job, text, none, dungeon } }, links: [[a, b]] }`; kind `town` with `town` = a walkable town; kind `event` with `scene` |
 | dungeons | `{ name, bg (fight stage), rooms: [{ name, start, exit, tiles: [strings], doors: [{at, to, toAt}], foes: [{id, group, route: [[x, y]], sight}], chests: {id: {at, items, gold}}, sw: {at, text}, pad, camp, boss: {at, group, scene, after} }] }` |
@@ -229,6 +229,17 @@ Each is a scenario switch: Star Crew sets none of these and plays exactly as bef
   then its art; `ui/cut-player.js` before any art file that registers cut fx. The cut player has no default art
   table (`RPGCut.artRoot`, set by `ui/cuts.js`) and inks with `root.RPGCutInk` when set. Foe drawers get
   `{ frozen, undone }`. `css/rpg2.css` skins a page with `<html class="rpg2">`.
+
+## 3i. Sell all (shops)
+
+- **Sell all is a scenario switch, ON by default**: `rules.enableJunkSellAll`. Missing = on (every new RPG gets it);
+  `false` = off (Pip Knights24 sets false: it has its own shop and no Sell tab). Shared code only: `engine/gear.js`
+  (`RPG.sellAll`, `RPG.junkTotal`, `RPG.sellJunk`, `RPG.sellAllOn`) and the Sell tab in `ui/town.js`.
+- On: the Sell tab shows **Sell all junk +N g** on top (every `junk: true` stack, hidden when none) and **Sell all +N g**
+  beside the single sell on each stack of 2+, then a line "Sold n items, +N g.". Key items and items a job that is not
+  done still needs (`need.items`) are never sold by Sell all.
+- Mark an item `junk: true` only when selling is its only use: no `use`, `heal`, `en`, `raise`, `book`, `fight`, not `key`,
+  not in any job `need`. Gear is never junk.
 
 ## 3c. Chapters and the party (ch2)
 

@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.346.0', date: '2027-01-01', items: [
+      { g: ['pipfarm'], h: 'Farm: looks change the scenery', t: 'Pip Farm: each field look changes the farm too. Orchard: apple trees. Paddy Field: water and reeds. Seaside: sea, palms and shells. Mandarin Grove: lanterns. Crops look the same.' }
+    ] },
     { version: 'v1.345.0', date: '2027-01-01', items: [
       { g: ['dice'], h: 'Pip Climb: weapon effects', t: 'Pip Climb: each weapon shows its own move in a fight. Swords slash, bows shoot, spells fly, beasts bite, the Bomb blows up. Each leaves its own mark. A tap skips; Speed Off turns them off.' }
     ] },

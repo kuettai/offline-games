@@ -9,6 +9,16 @@ in the menu footer):
 
 
 
+## v1.356.0
+
+- RPG shops: Sell all (it_2f8afeea; hand-over: offline-apps-design/new-ideas/F-rpg-sellall/HANDOVER.md; play check
+  it_66095559 passed). Game-only (`games/rpg`: Pip Ember & Ribbon, Pip Star Crew). Shared code once: `engine/gear.js`
+  (`RPG.sellAll`, `RPG.junkTotal`, `RPG.sellJunk`, `RPG.sellAllOn`, `RPG.jobWants`) and the Sell tab in `ui/town.js`:
+  "Sell all junk +N g" on top (every `junk: true` stack, hidden when none), "Sell all +N g" on each stack of 2+, then
+  "Sold n items, +N g.". Key items and items a not-done job needs are never sold by Sell all. Scenario switch
+  `rules.enableJunkSellAll`, on when missing; Knights24 sets false (no Sell tab). Data: `junk: true` on 27 Star Crew
+  and 33 Ribbon sell-only items. SCENARIO-KIT 3i. Tests: `tests/logic-rpg-sellall.test.js`, `tests/e2e-rpg-sellall.js`.
+
 ## v1.355.0
 
 - RPG fights honour the app's Effects switch (night review F, it_64efe1c3; hand-over:

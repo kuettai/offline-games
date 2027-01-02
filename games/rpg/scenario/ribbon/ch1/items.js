@@ -5,11 +5,11 @@
   var T = {
     file: 'ch1/items.js',
     items: {
-      c1_crest: { name: 'Old Crest', price: 4, text: 'A dented crest off a husk. Sells for a little.' },
-      c1_banner: { name: 'Torn Banner', price: 6, text: 'A strip of old war flag.' },
-      c1_ashdust: { name: 'Ash Dust', price: 6, text: 'Grey dust from a mite.' },
-      c1_cinder: { name: 'Warm Cinder', price: 8, text: 'Still warm. Sells well.' },
-      c1_feather: { name: 'Soot Feather', price: 8, text: 'A crow feather made of smoke.' },
+      c1_crest: { name: 'Old Crest', price: 4, junk: true, text: 'A dented crest off a husk. Sells for a little.' },
+      c1_banner: { name: 'Torn Banner', price: 6, junk: true, text: 'A strip of old war flag.' },
+      c1_ashdust: { name: 'Ash Dust', price: 6, junk: true, text: 'Grey dust from a mite.' },
+      c1_cinder: { name: 'Warm Cinder', price: 8, junk: true, text: 'Still warm. Sells well.' },
+      c1_feather: { name: 'Soot Feather', price: 8, junk: true, text: 'A crow feather made of smoke.' },
       c1_bell: { name: 'Crow Bell', key: true, price: 0, text: 'A little brass bell. Wick in Millbrook lost it.' }
     },
     gear: {

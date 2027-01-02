@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var RPG = root.RPG, ui = root.RPGUI, doc = root.document;
-  var cur = null, tab = 'buy', peek = null;
+  var cur = null, tab = 'buy', peek = null, sold = '';
   var LBL = { hp: 'HP', atk: 'ATK', def: 'DEF', aim: 'AIM', dodge: 'DODGE', will: 'WILL', en: 'EN' };
   // The preview under a tapped shop gear item: its notes, then one row a hero (stat changes, or Can't use).
   function preview(id) {
@@ -31,8 +31,15 @@
       }).join('');
     } else {
       var rows = S.bag.map(function (id, i) { return '<div class="rp-card rp-line">' + ui.icon(id) + '<div><b>' + ui.esc(D.gear[id].name) + '</b><small>' + ui.esc(ui.itemText(id)) + '</small></div><button class="rp-btn sm" data-sellbag="' + i + '" type="button">+' + RPG.sellPrice(D, id) + ' g</button></div>'; });
-      RPG.keys(S.items).forEach(function (id) { if (S.items[id] > 0 && !D.items[id].key) rows.push('<div class="rp-card rp-line"><div><b>' + ui.esc(D.items[id].name) + ' x' + S.items[id] + '</b><small>' + ui.esc(D.items[id].text || '') + '</small></div><button class="rp-btn sm" data-sellitem="' + id + '" type="button">+' + RPG.sellPrice(D, id) + ' g</button></div>'); });
-      h += rows.join('') || '<p class="rp-note">Nothing to sell.</p>';
+      var on = RPG.sellAllOn(D);   // rules.enableJunkSellAll (default on)
+      RPG.keys(S.items).forEach(function (id) {
+        if (!(S.items[id] > 0) || D.items[id].key) return;
+        var n = S.items[id], p = RPG.sellPrice(D, id), all = n > 1 && on && RPG.canSellAll(D, S, id) ? '<button class="rp-btn sm" data-sellall="' + id + '" type="button" aria-label="Sell all ' + n + ' ' + ui.esc(D.items[id].name) + ' for ' + n * p + ' gold">Sell all +' + n * p + ' g</button>' : '';
+        rows.push('<div class="rp-card rp-line"><div><b>' + ui.esc(D.items[id].name) + ' x' + n + '</b><small>' + (D.items[id].junk ? 'Junk · only for selling. ' : RPG.jobWants(D, S, id) ? 'A job needs these. ' : '') + ui.esc(D.items[id].text || '') + '</small></div><div class="sh-sell"><button class="rp-btn sm" data-sellitem="' + id + '" type="button">+' + p + ' g</button>' + all + '</div></div>');
+      });
+      var J = on ? RPG.junkTotal(D, S) : { n: 0 };   // Sell all junk: one tap for every junk stack, the total on the button
+      h += (J.n ? '<button class="rp-btn go sh-junk" id="sh-junk" type="button">Sell all junk +' + J.gold + ' g<small>' + J.n + ' item' + (J.n > 1 ? 's' : '') + '</small></button>' : '') +
+        (sold ? '<p class="rp-note sh-sold" id="sh-sold" role="status">' + ui.esc(sold) + '</p>' : '') + (rows.join('') || '<p class="rp-note">Nothing to sell.</p>');
     }
     return h;
   }
@@ -76,10 +83,13 @@
     if (ui.$('pl-again')) ui.$('pl-again').onclick = function () { ui.fight(P.group, { kind: 'place', place: c.pid }, RPG.curMap(D, S).bg); };
     Array.prototype.forEach.call(q('[data-peek]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-peek'); peek = peek === id ? null : id; render(); }; });
     Array.prototype.forEach.call(q('[data-buyeq]'), function (b) { b.onclick = function () { var h = b.getAttribute('data-buyeq'); if (RPG.buyEquip(D, S, peek, h)) { ui.save(); ui.toast('Bought ' + ui.name(peek) + ' for ' + ui.name(h) + '. Old gear is in the bag.'); } render(); }; });
-    Array.prototype.forEach.call(q('[data-tab]'), function (b) { b.onclick = function () { tab = b.getAttribute('data-tab'); render(); }; });
+    Array.prototype.forEach.call(q('[data-tab]'), function (b) { b.onclick = function () { tab = b.getAttribute('data-tab'); sold = ''; render(); }; });
     Array.prototype.forEach.call(q('[data-buy]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-buy'); if (RPG.buy(D, S, id)) { ui.save(); ui.toast('Bought ' + ui.name(id) + '.'); } render(); }; });
     Array.prototype.forEach.call(q('[data-sellbag]'), function (b) { b.onclick = function () { RPG.sell(D, S, +b.getAttribute('data-sellbag')); ui.save(); render(); }; });
     Array.prototype.forEach.call(q('[data-sellitem]'), function (b) { b.onclick = function () { RPG.sell(D, S, b.getAttribute('data-sellitem')); ui.save(); render(); }; });
+    var soldMsg = function (r) { sold = 'Sold ' + r.n + ' item' + (r.n > 1 ? 's' : '') + ', +' + r.gold + ' g.'; ui.save(); render(); };
+    Array.prototype.forEach.call(q('[data-sellall]'), function (b) { b.onclick = function () { soldMsg(RPG.sellAll(D, S, b.getAttribute('data-sellall'))); }; });
+    if (ui.$('sh-junk')) ui.$('sh-junk').onclick = function () { soldMsg(RPG.sellJunk(D, S)); };
     Array.prototype.forEach.call(q('[data-job]'), function (b) { b.onclick = function () { RPG.jobTake(D, S, b.getAttribute('data-job')); ui.save(); render(); }; });
     Array.prototype.forEach.call(q('[data-turn]'), function (b) {
       b.onclick = function () {
@@ -88,7 +98,7 @@
       };
     });
   }
-  ui.screens.place = { show: function (arg) { cur = arg || cur; tab = 'buy'; peek = null; render(); } };
+  ui.screens.place = { show: function (arg) { cur = arg || cur; tab = 'buy'; peek = null; sold = ''; render(); } };
 
   ui.screens.end = { show: function () {
     var D = ui.D, S = ui.S, T = RPG.chapterEnd(D, S), next = RPG.nextMap(D, S), cr = RPG.credits(D, S), el2 = doc.querySelector('[data-scr="end"]');

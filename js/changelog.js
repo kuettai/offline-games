@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.356.0', date: '2027-01-02', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'RPG shops: Sell all', t: 'Ribbon and Star Crew: Sell all junk sells every junk item in one tap, with the total on the button. Each pile of 2 or more has Sell all. Key and job items stay.' }
+    ] },
     { version: 'v1.355.0', date: '2027-01-02', items: [
       { g: ['pipribbon', 'pipstarcrew', 'pipknights24'], h: 'Effects off calms RPG fights', t: 'Ribbon, Star Crew and Knights24: with Effects off in Configuration, fights stay still. No flying effects or shakes, one still picture for each move. Damage numbers still show.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.347.0', date: '2027-01-01', items: [
       { g: ['sudoku'], h: 'Assist is fair play', t: 'Sudoku: a win with Assist shading on now counts as a normal win, with a normal best time. Only Next trick and Pip hints mark a puzzle as solved with hints.' }
-    ] },
-    { version: 'v1.346.0', date: '2027-01-01', items: [
-      { g: ['pipfarm'], h: 'Farm: looks change the scenery', t: 'Pip Farm: each field look changes the farm too. Orchard: apple trees. Paddy Field: water and reeds. Seaside: sea, palms and shells. Mandarin Grove: lanterns. Crops look the same.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

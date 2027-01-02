@@ -9,7 +9,7 @@
   // The one scenario def for Knights24. Tables are filled by the data, story and world files.
   var D = RPG.k24D || {
     id: 'knights24', saveKey: 'og.pipknights24.v1',
-    rules: { rows: true, unite: true, runes: 'k24', combos: false, knots: false, steps: false },
+    rules: { rows: true, unite: true, runes: 'k24', combos: false, knots: false, steps: false, enableJunkSellAll: false },
     tune: {}, heroes: {}, people: {}, seats: {}, bonds: {}, unites: {}, duels: {}, chapters: {}, scenes: {}, events: {},
     boards: {}, dungeons: {}, night: {}, gone: {}, back: {}, void: {},
     items: {}, armor: {}, accs: {}, mats: {}, runes: {}, weapons: {}, foes: {}, groups: {}, bosses: {}, drops: {},
