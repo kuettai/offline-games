@@ -1,0 +1,124 @@
+/* Chinese Chess openings: the list, the walkthrough marks, Try it and Play from here. The page, strips, tools and the
+   board itself are xiangqi-puzzle*.css and xiangqi.css. Light and dark follow the app theme. */
+.xo-page { --xo-gold: var(--gold); }
+
+/* ---- list ---- */
+.xo-intro { margin-top: 0; }
+.xo-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.xo-tabs .btn { border: 0; border-radius: 0; font-weight: 600; font-size: .92rem; min-height: 44px; }
+.xo-tabs .btn.on { background: var(--accent); color: var(--accent-fg); }
+@media (max-width: 359px) { .xo-tabs .btn { font-size: .82rem; padding-left: 4px; padding-right: 4px; } }
+.zh { font-family: var(--cjk, serif); font-weight: 700; }
+.xo-sec { display: flex; align-items: center; gap: 8px; margin: 6px 2px 0; }
+.xo-sec h2 { margin: 0; font-family: var(--serif); font-size: 1.08rem; }
+.xo-sec .zh { font-size: .95rem; color: var(--muted); font-weight: 500; }
+.xo-sec .n { margin-left: auto; font-size: .82rem; color: var(--muted); }
+.xo-page .gl { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  font-family: var(--cjk, serif); font-weight: 700; font-size: 18px; border: 2px solid currentColor;
+  box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 3px currentColor; color: var(--spot); background: var(--card); }
+.xo-page .gl.b { color: var(--fg); }
+#xo-sub { margin: 0 2px; }
+.xo-rows { display: flex; flex-direction: column; gap: 8px; }
+.xo-op { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; color: inherit; font: inherit; min-height: 64px; cursor: pointer; }
+.xo-op:hover { border-color: var(--muted); }
+.xo-op:focus-visible { outline: 3px solid var(--pencil); outline-offset: 1px; }
+@media (max-width: 359px) { .xo-op { grid-template-columns: 46px 1fr auto; gap: 8px; padding: 7px 8px; } }
+.xo-op .nm { font-weight: 650; display: block; line-height: 1.2; }
+.xo-op .nm .zh { white-space: nowrap; display: inline-block; }
+.xo-op .mv { display: block; font-size: .8rem; margin-top: 3px; }
+.xo-op .mv .zh { font-size: .9rem; font-weight: 500; }
+.xo-op .vs { color: var(--muted); }
+.xo-op .sub { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.xo-op .rt { text-align: right; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.xo-op .rt .ok { color: var(--ok); font-weight: 700; display: flex; align-items: center; gap: 2px; font-size: .85rem; }
+.xo-op .rt .ok .ic { width: 14px; height: 14px; }
+.xo-mini { display: block; width: 100%; height: auto; }
+.xo-mini .mb { fill: var(--card-2); stroke: var(--line); stroke-width: 1; }
+.xo-mini .ml { stroke: var(--muted); stroke-width: .6; fill: none; }
+.xo-mini circle.r { fill: var(--spot); }
+.xo-mini circle.b { fill: var(--fg); }
+.xo-mini circle.moved { stroke: var(--xo-gold); stroke-width: 1.6; }
+
+/* ---- one opening ---- */
+.xo-walk { --keep: 430px; }
+.xo-walk[data-mode="try"] { --keep: 330px; }
+.xo-walk[data-mode="done"] { --keep: 470px; }
+.xo-walk[hidden] { display: none; }
+.xo-who { width: var(--board); display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: .88rem; color: var(--muted); min-height: 28px; }
+.xo-who .gl { width: 24px; height: 24px; font-size: 13px; box-shadow: none; border-width: 1.5px; }
+.xo-who .zh { font-weight: 500; }
+.xo-who .tag { margin-left: auto; font-style: italic; font-family: var(--serif); text-align: right; }
+@media (max-width: 359px) { .xo-who .tag { display: none; } }
+.xo-moves { width: var(--board); display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; }
+.mc { flex: none; white-space: nowrap; font-size: .95rem; padding: 3px 7px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); display: inline-flex; gap: 4px; align-items: baseline; }
+.mc .zh { font-weight: 500; }
+.mc small { font-size: var(--fs-min); color: var(--muted); }
+.mc .n { font-size: var(--fs-min); }
+.mc.past { color: var(--fg); }
+.mc.now { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.mc.now small { color: var(--accent-fg); opacity: .8; }
+@media (max-width: 359px) { .mc { font-size: .85rem; padding: 2px 5px; } .mc small { display: none; } }
+.xo-card { width: var(--board); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; min-height: 76px; }
+.xo-card[hidden], .xo-legend[hidden], .xo-done[hidden] { display: none; }
+.xo-card .no { grid-row: span 2; font-family: var(--serif); font-weight: 700; font-size: 1.5rem; line-height: 1; color: var(--xo-gold); }
+.xo-card .no small { display: block; font-size: var(--fs-min); color: var(--muted); font-family: var(--font, inherit); font-weight: 500; }
+.xo-card p { margin: 0; font-size: 1rem; line-height: 1.35; min-height: 2.7em; }
+@media (max-width: 359px) { .xo-card p { font-size: .93rem; } }
+.xo-card .pips { display: flex; gap: 4px; }
+.xo-card .pips i { width: 14px; height: 5px; border-radius: 3px; background: var(--card-2); border: 1px solid var(--line); }
+.xo-card .pips i.on { background: var(--xo-gold); border-color: var(--xo-gold); }
+.xo-legend { width: var(--board); display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 4px; font-size: .78rem; color: var(--muted); }
+.xo-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.xo-legend svg { width: 24px; height: 10px; fill: none; stroke-width: 2; stroke-linecap: round; }
+.xo-legend .l-hit { stroke: var(--spot); }
+.xo-legend .l-guard { stroke: var(--ok); }
+.xo-legend .l-cap { stroke: var(--ok); fill: var(--card); stroke-width: 1.6; }
+.xo-legend .l-path { stroke: var(--pencil); stroke-dasharray: 3 2; }
+.xo-legend .l-dot { fill: var(--pencil); stroke: none; }
+.xo-walk .tools[hidden] { display: none; }
+
+/* board marks. Pieces the step is not about step down a tone (a card-coloured veil, so lines do not show through). */
+.xo-walk .board .pc::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: var(--card); opacity: 0;
+  pointer-events: none; transition: opacity .25s ease; }
+.xo-walk .board.focus .pt:not(.lit) .pc::after { opacity: .5; }
+.xo-walk.xo-still .board .pc::after { transition: none; }
+.xo-walk .pt.lit { z-index: 2; }
+.xo-walk .pt.lit .pc { outline: 3px solid var(--xo-gold); outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--disc), inset 0 0 0 3px currentColor, 0 0 0 7px color-mix(in srgb, var(--xo-gold) 28%, transparent); }
+.xo-walk .pt.dot::after { content: ""; position: absolute; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--pencil); opacity: .9; pointer-events: none; }
+.xo-walk .pt.dot.on::after { width: 24%; top: 4%; right: 4%; border: 2px solid var(--card); z-index: 3; }
+.xo-walk .board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.xo-ar path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.xo-ar .case { stroke: var(--card); stroke-width: 3.2; opacity: .9; }
+.xo-ar .ln2 { stroke-width: 1.5; }
+.xo-ar.hit .ln2 { stroke: var(--spot); }
+.xo-ar.guard .ln2 { stroke: var(--ok); }
+.xo-ar .cap { fill: var(--card); stroke: var(--ok); stroke-width: 1.2; }
+.xo-ar.path .ln2 { stroke: var(--pencil); stroke-dasharray: 2.4 1.8; }
+.xo-ar.look .ln2 { stroke: var(--muted); stroke-dasharray: .2 2; stroke-width: 1.6; }
+.xo-walk .arrows mask .mk-p { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.xo-walk .arrows mask .mk-e { fill: #fff; }
+.xo-walk .board canvas.xo-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+
+/* the step's entrance: rings pop, arrows draw, points pop (after --d0, the moves sliding in) */
+.board.xo-in .pt.lit .pc { animation: xo-pop .45s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.board.xo-in .arrows mask .mk-p { animation: xo-draw .45s ease-in-out both; animation-delay: calc(300ms + var(--i, 0) * 200ms); }
+.board.xo-in .arrows mask .mk-e { animation: xo-show .01s linear both; animation-delay: calc(720ms + var(--i, 0) * 200ms); }
+.board.xo-in .pt.dot::after { animation: xo-dot .4s cubic-bezier(.2, .9, .3, 1.4) both; animation-delay: calc(550ms + var(--j, 0) * 100ms); }
+@keyframes xo-pop { from { transform: scale(.92); outline-color: transparent; } 60% { transform: scale(1.08); } to { transform: none; } }
+@keyframes xo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes xo-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes xo-dot { from { transform: scale(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .board.xo-in .pt.lit .pc, .board.xo-in .arrows mask .mk-p, .board.xo-in .arrows mask .mk-e, .board.xo-in .pt.dot::after { animation: none; }
+  .xo-walk .board .pc::after { transition: none; }
+}
+
+/* Play from here */
+.xo-done .xo-lv .btn { flex: 1 1 0; }
+.xo-done.pop { animation: xo-up .4s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes xo-up { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .xo-done.pop { animation: none; } }

@@ -478,9 +478,11 @@
     (paused ? $('resume') : pauseBtn).focus({ preventScroll: true });
     if (!paused) startThink();
   }
-  function newGame(m) {
+  // moves: a line to play first (Play from here, openings.html), as [[from, to]...].
+  function newGame(m, moves) {
     stopThink();
     meta = m; st = X.create(); sel = -1; paused = false; rec = false;
+    (moves || []).forEach(function (mv) { X.move(st, mv[0], mv[1]); });
     ov.classList.remove('show');
     focusView = 85;
     save(); render();
@@ -502,6 +504,7 @@
     });
     $('su-cpu').hidden = pick.mode !== 'cpu';
     $('su-pz').hidden = pick.mode !== 'puzzles';   // v1.246.0 Puzzles: a page of its own (puzzles.html)
+    $('su-op').hidden = pick.mode !== 'openings';  // Openings: a page of its own too (openings.html)
   }
   setupEl.addEventListener('click', function (e) {
     var bt = e.target.closest('.seg .btn');
@@ -511,6 +514,7 @@
   });
   $('su-go').addEventListener('click', function () {
     if (pick.mode === 'puzzles') { save(); location.href = 'puzzles.html'; return; }
+    if (pick.mode === 'openings') { save(); location.href = 'openings.html'; return; }
     if (inProgress() && !window.confirm('Start a new game? This game will be lost.')) return;
     set.mode = pick.mode; set.level = pick.level; set.you = pick.you;
     saveSet();
@@ -609,6 +613,18 @@
   if (/[?&]new\b/.test(location.search)) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
     if (!setupEl.classList.contains('show')) openSetup();
+  }
+  // ?from=<opening>&level=<l>: Play from here (openings.html). A vs computer game with the opening's line already
+  // played, you on its side (Red openings as Red, Black defences as Black). A game in progress is asked about first.
+  var fromQ = /[?&]from=([a-z-]+)/.exec(location.search), lvQ = /[?&]level=(easy|medium|hard)\b/.exec(location.search);
+  var line = fromQ && (window.XiangqiOpeningsData || []).filter(function (o) { return o.id === fromQ[1]; })[0];
+  if (fromQ) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
+  if (line && (!inProgress() || window.confirm('Start from this opening? The game in progress will be lost.'))) {
+    var at = function (q) { return (9 - +q[1]) * 9 + 'abcdefghi'.indexOf(q[0]); };
+    set.mode = 'cpu'; set.level = lvQ ? lvQ[1] : set.level; set.you = line.side;
+    saveSet();
+    setupEl.classList.remove('show');
+    newGame({ mode: 'cpu', level: set.level, you: set.you }, line.moves.map(function (m) { return [at(m.slice(0, 2)), at(m.slice(2))]; }));
   }
   // For the browser test.
   window.XiangqiUI = { get st() { return st; }, get meta() { return meta; }, get thinking() { return think.on; }, get paused() { return paused; } };

@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.360.0
+
+- Chinese Chess: Openings (it_f5997dd1; design, mocks, shots and hand-overs: offline-apps-design/new-ideas/xiangqi-openings/).
+  A fourth mode in the New game box (the four now sit two by two) opens `games/xiangqi/openings.html`: tabs Red · first
+  先手 (Central Cannon, Pawn, Elephant, Horse openings) and Black · second 後手 (Screen Horses, Sandwiched Horses,
+  Same- and Opposite-direction Cannons, Cannon Below the Pawn). Each opening walks 3-6 steps that light its pieces, draw
+  can-take / guards / can-go arrows (a horse's bends through its leg) and mark points; Try it plays your side's moves
+  against the book line (Show me, a move off the line slides back; no help = seen, `og.xiangqi.openings`); Play from
+  here opens the game with `?from=<id>&level=<l>`, a vs computer game with the line played. Every line and mark is
+  checked with the game's rules (`xiangqi-openings.js` `check`, `tests/logic-xiangqi-openings.test.js`);
+  `tests/e2e-xiangqi-openings.js`. The page does its own Back (js/app.js knows only index and puzzles as game pages).
+
 ## v1.359.0
 
 - Sudoku: Skyscraper finder and XY-Wing finder (it_c9ec1435; hand-over: offline-apps-design/new-ideas/F-sudoku-sky-xy/).

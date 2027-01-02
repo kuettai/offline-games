@@ -135,6 +135,8 @@
 .su-note { margin: 8px 0 0 !important; font-size: .85rem; color: var(--muted) !important; }
 .seg { display: flex; gap: 4px; }
 .seg .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: .9rem; }
+/* The New game box's four modes (Openings added): two rows of two. */
+.seg.modes { display: grid; grid-template-columns: 1fr 1fr; }
 .setup .row { margin-top: 16px; }
 .setup .row .btn { min-width: 110px; }
 #su-cpu[hidden] { display: none; }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chinese Chess openings · Pip Games</title>
+  <meta name="theme-color" content="#ebebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <script src="../../js/theme.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/common.css">
+  <link rel="stylesheet" href="xiangqi.css">
+  <link rel="stylesheet" href="xiangqi-modern.css">
+  <link rel="stylesheet" href="xiangqi-looks.css">
+  <link rel="stylesheet" href="xiangqi-puzzle.css">
+  <link rel="stylesheet" href="xiangqi-puzzle-play.css">
+  <link rel="stylesheet" href="xiangqi-openings.css">
+</head>
+<body class="xqp-page xo-page">
+  <header class="bar">
+    <a class="btn back exit" href="../../" aria-label="Exit to menu" data-exit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h10"/></svg> Exit</a>
+    <h1 id="title">Openings</h1>
+    <span class="end" id="bar-end"></span>
+  </header>
+
+  <!-- 1. The list: two tabs, one row an opening. -->
+  <main class="xqp-list xo-list" id="scr-list">
+    <p class="foot xo-intro">The first moves good players use, and why each one works.</p>
+    <div class="xo-tabs" id="xo-tabs" role="tablist" aria-label="Side">
+      <button class="btn" type="button" role="tab" data-tab="r" id="tab-r">Red · first <span class="zh" lang="zh-Hant">先手</span></button>
+      <button class="btn" type="button" role="tab" data-tab="b" id="tab-b">Black · second <span class="zh" lang="zh-Hant">後手</span></button>
+    </div>
+    <div class="xo-sec" id="xo-sec"></div>
+    <p class="foot" id="xo-sub"></p>
+    <div class="xo-rows" id="xo-rows" role="tabpanel"></div>
+    <p class="foot">Every line here is checked by the game’s own rules.</p>
+    <p class="foot"><a href="./">Play a game of Chinese Chess</a></p>
+  </main>
+
+  <!-- 2. One opening: the walkthrough (walk), Try it (try) and Play from here (done). -->
+  <main class="xq xqp-play xo-walk" id="scr-walk" data-mode="walk" hidden>
+    <div class="xo-who" id="xo-who"></div>
+    <div class="xo-moves" id="xo-moves" aria-label="Moves of the line"></div>
+    <p class="strip" id="xo-strip" hidden></p>
+    <div class="board-wrap" id="xo-wrap">
+      <div class="board no-zoom" id="xo-board" role="group" aria-label="Board"></div>
+    </div>
+    <div class="xo-card" id="xo-card"><span class="no" id="xo-no"></span><p id="xo-text"></p><span class="pips" id="xo-pips" aria-hidden="true"></span></div>
+    <div class="xo-legend" id="xo-legend" aria-hidden="true">
+      <span><svg viewBox="0 0 24 10"><path class="l-hit" d="M2 5H20M16 2L20 5L16 8"/></svg>can take</span>
+      <span><svg viewBox="0 0 24 10"><path class="l-guard" d="M2 5H18"/><circle class="l-cap" cx="20" cy="5" r="3"/></svg>guards</span>
+      <span><svg viewBox="0 0 24 10"><path class="l-path" d="M2 5H20M16 2L20 5L16 8"/></svg>can go</span>
+      <span><svg viewBox="0 0 24 10"><circle class="l-dot" cx="12" cy="5" r="3.5"/></svg>point</span>
+    </div>
+    <div class="tools" id="xo-nav">
+      <button class="btn" type="button" id="xo-prev"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg> Back</button>
+      <button class="btn primary" type="button" id="xo-next">Next</button>
+    </div>
+    <div class="tools" id="xo-act">
+      <button class="btn" type="button" id="xo-try-b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20l-2-6 10-10 4 4-10 10z"/></svg> Try it</button>
+      <button class="btn" type="button" id="xo-play-b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg> Play from here</button>
+    </div>
+    <div class="tools" id="xo-try" hidden>
+      <button class="btn" type="button" id="xo-show"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg> Show me</button>
+      <button class="btn" type="button" id="xo-again"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg> Start again</button>
+    </div>
+    <div class="won xo-done" id="xo-done" hidden>
+      <h2>Play from here</h2>
+      <p id="xo-done-p"></p>
+      <div class="row xo-lv">
+        <button class="btn" type="button" data-level="easy">Easy</button>
+        <button class="btn primary" type="button" data-level="medium">Medium</button>
+        <button class="btn" type="button" data-level="hard">Hard</button>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" id="xo-replay">Replay steps</button>
+        <button class="btn" type="button" id="xo-nextop">Next opening <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <p class="sr-only" id="xo-say" aria-live="polite"></p>
+  </main>
+
+  <script defer src="../../js/fx.js"></script>
+  <script defer src="xiangqi.js"></script>
+  <script defer src="xiangqi-art.js"></script>
+  <script defer src="data/openings.js"></script>
+  <script defer src="xiangqi-openings.js"></script>
+  <script defer src="xiangqi-openings-board.js"></script>
+  <script defer src="xiangqi-openings-fx.js"></script>
+  <script defer src="xiangqi-openings-list.js"></script>
+  <script defer src="xiangqi-openings-walk.js"></script>
+  <script defer src="../../js/app.js" data-root="../../"></script>
+</body>
+</html>
