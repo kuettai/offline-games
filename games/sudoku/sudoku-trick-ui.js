@@ -26,6 +26,7 @@
     return 'Next: ' + name + ' on ' + LN.list(ds) + '.';
   }
   function show(text, learnId) {
+    delete line.dataset.find;   // the line is the hint's now, not a Find button's (sudoku-helpers-ui.js)
     line.hidden = false;
     line.innerHTML = '';
     line.appendChild(doc.createTextNode(text));
@@ -51,6 +52,9 @@
     T.busy = true;
     G.helped();
     if (T.taps === 0) {
+      // a Find button's lights (sudoku-helpers-ui.js, marks.ur) go, so the board never shows them under this hint
+      var stale = !!(G.marks && G.marks.ur);
+      if (stale) G.marks = null;
       var bad = -1;
       for (var i = 0; i < 81; i++) if (S.values[i] && S.values[i] !== S.solution[i]) { bad = i; break; }
       if (bad >= 0) {
@@ -61,6 +65,7 @@
       var p = position(S), mv = St.next(p.g, p.c);
       T.mv = mv; T.stuck = !mv; T.taps = 1;
       if (mv) show(trickWords(mv), St.LESSON[mv.trick]); else show('No trick in Learn finds the next move. Try a guess.');
+      if (stale) G.render();
     } else if (T.taps === 1) {
       T.taps = 2;
       if (T.stuck) { show('Tap once more to fill one right digit.'); T.busy = false; return; }

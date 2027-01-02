@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.358.0';
+const CACHE_VERSION = 'v1.359.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -493,6 +493,8 @@ const PRECACHE = [
   './games/sudoku/sudoku-learn.js',
   './games/sudoku/sudoku-ring.js',
   './games/sudoku/sudoku-ur.js',
+  './games/sudoku/sudoku-sky.js',
+  './games/sudoku/sudoku-xy.js',
   './games/sudoku/sudoku-learn-board.js',
   './games/sudoku/sudoku-learn-list.js',
   './games/sudoku/sudoku-learn-lesson.js',

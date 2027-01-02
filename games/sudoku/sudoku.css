@@ -230,3 +230,12 @@
   .sudoku.ring-on .tools .btn { padding-top: 4px; padding-bottom: 4px; min-height: 44px; }
 }
 .help-locked .ic { width: 1em; height: 1em; }
+
+/* Skyscraper and XY-Wing finders (sudoku-helpers-ui.js): one shared Find row, the on finders' buttons side by side,
+   beside Next trick. Under the keys, so the keys never move. */
+.find-row { display: flex; gap: 8px; justify-content: center; }
+.find-row .btn[hidden] { display: none; }
+/* In Simulate with no notes on the board the row holds only this line (no buttons). */
+.find-note { align-self: center; min-height: 44px; display: inline-flex; align-items: center; font-size: .9rem; color: var(--muted); }
+.find-note[hidden] { display: none; }
+@media (max-width: 360px) { .hint-pair, .find-row { gap: 6px; } .hint-pair .tr-btn { padding-left: 8px; padding-right: 8px; } }

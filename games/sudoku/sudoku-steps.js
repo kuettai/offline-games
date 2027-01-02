@@ -234,7 +234,9 @@
   T.jellyfish = function (g, cm) { return fish(g, cm, 4); };
 
   // ---- wings ----
-  T.xyWing = function (g, cm) {
+  // all: list every one (the XY-Wing finder in play, sudoku-xy.js) instead of the first.
+  T.xyWing = function (g, cm, all) {
+    var out = [];
     for (var p = 0; p < 81; p++) {
       if (g[p] || POP[cm[p]] !== 2) continue;
       var peers = PEERS[p].filter(function (x) { return !g[x] && POP[cm[x]] === 2 && POP[cm[x] & cm[p]] === 1; });
@@ -244,10 +246,13 @@
         var z = A & B & ~cm[p];
         if (POP[z] !== 1) continue;
         var cl = new Clr();
-        if (commonClr(g, cm, [peers[a], peers[b2]], z, [p], cl)) return mvClear('xyWing', lowDigit(z), [p, peers[a], peers[b2]], [], cl, { pivot: p });
+        if (!commonClr(g, cm, [peers[a], peers[b2]], z, [p], cl)) continue;
+        var mv = mvClear('xyWing', lowDigit(z), [p, peers[a], peers[b2]], [], cl, { pivot: p });
+        if (!all) return mv;
+        out.push(mv);
       }
     }
-    return null;
+    return all ? out : null;
   };
   T.xyzWing = function (g, cm) {
     for (var p = 0; p < 81; p++) {
@@ -317,12 +322,18 @@
   T.xChain = function (g, cm) { return xChain(g, cm, 3, 6, 'xChain'); };
 
   // Two lines (rows, or columns) with the digit in just two spots each, one spot shared by line: the free ends.
-  T.skyscraper = function (g, cm) {
+  // all: list every one (the Skyscraper finder in play, sudoku-sky.js). A line with the digit already placed is no link
+  // (the player's notes can keep a stale note; the solver's never do).
+  T.skyscraper = function (g, cm, all) {
+    var out = [];
     for (var d = 1; d <= 9; d++) {
       var bit = 1 << d;
       for (var base = 0; base < 2; base++) {
         var ls = [];
-        for (var l = 0; l < 9; l++) { var w = where(g, cm, base * 9 + l, d); if (w.length === 2) ls.push(w); }
+        for (var l = 0; l < 9; l++) {
+          var w = where(g, cm, base * 9 + l, d);
+          if (w.length === 2 && !UNITS[base * 9 + l].some(function (x) { return g[x] === d; })) ls.push(w);
+        }
         for (var a = 0; a < ls.length; a++) for (var z = a + 1; z < ls.length; z++) {
           var pos = function (x) { return base ? ROW[x] : COL[x]; };
           var A = ls[a], B = ls[z];
@@ -330,14 +341,16 @@
             if (pos(A[ia]) !== pos(B[ib]) || pos(A[1 - ia]) === pos(B[1 - ib])) continue;
             var f1 = A[1 - ia], f2 = B[1 - ib], cl = new Clr();
             if (commonClr(g, cm, [f1, f2], bit, A.concat(B), cl)) {
-              return mvClear('skyscraper', d, [A[ia], f1, B[ib], f2].sort(function (p, q) { return p - q; }),
+              var mv = mvClear('skyscraper', d, [A[ia], f1, B[ib], f2].sort(function (p, q) { return p - q; }),
                 [base * 9 + (base ? COL[A[0]] : ROW[A[0]]), base * 9 + (base ? COL[B[0]] : ROW[B[0]])], cl, { ends: [f1, f2], base: base ? 'col' : 'row' });
+              if (!all) return mv;
+              out.push(mv);
             }
           }
         }
       }
     }
-    return null;
+    return all ? out : null;
   };
   // A row pair and a column pair joined in one box: the far ends' common cells lose the digit.
   T.kite = function (g, cm) {
@@ -628,6 +641,19 @@
     return cm;
   };
   S.digits = function (s) { var a = new Uint8Array(81); for (var x = 0; x < 81; x++) a[x] = +s[x] || 0; return a; };
+
+  // The player's notes as the tricks read them (the Skyscraper and XY-Wing finders in play): a filled cell has none; an
+  // empty cell with no notes could be any digit (so a line through it has more spots), and is listed in bare so a
+  // finder never lights it or clears it. Never solver candidates.
+  S.playView = function (values, notes) {
+    var g = new Uint8Array(81), c = new Uint16Array(81), bare = [];
+    for (var x = 0; x < 81; x++) {
+      g[x] = values[x] || 0;
+      if (g[x]) continue;
+      if (notes[x]) c[x] = notes[x] & 0x3FE; else { c[x] = 0x3FE; bare.push(x); }
+    }
+    return { g: g, c: c, bare: bare };
+  };
 
   S.fresh = fresh; S.apply = apply; S.UNITS = UNITS; S.ROW = ROW; S.COL = COL; S.BOX = BOX; S.SEES = SEES; S.PEERS = PEERS;
   S.CORNERS = CORNERS; S.RING = RING; S.POP = POP; S.digitsOf = digitsOf; S.T = T;

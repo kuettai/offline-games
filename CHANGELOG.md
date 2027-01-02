@@ -9,6 +9,16 @@ in the menu footer):
 
 
 
+## v1.359.0
+
+- Sudoku: Skyscraper finder and XY-Wing finder (it_c9ec1435; hand-over: offline-apps-design/new-ideas/F-sudoku-sky-xy/).
+  Earned in the Skyscraper and XY-Wing Learn lessons, like the UR finder: locked, the More button names the lesson and
+  opens it; open, a toggle with a one-time note. Find UR, Find Sky and Find XY share one Find row under the keys,
+  shown only in Simulate with notes on the board ("Add notes to use Find." without), and light one pattern from the
+  player's own notes per tap; Submit or Reset clears the lights; never change the board, never mark the game helped,
+  off in a Challenge. Find UR now works only in Simulate too. `sudoku-sky.js`, `sudoku-xy.js` (list mode of the `sudoku-steps.js` tricks),
+  `sudoku-helpers-ui.js`.
+
 ## v1.358.0
 
 - Star Crew route boards (it_b3c6189f; design, mocks and hand-over: offline-apps-design/new-ideas/star-route-boards/;

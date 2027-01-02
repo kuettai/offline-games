@@ -74,7 +74,7 @@
     <div class="hint-pair">
       <div class="ln-hint-row" id="ln-hint-row" hidden><button id="ln-hint" class="btn ln-hint" type="button">Pip hint</button></div>
       <div class="ln-hint-row tr-row" id="tr-row" hidden><button id="trick" class="btn tr-btn" type="button" title="Names the next solving trick; tap again to light it, again to play it (counts as a hint: the win says 'with hints')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg> Next trick</button></div>
-      <div class="ln-hint-row ur-row" id="ur-row" hidden><button id="ur-find" class="btn tr-btn" type="button" title="Finds a unique rectangle in your own notes and lights it; tap again for the next">Find UR</button></div>
+      <div class="ln-hint-row find-row" id="find-row" hidden><button id="ur-find" class="btn tr-btn" type="button" title="Finds a unique rectangle in your own notes and lights it; tap again for the next" hidden>Find UR</button><button id="sky-find" class="btn tr-btn" type="button" title="Finds a skyscraper in your own notes and lights it; tap again for the next" hidden>Find Sky</button><button id="xy-find" class="btn tr-btn" type="button" title="Finds an XY-Wing in your own notes and lights it; tap again for the next" hidden>Find XY</button><span id="find-note" class="find-note" hidden>Add notes to use Find.</span></div>
     </div>
     <p id="tr-line" class="tr-line" aria-live="polite" hidden></p>
     <div class="settings">
@@ -83,6 +83,8 @@
       <button id="assist" data-more="opt" class="btn" type="button" aria-pressed="false" title="Shade full rows, columns and boxes, and where the chosen digit cannot go">Assist</button>
       <button id="ring-btn" data-more="opt" class="btn" type="button" title="Learn Phistomefel ring to unlock">Ring count</button>
       <button id="ur-btn" data-more="opt" class="btn" type="button" title="Learn Unique rectangle to unlock">UR finder</button>
+      <button id="sky-btn" data-more="opt" class="btn" type="button" title="Learn Skyscraper to unlock">Skyscraper finder</button>
+      <button id="xy-btn" data-more="opt" class="btn" type="button" title="Learn XY-Wing to unlock">XY-Wing finder</button>
       <button class="btn" type="button" data-fx-toggle data-more="fx" aria-pressed="true" title="Small celebrations when you do well (all games)">Effects</button>
     </div>
     <div class="looks lk-page" data-look-sheet data-look-game="sudoku" data-look-key="og.sudoku.looks.v1" data-look-rec="sudoku"></div>
@@ -168,6 +170,8 @@
   <script defer src="sudoku-learn.js"></script>
   <script defer src="sudoku-ring.js"></script>
   <script defer src="sudoku-ur.js"></script>
+  <script defer src="sudoku-sky.js"></script>
+  <script defer src="sudoku-xy.js"></script>
   <script defer src="sudoku-learn-board.js"></script>
   <script defer src="sudoku-learn-list.js"></script>
   <script defer src="sudoku-trick-ui.js"></script>
