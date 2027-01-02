@@ -124,6 +124,32 @@
     st.gold += RPG.sellPrice(D, id);
     return true;
   };
+  // The scenario switch for the Sell all buttons: rules.enableJunkSellAll, on unless a scenario sets it false.
+  RPG.sellAllOn = function (D) { return !(D.rules && D.rules.enableJunkSellAll === false); };
+  // Is item id still wanted by a job that is not done ({ items } needs)? Then Sell all and Sell junk leave it alone.
+  RPG.jobWants = function (D, st, id) {
+    return RPG.keys(D.jobs || {}).some(function (j) {
+      var n = D.jobs[j].need.items;
+      return !!n && (Array.isArray(n) ? n.indexOf(id) >= 0 : n[id] != null) && (!st.jobs || st.jobs[j] !== 'done');
+    });
+  };
+  // Can the whole stack of id go at once? Not a key item, not a job need.
+  RPG.canSellAll = function (D, st, id) { var x = D.items[id]; return !!x && !x.key && st.items[id] > 0 && !RPG.jobWants(D, st, id); };
+  // Sell every one of item id. Returns { n, gold } (n 0 = nothing sold).
+  RPG.sellAll = function (D, st, id) {
+    if (!RPG.canSellAll(D, st, id)) return { n: 0, gold: 0 };
+    var n = st.items[id], g = n * RPG.sellPrice(D, id);
+    st.items[id] = 0; st.gold += g;
+    return { n: n, gold: g };
+  };
+  // Junk: data `junk: true` (only good for selling), held now. RPG.junkTotal says what Sell junk would give.
+  RPG.junkIds = function (D, st) { return RPG.keys(st.items).filter(function (id) { return D.items[id] && D.items[id].junk && RPG.canSellAll(D, st, id); }); };
+  RPG.junkTotal = function (D, st) {
+    return RPG.junkIds(D, st).reduce(function (t, id) { t.n += st.items[id]; t.gold += st.items[id] * RPG.sellPrice(D, id); return t; }, { n: 0, gold: 0 });
+  };
+  RPG.sellJunk = function (D, st) {
+    return RPG.junkIds(D, st).reduce(function (t, id) { var r = RPG.sellAll(D, st, id); t.n += r.n; t.gold += r.gold; return t; }, { n: 0, gold: 0 });
+  };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = RPG;
 })(typeof window !== 'undefined' ? window : globalThis);

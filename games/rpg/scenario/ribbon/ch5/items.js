@@ -5,11 +5,11 @@
   var T = {
     file: 'ch5/items.js',
     items: {
-      c5_string: { name: 'Puppet String', price: 30, text: 'A gold string. It still twitches.' },
-      c5_veil: { name: 'Sequin Veil', price: 36, text: 'Shadow cloth with sequins. Pretty.' },
-      c5_wax: { name: 'Stage Wax', price: 36, text: 'Warm candle wax from a footlight imp.' },
-      c5_drumskin: { name: 'Drum Skin', price: 44, text: 'A tight parade drum skin. Dob wants it.' },
-      c5_button: { name: 'Gold Button', price: 60, text: "A big gold button off Ostra's guards." },
+      c5_string: { name: 'Puppet String', price: 30, junk: true, text: 'A gold string. It still twitches.' },
+      c5_veil: { name: 'Sequin Veil', price: 36, junk: true, text: 'Shadow cloth with sequins. Pretty.' },
+      c5_wax: { name: 'Stage Wax', price: 36, junk: true, text: 'Warm candle wax from a footlight imp.' },
+      c5_drumskin: { name: 'Drum Skin', price: 44, junk: true, text: 'A tight parade drum skin. Dob wants it.' },
+      c5_button: { name: 'Gold Button', price: 60, junk: true, text: "A big gold button off Ostra's guards." },
       c5_costume: { name: 'Lost Costume', key: true, price: 0, text: 'A star costume, all ribbons. Tessa lost it.' }
     },
     gear: {

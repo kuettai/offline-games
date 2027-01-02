@@ -29,3 +29,8 @@
 .sh-up { color: #187a3a; font-weight: 800; }
 .sh-dn { color: #b3261e; font-weight: 800; }
 .sh-eq, .sh-no { color: #6b6b6b; }
+/* Sell tab: single sell + Sell all side by side (they stack on a narrow phone); Sell all junk on top with its total */
+.sh-sell { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: 0 1 auto; max-width: 52%; }
+.rp-line > .sh-sell { flex: 0 1 auto; }
+.sh-junk { display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: 8px; }
+.sh-sold { margin: 6px 0 8px; }
