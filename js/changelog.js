@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.359.0', date: '2027-01-02', items: [
+      { g: ['sudoku'], h: 'Sudoku: Skyscraper, XY-Wing finders', t: 'Sudoku: learn Skyscraper or XY-Wing to open its finder. In Simulate, with notes on the board, Find Sky and Find XY light a pattern in your notes. Find UR works there too.' }
+    ] },
     { version: 'v1.358.0', date: '2027-01-02', items: [
       { g: ['pipstarcrew'], h: 'Star Crew: fog, two maps, Skiff', t: 'Star Crew: chapter 4 is two maps, Lab Road and Under Lab. Fog hides what is ahead. A Skiff takes you back to old towns to finish jobs. The Book lists jobs.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.350.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Looks sit in the top bar', t: 'Every game with looks has a Looks button in its top bar. Tap it and your looks drop down over the board. Pick one and you see it at once. The board never moves, and a timer stops while Looks is open.' }
-    ] },
-    { version: 'v1.349.0', date: '2027-01-02', items: [
-      { g: ['app'], h: 'Home dresses up for festivals', t: 'In each festival week Home gets a string of kites, lanterns, rain or snow, and a few slow ones in the sky. Tap X on the festival card to hide it; turn it back on in Configuration.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

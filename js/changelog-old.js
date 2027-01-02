@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.349.0', date: '2027-01-02', items: [
+      { g: ['app'], h: 'Home dresses up for festivals', t: 'In each festival week Home gets a string of kites, lanterns, rain or snow, and a few slow ones in the sky. Tap X on the festival card to hide it; turn it back on in Configuration.' }
+    ] },
     { version: 'v1.348.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Turn off the What\u2019s new card', t: 'Configuration has a new switch: What\u2019s new after an update. Turn it off and no card pops up after an update. What\u2019s new in the menu still lists every change.' }
     ] },

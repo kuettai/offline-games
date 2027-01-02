@@ -127,7 +127,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 3. UR finder: locked, earned, Find UR lights a rectangle from your notes, cycles, says when there is none
   for (const [W, H, scheme] of [[320, 568, 'light'], [390, 664, 'dark']]) {
     const p = await page(W, H, scheme);
-    check(await p.isHidden('#ur-row') && (await p.getAttribute('#ur-btn', 'title')) === 'Learn Unique rectangle to unlock' &&
+    check(await p.isHidden('#ur-find') && (await p.getAttribute('#ur-btn', 'title')) === 'Learn Unique rectangle to unlock' &&
       !(await p.evaluate(() => document.getElementById('ur-btn').hasAttribute('aria-pressed'))), `${W} ${scheme}: UR finder shows locked, no Find UR`);
     await p.click('#ur-btn');
     await p.waitForSelector('#l-lesson:not([hidden])');
@@ -140,11 +140,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(/New in play: UR finder, in More\.$/.test(await p.textContent('#l-card')), `${W} ${scheme}: the right answer says UR finder is now open`);
     await p.evaluate(() => SudokuLearnUI.close()); await sleep(200);
     check(/UR finder is open/.test(await p.textContent('#status')), `${W} ${scheme}: back in play a note says it is open`);
-    check(await p.isHidden('#ur-row') && (await p.getAttribute('#ur-btn', 'aria-pressed')) === 'false', `${W} ${scheme}: off until turned on`);
+    check(await p.isHidden('#ur-find') && (await p.getAttribute('#ur-btn', 'aria-pressed')) === 'false', `${W} ${scheme}: off until turned on`);
     await p.click('#ur-btn'); await sleep(150);
     if (await p.evaluate(() => window.MoreSheet && MoreSheet.isOpen())) await p.evaluate(() => MoreSheet.close(false));
-    check(await p.isVisible('#ur-find'), `${W} ${scheme}: the toggle shows Find UR`);
-    // no notes yet: none, and add notes first
+    check(await p.isHidden('#ur-find') && await p.isHidden('#find-row'), `${W} ${scheme}: on, but Find UR only shows in Simulate`);
+    await p.click('#sim-go'); await sleep(150);
+    check(await p.isHidden('#ur-find') && await p.isVisible('#find-note'), `${W} ${scheme}: Simulate with no notes: Add notes to use Find.`);
+    // one note only: Find UR shows; none, and add notes first
+    await p.evaluate(() => { const S = SudokuGame.state(); const x = S.values.findIndex((v) => !v); S.notes[x] = 1 << 5; SudokuGame.render(); });
+    check(await p.isVisible('#ur-find'), `${W} ${scheme}: the toggle shows Find UR in Simulate with notes`);
     await p.click('#ur-find');
     check((await p.textContent('#tr-line')) === 'No unique rectangle in your notes. Some empty cells have no notes: add notes first.', `${W} ${scheme}: no notes says so, nothing lit`);
     check((await p.locator('#board .cell.tr-pat').count()) === 0, `${W} ${scheme}: nothing lit with no notes`);
@@ -183,7 +187,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click('#ur-find');
     check(/^No unique rectangle in your notes\./.test(await p.textContent('#tr-line')), `${W} ${scheme}: notes that differ find none`);
     await p.click('#ur-btn'); await sleep(150);
-    check(await p.isHidden('#ur-row'), `${W} ${scheme}: the toggle hides Find UR again`);
+    if (await p.evaluate(() => window.MoreSheet && MoreSheet.isOpen())) await p.evaluate(() => MoreSheet.close(false));
+    check(await p.isHidden('#ur-find') && await p.isHidden('#find-row'), `${W} ${scheme}: the toggle hides Find UR again`);
     await p.context().close();
   }
 
