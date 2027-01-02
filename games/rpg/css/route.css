@@ -1,5 +1,5 @@
 /* RPG route map: rows of places, white circles, rings for where you can go. */
-.mp-box { background: #fff0cf; border-bottom: 2.5px solid var(--n); padding: 4px 0; }
+.mp-box { background: #fff0cf; border-bottom: 2.5px solid var(--n); padding: 4px 0; position: relative; overflow: hidden; }
 .mp-svg { display: block; width: 100%; max-height: 60vh; }
 .mp { cursor: default; }
 .mp.can, .mp.here { cursor: pointer; }
@@ -15,3 +15,33 @@
 .mp-deco { pointer-events: none; }
 .mp-fought rect { fill: var(--pink); stroke: var(--n); stroke-width: 2; }
 .mp-low rect { fill: #d9d4c7; stroke: var(--n); stroke-width: 2; }
+
+/* Boards, fog and reveals (star-route-boards): mist, silhouettes, gate pills, job rings, pops, a board swap. */
+.mp-scroll { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.mp-scroll .mp-board { max-height: none; }
+.mp-fog-a { fill: #efe6d6; }
+.mp-fog-b { fill: #fff; opacity: .28; }
+.mp-board[data-board="b"] .mp-fog-a { fill: #dde3ee; }
+.mp-fog { opacity: .96; pointer-events: none; }
+.mp-ghost circle { fill: none; stroke: var(--n); stroke-width: 2.4; stroke-dasharray: 5 4; opacity: .5; }
+.mp-ghost .mp-lbl { opacity: .6; }
+.mp-gate rect { fill: #fff; stroke: var(--n); stroke-width: 2.4; stroke-dasharray: 4 3; }
+.mp-gate.can rect { stroke-dasharray: none; fill: #dffbf6; stroke-width: 3; }
+.mp-gate.sel rect { fill: #ffe1ef; }
+.mp-gatepath { stroke: var(--n); stroke-width: 2.4; stroke-dasharray: 4 7; fill: none; stroke-linecap: round; }
+.mp-ring { fill: rgba(255, 95, 168, .1); stroke: var(--pink); stroke-width: 3; stroke-dasharray: 7 6; pointer-events: none; }
+.mp-pop { animation: mp-pop .4s cubic-bezier(.3, 1.6, .5, 1) backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes mp-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.mp-ring-in { animation: mp-ring .6s ease-out .5s backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes mp-ring { from { transform: scale(.5) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.mp-in-down .mp-svg { animation: mp-down .9s ease-out; }
+.mp-in-up .mp-svg { animation: mp-up .9s ease-out; }
+@keyframes mp-down { from { transform: translateY(60%); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes mp-up { from { transform: translateY(-60%); opacity: .2; } to { transform: none; opacity: 1; } }
+.mp-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--lemon); border: 3px solid var(--n); border-radius: 14px;
+  padding: 6px 18px; text-align: center; pointer-events: none; animation: mp-banner 2.3s ease both; white-space: nowrap; }
+.mp-banner b { display: block; font: 900 17px system-ui, sans-serif; }
+.mp-banner small { display: block; font: 700 12px system-ui, sans-serif; }
+@keyframes mp-banner { 0% { opacity: 0; transform: translate(-50%, -30px); } 15%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+@media (prefers-reduced-motion: reduce) { .mp-pop, .mp-ring-in, .mp-in-down .mp-svg, .mp-in-up .mp-svg, .mp-banner { animation: none; } }
+.fx-off .mp-pop, .fx-off .mp-ring-in, .fx-off .mp-svg, .fx-off .mp-banner { animation: none; }

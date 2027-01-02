@@ -3,7 +3,7 @@
 // A chapter 3 save (cleared by the bots in node) at the end screen: Continue, the Chapter 4 button, the opening scene,
 // the Buried Lab map; a fight tapped in (lab stage); Lab Camp (walkable, Rook-7 and Joss not there yet, the Job Board);
 // Lab 0 (Fay's hint at the door, the Sleepy Bot gives Nap Time); Rook-7 joins (5 heroes); Lamp on the map shows the
-// white circles; the hold-out at the Pod Hall doors (the Warden takes no damage, the tip line counts down, won by taps
+// white circles in view (2 links out under fog); the hold-out at the Pod Hall doors (the Warden takes no damage, the tip line counts down, won by taps
 // after round 4: "You held on!", then its scene); Rook-7 in Lab Camp with The Quiet Room on the board; Lab 1 (Bram's
 // Warden hint); the Hush Warden (body centred and big with 3 parts, Shielded, the Quiet Pulse badge, the Caretaker
 // Pass in the item menu, Hushed turns the Tech button off) beaten by taps; the end screen "Chapter 4 cleared" with
@@ -140,7 +140,7 @@ function wardenState(lv) {
       await page.click('#st-skip');
       let st = await S(page);
       check(await scr(page) === 'route' && st.map.id === 'ch4' && st.ch === 4, 'the save moved to the chapter 4 map');
-      check((await page.textContent('[data-scr="route"] .rp-title')).includes('Buried Lab'), 'map title: Buried Lab');
+      check((await page.textContent('[data-scr="route"] .rp-title')).includes('Lab Road') && (await page.textContent('[data-scr="route"] .rp-sub')).includes('Board 1 of 2 · Buried Lab'), 'map title: Lab Road, board 1 of 2 of the Buried Lab');
       check(st.book.icegale && st.heroes.lumo.lv >= 14, 'the chapter 3 book and levels came along');
       await shot(page, 'ch4-route-390');
       await walk(page, 'c4_p1');
@@ -178,7 +178,7 @@ function wardenState(lv) {
       const before = await page.$$eval('[data-look="unknown"]', (xs) => xs.length);
       await page.click('#mp-light');
       const after = await page.$$eval('[data-look="unknown"]', (xs) => xs.length);
-      check(before > 0 && after === 0 && !(await page.$('#mp-light')), 'Lamp: every white circle shows what it holds (' + before + ' -> 0), once a map');
+      check(before > 0 && after === 0 && !(await page.$('#mp-light')), 'Lamp: every white circle in view shows what it holds (' + before + ' -> 0), once a board');
       await shot(page, 'ch4-lamp-390');
       await walk(page, 'c4_p16');
       check(await scr(page) === 'fight' && (await S(page)).fight.b.boss === 'c4_holdout', 'the Pod Hall doors: the hold-out');

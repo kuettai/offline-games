@@ -32,7 +32,7 @@
     if (!st || typeof st !== 'object' || typeof st.v !== 'number') return null;
     while (st.v < RPG.SAVE_V && RPG.MIGRATE[st.v]) st = RPG.MIGRATE[st.v](st);
     if (st.v !== RPG.SAVE_V || !st.heroes || !st.map || !D.maps[st.map.id]) return null;
-    return st;
+    return RPG.saveFix ? RPG.saveFix(D, st) : st;   // engine/travel.js: old saves (no st.past), a bad visit
   };
   // Lost a fight: back to the last camp or dungeon door (or the town); gold and HP by RPG.loseWake (engine/rules.js).
   // Returns { paid, rested }.
@@ -42,7 +42,7 @@
     if (st.safe && st.safe.dg && st.dg && st.safe.dg.id === st.dg.id) {
       var g = RPG.copy(st.safe.dg); g.gone = st.dg.gone; st.dg = g;
     } else if (st.dg) {
-      RPG.dgEnter(D, st, st.dg.id);
+      RPG.dgEnter(D, st, st.dg.id, st.dg.town);   // a town (a Skiff side trip lost): back to the town's way in
     } else {
       st.map.at = st.safe && st.safe.place || D.maps[st.map.id].start; st.map.from = null;
     }

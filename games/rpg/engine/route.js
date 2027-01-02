@@ -11,7 +11,73 @@
   // What the player sees at a place: its kind, or 'unknown' (a white circle).
   RPG.placeLook = function (D, st, pid) {
     var P = RPG.curMap(D, st).places[pid];
-    return st.map.seen[pid] || st.map.lit || RPG.SHOWN[P.kind] ? P.kind : 'unknown';   // lit: a Lamp was used here
+    return st.map.seen[pid] || st.map.lit || RPG.lampLit(st, pid) || RPG.SHOWN[P.kind] ? P.kind : 'unknown';   // lit: a Lamp was used here
+  };
+  // ---- boards and fog (star-route-boards DESIGN 1 and 3) ----
+  // A map may have boards ({ a: { name, shape, h, gates, goal }, ... }); each place then has `board` and `at: [x, y]`
+  // (0..1 on its board, where the ui draws it). `row` stays the story order the walking rules use. A link whose ends
+  // are on different boards is a gate link: walking it swaps the board. No boards = one board, drawn by rows as before.
+  RPG.boardOf = function (M, pid) { return M.boards && M.places[pid] ? M.places[pid].board || null : null; };
+  RPG.curBoard = function (D, st) { return RPG.boardOf(RPG.curMap(D, st), st.map.at); };
+  RPG.gateLinks = function (M) { return M.boards ? M.links.filter(function (l) { return RPG.boardOf(M, l[0]) !== RPG.boardOf(M, l[1]); }) : []; };
+  // Fog (rules.fog or map.fog): only visited places, places linked to one, and Lamp-lit places are in view.
+  // An old save whose map was lit by a Lamp (lit: true) keeps seeing it all.
+  RPG.fogOn = function (D, st) { return !!((D.rules && D.rules.fog) || RPG.curMap(D, st).fog) && st.map.lit !== true; };
+  RPG.lampLit = function (st, pid) { return !!(st.map.lamps && st.map.lamps.indexOf(pid) >= 0); };
+  RPG.inView = function (D, st, pid) {
+    if (!RPG.fogOn(D, st) || st.map.seen[pid] || RPG.lampLit(st, pid)) return true;
+    return RPG.linked(RPG.curMap(D, st), pid).some(function (q) { return !!st.map.seen[q]; });
+  };
+  // The Lamp (a light field tech). Under fog: it lights the places up to 2 links out on this board, once a board.
+  // No fog: every white circle shows what it holds, once a map (st.map.lit).
+  RPG.lampCan = function (D, st) {
+    if (!st.map || st.dg) return false;
+    if (!RPG.fogOn(D, st)) return !st.map.lit;
+    return !(st.map.lampsOn && st.map.lampsOn[RPG.curBoard(D, st) || '_']);
+  };
+  RPG.lampUse = function (D, st) {
+    if (!RPG.fogOn(D, st)) { st.map.lit = true; return []; }
+    var M = RPG.curMap(D, st), b = RPG.curBoard(D, st), ring = [st.map.at], out = [];
+    for (var step = 0; step < 2; step++) {
+      var next = [];
+      ring.forEach(function (p) { RPG.linked(M, p).forEach(function (q) { if (RPG.boardOf(M, q) === b && q !== st.map.at && out.indexOf(q) < 0) { out.push(q); next.push(q); } }); });
+      ring = next;
+    }
+    st.map.lamps = (st.map.lamps || []).concat(out.filter(function (q) { return !RPG.lampLit(st, q); }));
+    st.map.lampsOn = st.map.lampsOn || {};
+    st.map.lampsOn[b || '_'] = true;
+    return out;
+  };
+  // A job's target place: the place that names the job (`job: id`), else the place its need.won names.
+  // Returns { map, place } or null (a job done in a dungeon or by talk).
+  var PLACES = typeof WeakMap === 'function' ? new WeakMap() : null;   // jobPlace answers, per data set (data never changes)
+  RPG.jobPlace = function (D, jid) {
+    var memo = PLACES && (PLACES.get(D) || (PLACES.set(D, {}), PLACES.get(D)));
+    if (memo && jid in memo) return memo[jid];
+    var out = findPlace(D, jid);
+    if (memo) memo[jid] = out;
+    return out;
+  };
+  function findPlace(D, jid) {
+    var J = D.jobs[jid], out = null;
+    RPG.keys(D.maps).forEach(function (m) {
+      RPG.keys(D.maps[m].places).forEach(function (p) { if (!out && D.maps[m].places[p].job === jid) out = { map: m, place: p }; });
+    });
+    if (!out && J.need.won) {   // place ids repeat across maps (q6 on ch2 and ch3): the client's own town's map first
+      var home = RPG.jobTown && RPG.jobTown(D, jid), hm = home && RPG.townMap(D, home);
+      if (hm && D.maps[hm.map].places[J.need.won]) return { map: hm.map, place: J.need.won };
+      RPG.keys(D.maps).forEach(function (m) { if (!out && D.maps[m].places[J.need.won]) out = { map: m, place: J.need.won }; });
+    }
+    return out;
+  }
+  // The job rings to draw now: taken jobs (not met) whose target is on this board and in view. [{ job, place }].
+  RPG.jobRings = function (D, st) {
+    var M = RPG.curMap(D, st), b = RPG.curBoard(D, st), out = [];
+    RPG.keys(st.jobs).forEach(function (j) {
+      var T = D.jobs[j] && RPG.jobState(D, st, j) === 'taken' && RPG.jobPlace(D, j);
+      if (T && T.map === st.map.id && RPG.boardOf(M, T.place) === b && RPG.inView(D, st, T.place) && !RPG.placeDone(D, st, T.place)) out.push({ job: j, place: T.place });
+    });
+    return out;
   };
   RPG.linked = function (M, a) {
     var out = [];

@@ -1,0 +1,23 @@
+/* RPG: the Skiff screen (ui/travel.js) and the Book's Jobs part (ui/journal.js). Light only. */
+.tv-box { border-bottom: 2.5px solid var(--n); }
+.tv-svg { display: block; width: 100%; max-height: 42vh; }
+.tv-sea { fill: #e4f4fb; }
+.tv-way { fill: none; stroke: var(--n); stroke-width: 2.4; stroke-dasharray: 4 7; stroke-linecap: round; }
+.tv-c { fill: #fff; stroke: var(--n); stroke-width: 2.6; }
+.tv-stop.here .tv-c { fill: var(--lemon); }
+.tv-stop.sel .tv-c { stroke: #4fe3ec; stroke-width: 6; }
+.tv-n { font: 900 13px system-ui, sans-serif; fill: var(--n); }
+.tv-lbl { font: 800 12px system-ui, sans-serif; fill: var(--n); paint-order: stroke; stroke: #e4f4fb; stroke-width: 4px; }
+.tv-pin { fill: var(--pink); stroke: var(--n); stroke-width: 2; }
+.tv-pin-t { font: 900 12px system-ui, sans-serif; fill: #fff; }
+.tv-hull { fill: #ffb547; stroke: var(--n); stroke-width: 2.4; stroke-linejoin: round; }
+.tv-sail { fill: #fff; stroke: var(--n); stroke-width: 2.2; stroke-linejoin: round; }
+.tv-sail2 { fill: #4fe3ec; stroke: var(--n); stroke-width: 2; }
+.tv-row { display: block; width: 100%; text-align: left; font: inherit; color: var(--n); cursor: pointer; min-height: 48px; margin-bottom: 8px; }
+.tv-row b { display: block; font-size: 15px; }
+.tv-row b small { font-size: 12px; opacity: .8; }
+.tv-row > small { display: block; font-size: 12px; }
+.tv-row.on { background: #dffbf6; outline: 4px solid #4fe3ec; outline-offset: -2px; }
+.jr-st { display: inline-block; font: 900 12px system-ui, sans-serif; border: 2px solid var(--n); border-radius: 6px; padding: 0 5px; }
+.jr-ready { background: #34e2c4; }
+.jr-taken { background: var(--lemon); }

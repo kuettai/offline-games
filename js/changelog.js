@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.358.0', date: '2027-01-02', items: [
+      { g: ['pipstarcrew'], h: 'Star Crew: fog, two maps, Skiff', t: 'Star Crew: chapter 4 is two maps, Lab Road and Under Lab. Fog hides what is ahead. A Skiff takes you back to old towns to finish jobs. The Book lists jobs.' }
+    ] },
     { version: 'v1.357.0', date: '2027-01-02', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'RPG loot shows where you won', t: 'Ribbon and Star Crew: after a win you see where you fought, its name and a pouch, crate or chest. Only new gear, a level up and a boss chest move.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.349.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Home dresses up for festivals', t: 'In each festival week Home gets a string of kites, lanterns, rain or snow, and a few slow ones in the sky. Tap X on the festival card to hide it; turn it back on in Configuration.' }
-    ] },
-    { version: 'v1.348.0', date: '2027-01-02', items: [
-      { g: ['app'], h: 'Turn off the What\u2019s new card', t: 'Configuration has a new switch: What\u2019s new after an update. Turn it off and no card pops up after an update. What\u2019s new in the menu still lists every change.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

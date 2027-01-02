@@ -101,7 +101,7 @@ test('ch4 Lab Camp: two rooms joined by doors; shop, rest, Job Board; clients on
   assert.strictEqual(M.places.c4_p3.town, 'c4_labcamp');
   assert.strictEqual(T.rooms.length, 2);
   const npcs = T.rooms.flatMap((R) => Object.values(R.npcs));
-  assert.deepStrictEqual(npcs.map((n) => n.does).filter(Boolean).sort(), ['jobs', 'rest', 'shop']);
+  assert.deepStrictEqual(npcs.map((n) => n.does).filter(Boolean).sort(), ['jobs', 'rest', 'shop', 'travel']);   // travel: the Skiff post (star-route-boards)
   T.rooms.forEach((R, ri) => {
     const W = R.tiles[0].length;
     for (const row of R.tiles) assert.strictEqual(row.length, W);

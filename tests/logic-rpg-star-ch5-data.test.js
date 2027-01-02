@@ -88,7 +88,7 @@ test('ch5 town: Brindle Base rooms joined by doors; shop, rest, Job Board; every
   assert.strictEqual(M.places.c5_p4.town, 'c5_brindle');
   const ppl = RPG.townPeople ? RPG.townPeople(D, 'c5_brindle') : Object.assign({}, ...T.rooms.map((R) => R.npcs));
   const does = Object.values(ppl).map((n) => n.does).filter(Boolean).sort();
-  assert.deepStrictEqual(does, ['jobs', 'rest', 'shop']);
+  assert.deepStrictEqual(does, ['jobs', 'rest', 'shop', 'travel']);   // travel: the Skiff post (star-route-boards)
   T.rooms.forEach((R, ri) => {
     for (const row of R.tiles) assert.strictEqual(row.length, R.tiles[0].length, 'room ' + ri);
     for (const [id, n] of Object.entries(R.npcs)) { assert.strictEqual(R.tiles[n.at[1]][n.at[0]], '.', id); for (const l of n.lines || []) assert.ok(l.split(/\s+/).length <= 12, l); }

@@ -157,7 +157,7 @@
   function render() {
     var D = ui.D, S = ui.S, f = F(), b = f.b, el = doc.querySelector('[data-scr="fight"]');
     if (!active && !ready()) nextActive();
-    var title = b.boss ? D.bosses[b.boss].name : f.ctx.kind === 'place' ? RPG.curMap(D, S).places[f.ctx.place].name : (RPG.dgDef(D, S) ? RPG.dgDef(D, S).name : 'Fight');
+    var title = b.boss ? D.bosses[b.boss].name : f.ctx.kind === 'place' ? RPG.curMap(D, S).places[f.ctx.place].name : f.ctx.kind === 'trip' ? D.maps[f.ctx.map].places[f.ctx.place].name : (RPG.dgDef(D, S) ? RPG.dgDef(D, S).name : 'Fight');
     var prompt = need === 'foe' ? 'Tap a foe.' : need === 'hero' ? 'Tap a hero card.' : need === 'down' ? 'Tap a fallen hero.' : active ? (ui.fsteps && ui.fsteps.prompt(D, active)) || ui.name(active) + ': pick a move.' : 'Ready. Press GO.';
     var fn = RPG.formNo(b), tip = RPG.spawnTip(D, b) || RPG.surviveTip(D, b) || RPG.regrowTip(D, b);
     var learn = ui.fsteps ? ui.fsteps.tip(D, S) : '', low = !!(root.matchMedia && root.matchMedia('(max-height: 700px)').matches);
@@ -272,6 +272,7 @@
       var V = b.held && D.bosses[b.boss].survive;
       if (V && V.after && !S.seen[V.after]) then = function () { ui.play(V.after, 'route'); };   // a hold-out: its scene, then the map
       if (ctx.kind === 'dg') { RPG.dgBeat(D, S, ctx.fid); then = 'dungeon'; }
+      if (ctx.kind === 'trip') { RPG.tripWon(D, S, ctx.map, ctx.place); then = 'dungeon'; }   // a Skiff side trip: back to the past town
       if (ctx.kind === 'boss') {
         S.dgs[S.dg.id].boss = true;
         var after = ctx.after;

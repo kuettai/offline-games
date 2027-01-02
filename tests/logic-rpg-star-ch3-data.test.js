@@ -127,7 +127,7 @@ test('ch3 town: Saltmarket rooms and doors both ways, shop / rest / Job Board, e
   assert.strictEqual(M.places.q4.town, 'c3_saltmarket');
   assert.ok(T.rooms.length >= 3);
   const all = T.rooms.flatMap((R) => Object.values(R.npcs));
-  assert.deepStrictEqual([...new Set(all.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop']);
+  assert.deepStrictEqual([...new Set(all.map((n) => n.does).filter(Boolean))].sort(), ['jobs', 'rest', 'shop', 'travel']);   // travel: the Skiff post (star-route-boards)
   T.rooms.forEach((R, ri) => {
     const W = R.tiles[0].length;
     for (const row of R.tiles) assert.strictEqual(row.length, W, R.name);
@@ -182,7 +182,7 @@ test('ch3 side jobs: three, each finishable the way a player does it, each pays'
     if (J.need.won) {
       const P = M.places[J.need.won];
       assert.ok(P && P.job === j && has('groups', P.group), j + ' place');
-      st.map.won[J.need.won] = 1;
+      st.map.id = 'ch3'; st.map.won[J.need.won] = 1;   // a win counts on the job's own map (RPG.jobWon)
       assert.strictEqual(RPG.jobState(D, st, j), 'ready');
       assert.ok(RPG.jobTurnIn(D, st, j));
     } else if (J.need.asks) {

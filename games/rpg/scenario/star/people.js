@@ -14,7 +14,8 @@
       tam: { name: 'Tam the carter', color: '#f6d58e' },
       fenn: { name: 'Old Fenn', color: '#7d7ff7' },
       board: { name: 'Job Board', color: '#fff4d8' },
-      gus: { name: 'Old Gus', color: '#9aa3b0' }
+      gus: { name: 'Old Gus', color: '#9aa3b0' },
+      skiffpost: { name: 'Skiff post', color: '#4fe3ec' }   // star-route-boards: the Skiff to past towns, at each dock from ch2 on
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = T;

@@ -14,7 +14,7 @@
         { name: 'Dome Hall', start: [5, 8], exit: [5, 9],
           tiles: ['###########', '#HHH..rr.t#', '#HDH..w...#', '#.........#', '#.rrr.rrrr#', '#.........D', '#rrr.HHH.r#', '#t...HDH..#', '#.........#', '#####E#####'],
           doors: [{ at: [2, 2], to: 1, toAt: [4, 4] }, { at: [6, 7], to: 2, toAt: [4, 4] }, { at: [10, 5], to: 3, toAt: [1, 5] }],
-          npcs: {
+          npcs: { skiff: { at: [3, 8], who: 'skiffpost', does: 'travel', lines: ['The Skiff can take you back to old towns.', 'The ride is free.'] },
             board: { at: [4, 1], who: 'c5_board', does: 'jobs', lines: ['Jobs from Brindle Base. Talk to the folks to start.'] },
             hob: { at: [8, 8], who: 'c5_hob', job: 'c5_hobriddle' },
             quill: { at: [8, 3], who: 'c5_quill', lines: ['The Frost Titan sleeps in the Ice Vents.', 'Frost does nothing to it. Spark hurts it most.', 'Break a fist first. Then you can reach its heart.'] },

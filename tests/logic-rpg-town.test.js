@@ -131,7 +131,7 @@ test('town rooms: Ember Dome and Wellspring have 4 rooms joined by doors both wa
     assert.strictEqual(seen.size, T.rooms.length, t + ': every room joins up');
     // shop, rest and the Job Board are each somewhere in town
     const does = Object.values(RPG.townPeople(D, t)).map((n) => n.does).filter(Boolean).sort();
-    assert.deepStrictEqual(does, ['jobs', 'rest', 'shop']);
+    assert.deepStrictEqual(does, t === 'ember' ? ['jobs', 'rest', 'shop'] : ['jobs', 'rest', 'shop', 'travel']);   // the Skiff post from ch2 on
   }
   // walk into Tess's shop, talk to her, walk back out to the Market Ring
   const st = RPG.newGame(D, 'r');

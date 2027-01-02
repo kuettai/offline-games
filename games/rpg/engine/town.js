@@ -41,7 +41,7 @@
   RPG.personName = function (D, id) { var p = (D.people && D.people[id]) || D.heroes[id]; return p ? p.name : ''; };
 
   // What talking to an npc does now. Returns { who, lines: [text], offer, ask: { i, q, opts }, turnIn, then }.
-  // offer: a job id to take; turnIn: a job id that is ready; then: 'shop' | 'rest' | 'jobs' | null.
+  // offer: a job id to take; turnIn: a job id that is ready; then: 'shop' | 'rest' | 'jobs' | 'travel' (the Skiff, engine/travel.js) | null.
   RPG.npcTalk = function (D, st, npc) {
     var out = { who: npc.who, lines: (npc.lines || []).slice(), offer: null, ask: null, turnIn: null, then: npc.does || null };
     if (!npc.job) return out;
@@ -106,7 +106,7 @@
           need('people', N.who, w + '.npcs.' + n + '.who');
           if (N.shop) need('shops', N.shop, w + '.npcs.' + n + '.shop');
           if (N.job) need('jobs', N.job, w + '.npcs.' + n + '.job');
-          if (N.does && ['shop', 'rest', 'jobs'].indexOf(N.does) < 0) bad.push(w + '.npcs.' + n + ": unknown does '" + N.does + "'");
+          if (N.does && ['shop', 'rest', 'jobs', 'travel'].indexOf(N.does) < 0) bad.push(w + '.npcs.' + n + ": unknown does '" + N.does + "'");
           if (N.does === 'shop' && !N.shop) bad.push(w + '.npcs.' + n + ': a shop npc needs shop');
         });
         (R.doors || []).forEach(function (dr, i) { if (!D.towns[t].rooms[dr.to]) bad.push(w + '.doors.' + i + ': no room ' + dr.to); });

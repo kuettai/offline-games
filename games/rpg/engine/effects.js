@@ -128,7 +128,7 @@
         if (!T.field || T.field === 'ice' || (T.cost && H.en < T.cost) || (T.uses && !(H.uses[t] > 0))) return;   // ice: press A at the wall
         if (T.field === 'scout' && !(st.dg && !st.dg.town && !st.dg.scouted)) return;   // scout (Survey): in a dungeon, once a visit
         if (T.field === 'door' && !(st.dg && !st.dg.town && !RPG.dgAtDoor(D, st))) return;
-        if (T.field === 'light' && (st.dg || !st.map || st.map.lit)) return;   // light (Lamp): on the route map, once a map
+        if (T.field === 'light' && !RPG.lampCan(D, st)) return;   // light (Lamp): on the route map, once a map (once a board under fog)
         out.push({ hero: h, tech: t });
       });
     });
@@ -153,7 +153,7 @@
       st.dg.room = 0; st.dg.x = R.start[0]; st.dg.y = R.start[1];
       st.safe = { dg: RPG.copy(st.dg) };
     }
-    if (T.field === 'light') st.map.lit = true;   // the map's white circles show what they hold (RPG.placeLook)
+    if (T.field === 'light') RPG.lampUse(D, st);   // white circles show what they hold (RPG.placeLook; engine/route.js)
     return true;
   };
 

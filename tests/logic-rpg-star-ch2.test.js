@@ -65,7 +65,7 @@ test('ch2 town: Wellspring people, shop, rest, Job Board and job clients; npcs s
   const T = X.towns.wellspring;
   assert.strictEqual(M.places.q4.town, 'wellspring');
   const does = Object.values(RPG.townPeople(D, 'wellspring')).map((n) => n.does).filter(Boolean).sort();
-  assert.deepStrictEqual(does, ['jobs', 'rest', 'shop']);
+  assert.deepStrictEqual(does, ['jobs', 'rest', 'shop', 'travel']);   // travel: the Skiff post (star-route-boards)
   T.rooms.forEach((R, ri) => {
     const W = R.tiles[0].length;
     for (const row of R.tiles) assert.strictEqual(row.length, W);
@@ -107,7 +107,7 @@ test('ch2 side jobs: three, each with a client in town, a place on the map, and 
     RPG.jobTake(D, st, j);
     assert.strictEqual(RPG.jobState(D, st, j), 'taken');
     if (J.need.flag) { assert.strictEqual(M.places[at].flag, J.need.flag); st.flags[M.places[at].flag] = true; }
-    if (J.need.won) { assert.strictEqual(J.need.won, at); assert.ok(D.groups[M.places[at].group]); st.map.won[at] = 1; }
+    if (J.need.won) { assert.strictEqual(J.need.won, at); assert.ok(D.groups[M.places[at].group]); st.map.id = 'ch2'; st.map.won[at] = 1; }   // a win counts on the job's own map (RPG.jobWon)
     assert.strictEqual(RPG.jobState(D, st, j), 'ready');
     const got = RPG.jobTurnIn(D, st, j);
     assert.ok(got && RPG.jobState(D, st, j) === 'done');

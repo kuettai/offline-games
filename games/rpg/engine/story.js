@@ -52,7 +52,14 @@
     var n = D.jobs[jid].need;
     if (n.items) return Array.isArray(n.items) ? n.items.every(function (i) { return st.items[i] > 0; }) : RPG.keys(n.items).every(function (i) { return (st.items[i] || 0) >= n.items[i]; });   // hold these items (or N of each)
     if (n.flags) return n.flags.every(function (f) { return !!st.flags[f]; });
-    return n.flag ? !!st.flags[n.flag] : n.won ? !!(st.map.won[n.won] || RPG.keys(st.past).some(function (m) { return st.past[m].won[n.won]; })) : n.asks ? !!st.flags['asks:' + jid] : false;
+    return n.flag ? !!st.flags[n.flag] : n.won ? RPG.jobWon(D, st, jid) : n.asks ? !!st.flags['asks:' + jid] : false;
+  };
+  // A { won: place } job: won on the job's own map (place ids repeat across maps: ch2 and ch3 both have q7), now or in
+  // st.past. A job with no known map: won on any map, as before.
+  RPG.jobWon = function (D, st, jid) {
+    var p = D.jobs[jid].need.won, T = RPG.jobPlace ? RPG.jobPlace(D, jid) : null, past = st.past || {};
+    if (T && T.place === p) return !!(T.map === st.map.id ? st.map.won[p] : past[T.map] && past[T.map].won[p]);
+    return !!(st.map.won[p] || RPG.keys(past).some(function (m) { return past[m].won[p]; }));
   };
   RPG.jobState = function (D, st, jid) {
     var j = st.jobs[jid];

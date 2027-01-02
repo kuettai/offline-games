@@ -9,6 +9,22 @@ in the menu footer):
 
 
 
+## v1.358.0
+
+- Star Crew route boards (it_b3c6189f; design, mocks and hand-over: offline-apps-design/new-ideas/star-route-boards/;
+  play check it_a8528787 passed). Game-only (`games/rpg`: Pip Star Crew; the engine is shared, Ribbon and Knights24
+  unchanged). Chapter 4 is two boards: Lab Road (a switchback up to Lab 0) and Under Lab (a descent to Lab 1), same
+  place ids, a gate link `c4_p10`-`c4_p11` walkable both ways (`map.boards`, `place.board` + `at`; `row` still drives
+  walking). Fog on every Star map (`rules.fog`): only visited places and their links show, the goal and town as
+  silhouettes; a taken job's spot gets a ring once in view; the Lamp lights 2 links out, once a board (old `lit: true`
+  saves keep seeing everything). The Skiff (`rules.travel`, `engine/travel.js`, `ui/travel.js`): a Skiff post in each
+  town from ch2 takes you to past towns (town only, free ride, inns at this chapter's price, nothing heals on the ride);
+  a taken job whose spot is on the old board gets a side trip. The Book lists Jobs first (`ui/journal.js`). Reveal fx
+  (`ui/route-fx.js`): new places pop, fog holes grow, rings draw in, a new board slides in; off with Effects off and
+  reduced motion. Fixes: a `{ won }` job counts only on its own map (ch2 and ch3 both have `q7`); a lost fight in a
+  town re-enters the town. Old saves: `RPG.saveFix`. Tests: `tests/logic-rpg-star-boards.test.js`,
+  `tests/e2e-rpg-star-boards.js`.
+
 ## v1.357.0
 
 - RPG after-battle loot variety (it_5d0116de; design + hand-over: offline-apps-design/new-ideas/rpg-loot-variety/;

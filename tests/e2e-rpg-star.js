@@ -143,7 +143,8 @@ function check(ok, msg) {
     await page.click('#st-skip');
     check(await scr(page) === 'route', 'Skip ends the scene: route map');
     const looks = await page.$$eval('[data-place]', (xs) => Object.fromEntries(xs.map((x) => [x.getAttribute('data-place'), x.getAttribute('data-look')])));
-    check(looks.p0 === 'town' && looks.p14 === 'dungeon' && looks.p2 === 'unknown' && looks.p1 === 'unknown', 'map: town and dungeon shown, the rest white circles');
+    // fog (star-route-boards): only the next branch is drawn; the dungeon is a silhouette in the mist
+    check(looks.p0 === 'town' && !looks.p14 && !!(await page.$('[data-ghost="p14"]')) && looks.p1 === 'unknown' && !looks.p2, 'map: town shown, the next place a white circle, the rest in fog, the dungeon a silhouette');
     check(await noSide(page), '390: no sideways scroll on the map');
     await shot(page, 'route-390');
     // ---- the walkable town: people teach, give jobs, a riddle job, shop, rest ----
@@ -193,7 +194,9 @@ function check(ok, msg) {
     check(await scr(page) === 'dungeon' && (await S(page)).dg.room === 1, 'shop Back: the shop room again');
     check(await go(page, 4, 5, 1) === 'door' && (await S(page)).dg.room === 0, 'out of the shop door: the Market Ring');
     check(await go(page, 5, 9) === 'route', 'the green exit: back to the route map');
-    check((await page.$$('.mp-jobpin')).length === 2, 'map: job pins on Loose sand and Windmill shade');
+    // fog (star-route-boards): Loose sand and Windmill shade are still in the mist, so no pins yet; the Book's Jobs says so
+    const fogJobs = await page.evaluate(() => RPG.jobList(RPGUI.D, RPGUI.S).list.filter((x) => x.where === 'fog').length);
+    check((await page.$$('.mp-jobpin')).length === 0 && fogJobs === 2, 'map: the two job spots are in fog, no pins yet; the Book lists them as not found');
     await walk(page, 'p1');
     check(await scr(page) === 'story' && (await page.textContent('.st-title')).includes('goggles'), 'the dry well: the goggles scene');
     await page.click('#st-skip');

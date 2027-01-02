@@ -12,7 +12,7 @@
         { name: 'Caravan Square', start: [5, 8], exit: [5, 9],
           tiles: ['###t###t###', '#t...t...t#', '#HH.....HH#', '#DH.~~~.HD#', '#...~~~...#', 'D..t~~~t..#', '#...~~~...#', '#.t.....t.#', '#.........#', '#####E#####'],
           doors: [{ at: [1, 3], to: 1, toAt: [4, 4] }, { at: [9, 3], to: 2, toAt: [4, 4] }, { at: [0, 5], to: 3, toAt: [9, 5] }],
-          npcs: {
+          npcs: { skiff: { at: [3, 8], who: 'skiffpost', does: 'travel', lines: ['The Skiff can take you back to old towns.', 'The ride is free.'] },
             board: { at: [5, 2], who: 'board2', does: 'jobs', lines: ['Jobs from Wellspring folk. Talk to them to start.'] },
             nell: { at: [3, 4], who: 'nell', job: 'water' },
             crew: { at: [7, 8], who: 'kitecrew', lines: ['The Red Kite has been stuck for days.', 'Bex never sleeps. She keeps watch.'] }
