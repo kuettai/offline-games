@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.361.0', date: '2027-01-02', items: [
+      { g: ['pipstarcrew'], h: 'Star Crew: chapter frames', t: 'Pip Star Crew: towns, shops, talks, the Book and dungeons wear their chapter’s own frame and colours, from copper pipes to moon hull. Fights stay plain.' }
+    ] },
     { version: 'v1.360.0', date: '2027-01-02', items: [
       { g: ['xiangqi'], h: 'Chinese Chess: learn openings', t: 'Chinese Chess: a new Openings mode. 4 Red openings and 5 Black defences, step by step: which pieces, what they attack and guard. Try it, then play on against the computer.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.352.0', date: '2027-01-02', items: [
       { g: ['pipribbon'], h: 'Ribbon moves get new looks', t: 'Pip Ember & Ribbon: every hero move now plays its own effect in fights: ember cuts, fans, drums, crests, songs. Bind, Burn, Soot and weak hits too. Tap the stage to skip.' }
-    ] },
-    { version: 'v1.351.0', date: '2027-01-02', items: [
-      { g: ['pipribbon', 'pipstarcrew'], h: 'Fights fit small phones', t: 'Ribbon and Star Crew: on a small phone the whole fight fits. GO and every move are on screen, even with a hero down. The first-fight tip no longer hides the foes.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.360.0';
+const CACHE_VERSION = 'v1.361.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -1153,6 +1153,7 @@ const PRECACHE = [
   './games/pipstarcrew/',
   './games/pipstarcrew/index.html',
   './games/pipstarcrew/hooks.js',
+  './games/pipstarcrew/frames.js',
   './games/rpg/art/kit.js',
   './games/rpg/art/portrait.js',
   './games/rpg/art/loot-art.js',
@@ -1300,6 +1301,8 @@ const PRECACHE = [
   './games/rpg/scenario/star/scenes/ch6.js',
   './games/rpg/scenario/star/skills.js',
   './games/rpg/scenario/star/star.js',
+  './games/rpg/scenario/star/css/frames-base.css',
+  './games/rpg/scenario/star/css/frames.css',
   './games/rpg/scenario/star/text.js',
   './games/rpg/scenario/star/towns/brindle.js',
   './games/rpg/scenario/star/towns/c4_labcamp.js',
