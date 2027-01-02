@@ -77,5 +77,6 @@ body.k24 { overflow-x: clip; max-width: 100%; }
   linear-gradient(225deg, var(--red) 25%, transparent 25%) 0 0 / 20px 14px repeat-x; border-top: 2px solid var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { .k24 *, .k24 *::before, .k24 *::after { transition: none !important; animation: none !important; } }
+html.fx-off .k24 *, html.fx-off .k24 *::before, html.fx-off .k24 *::after { transition: none !important; animation: none !important; }
 .k24.k24-calm *, .k24.k24-calm *::before, .k24.k24-calm *::after { transition: none !important; animation: none !important; }
 .k24 [tabindex="-1"]:focus { outline: none; }

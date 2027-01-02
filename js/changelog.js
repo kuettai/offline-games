@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.355.0', date: '2027-01-02', items: [
+      { g: ['pipribbon', 'pipstarcrew', 'pipknights24'], h: 'Effects off calms RPG fights', t: 'Ribbon, Star Crew and Knights24: with Effects off in Configuration, fights stay still. No flying effects or shakes, one still picture for each move. Damage numbers still show.' }
+    ] },
     { version: 'v1.354.0', date: '2027-01-02', items: [
       { g: ['animalchess'], np: 1, h: 'Animal Chess: safe quick restart', t: 'Animal Chess: start a new game right as the last move of a win slides, and the game no longer stops with an error. The old game\u2019s banner stays away.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.346.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks change the scenery', t: 'Pip Farm: each field look changes the farm too. Orchard: apple trees. Paddy Field: water and reeds. Seaside: sea, palms and shells. Mandarin Grove: lanterns. Crops look the same.' }
-    ] },
-    { version: 'v1.345.0', date: '2027-01-01', items: [
-      { g: ['dice'], h: 'Pip Climb: weapon effects', t: 'Pip Climb: each weapon shows its own move in a fight. Swords slash, bows shoot, spells fly, beasts bite, the Bomb blows up. Each leaves its own mark. A tap skips; Speed Off turns them off.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

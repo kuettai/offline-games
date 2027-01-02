@@ -112,3 +112,4 @@
 .tk-move.low, .tk-move.wary { opacity: .75; }
 .tk-move.locked { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .fg-kn.cut, .fg-weak.flip, .fg-shake { animation: none; } .fg-foe.und > svg { transition: none; } }
+html.fx-off .fg-kn.cut, html.fx-off .fg-weak.flip, html.fx-off .fg-shake { animation: none; } html.fx-off .fg-foe.und > svg { transition: none; }

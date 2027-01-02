@@ -10,6 +10,20 @@
   ui.$ = function (id) { return doc.getElementById(id); };
   ui.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   ui.calm = function () { return (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) || doc.documentElement.classList.contains('fx-off'); };
+  // The app-wide Effects switch (js/fx.js, og.fx.v1 { on: false }) sets html.fx-off here: on load, when another tab
+  // or the Configuration page changes it, when the page comes back from the cache, and after any in-page Effects toggle.
+  ui.fxSync = function () {
+    var off = false;
+    try { var s = JSON.parse(root.localStorage.getItem('og.fx.v1')); off = !!(s && s.on === false); } catch (e) { /* default: on */ }
+    doc.documentElement.classList[off ? 'add' : 'remove']('fx-off');
+    return off;
+  };
+  if (doc && doc.documentElement) {
+    ui.fxSync();
+    root.addEventListener('storage', function (e) { if (!e.key || e.key === 'og.fx.v1') ui.fxSync(); });
+    root.addEventListener('pageshow', ui.fxSync);
+    doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-fx-toggle]')) setTimeout(ui.fxSync, 0); });
+  }
   ui.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ui.calm() ? 0 : ms); }); };
   ui.top = function (title, sub, pill) {
     return '<div class="rp-top"><div><b class="rp-title">' + ui.esc(title) + '</b>' + (sub ? '<div class="rp-sub">' + ui.esc(sub) + '</div>' : '') + '</div>' +

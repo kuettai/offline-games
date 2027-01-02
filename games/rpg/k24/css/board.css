@@ -26,3 +26,4 @@
 .k24b-night .k24b-box { box-shadow: 3px 4px 0 rgba(43, 51, 80, .45); }
 .k24b-V .k24b-box { background: #fbfaf5; border-color: #111; }
 @media (prefers-reduced-motion: reduce) { .k24b-hero { transition: none; } }
+html.fx-off .k24b-hero { transition: none; }

@@ -13,7 +13,10 @@
     red: '#b8392c', redL: '#d9705f', redD: '#842519', steel: '#9aa3a8', steelL: '#d3d9dc', steelD: '#5f696f',
     skin: '#f3d2b6', white: '#fffaf0'
   };
-  K.calm = function () { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) || !!root.K24_STILL; };
+  K.calm = function () {
+    var d = root.document && root.document.documentElement;   // html.fx-off: the app's Effects switch is off (K24UI.fxSync)
+    return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) || !!root.K24_STILL || !!(d && d.classList.contains('fx-off'));
+  };
   K.rnd = function (i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   K.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   K.out = function (p) { p = K.clamp(p, 0, 1); return 1 - (1 - p) * (1 - p) * (1 - p); };
