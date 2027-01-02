@@ -6,6 +6,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.360.0', date: '2027-01-02', items: [
+      { g: ['xiangqi'], h: 'Chinese Chess: learn openings', t: 'Chinese Chess: a new Openings mode. 4 Red openings and 5 Black defences, step by step: which pieces, what they attack and guard. Try it, then play on against the computer.' }
+    ] },
     { version: 'v1.359.0', date: '2027-01-02', items: [
       { g: ['sudoku'], h: 'Sudoku: Skyscraper, XY-Wing finders', t: 'Sudoku: learn Skyscraper or XY-Wing to open its finder. In Simulate, with notes on the board, Find Sky and Find XY light a pattern in your notes. Find UR works there too.' }
     ] },
@@ -32,9 +35,6 @@
     ] },
     { version: 'v1.351.0', date: '2027-01-02', items: [
       { g: ['pipribbon', 'pipstarcrew'], h: 'Fights fit small phones', t: 'Ribbon and Star Crew: on a small phone the whole fight fits. GO and every move are on screen, even with a hero down. The first-fight tip no longer hides the foes.' }
-    ] },
-    { version: 'v1.350.0', date: '2027-01-02', items: [
-      { g: ['app'], h: 'Looks sit in the top bar', t: 'Every game with looks has a Looks button in its top bar. Tap it and your looks drop down over the board. Pick one and you see it at once. The board never moves, and a timer stops while Looks is open.' }
     ] }
   ];
   // 'v1.10.0' > 'v1.9.0': compare the numbers, not the text.

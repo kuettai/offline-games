@@ -5,7 +5,7 @@
 // It is only ever compared as a whole string (cache name), never as a number.
 // A new worker installs and WAITS; pages show a "New version ready" banner and
 // the user's tap sends SKIP_WAITING (see js/app.js). No switch mid-game.
-const CACHE_VERSION = 'v1.359.0';
+const CACHE_VERSION = 'v1.360.0';
 const CACHE_PREFIX = 'offline-games-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -161,10 +161,10 @@ const PRECACHE = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   // posters (tools/posters.js writes these lines): start
-  './img/posters/pipfarm.webp',
+  './img/posters/xiangqi.webp',
   './img/posters/sudoku.webp',
+  './img/posters/pipfarm.webp',
   './img/posters/dice.webp',
-  './img/posters/piprails.webp',
   // posters: end
   './games/pipknights24/play.html',
   './games/pipknights24/play-hooks.js',
@@ -620,6 +620,14 @@ const PRECACHE = [
   './games/xiangqi/xiangqi-puzzle-play.js',
   './games/xiangqi/xiangqi-puzzle.css',
   './games/xiangqi/xiangqi-puzzle-play.css',
+  './games/xiangqi/openings.html',
+  './games/xiangqi/data/openings.js',
+  './games/xiangqi/xiangqi-openings.js',
+  './games/xiangqi/xiangqi-openings-board.js',
+  './games/xiangqi/xiangqi-openings-fx.js',
+  './games/xiangqi/xiangqi-openings-list.js',
+  './games/xiangqi/xiangqi-openings-walk.js',
+  './games/xiangqi/xiangqi-openings.css',
   './games/animalchess/',
   './games/animalchess/index.html',
   './games/animalchess/animalchess.css',

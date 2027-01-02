@@ -82,12 +82,14 @@
     <div class="panel setup">
       <h2 id="su-title">New game</h2>
       <p class="su-label" id="su-l1">Players</p>
-      <div class="seg" role="group" aria-labelledby="su-l1">
+      <div class="seg modes" role="group" aria-labelledby="su-l1">
         <button class="btn" type="button" data-k="mode" data-v="two">Two players</button>
         <button class="btn" type="button" data-k="mode" data-v="cpu">vs computer</button>
         <button class="btn" type="button" data-k="mode" data-v="puzzles">Puzzles</button>
+        <button class="btn" type="button" data-k="mode" data-v="openings">Openings</button>
       </div>
       <p class="su-note" id="su-pz" hidden>Mate in 1 to 5, defend, and a daily puzzle. Opens the puzzle list.</p>
+      <p class="su-note" id="su-op" hidden>The first moves good players use, and why each one works. Opens the openings list.</p>
       <div id="su-cpu">
         <p class="su-label" id="su-l2">Computer level</p>
         <div class="seg" role="group" aria-labelledby="su-l2">
@@ -164,6 +166,7 @@
   <script defer src="xiangqi-lantern.js"></script>
   <script defer src="../../js/collect-art.js"></script>
   <script defer src="../../js/look-row.js"></script>
+  <script defer src="data/openings.js"></script>
   <script defer src="xiangqi-ui.js"></script>
   <script defer src="../../js/more.js"></script>
   <script defer src="../../js/app.js" data-root="../../"></script>

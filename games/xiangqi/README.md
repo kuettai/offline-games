@@ -1,6 +1,6 @@
 # Chinese Chess
 
-象棋. Play a friend on one phone or the computer (Easy, Medium, Hard), or solve mate puzzles; full move rules, undo, rotate or face-to-face view.
+象棋. Play a friend on one phone or the computer (Easy, Medium, Hard), solve mate puzzles, or learn openings; full move rules, undo, rotate or face-to-face view.
 
 Folder `games/xiangqi/`, menu group **Two players**. Back to the [main README](../../README.md).
 
@@ -152,6 +152,28 @@ every key move but only the main line below it (`part`). `tests/logic-xiangqi-pu
 again (about a minute). Rebuild: `node tools/xiangqi-mine.js --games 330 --seed 1 --out <scratch>/xq-gen.jsonl`, then
 `node tools/xiangqi-puzzles.js --gen <scratch>/xq-gen.jsonl --wk <wukong json>` (about 13 minutes).
 
+**Openings** (`openings.html`; design, mocks and shots in `offline-apps-design/new-ideas/xiangqi-openings/`): the New
+game box's fourth mode, **Openings** (the four modes sit two by two), opens the openings page. The list has two tabs:
+**Red · first 先手** (Central Cannon 中炮, Pawn Opening 仙人指路, Elephant Opening 飛相局, Horse Opening 起馬局) and
+**Black · second 後手** (Screen Horses 屏風馬, Sandwiched Horses 反宮馬, Same-direction Cannons 順炮, Opposite-direction
+Cannons 列炮, Cannon Below the Pawn 卒底炮). A row: a small board of the end position (moved pieces ringed gold; a
+defence turned, Black at the bottom), the first move in Chinese notation and WXF (a defence: "vs 炮二平五 → 馬8進7"), one
+line on its idea, the step count and a **seen** tick. An opening: the move chips, the board (turned for a defence),
+a step card and Back / Next. Each step lights the pieces it is about (gold ring; the rest step down a tone), draws its
+arrows (red with a head: can take; green with a round cap: guards; blue dashed: can go; grey dotted: looks at; a horse's
+arrow bends through its leg point) and marks points (blue dot), with one sentence. Moving forward, the new moves slide
+in, then the rings pop, the arrows draw on and a small canvas spark / pulse lands at their tips (Effects switch and
+reduced motion: they just show). **Try it**: you play your side's moves, the book reply plays 400 ms later (a defence
+starts with Red's move played for you); **Show me** rings the piece and marks its point; a legal move off the line
+says what the book plays and slides back after 1.2 s; the whole line with no Show me marks it **seen**
+(`og.xiangqi.openings` `{ v: 1, seen: { id: 1 } }`). **Play from here** (Easy / Medium / Hard) opens the game page
+with `?from=<id>&level=<l>`: a vs computer game with the line already played, you on its side (asks first if a game is
+in progress). No stars, no stats of its own; the game counts as a normal vs computer game. The header's Exit reads
+Back on every screen (list: to the game with the New game box open) and Esc and the phone's back do the same; the page
+does this itself, since `js/app.js` knows only `index.html` and `puzzles.html` as game pages. Every line and every
+mark is checked with the rules in `tests/logic-xiangqi-openings.test.js` (`XiangqiOpenings.check`); notation
+names 前 / 中 / 後 for like pieces on one file.
+
 Characters use system fonts only: Kaiti / Songti / PingFang on iOS and macOS,
 Noto CJK on Android, JhengHei / YaHei on Windows. All 14 piece characters
 are in those fonts; a desktop with no CJK font shows boxes.
@@ -164,6 +186,10 @@ games/xiangqi/          index.html, xiangqi.css, xiangqi.js (rules + computer, n
                         Puzzles: puzzles.html, xiangqi-mate.js (solver, tools + tests only), xiangqi-puzzle.js (puzzle rules),
                         data/puzzles.js (data), xiangqi-puzzle-board.js (board view), xiangqi-puzzle-ui.js (list, tiles),
                         xiangqi-puzzle-play.js (play screen), xiangqi-puzzle.css, xiangqi-puzzle-play.css
+                        Openings: openings.html, data/openings.js (the 9 lines and steps), xiangqi-openings.js (notation,
+                        marks, checks, save; no DOM), xiangqi-openings-board.js (board view, turned for Black),
+                        xiangqi-openings-fx.js (canvas sparks), xiangqi-openings-list.js (list, page state, Back),
+                        xiangqi-openings-walk.js (walkthrough, Try it, Play from here), xiangqi-openings.css
 ```
 
 ## Tests
@@ -176,6 +202,8 @@ NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi.js /tmp/xiangqi-shots
 node --test tests/logic.test.js     # shared: menu, stats, Exit, and the rules of the older games
 node --test tests/logic-xiangqi-puzzles.test.js   # every puzzle proved again, puzzle rules, daily, save
 NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi-puzzles.js /tmp/xqp-shots   # list, play, wrong move, hint, stars, offline
+node --test tests/logic-xiangqi-openings.test.js   # every opening line legal, every mark true, notation, save
+NODE_PATH=/path/to/node_modules node tests/e2e-xiangqi-openings.js /tmp/xqo-shots   # list, walk, Try it, Play from here, offline
 node --test tests/logic-xiangqi.test.js   # perft (start + 7 published positions, depth 4), the computer, menu row
 # Face-to-face in all three games: ON by default, P2 side turned, messages twice, OFF = v1.21.0 look, remembered:
 NODE_PATH=/path/to/node_modules node tests/e2e-facetoface.js /tmp/ftf-shots [checkout of the release before]
