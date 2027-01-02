@@ -5,11 +5,11 @@
   var T = {
     file: 'ch2/items.js',
     items: {
-      c2_seaglass: { name: 'Sea Glass', price: 4, junk: true, text: 'A smooth green stone from a Snapkin cup.' },
-      c2_quill: { name: 'Gull Quill', price: 6, junk: true, text: 'A long white feather.' },
+      c2_seaglass: { name: 'Sea Glass', price: 4, junk: true, text: 'A smooth green stone from a Snapkin cup.', left: 'glass' },
+      c2_quill: { name: 'Gull Quill', price: 6, junk: true, text: 'A long white feather.', left: 'feather' },
       c2_netrope: { name: 'Net Rope', price: 7, junk: true, text: 'Old fishing rope. Still strong.' },
       c2_searibbon: { name: 'Sea Ribbon', price: 9, junk: true, text: 'A strip of shiny kelp. Lila likes it.' },
-      c2_crabshell: { name: 'Crab Shell', price: 14, junk: true, text: 'A big red shell. Sells well.' },
+      c2_crabshell: { name: 'Crab Shell', price: 14, junk: true, text: 'A big red shell. Sells well.', left: 'pebble' },
       c2_whistle: { name: "Tam's Whistle", key: true, price: 0, text: 'A tin whistle. The gulls took it from Tam.' },
       c2_biscuit: { name: 'Sea Biscuit', heal: 20, price: 8, use: true, text: 'Heal 20 HP. Crunchy.' }
     },

@@ -105,7 +105,7 @@
         S.pending = null; ui.save();
         if (!r) return ui.show('route');
         var g = r.got || {};
-        if ((g.items && g.items.length) || g.gold || g.exp) return ui.loot({ title: sc.title || 'Found', note: r.say + (r.lost ? ' Everyone lost ' + r.lost + '% HP.' : ''), loot: g, exp: g.exp, ups: g.ups, then: 'route' });
+        if ((g.items && g.items.length) || g.gold || g.exp) return ui.loot({ title: sc.title || 'Found', note: r.say + (r.lost ? ' Everyone lost ' + r.lost + '% HP.' : ''), loot: g, exp: g.exp, ups: g.ups, then: 'route', src: { kind: 'find' } });
         ui.toast(r.say || 'You go on.'); ui.show('route');
       };
     });

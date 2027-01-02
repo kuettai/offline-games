@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.347.0', date: '2027-01-01', items: [
+      { g: ['sudoku'], h: 'Assist is fair play', t: 'Sudoku: a win with Assist shading on now counts as a normal win, with a normal best time. Only Next trick and Pip hints mark a puzzle as solved with hints.' }
+    ] },
     { version: 'v1.346.0', date: '2027-01-01', items: [
       { g: ['pipfarm'], h: 'Farm: looks change the scenery', t: 'Pip Farm: each field look changes the farm too. Orchard: apple trees. Paddy Field: water and reeds. Seaside: sea, palms and shells. Mandarin Grove: lanterns. Crops look the same.' }
     ] },

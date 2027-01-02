@@ -52,6 +52,6 @@
     var res = RPG.duelEnd(D, S, ctx.npc, npc, won);
     ui.save();
     if (!won) { ui.toast(res.text); return ui.show('dungeon'); }
-    return ui.loot({ title: 'You won the duel!', note: res.text, loot: w, exp: w.exp, ups: w.ups, then: 'dungeon' });
+    return ui.loot({ title: 'You won the duel!', note: res.text, loot: w, exp: w.exp, ups: w.ups, then: 'dungeon', src: { kind: 'duel' } });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

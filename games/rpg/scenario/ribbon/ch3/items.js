@@ -7,10 +7,10 @@
     file: 'ch3/items.js',
     items: {
       c3_bandana: { name: 'Bandana', price: 15, junk: true, text: 'A red road-bandit scarf.' },
-      c3_lampoil: { name: 'Lamp Oil', price: 18, text: 'A little jar of oil from a Wickling.' },
+      c3_lampoil: { name: 'Lamp Oil', price: 18, text: 'A little jar of oil from a Wickling.', left: 'flame' },
       c3_purse: { name: 'Coin Purse', price: 25, junk: true, text: 'Someone else\'s purse. Sells well.' },
       c3_hook: { name: 'Dock Hook', price: 30, junk: true, text: 'A heavy iron hook.' },
-      c3_paperstar: { name: 'Paper Star', price: 20, junk: true, text: 'A folded star from a Confetti Sprite.' },
+      c3_paperstar: { name: 'Paper Star', price: 20, junk: true, text: 'A folded star from a Confetti Sprite.', left: 'petal' },
       c3_note: { name: "Soren's Note", key: true, price: 0, text: 'Dance. I will find you.' }
     },
     gear: {

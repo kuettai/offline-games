@@ -10,10 +10,10 @@
     items: {
       c3_seagel: { name: 'Sea Gel', heal: 80, cure: true, price: 45, use: true, text: 'Heal 80 HP and clear Daze, Burn and Chill.' },
       c3_tonic: { name: 'Star Tonic', en: 12, price: 50, use: true, text: 'Get back 12 EN.' },
-      c3_saltrock: { name: 'Salt Rock', price: 20, junk: true, text: 'A clean pink salt rock. Sells well.' },
+      c3_saltrock: { name: 'Salt Rock', price: 20, junk: true, text: 'A clean pink salt rock. Sells well.', left: 'pebble' },
       c3_pearl: { name: 'Pearl', price: 30, junk: true, text: 'A small round pearl.' },
       c3_eelskin: { name: 'Eel Skin', price: 24, junk: true, text: 'Smooth and blue. Stalls buy it.' },
-      c3_reefshell: { name: 'Reef Shell', price: 22, junk: true, text: 'A hard spiral shell.' },
+      c3_reefshell: { name: 'Reef Shell', price: 22, junk: true, text: 'A hard spiral shell.', left: 'pebble' },
       c3_jellydrop: { name: 'Jelly Drop', price: 18, junk: true, text: 'A wobbly drop. It glows a bit.' },
       c3_note1: { name: "Orla's Note: Roots", key: true, price: 0, text: '"The helper drinks deep. Teach it to stop."' },
       c3_note2: { name: "Orla's Note: Air", key: true, price: 0, text: '"Air is for all domes, not one."' },

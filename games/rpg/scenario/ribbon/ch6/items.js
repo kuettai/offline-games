@@ -7,10 +7,10 @@
     file: 'ch6/items.js',
     items: {
       c6_muzzle: { name: 'Iron Muzzle', price: 60, junk: true, text: 'A dented iron mask. Sells well.' },
-      c6_wing: { name: 'Wasp Wing', price: 55, junk: true, text: 'A thin, shiny wing.' },
+      c6_wing: { name: 'Wasp Wing', price: 55, junk: true, text: 'A thin, shiny wing.', left: 'feather' },
       c6_claw: { name: 'Mole Claw', price: 70, junk: true, text: 'A big digging claw.' },
-      c6_plume: { name: 'Captain Plume', price: 150, junk: true, text: 'A red plume off a tall helm.' },
-      c6_pikehead: { name: 'Pike Head', price: 65, junk: true, text: 'The iron tip of a long pike.' },
+      c6_plume: { name: 'Captain Plume', price: 150, junk: true, text: 'A red plume off a tall helm.', left: 'feather' },
+      c6_pikehead: { name: 'Pike Head', price: 65, junk: true, text: 'The iron tip of a long pike.', left: 'bolt' },
       c6_drumskin: { name: 'Drum Skin', key: true, price: 0, text: "Jem's spare drum skin. A mole dug it up." },
       c6_letters: { name: 'Camp Letters', key: true, price: 0, text: 'A bundle of letters for the soldiers at the camp.' }
     },

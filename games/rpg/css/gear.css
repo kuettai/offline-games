@@ -24,12 +24,6 @@
 .gr-it.sel { box-shadow: 0 0 0 3px var(--pink); }
 .gr-it.no { opacity: .55; }
 .gr-cmp { margin: 10px 10px 0; padding: 7px 10px; font-size: 13px; background: #dffbf6; }
-.lt-art { height: 120px; background: var(--sky); border-bottom: 2.5px solid var(--n); display: flex; align-items: center; justify-content: center; }
-.lt-chest { width: 110px; height: 110px; }
-.lt-it { margin-top: 8px; }
-.lt-xp { padding: 7px 10px; margin-top: 10px; }
-.lt-xp .rp-bar { height: 11px; }
-.lt-xp small { display: block; font-size: 12px; margin-top: 3px; }
 /* skills on the Gear page: tap one for its card */
 .gr-sk { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px; }
 .gr-sk .rp-btn { flex: 1 1 30%; min-height: 40px; }
@@ -45,11 +39,3 @@
 .gr-tabs .rp-btn.sel { background: var(--lemon); min-height: 40.5px; margin-bottom: -2.5px; }
 .gr-pane { padding-top: 2px; min-height: 120px; }
 .gr-tip { margin: 8px 12px 6px; font-size: 12.5px; }
-/* the win screen plays in: drops one by one, a LEVEL UP pop (ui/loot.js adds .in); reduced motion shows all at once */
-.lt-it { opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; }
-.lt-it.in { opacity: 1; transform: none; }
-.lt-up { display: none; margin-top: 4px; }
-.lt-up.in { display: block; animation: ltPop .3s ease-out; }
-.lt-up small { margin-top: 2px; }
-@keyframes ltPop { from { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } to { transform: none; } }
-.lt-xp .rp-bar i { transition: none; }

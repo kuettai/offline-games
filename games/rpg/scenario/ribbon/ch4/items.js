@@ -8,7 +8,7 @@
     items: {
       c4_badge: { name: 'Legion Badge', price: 30, junk: true, text: "A tin badge off one of Varek's pikes." },
       c4_bristle: { name: 'Thorn Bristle', price: 34, junk: true, text: 'A long, sharp boar bristle.' },
-      c4_gloomdust: { name: 'Gloom Dust', price: 38, junk: true, text: 'Purple dust. It hums, a little sad.' },
+      c4_gloomdust: { name: 'Gloom Dust', price: 38, junk: true, text: 'Purple dust. It hums, a little sad.', left: 'puff' },
       c4_oldroot: { name: 'Old Root', price: 40, junk: true, text: 'A twisty root. Cooks pay for these.' },
       c4_shrinebell: { name: 'Shrine Bell', price: 60, junk: true, text: 'A small stone bell from a shrine lion.' },
       c4_herb: { name: 'Moon Herb', key: true, price: 0, text: 'Pale leaves that glow. Wren in the camp needs them.' }
