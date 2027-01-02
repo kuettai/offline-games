@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
   var C = [
+    { version: 'v1.351.0', date: '2027-01-02', items: [
+      { g: ['pipribbon', 'pipstarcrew'], h: 'Fights fit small phones', t: 'Ribbon and Star Crew: on a small phone the whole fight fits. GO and every move are on screen, even with a hero down. The first-fight tip no longer hides the foes.' }
+    ] },
     { version: 'v1.350.0', date: '2027-01-02', items: [
       { g: ['app'], h: 'Looks sit in the top bar', t: 'Every game with looks has a Looks button in its top bar. Tap it and your looks drop down over the board. Pick one and you see it at once. The board never moves, and a timer stops while Looks is open.' }
     ] },

@@ -9,6 +9,18 @@ in the menu footer):
 
 
 
+## v1.361.0
+
+- Pip Star Crew: chapter frames (it_5c7cdd29; design, mocks, shots and hand-overs: offline-apps-design/new-ideas/atlas-ideas-mocks/B-frames-bursts/).
+  Each of the 6 chapters has its own frame, palette and faint page tile (ch1 Ember Dome copper pipe, ch2 Wellspring
+  pool ripple and palm leaves, ch3 Saltmarket salt crystals, ch4 Lab Camp tent canvas and lab-violet glow, ch5 Brindle
+  Base cut-corner hull, ch6 Drift Dock ring hull and root sprouts), as SVG data URIs in CSS `border-image`
+  (`games/rpg/scenario/star/css/frames.css`, made by `tools/rpg-star-frames.js`; `frames-base.css` maps them onto the
+  engine's own classes). `games/pipstarcrew/frames.js` sets `#rp[data-frame]` on town, shop, talk, dungeon, route, Book
+  and Skiff screens; fights, loot, scenes, Gear and Order stay plain. Panels rise in (a tap ends it); still with reduced
+  motion or Effects off. Text 4.5:1 or more on every frame, also over the tile. No shared RPG engine file changed.
+  `tests/logic-rpg-star-frames.test.js`, `tests/e2e-rpg-star-frames.js`; `tests/e2e-rpg-star-ch3.js` taps `.lt-stage`.
+
 ## v1.360.0
 
 - Chinese Chess: Openings (it_f5997dd1; design, mocks, shots and hand-overs: offline-apps-design/new-ideas/xiangqi-openings/).

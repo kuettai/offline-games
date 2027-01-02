@@ -1,0 +1,30 @@
+/* Pip Star Crew chapter frames: how a frame is put on. The art and palette per chapter are in frames.css (made by
+   tools/rpg-star-frames.js). games/pipstarcrew/frames.js sets .rp[data-frame] on the town, shop, talk, dungeon, route,
+   Book and Skiff screens; fights, loot, scenes, Gear and Order stay plain. No markup changes: it maps onto the engine's
+   own classes. Light mode only. Motion: panels rise in once per screen (.fr-in); reduced motion and Effects off show
+   them still (base.css stops every .rp animation). */
+.rp[data-frame] .rp-card, .rp[data-frame] .rp-btn { background: none; box-shadow: none; border-radius: 0; border-style: solid; }
+/* panels: 12 px frame from a 48-unit art, slice 16 */
+.rp[data-frame] .rp-card { border-width: 12px; border-image-slice: 16 fill; border-image-width: 12px; }
+.rp[data-frame] .tk { padding: 0; margin: 6px 6px 0; }
+.rp[data-frame] .rp-msg { padding: 0 2px; }
+.rp[data-frame] .dg-hint { padding: 0; }
+.rp[data-frame] .mp-info, .rp[data-frame] .sh-peek, .rp[data-frame] .rp-titlebox { padding: 0 2px; }
+/* rows (shop, jobs, Book lists): 8 px frame from a 30-unit art, slice 10 */
+.rp[data-frame] .rp-card.rp-line { border-width: 8px; border-image-slice: 10 fill; border-image-width: 8px; padding: 1px 3px; }
+/* buttons: 8 px frame; the main action is filled; a picked tab is filled with the chapter's light colour */
+.rp[data-frame] .rp-btn { border-width: 8px; border-image-slice: 10 fill; border-image-width: 8px; border-image-repeat: stretch; padding: 0 4px; }
+.rp[data-frame] .rp-btn.go { color: var(--paper); }
+.rp[data-frame] .rp-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+.rp[data-frame] .rp-tools .rp-btn { padding: 0 8px; }
+.rp[data-frame] .dg-pad .rp-btn { padding: 0; }
+.rp[data-frame] .rp-btn:focus-visible { outline: 3px solid var(--fr-acc); outline-offset: 1px; }
+/* the bars and the gold pill take the chapter's colours */
+.rp[data-frame] .rp-top, .rp[data-frame] .rp-tools { background: var(--paper); }
+.rp[data-frame] .rp-pill { background: var(--paper); border-color: var(--fr-a); box-shadow: 2px 2px 0 var(--n); }
+/* small notes in the chapter's note colour at full strength (4.5:1 or more on panel, row, page and tile) */
+.rp[data-frame] .rp-sub, .rp[data-frame] .rp-note, .rp[data-frame] .rp-line small, .rp[data-frame] .rp-btn small { color: var(--fr-mute); opacity: 1; }
+.rp[data-frame] .rp-btn.go small { color: var(--paper); }
+/* panels rise in, 50 ms apart (frames.js sets the delay) */
+@keyframes fr-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rp[data-frame] .fr-in .rp-card, .rp[data-frame] .fr-in .rp-tools, .rp[data-frame] .fr-in.tk-box .tk { animation: fr-rise .42s cubic-bezier(.16, 1, .3, 1) both; }

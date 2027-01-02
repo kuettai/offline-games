@@ -256,7 +256,7 @@ function wreckState() {
       check(await scr(page) === 'loot' && await page.getAttribute('[data-scr="loot"]', 'data-done') === '0', 'win screen plays in');
       await page.waitForTimeout(700);
       await shot(page, 'ch3-win-anim-390');
-      await page.click('.lt-art');
+      await page.click('.lt-stage');   // v1.357.0: the strip is the place stage (.lt-art is only the old strip, lootStage off)
       check(await page.getAttribute('[data-scr="loot"]', 'data-done') === '1', 'a tap shows the final win screen');
       check(await page.$$eval('.lt-up.in', (xs) => xs.length) >= 1 && /ATK \+\d/.test(await page.textContent('.lt-up')), 'LEVEL UP with stat gains');
       await page.click('#lt-ok');
