@@ -168,7 +168,7 @@
   D.NOTCH_PER = 3;       // a starting weapon with a notch takes 3 dice a turn at most (weapon-paths.md caps)
   D.NOTCHES = {
     deep:    { name: 'Deep', deep: 1, text: '+1 to its first hit, block, mana or heal each use' },
-    wide:    { name: 'Wide', wide: 1, text: 'Takes one more number (1\u20134 becomes 1\u20135)' },
+    wide:    { name: 'Wide', wide: 1, text: 'Takes one more number (1\u20134 becomes 1\u20135). A spell: costs 1 less mana, 2 at least' },   // it_7f2fd122: the spell part
     twice:   { name: 'Twice', per: 1, text: 'Takes a 2nd die a turn' },
     padded:  { name: 'Padded', blk: 1, text: 'Each use also blocks 1 (the Mage: Aura 1)' },
     spark:   { name: 'Spark', hit: 1, text: 'Each use also hits for 1' },
@@ -198,7 +198,7 @@
     var weapon = !!D.weapon(g.id), many = cd.per >= 99 || cd.many || cd.two, atk = cd.types.indexOf('atk') >= 0, need = cd.need;
     var range = Array.isArray(need) && need.length === 2 ? need : null, no = N.name + ' does nothing on ' + nm + '.';
     if (id === 'deep') return D.NUMLESS.indexOf(g.id) >= 0 ? no : '';
-    if (id === 'wide') return !range || cd.duo || (range[0] <= 1 && range[1] >= D.sides(s)) ? no : '';
+    if (id === 'wide') return cd.spell ? (cd.all || cd.half || cd.cost < 3 ? no : '') : !range || cd.duo || (range[0] <= 1 && range[1] >= D.sides(s)) ? no : '';   // it_7f2fd122: a spell of 3+ mana
     if (id === 'twice') return weapon ? 'Twice does not go on your starting weapon.' : cd.per !== 1 || cd.once || cd.cool || cd.duo || cd.spell || many ? no : '';
     if (id === 'padded') return !atk || many ? N.name + ' goes on attack cards.' : '';
     if (id === 'spark') return atk || many || cd.well ? N.name + ' goes on defense and utility cards.' : '';
@@ -222,6 +222,15 @@
     if (kind !== 'elite') pl.splice(pl.indexOf('twice'), 1);
     for (var k = 0; k < 2; k++) out.push(pl.splice(Math.floor(r() * pl.length), 1)[0]);
     if (kind === 'elite') out.push(tw[Math.floor(r() * tw.length)]);
+    // it_7f2fd122: a notch no card of yours takes (the Mage's spells take no Wide, Lift, Twice or Again) is
+    // swapped for one that fits, of the same kind, drawn on after the draws above (so a code whose notches all fit
+    // shows the same ones as before). None fits: it stays, as before.
+    var fits = function (id) { return out.indexOf(id) < 0 && !D.notchAny(s, id); };
+    for (var j = 0; j < out.length; j++) {
+      if (!D.notchAny(s, out[j])) continue;
+      var alt = (D.NOTCHES[out[j]].tw ? tw : pl).filter(fits);
+      if (alt.length) out[j] = alt[Math.floor(r() * alt.length)];
+    }
     return out;
   };
   // A twisted notch's downside that stops die v (null: a spell) on card c now, or ''.

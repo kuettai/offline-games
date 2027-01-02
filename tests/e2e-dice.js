@@ -3612,6 +3612,24 @@ async function worker() {
     await tapc('#take'); await p.waitForSelector('#map.on');
     st = await VS();
     check(st.gear[1].n === 'deep' && st.gold === 15 && st.notchN === 2, W + ' px v1.62.0 the camp cut: Deep on the Shield, 25 gold paid');
+    // it_7f2fd122 the Mage: Wide on a spell of 3+ mana (Frost Lance 6 -> 5); the notch screen's card box shows the cut.
+    await p.evaluate(() => localStorage.removeItem('og.dice.v2')); await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
+    await p.fill('#code-in', 'RMR-48213'); await p.click('#codeform button'); await p.waitForSelector('#map.on');
+    await tapc('#go'); await p.waitForSelector('#fight.on'); await p.waitForTimeout(300);
+    await vset(`s.fight.elite = true; s.fight.traits = []; s.fight.guard = 0; s.fight.block = 0; s.fight.hp = 1; s.fight.burn = 1;`);
+    await tapc('#end'); await p.waitForSelector('#pick.on');
+    await tapc('#picks .pick[data-i="2"]'); await tapc('#take'); await p.waitForTimeout(200);
+    await vset(`s.nOffer.list = ['wide', 'deep'];`);
+    await tapc('#picks .notchpick[data-i="0"]'); await p.waitForTimeout(150);
+    const li = (await VS()).gear.findIndex((g) => g.id === 'lance'), lbox = () => p.textContent('#drop-list [data-drop="' + li + '"] .need');
+    check(li >= 0 && (await lbox()) === '6 mana' && !/nofit/.test(await p.getAttribute('#drop-list [data-drop="' + li + '"]', 'class')), W + ' px it_7f2fd122 Wide fits Frost Lance (6 mana): ' + (await lbox()));
+    await tapc('#drop-list [data-drop="' + li + '"]'); await p.waitForTimeout(150);
+    check(/^Cut Wide into Frost Lance/.test(await p.textContent('#take')), W + ' px it_7f2fd122 Cut Wide into Frost Lance');
+    await tapc('#take'); await p.waitForSelector('#map.on');
+    await vset(`s.phase = 'notch'; s.nOffer = { list: ['deep', 'ember'], from: 'reward', cost: 0 }; s.offer = [];`);
+    await tapc('#picks .notchpick[data-i="0"]'); await p.waitForTimeout(150);
+    check((await VS()).gear[li].n === 'wide' && (await lbox()) === '5 mana', W + ' px it_7f2fd122 the notch screen shows Wide Frost Lance at 5 mana: ' + (await lbox()));
+    check(await sw() <= W, W + ' px it_7f2fd122 the Mage notch screen fits');
     // The hero tree: Notch Knife in Common, its text.
     await p.evaluate(() => { localStorage.removeItem('og.dice.v2'); localStorage.setItem('og.dice.meta.v1', JSON.stringify({ pips: 300, earned: 300, own: ['purse', 'haggle'], played: { warrior: true }, threats: {} })); });
     await p.goto(GAME); if (await p.isVisible('#pz-cover')) await tapc('#pz-cover');
